@@ -1,5 +1,7 @@
 # Roadmap
 
+> **Superseded in detail by [implementation-plan.md](implementation-plan.md)** (week plan with owners and done-criteria, §5/§6). This file keeps the original outline; update the plan, not this file.
+
 Plan backwards from the **earliest possible presentation date: Mon 7 Dec 2026**. If we get the
 14 Dec slot, the extra week is buffer, not scope.
 

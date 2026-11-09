@@ -1,6 +1,8 @@
 # Architecture of the Environment
 
-> **DRAFT** — reflects the kick-off idea, not accepted decisions. Each box that becomes real gets an ADR.
+> **DRAFT** — kick-off idea. The current architecture (6 agents, MCP server, deterministic core) is in
+> [implementation-plan §2](../implementation-plan.md) and ADR 0008; this file will be rewritten from the
+> agent registry once code exists.
 > This file becomes the "architecture section" of the report (C4): agents, responsibilities, tools,
 > LLMs, communication, artefact storage and synchronisation.
 

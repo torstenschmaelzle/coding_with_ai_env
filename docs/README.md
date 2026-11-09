@@ -11,6 +11,7 @@ and the individual reports.
 | Know what the environment must do | [`requirements/environment-requirements.md`](requirements/environment-requirements.md) |
 | See which requirement covers which grading criterion | [`requirements/traceability.md`](requirements/traceability.md) |
 | Know why something is the way it is | [`decisions/`](decisions/) (ADRs) |
+| **Know what we build, how, and when** | [`implementation-plan.md`](implementation-plan.md) |
 | Know what is still undecided | [`open-questions.md`](open-questions.md) |
 | Catch up on a design session | [`discussions/`](discussions/) |
 | Understand the architecture | [`architecture/overview.md`](architecture/overview.md) |

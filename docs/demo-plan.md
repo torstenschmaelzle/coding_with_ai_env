@@ -1,5 +1,7 @@
 # Demo Plan (≈ 12 min, strict)
 
+> **Superseded in detail by [implementation-plan.md](implementation-plan.md)** (current demo script, §5/§6). This file keeps the original outline; update the plan, not this file.
+
 Guidance from the brief: spend most of the time **before and after** code generation — clarifying
 questions, diagrams + one change, tests running, a maintenance change propagating. A pre-recorded video
 is only a fallback and must be announced.

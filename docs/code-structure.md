@@ -4,7 +4,7 @@ How the code of the environment is organised. **Keep this file in sync with `src
 same commit/PR that adds, moves or removes a module. (AI coding tools are instructed to do this too, see
 [`AGENTS.md`](../AGENTS.md).)
 
-> Status: no code yet. The layout below is a **proposal**, pending Q2 (language), Q3 (framework) and Q7 (UI).
+> Status: no code yet. **Planned layout: [implementation-plan §3](implementation-plan.md)** (supersedes the sketch below).
 
 ## Proposed layout (assuming Python)
 

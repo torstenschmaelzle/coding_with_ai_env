@@ -6,14 +6,15 @@ A multi-agent, LLM-based environment that accompanies a developer through a whol
 requirements → UML design → design refinement → code → tests → deployment → maintenance,
 with the developer approving every step and all artefacts kept consistent under change.
 
-> Status: **kick-off** (2026-11-09). Stack and architecture are still being decided — see
-> [`docs/decisions/`](docs/decisions/) and [`docs/discussions/`](docs/discussions/).
+> Status: **design done, build starts W1** (2026-11-09). Stack: Python, LangGraph, DeepSeek V4.1 Flash via
+> OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Repository map
 
 | Path | What lives there |
 |---|---|
 | [`docs/README.md`](docs/README.md) | **Docs home** — where to find what, and the end-of-session routine |
+| [`docs/implementation-plan.md`](docs/implementation-plan.md) | **What we build, how, and when** — result of the design session |
 | [`docs/project-brief.md`](docs/project-brief.md) | The assignment distilled: phases P1–P7, criteria C1–C7, deadlines, lecture guidelines we follow |
 | [`docs/requirements/`](docs/requirements/) | Requirements of the environment (ENV-xx, NFR-xx) and traceability to the grading criteria |
 | [`docs/roadmap.md`](docs/roadmap.md) · [`docs/demo-plan.md`](docs/demo-plan.md) | Weekly plan until the deadlines · 12-minute demo script |
