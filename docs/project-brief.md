@@ -84,6 +84,16 @@ Grade: 25 % participation, 40 % project (presentation + demo, individual grade),
 - Test = input + action + expected (arrange–act–assert); the **oracle problem** — derive expected values from requirements, not from the code.
 - Coverage (`pytest --cov`), **mutation testing**, model-based testing, regression testing.
 
+**SE baseline (our "Entwurf von Softwaresystemen" summary — private notes, not in the repo)**
+- **4+1 View Model** (Kruchten): logical, development, process, physical views + scenarios → organises our generated design documents ([artefact catalogue](artefact-catalogue.md)).
+- Class diagrams at three levels: **analysis** (what), **design** (how: types, visibilities, parameters), implementation (language specifics).
+- OOA/OOD steps: list concepts → unify → relationships → classes/attributes → inheritance → associations → methods.
+- **GRASP**: Information Expert, Creator. **SOLID**. Coupling/cohesion, SoC, information hiding, YAGNI/KISS/DRY.
+- Design patterns (Adapter, Strategy, Facade, Observer, Command, State, Template Method, …) — Adapter is literally our language-adapter design (ADR 0003).
+- Code/design smells, anti-patterns (God class, Big Ball of Mud), technical debt, **architecture erosion** (= what P7 drift detection prevents).
+- Testing: testing pyramid, unit-test strategies, coverage, FIRST rules.
+- Architectural patterns: MVC, pipes & filters, layered, client-server, microservices, event-driven, microkernel.
+
 **SE basics**
 - Functional vs non-functional requirements; ambiguity is the main requirements risk ("search" example).
 - Verification vs validation. Code review checklists.

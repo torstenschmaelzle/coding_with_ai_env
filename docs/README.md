@@ -14,6 +14,7 @@ and the individual reports.
 | Know what is still undecided | [`open-questions.md`](open-questions.md) |
 | Catch up on a design session | [`discussions/`](discussions/) |
 | Understand the architecture | [`architecture/overview.md`](architecture/overview.md) |
+| Know which documents the environment generates per showcase | [`artefact-catalogue.md`](artefact-catalogue.md) |
 | Find where code lives | [`code-structure.md`](code-structure.md) |
 | See the plan until the deadlines | [`roadmap.md`](roadmap.md) |
 | Prepare the presentation | [`demo-plan.md`](demo-plan.md) |
