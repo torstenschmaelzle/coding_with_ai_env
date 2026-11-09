@@ -22,11 +22,10 @@
 Capacity: 2 people × 4 weeks, alongside other courses, is about **20–25 focused person-days**. The testing proposal alone estimates 10.5 days. Adding up all five proposals gives **60–80 days**. This plan cannot be delivered as written.
 
 **DeepSeek V4.1 Flash reality check**
-- *JSON patches:* flat `add/update` ops on 1–2 collections are fine. Patches with temp handles (`$c1`), nested sequence fragments, cross-collection links and ID references are where a flash model fails: hallucinated IDs, wrong collection names, partial output. Expect 20–40 % first-try validation failures on design patches. Measure this in W1, not W3.
-- *PlantUML:* rendering it deterministically from the model is the right call. It avoids the flash model's weakest output entirely. Keep it.
-- *Design quality:* generic CRUD services, anaemic entities, "Manager" classes. An LLM critic running on the same model as the designer catches little. The value comes from the deterministic rules.
-- *Tests:* pytest from Given/When/Then plus a signature stub works well. Fixtures, DB setup and async code do not, so the `conftest` template is mandatory.
-- *Method bodies:* fine at one class per call.
+- *JSON patches:* flat ops are fine. Temp handles (`$c1`), nested fragments and cross-collection IDs are where a flash model fails: hallucinated IDs, wrong collections. Expect 20–40 % first-try failures on design patches. Measure in W1.
+- *PlantUML:* rendering it deterministically from the model is the right call. Keep it.
+- *Design quality:* generic CRUD, anaemic entities, "Manager" classes. The same model acting as critic catches little. The value is in the deterministic rules.
+- *Tests and bodies:* fine per class or per AC. Fixtures, DB and async are not, so the `conftest` template is mandatory.
 
 **Cut or simplify, in this order (cut first at the top):**
 1. **TypeScript adapter and the TS gateway** in the large showcase. Make the large showcase all-Python (2 services + external API + SSE/polling). A second language earns nothing under C1–C7. ADR 0003's "at least one more adapter" should become "interface ready, Python only; LLM-fallback extraction demonstrated once".
@@ -39,9 +38,9 @@ Capacity: 2 people × 4 weeks, alongside other courses, is about **20–25 focus
 8. **Runtime conformance (`sys.setprofile`).** Already marked "could". Delete it.
 9. **UI:** no CodeMirror, no alternative-design side-by-side, no snapshot button.
 
-**Do not cut:** gates + diff dialog, ID-based model + deterministic renderers, the trace graph + C5 navigation, the skeleton-then-bodies code generation, tests from ACs with the code firewall, Python drift detection with both repair directions, the replay cache + ledger.
+**Do not cut:** gates + diff dialog, the ID model + renderers, trace navigation, skeleton-then-bodies code generation, tests from ACs, Python drift in both directions, the replay cache + ledger.
 
-**Reconcile now, because the proposals contradict each other:** the op schema (three variants), ID format (`CLS-001` vs `CLS-Booking` vs `CLS-03`), whether tests are written before code (testing proposal) or after it (orchestration graph), `ast` vs tree-sitter for Python (ADR 0003 says tree-sitter), the medium-showcase rules (2 h vs 3 h) and the demo CR (24 h cancellation vs waitlist).
+**Reconcile now (the proposals contradict each other):** the op schema (3 variants), ID format (`CLS-001` / `CLS-Booking` / `CLS-03`), tests before or after code, `ast` vs tree-sitter (ADR 0003), the medium rules (2 h vs 3 h), the demo CR (24 h cancellation vs waitlist).
 
 ## 3. What will not impress us
 
