@@ -21,3 +21,4 @@ what C4 graders look for.
 | [0003](0003-multi-language-via-adapters.md) | Support multiple target languages via language adapters | Accepted | 2026-11-09 |
 | [0004](0004-llm-deepseek-via-openrouter.md) | LLM: DeepSeek V4.1 Flash via OpenRouter (course-provided key) | Accepted | 2026-11-09 |
 | [0005](0005-python-and-langgraph.md) | Python + LangGraph for the environment | Accepted | 2026-11-09 |
+| [0006](0006-design-model-as-source-of-truth.md) | Design model as source of truth; PlantUML rendered and round-trip editable | Accepted | 2026-11-09 |
