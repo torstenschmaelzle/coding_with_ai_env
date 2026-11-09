@@ -12,7 +12,7 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q6 | Artefact store + trace model format? | C2, C5 — core of the project | Files in a git repo + `trace.json` · IDs in comments/notes · SQLite | | open |
 | Q7 | UI? | C3, demo | Web app (FastAPI + simple frontend) · Streamlit/Gradio · notebook | | open |
 | Q8 | Code generation: own agent or delegate to an existing coding agent? | Effort vs C4 | own thin agent · wrap Claude Code / Codex as a tool | | open |
-| Q9 | Target language/stack of the *generated* showcase software? | Drift detection needs a parser | Restrict to Python (one AST parser) · multi-language | | open |
+| Q9 | Target language/stack of the *generated* showcase software? | Drift detection needs a parser | Restrict to Python · **multi-language via language adapters (tree-sitter), Python first, 2nd language for large showcase, LLM fallback for unsupported languages** (leaning, Torsten wants non-Python support) | | discussing |
 | Q10 | Which three showcase projects? | C6 | small: to-do · medium: booking/expense tracker · large: ? (multi-service / external API / real-time) | | open |
 | Q11 | Is building the environment on top of Claude Code (plugin/skills) acceptable to the instructors? | Risk for C4 | Ask on forum | | open |
 | Q12 | Confirm deadlines (slides vs requirements PDF differ) | Planning | Ask on forum | | open |
