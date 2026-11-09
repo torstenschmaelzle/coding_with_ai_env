@@ -29,7 +29,7 @@ with the developer approving every step and all artefacts kept consistent under 
 ## Team
 
 - Torsten Schmälzle
-- _partner: TBD_
+- Valeria
 
 ## Deadlines (from the Project Requirements PDF — "to be confirmed")
 

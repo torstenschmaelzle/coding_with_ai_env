@@ -19,3 +19,4 @@ what C4 graders look for.
 | [0001](0001-record-decisions-as-adrs.md) | Record design decisions as ADRs, discussions as dated logs | Accepted | 2026-11-09 |
 | [0002](0002-docs-as-code-markdown-mermaid.md) | Docs as code: Markdown + Mermaid in the repo | Proposed | 2026-11-09 |
 | [0003](0003-multi-language-via-adapters.md) | Support multiple target languages via language adapters | Accepted | 2026-11-09 |
+| [0004](0004-llm-deepseek-via-openrouter.md) | LLM: DeepSeek V4.1 Flash via OpenRouter (course-provided key) | Accepted | 2026-11-09 |
