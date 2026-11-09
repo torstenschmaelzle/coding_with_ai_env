@@ -14,7 +14,8 @@ src/
     orchestrator/      # phase state machine, approval gates, routing
     agents/            # one module per agent: prompt, tools, input/output schema
     artefacts/         # artefact store, IDs, trace model, persistence
-    consistency/       # code parser, diagram parser, diff, impact analysis
+    consistency/       # diagram parser, structure diff, impact analysis (language-agnostic)
+    adapters/          # language adapters (ADR 0003): python/, typescript|java/ — tree-sitter based
     tools/             # MCP servers / tool wrappers (render UML, run tests, docker, files)
     llm/               # provider abstraction, fallback, cost/budget tracking
     ui/                # web UI (backend routes + static frontend)
@@ -38,4 +39,5 @@ _One section per module once it exists:_
 
 - Every agent: a system prompt file, an explicit tool list (least privilege), typed input/output schema, a stopping condition.
 - LLM calls only via `llm/` (so we can swap providers and log cost).
+- Core modules never import a specific language adapter; they go through the `LanguageAdapter` interface (ADR 0003).
 - Generated artefacts are never written outside the showcase's artefact store.

@@ -13,12 +13,16 @@ with the developer approving every step and all artefacts kept consistent under 
 
 | Path | What lives there |
 |---|---|
+| [`docs/README.md`](docs/README.md) | **Docs home** — where to find what, and the end-of-session routine |
 | [`docs/project-brief.md`](docs/project-brief.md) | The assignment distilled: phases P1–P7, criteria C1–C7, deadlines, lecture guidelines we follow |
+| [`docs/requirements/`](docs/requirements/) | Requirements of the environment (ENV-xx, NFR-xx) and traceability to the grading criteria |
+| [`docs/roadmap.md`](docs/roadmap.md) · [`docs/demo-plan.md`](docs/demo-plan.md) | Weekly plan until the deadlines · 12-minute demo script |
 | [`docs/decisions/`](docs/decisions/) | Architecture Decision Records (ADRs) — every non-trivial design decision, with alternatives and reasons |
 | [`docs/discussions/`](docs/discussions/) | Dated logs of our design discussions (with each other and with AI tools) and their outcomes |
 | [`docs/architecture/`](docs/architecture/) | Architecture of the environment itself: agents, artefact flow, UML of our own system |
 | [`docs/code-structure.md`](docs/code-structure.md) | How the code is organised, module by module — kept in sync with `src/` |
 | [`docs/report-notes/`](docs/report-notes/) | Raw material for the individual reports: AI-tool usage log, failure log |
+| `scripts/check_docs.py` | Docs consistency check (broken links, ADR index) — runs in CI on every push |
 | `src/` | The environment (created once the stack is decided) |
 | `showcases/` | The three showcase projects (small / medium / large) with all generated artefacts |
 
