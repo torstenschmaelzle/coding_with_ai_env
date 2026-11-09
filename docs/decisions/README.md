@@ -1,0 +1,20 @@
+# Architecture Decision Records (ADRs)
+
+Every decision that shapes the environment — stack, agent layout, artefact format, sync strategy, UI —
+gets a short ADR. ADRs are what we cite in the report ("design choices and changes of direction") and
+what C4 graders look for.
+
+## Rules
+
+- One file per decision: `NNNN-short-title.md`, copied from [`0000-template.md`](0000-template.md).
+- Status: `Proposed` → `Accepted` (both of us agree) → optionally `Superseded by NNNN` / `Rejected`.
+- **Never rewrite an accepted ADR.** If we change our mind, write a new ADR that supersedes it — the change of direction is report material.
+- Link the discussion log entry where the decision was made.
+- Keep it short: context, options, decision, consequences. Half a page is ideal.
+
+## Index
+
+| # | Title | Status | Date |
+|---|---|---|---|
+| [0001](0001-record-decisions-as-adrs.md) | Record design decisions as ADRs, discussions as dated logs | Accepted | 2026-11-09 |
+| [0002](0002-docs-as-code-markdown-mermaid.md) | Docs as code: Markdown + Mermaid in the repo | Proposed | 2026-11-09 |
