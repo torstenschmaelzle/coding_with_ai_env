@@ -28,15 +28,15 @@ Capacity: 2 people × 4 weeks, alongside other courses, is about **20–25 focus
 - *Tests and bodies:* fine per class or per AC. Fixtures, DB and async are not, so the `conftest` template is mandatory.
 
 **Cut or simplify, in this order (cut first at the top):**
-1. **TypeScript adapter and the TS gateway** in the large showcase. Make the large showcase all-Python (2 services + external API + SSE/polling). A second language earns nothing under C1–C7. ADR 0003's "at least one more adapter" should become "interface ready, Python only; LLM-fallback extraction demonstrated once".
-2. **Round-trip PlantUML parser.** Support class diagrams only, or none at all: an edit in the UI goes to the LLM, which turns it into ops shown in the diff dialog. That still satisfies P3.
-3. **Three-way baseline + rename scoring (Levenshtein/Jaccard/fingerprint) + MOVED + drift benchmark of 30 edits.** Keep a two-way diff against the last approved model plus fingerprints to protect hand edits. Use the LLM for ambiguous renames. Only do the benchmark if W4 has slack.
-4. **Own AST mutator, per-REQ mutation score, oracle-quote substring validator.** Keep the curated demo mutants. Run `mutmut` once for the report.
-5. **Docker sandbox runner.** A stripped-env subprocess is enough. Say so.
-6. **Router LLM, BudgetGuard reading OpenRouter credit, `Send` fan-out, checkpoint forking by name.** Use buttons and slash commands, a token ledger, a sequential loop, and `make demo-reset` from saved git states.
-7. **Model breadth.** Cut `CommPath`, `Interface`, `Constraint.forbids`, and activity diagrams for the small showcase. Freeze the schema on **20 Nov**, not 25 Nov.
-8. **Runtime conformance (`sys.setprofile`).** Already marked "could". Delete it.
-9. **UI:** no CodeMirror, no alternative-design side-by-side, no snapshot button.
+1. **TypeScript adapter and TS gateway.** Make the large showcase all-Python (2 services + external API + polling/SSE). A second language earns nothing under C1–C7. Amend ADR 0003 to "interface ready, Python only, LLM fallback shown once".
+2. **Round-trip PlantUML parser.** Class diagrams only, or none: edits go to the LLM, which returns ops for the diff dialog. That still satisfies P3.
+3. **Three-way baseline, rename scoring, MOVED, 30-edit drift benchmark.** A two-way diff plus fingerprints to protect hand edits is enough. The LLM handles ambiguous renames.
+4. **Own AST mutator and oracle-quote validator.** Keep the curated demo mutants and run `mutmut` once for the report.
+5. **Docker sandbox runner.** A stripped-env subprocess is enough.
+6. **Router LLM, BudgetGuard, `Send` fan-out, named checkpoint forks.** Use buttons, a ledger, a loop, and git-based `demo-reset`.
+7. **Model breadth.** Cut `CommPath`, `Interface`, `Constraint.forbids`. Freeze the schema on **20 Nov**.
+8. **Runtime conformance.** Delete it.
+9. **UI:** no CodeMirror, no side-by-side alternatives, no snapshot button.
 
 **Do not cut:** gates + diff dialog, the ID model + renderers, trace navigation, skeleton-then-bodies code generation, tests from ACs, Python drift in both directions, the replay cache + ledger.
 
@@ -44,14 +44,14 @@ Capacity: 2 people × 4 weeks, alongside other courses, is about **20–25 focus
 
 ## 3. What will not impress us
 
-- **"Not a fixed script" (C4).** A hard-coded P1→P6 LangGraph pipeline in which each node makes one prompt → JSON call *is* a fixed script with prompts. Calling it "deterministic orchestrator, by design" is defensible only if some agents visibly **decide**. Fixes:
-  - Give **FailureAnalyst, DriftRepairer and Architect real tool loops**: `read_element`, `query_trace`, `run_consistency_check`, `render_view`, `run_tests(select)`. The agent chooses which tools to call and when to stop, within a budget.
-  - Expose the artefact store and test runner as **one MCP server**, so the agents and an external client (Codex or Claude Code) use the same tools. That takes about a day and answers C4's "skills or tools (MCP)" line directly.
+- **"Not a fixed script" (C4).** A hard-coded P1→P6 pipeline of one-call JSON nodes *is* a fixed script with prompts. "Deterministic orchestrator by design" only holds if some agents visibly **decide**:
+  - Give **FailureAnalyst, DriftRepairer and Architect real tool loops** (`read_element`, `query_trace`, `run_consistency_check`, `run_tests(select)`), with the agent choosing tools and when to stop, within a budget.
+  - Expose the store and test runner as **one MCP server** for both our agents and Codex. About a day of work, and it answers C4 directly.
   - Show **two CRs taking different paths** live.
-- **A REPLAY-heavy demo.** Graders remember "loaded checkpoint" more than they remember the badge. The brief says a recording is only a fallback. Run **the P7 requirement change live**, on the small showcase if the medium one is too slow. Replaying design generation is acceptable. Replaying the propagation is not.
-- **Feature lists without failure numbers.** "Mutation score, drift benchmark, 4+1 views" impresses less than "the critic found 3 of 11 seeded design flaws, and here is why it missed the rest".
-- **A large showcase that is simply missing.** It has to exist end to end, with a failure table. A half-built 3-service design without a deployment fails C6.
-- **The same model critiquing itself** while being called "independent review". Be honest that the independence comes from the rules plus information barriers, not from a second model.
+- **A REPLAY-heavy demo.** Graders remember "loaded checkpoint", not the badge. Run **the P7 requirement change live**, on the small showcase if needed. Replaying design generation is acceptable. Replaying propagation is not.
+- **Feature lists without failure numbers.** "The critic found 3 of 11 seeded flaws, and here is why" beats "mutation score, 4+1 views".
+- **A missing large showcase.** A half-built 3-service design without a deployment fails C6.
+- **"Independent review"** when the same model critiques itself. The independence comes from rules and information barriers. Say so.
 
 ## 4. The ten hardest Q&A questions
 
@@ -68,18 +68,17 @@ Capacity: 2 people × 4 weeks, alongside other courses, is about **20–25 focus
 
 ## 5. Gaps against the assignment
 
-- **MCP / tools (C4, §6):** none of the proposals mention MCP.
-- **P7 "bug report" as an input type:** it appears as a CR kind but has no flow and no demo. One showcase CR should be a bug report.
-- **"At least one maintenance change" per showcase,** with the CR file, the diffs and green tests committed in the repo. The current plan only covers the demo CR.
-- **C2 "one change of each kind" on one showcase:** requirement and code are planned, the design change is in the P3 segment. Label all three explicitly as C2 in the demo.
-- **C7 "comment on quality":** no rubric and no human assessment of requirements precision or UML meaning. Add a quality table per showcase.
-- **"Explain where sync fails":** only the consistency proposal covers this. Each area needs its own "where it fails" list for the report.
-- **NFR-03, "no single fragile API key":** the key is limited to one model. Decide on an Ollama fallback or document the risk, and ask the instructors on 10 Nov.
-- **The medium web front end is outside UML.** That is a hidden drift area. Model it as a component or declare it out of scope.
-- **Testing the environment itself:** no proposal has a test suite for renderers, the patch applier or drift detection. An SE course will ask about it.
-- **Report:** the AI-tool log per interaction mode (prompting, completion, agentic) for *building* the environment is not wired into the plan. Each person needs separately owned areas so the reflections differ.
-- **"Discuss / request an alternative" on a diagram:** listed as a UI scope cut. P2 requires it, so keep at least the text version.
-- **Timing:** Q&A time is unknown, so rehearse to 11:00.
+- **MCP (C4, §6):** none of the proposals mention it.
+- **P7 "bug report":** a CR kind with no flow and no demo. Make one showcase CR a bug report.
+- **A maintenance change per showcase,** with the CR file, diffs and green tests committed. Only the demo CR is planned.
+- **C2 "each kind":** label the requirement, design and code changes explicitly as C2 in the demo.
+- **C7 "comment on quality":** there is no rubric or human assessment. Add a quality table per showcase.
+- **"Where sync fails":** only the consistency proposal covers it. Every area needs its own list.
+- **NFR-03, single key:** decide on an Ollama fallback or document the risk. Ask on 10 Nov.
+- **Medium web front end outside UML:** a hidden drift area. Model it or scope it out.
+- **Tests for the environment itself** (renderers, patch applier, drift): missing. Graders will ask.
+- **Report:** the AI-tool log per interaction mode is not in the plan. Split ownership so each person's reflection differs.
+- **"Request an alternative" (P2)** is on the UI cut list. Keep at least the text version.
 
 ## 6. Five things that would set this group apart
 
