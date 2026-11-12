@@ -55,18 +55,20 @@ def parse_log(raw: str) -> list[Commit]:
         if m and m["scope"] == "changelog":
             continue  # regenerating the changelog is bookkeeping, and could never list itself
         c = Commit(sha, author, date, *(m.group("type", "scope", "summary") if m else ("legacy", "", subject)))
-        why_lines = []
-        for line in body.splitlines():
-            t = TRAILER.match(line)
-            if t and t["key"] == "Refs":
-                c.refs = _split(t["value"])
-            elif t and t["key"] == "AI-Tool":
-                c.ai_tools = _split(t["value"])
-            elif t and t["key"] == "Co-Authored-By":
-                c.co_authors.append(t["value"].split(" <")[0])
-            elif not t:
-                why_lines.append(line)
-        c.why = "\n".join(why_lines).strip().split("\n\n")[0].replace("\n", " ")
+        # Trailers only count in the last paragraph (as in git): a body line like
+        # "tool: branch + PR" must stay part of the why.
+        paragraphs = body.strip().split("\n\n")
+        last = paragraphs[-1].splitlines() if paragraphs else []
+        if last and all(TRAILER.match(l) for l in last):
+            paragraphs.pop()
+            for t in map(TRAILER.match, last):
+                if t["key"] == "Refs":
+                    c.refs = _split(t["value"])
+                elif t["key"] == "AI-Tool":
+                    c.ai_tools = _split(t["value"])
+                elif t["key"] == "Co-Authored-By":
+                    c.co_authors.append(t["value"].split(" <")[0])
+        c.why = paragraphs[0].strip().replace("\n", " ") if paragraphs and paragraphs[0].strip() else ""
         commits.append(c)
     return commits
 

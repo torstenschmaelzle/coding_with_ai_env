@@ -55,3 +55,11 @@ def test_changelog_bookkeeping_commits_excluded():
     bookkeeping = ("ddddddd4444", "Valeria", "2026-11-22", "docs(changelog): regenerate for W47",
                    "Weekly.\n\nRefs: ADR-0012\nAI-Tool: none\n")
     assert [c.sha for c in parse_log(raw(bookkeeping, C1))] == ["aaaaaaa1111"]
+
+
+def test_colon_lines_in_body_are_not_trailers():
+    body = ("Records what and which AI\ntool: branch + PR per topic.\n\n"
+            "Refs: ADR-0012\nAI-Tool: none\n")
+    [c] = parse_log(raw(("eeeeeee5555", "T", "2026-11-12", "docs(process): x", body)))
+    assert c.why == "Records what and which AI tool: branch + PR per topic."
+    assert c.refs == ["ADR-0012"]
