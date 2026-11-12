@@ -1,0 +1,137 @@
+"""RunManager: starts and resumes runs in background threads; all run state lives in the checkpoint.
+
+Nothing important is kept in memory, so a server restart loses nothing: `view()` reads the pending gate
+from the SqliteSaver checkpoint and `resume()` continues it (Spike A, plan §5 W1).
+"""
+
+# implements: ENV-01, ENV-02
+
+import json
+import re
+import sqlite3
+import threading
+import uuid
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from langgraph.checkpoint.sqlite import SqliteSaver
+from langgraph.types import Command
+
+from env.agents.requirements import RequirementsAgent
+from env.artefacts.store import ArtefactStore
+from env.llm.client import LLMClient
+
+from .events import EventLog
+from .graph import Deps, build_p1_graph
+
+
+@dataclass
+class RunView:
+    run_id: str
+    name: str
+    status: str  # running | waiting | done | stopped | error
+    gate: dict | None = None
+    values: dict = field(default_factory=dict)
+    error: str | None = None
+
+
+@dataclass
+class RunInfo:
+    run_id: str
+    name: str
+    created: str = ""
+
+
+def _slug(name: str) -> str:
+    return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "project"
+
+
+class RunManager:
+    def __init__(self, home: Path | str, llm: LLMClient):
+        self.home = Path(home)
+        self.home.mkdir(parents=True, exist_ok=True)
+        self.llm = llm
+        conn = sqlite3.connect(self.home / "checkpoints.sqlite", check_same_thread=False)
+        self.graph = build_p1_graph(Deps(agent=RequirementsAgent(llm), events=self._events), SqliteSaver(conn))
+        self._threads: dict[str, threading.Thread] = {}
+        self._errors: dict[str, str] = {}
+        self._lock = threading.Lock()
+
+    # ---------- runs
+    def _index_path(self) -> Path:
+        return self.home / "runs.json"
+
+    def list_runs(self) -> list[RunInfo]:
+        if not self._index_path().exists():
+            return []
+        return [RunInfo(**r) for r in json.loads(self._index_path().read_text(encoding="utf-8"))]
+
+    def _events(self, run_id: str) -> EventLog:
+        return EventLog(self.home / "runs" / run_id / "events.jsonl")
+
+    def events(self, run_id: str, since: int = 0) -> list[dict]:
+        return self._events(run_id).read(since)
+
+    def exists(self, run_id: str) -> bool:
+        return any(r.run_id == run_id for r in self.list_runs())
+
+    def start(self, name: str, description: str) -> str:
+        run_id = f"{_slug(name)}-{uuid.uuid4().hex[:6]}"
+        root = self.home / "projects" / run_id
+        store = ArtefactStore(root)
+        store.init(name)
+        (root / "00-input").mkdir(exist_ok=True)
+        (root / "00-input" / "description.md").write_text(description.strip() + "\n", encoding="utf-8")
+        runs = [r.__dict__ for r in self.list_runs()] + [{"run_id": run_id, "name": name}]
+        self._index_path().write_text(json.dumps(runs, indent=2, ensure_ascii=False), encoding="utf-8")
+        self._events(run_id).log("orchestrator", "P1", f"Project '{name}' created")
+        self._launch(run_id, {"run_id": run_id, "name": name, "project_root": str(root),
+                              "description": description.strip(), "phase": "P1", "round": 1, "clarifications": []})
+        return run_id
+
+    def resume(self, run_id: str, message: dict) -> None:
+        self._launch(run_id, Command(resume=message))
+
+    def _config(self, run_id: str) -> dict:
+        return {"configurable": {"thread_id": run_id}}
+
+    def _launch(self, run_id: str, payload) -> None:
+        with self._lock:
+            t = self._threads.get(run_id)
+            if t and t.is_alive():
+                raise RuntimeError("this run is already working")
+            self._errors.pop(run_id, None)
+
+            def work():
+                try:
+                    self.graph.invoke(payload, self._config(run_id))
+                except Exception as e:  # shown in the UI, never swallowed (ENV-05)
+                    self._errors[run_id] = f"{type(e).__name__}: {e}"
+                    self._events(run_id).log("orchestrator", "-", f"Run stopped: {e}", level="error")
+
+            t = threading.Thread(target=work, name=f"run-{run_id}", daemon=True)
+            self._threads[run_id] = t
+            t.start()
+
+    def wait(self, run_id: str, timeout: float = 30) -> None:
+        t = self._threads.get(run_id)
+        if t:
+            t.join(timeout)
+
+    def view(self, run_id: str) -> RunView:
+        info = next(r for r in self.list_runs() if r.run_id == run_id)
+        state = self.graph.get_state(self._config(run_id))
+        values = dict(state.values or {})
+        t = self._threads.get(run_id)
+        if t and t.is_alive():
+            return RunView(run_id, info.name, "running", values=values)
+        if run_id in self._errors:
+            return RunView(run_id, info.name, "error", values=values, error=self._errors[run_id])
+        if state.interrupts:
+            return RunView(run_id, info.name, "waiting", gate=state.interrupts[0].value, values=values)
+        if state.next:
+            return RunView(run_id, info.name, "stopped", values=values)  # crashed mid-node: can be continued
+        return RunView(run_id, info.name, "done", values=values)
+
+    def continue_run(self, run_id: str) -> None:
+        self._launch(run_id, None)

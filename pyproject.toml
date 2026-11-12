@@ -6,7 +6,16 @@ requires-python = ">=3.12"
 dependencies = [
     "pydantic>=2.9",
     "httpx>=0.27",
+    "langgraph>=1.2",
+    "langgraph-checkpoint-sqlite>=3.1",
+    "fastapi>=0.115",
+    "uvicorn>=0.30",
+    "jinja2>=3.1",
+    "python-multipart>=0.0.9",
 ]
+
+[project.scripts]
+env = "env.cli:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8"]
@@ -17,6 +26,10 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+"env.agents" = ["prompts/*.md"]
+"env.ui" = ["templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
