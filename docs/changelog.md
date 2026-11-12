@@ -8,17 +8,18 @@
 
 | Author | Commits |
 |---|---|
-| Torsten Schmälzle | 21 |
+| Torsten Schmälzle | 22 |
 
 | AI tool (mode) | Commits |
 |---|---|
-| Claude Code (agentic) | 5 |
+| Claude Code (agentic) | 6 |
 | no AI tool declared | 16 |
 
 ## 2026-W46
 
 | Date | Who | What (where) | Why | Refs | AI tool | Commit |
 |---|---|---|---|---|---|---|
+| 2026-11-12 | Torsten Schmälzle | **docs**(adr) accept ADRs 0002 and 0007-0012 after Valeria's agreement | Valeria agreed to the implementation plan and the proposed ADRs, so the build can start on decided ground. Branch protection was ruled out as unnecessary (hooks + CI guard suffice). | ADR-0002, ADR-0007, ADR-0008, ADR-0009, ADR-0010, ADR-0011, ADR-0012, Q14, Q1b, Q17 | Claude Code (agentic) | [`28d425b`](https://github.com/torstenschmaelzle/coding_with_ai_env/commit/28d425b272d6f40bfe841302f88181f9cd0b6eca) |
 | 2026-11-12 | Torsten Schmälzle | **fix**(scripts) read changelog trailers only from the last paragraph | A body line "tool: branch + PR per topic" was parsed as a trailer and silently dropped from the why column. Git itself only treats the final paragraph as trailers; the changelog now does the same. | ADR-0012 | Claude Code (agentic) | [`9109630`](https://github.com/torstenschmaelzle/coding_with_ai_env/commit/910963031d6ccb5d9957e05f51350c0794322396) |
 | 2026-11-12 | Torsten Schmälzle | **fix**(scripts) normalise author names and skip changelog commits | Dogfooding showed two problems: this clone wrote "torstenschmaelzle" instead of "Torsten Schmälzle", splitting one person in two in the statistics; and a changelog commit can never list itself, so --check was always stale. .mailmap + %aN fix the first, skipping docs(changelog) commits fixes the second. | ADR-0012 | Claude Code (agentic) | [`edf0ef8`](https://github.com/torstenschmaelzle/coding_with_ai_env/commit/edf0ef898ab87cbbc1a4bd26579590b33e98b3bc) |
 | 2026-11-12 | Torsten Schmälzle | **docs**(requirements) align stale docs with plan, NFR-03 uses lab key | Several docs contradicted the implementation plan (7-agent architecture, old layout, showcase placeholders); NFR-03 required a second provider the instructors do not allow. We use the lab's OpenRouter key only. | NFR-02, NFR-03, ADR-0004, ADR-0008, ADR-0011, Q13, Q16, Q17 | Claude Code (agentic) | [`9b8d491`](https://github.com/torstenschmaelzle/coding_with_ai_env/commit/9b8d491e902f88ee9cf3d1751c1496af80ad9b35) |
