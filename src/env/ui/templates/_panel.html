@@ -1,0 +1,78 @@
+{% set rid = view.run_id %}
+{% if view.status == "running" %}
+  <h2><span class="spinner"></span>Working…</h2>
+  <p class="muted">Follow the activity feed. This panel updates by itself.</p>
+
+{% elif view.status == "error" or view.status == "stopped" %}
+  <h2>The run stopped</h2>
+  <div class="notice err">{{ view.error or "The server stopped while an agent was working." }}</div>
+  <form hx-post="/runs/{{ rid }}/continue" hx-target="#panel"><div class="actions"><button class="primary">Continue</button></div></form>
+
+{% elif view.status == "waiting" and gate.gate == "error" %}
+  <h2>{% if gate.reason == "budget_exhausted" %}LLM budget used up{% else %}An agent call failed{% endif %}</h2>
+  <div class="notice err">{{ gate.message }}</div>
+  <p class="muted">Nothing was lost — the run is saved at this point.{% if gate.reason == "budget_exhausted" %} Retry tomorrow, or switch to replay mode.{% endif %}</p>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel"><div class="actions"><button class="primary" name="action" value="retry">Retry {{ gate.step }}</button></div></form>
+
+{% elif view.status == "waiting" and gate.gate == "P1.questions" %}
+  <h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>
+  <p class="muted">The RequirementsAgent found gaps in the description. Answer what you can — empty answers use the stated assumption.</p>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    {% for q in gate.questions %}{% set i = loop.index0 %}
+    <div class="question">
+      <strong>{{ q.question }}</strong>
+      {% if q.why %}<div class="why">Why it matters: {{ q.why }}</div>{% endif %}
+      {% if q.options %}<div class="options">{% for o in q.options %}<button type="button" onclick="this.closest('.question').querySelector('input').value=this.textContent">{{ o }}</button>{% endfor %}</div>{% endif %}
+      <input type="text" name="answer_{{ i }}" placeholder="Assumption if empty: {{ q.assumption_if_unanswered }}">
+    </div>
+    {% endfor %}
+    <div class="actions">
+      <button class="primary" name="action" value="answer">Send answers</button>
+      <button name="action" value="skip">Skip — use the assumptions</button>
+    </div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "P1" %}
+  <h2>Requirements — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">{{ gate.summary }}. Nothing is written until you approve.</p>
+  {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
+  <table>
+    <tr><th>ID</th><th>Requirement and acceptance criteria</th><th>Kind</th><th>Priority</th></tr>
+    {% for r in gate.requirements %}
+    <tr>
+      <td><span class="id">{{ r.id }}</span></td>
+      <td><strong>{{ r.name }}</strong>{% for f in r.flags %} <span class="chip flag">{{ f }}</span>{% endfor %}
+        {% if r.description %}<div class="muted">{{ r.description }}</div>{% endif %}
+        {% if r.acceptance %}<ul class="ac">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span> Given {{ a.given }}, when {{ a.when }}, then {{ a.then }}</li>{% endfor %}</ul>
+        {% else %}<div class="notice">No acceptance criteria — this cannot be tested yet.</div>{% endif %}</td>
+      <td>{{ r.kind|replace("_", "-") }}</td><td>{{ r.priority }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Split REQ-001 into booking and cancelling; the limit is 3 h, not 2 h."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve requirements</button>
+      <button name="action" value="revise">Revise with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "done" and view.values.outcome == "approved" %}
+  <h2>Requirements approved</h2>
+  <p class="muted">Committed as <span class="id">{{ view.values.commit[:7] }}</span>. Next phase: P2 design (arrives in W2).</p>
+  <table>
+    <tr><th>ID</th><th>Requirement</th><th>Status</th></tr>
+    {% for r in approved %}
+    <tr><td><span class="id">{{ r.id }}</span></td>
+      <td><strong>{{ r.name }}</strong>{% if r.source_clarifications %} <span class="muted">from {% for c in r.source_clarifications %}<span class="id">{{ c }}</span> {% endfor %}</span>{% endif %}
+        <ul class="ac">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span> Given {{ a.given }}, when {{ a.when }}, then {{ a.then }}</li>{% endfor %}</ul></td>
+      <td><span class="chip live">{{ r.status }}</span></td></tr>
+    {% endfor %}
+  </table>
+
+{% elif view.status == "done" %}
+  <h2>Draft rejected</h2>
+  <p class="muted">Nothing was written to the project. <a href="/">Start again</a>.</p>
+{% endif %}

@@ -1,0 +1,119 @@
+"""Web UI (ADR 0010). Every developer decision is a POST to /runs/{id}/resume; the activity feed and the
+gate panel update over one SSE stream. The UI holds no state of its own — it renders the RunManager."""
+
+# implements: ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-12
+
+import asyncio
+import json
+from pathlib import Path
+
+from fastapi import FastAPI, Form, HTTPException, Request
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+
+from env.artefacts.store import ArtefactStore
+from env.orchestrator.runner import RunManager
+
+HERE = Path(__file__).parent
+PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"),
+          ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")]
+
+
+def create_app(manager: RunManager) -> FastAPI:
+    app = FastAPI(title="AI-assisted SE environment")
+    app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+    templates = Jinja2Templates(directory=HERE / "templates")
+
+    def run_or_404(run_id: str):
+        if not manager.exists(run_id):
+            raise HTTPException(404, "unknown run")
+        return manager.view(run_id)
+
+    def budget() -> dict:
+        cfg = manager.llm.config
+        return {"model": cfg.model, "mode": cfg.mode, "tokens_today": manager.llm.ledger.tokens_today(),
+                "limit": cfg.daily_token_limit}
+
+    def panel_context(view) -> dict:
+        ctx = {"view": view, "gate": view.gate or {}}
+        if view.status == "done" and view.values.get("outcome") == "approved":
+            model = ArtefactStore(view.values["project_root"]).load()
+            ctx["approved"] = [r for r in model.requirements.values()]
+            ctx["clarifications"] = model.clarifications
+        return ctx
+
+    @app.get("/", response_class=HTMLResponse)
+    def index(request: Request):
+        return templates.TemplateResponse(request, "index.html", {"runs": manager.list_runs(), "budget": budget()})
+
+    @app.post("/runs")
+    def create_run(request: Request, name: str = Form(""), description: str = Form("")):
+        if not description.strip():
+            return templates.TemplateResponse(request, "index.html", {
+                "runs": manager.list_runs(), "budget": budget(), "error": "Please describe the software you want.",
+                "name": name}, status_code=400)
+        run_id = manager.start(name.strip() or "Untitled project", description)
+        return RedirectResponse(f"/runs/{run_id}", status_code=303)
+
+    @app.get("/runs/{run_id}", response_class=HTMLResponse)
+    def run_page(request: Request, run_id: str):
+        view = run_or_404(run_id)
+        return templates.TemplateResponse(request, "run.html", {
+            "view": view, "phases": PHASES, "current": view.values.get("phase", "P1"), "budget": budget(),
+            "description": view.values.get("description", "")})
+
+    @app.get("/runs/{run_id}/panel", response_class=HTMLResponse)
+    def panel(request: Request, run_id: str):
+        return templates.TemplateResponse(request, "_panel.html", panel_context(run_or_404(run_id)))
+
+    @app.post("/runs/{run_id}/resume", response_class=HTMLResponse)
+    async def resume(request: Request, run_id: str):
+        view = run_or_404(run_id)
+        form = await request.form()
+        action = str(form.get("action", ""))
+        if view.status != "waiting" or action not in (view.gate or {}).get("options", []):
+            raise HTTPException(409, f"cannot '{action}' now (run is {view.status})")
+        message: dict = {"action": action}
+        if action == "answer":
+            n = len(view.gate.get("questions", []))
+            message["answers"] = [str(form.get(f"answer_{i}", "")).strip() or None for i in range(n)]
+        if action == "revise":
+            message["feedback"] = str(form.get("feedback", ""))
+        manager.resume(run_id, message)
+        return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
+
+    @app.post("/runs/{run_id}/continue", response_class=HTMLResponse)
+    def continue_run(request: Request, run_id: str):
+        view = run_or_404(run_id)
+        if view.status not in ("stopped", "error"):
+            raise HTTPException(409, f"run is {view.status}")
+        manager.continue_run(run_id)
+        return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
+
+    @app.get("/runs/{run_id}/stream")
+    async def stream(request: Request, run_id: str, once: int = 0):
+        run_or_404(run_id)
+        event_tpl = templates.get_template("_event.html")
+
+        def sse(event: str, data: str) -> str:
+            return f"event: {event}\ndata: {data.replace(chr(10), ' ')}\n\n"
+
+        async def gen():
+            sent, last = 0, None
+            while True:
+                for e in manager.events(run_id, since=sent):
+                    sent += 1
+                    yield sse("activity", event_tpl.render(e=e))
+                v = manager.view(run_id)
+                signature = json.dumps([v.status, v.gate, v.error], sort_keys=True, default=str)
+                if signature != last:
+                    last = signature
+                    yield sse("panel", v.status)
+                if once or await request.is_disconnected():
+                    return
+                await asyncio.sleep(0.4)
+
+        return StreamingResponse(gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})
+
+    return app

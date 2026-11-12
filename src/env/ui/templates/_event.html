@@ -1,0 +1,1 @@
+<li class="{{ e.level }}"><span class="who">{{ e.agent }}</span> <span class="muted">{{ e.phase }} · {{ e.ts[11:19] }}</span><br>{{ e.msg }}{% if e.tokens %} <span class="muted">· {{ e.tokens }} tok{% if e.cached %}, replayed{% endif %}</span>{% endif %}</li>
