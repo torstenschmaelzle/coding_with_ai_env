@@ -1,0 +1,111 @@
+import os
+import re
+from pathlib import Path
+
+import pytest
+
+from env.render import RenderError, render, to_svg
+from env.render.svg import find_jar
+
+GOLDEN = Path(__file__).parent / "golden"
+UPDATE = os.environ.get("UPDATE_GOLDEN") == "1"
+
+
+def check_golden(name: str, text: str):
+    path = GOLDEN / name
+    if UPDATE or not path.exists():
+        path.write_text(text, encoding="utf-8")
+    assert text == path.read_text(encoding="utf-8"), f"{name} changed — inspect, then UPDATE_GOLDEN=1"
+
+
+@pytest.mark.req("ENV-20")
+def test_use_case_diagram_golden(booking_model):
+    check_golden("use-cases.puml", render("use_case", booking_model))
+
+
+@pytest.mark.req("ENV-20")
+def test_class_diagram_golden(booking_model):
+    check_golden("design-classes.puml", render("class", booking_model))
+
+
+@pytest.mark.req("ENV-06", "ENV-24")
+def test_every_element_carries_its_id_as_link(booking_model):
+    uc, cls = render("use_case", booking_model), render("class", booking_model)
+    for eid in [*booking_model.actors, *booking_model.use_cases]:
+        assert f"[[#{eid}" in uc, eid
+    ids = [*booking_model.classes, *booking_model.enums, *booking_model.associations]
+    ids += [m.id for c in booking_model.classes.values() for m in (*c.attributes, *c.operations)]
+    for eid in ids:
+        if eid != "ASC-002":  # an unlabeled dependency has no text to click
+            assert f"[[#{eid}" in cls, eid
+
+
+def test_rendering_is_deterministic(booking_model):
+    assert render("class", booking_model) == render("class", booking_model)
+
+
+@pytest.mark.req("ENV-22")
+def test_rename_shows_up_everywhere_the_operation_is_used(booking_model):
+    booking_model.classes["CLS-003"].operations[0].name = "reserve"
+    assert "reserve(room : Room, start : datetime) : Booking" in render("class", booking_model)
+
+
+def test_highlight_marks_elements(booking_model):
+    out = render("class", booking_model, highlight_ids={"CLS-002"})
+    line = next(l for l in out.splitlines() if "as CLS_002" in l)
+    assert "#FFF3B0" in line
+
+
+def test_names_cannot_break_out_of_plantuml(booking_model):
+    booking_model.classes["CLS-001"].name = 'Room" as X [[evil]]'
+    out = render("class", booking_model)
+    assert '"Room\' as X (evil)" as CLS_001' in out
+
+
+def test_unknown_view_rejected(booking_model):
+    with pytest.raises(ValueError, match="unknown view"):
+        render("sequence-of-dreams", booking_model)
+
+
+needs_java = pytest.mark.skipif(find_jar() is None, reason="PlantUML jar missing: python scripts/fetch_plantuml.py")
+
+
+@needs_java
+@pytest.mark.req("ENV-21", "ENV-06")
+@pytest.mark.parametrize("view", ["use_case", "class"])
+def test_svg_has_a_clickable_link_for_every_id(booking_model, view, tmp_path):
+    """Spike C regression: IDs become <a href="#ID"> around the visible label, never as stray text."""
+    puml = render(view, booking_model)
+    svg = to_svg(puml, cache_dir=tmp_path)
+    linked = set(re.findall(r'href="#([A-Z]+-\d+)"', svg))
+    assert linked == set(re.findall(r"\[\[#([A-Z]+-\d+)", puml))
+    assert not re.search(r">#[A-Z]+-\d+</text>", svg), "an ID leaked into the visible text"
+    assert "Dot executable" not in svg, "must render without Graphviz (smetana)"
+
+
+@needs_java
+@pytest.mark.req("ENV-21")
+def test_labels_with_brackets_braces_and_ampersands_render_verbatim(booking_model, tmp_path):
+    booking_model.classes["CLS-001"].attributes[0].name = "tags & notes"
+    svg = to_svg(render("class", booking_model), cache_dir=tmp_path)
+    visible = " ".join(re.findall(r">([^<>]+)</text>", svg)).replace("&amp;", "&")
+    assert "find_free() : list[Room] {static}" in visible
+    assert "tags & notes : str" in visible
+
+
+@needs_java
+@pytest.mark.req("ENV-21")
+def test_svg_cache_avoids_rerendering(booking_model, tmp_path):
+    puml = render("use_case", booking_model)
+    first = to_svg(puml, cache_dir=tmp_path)
+    assert len(list(tmp_path.glob("*.svg"))) == 1
+    (next(tmp_path.glob("*.svg"))).write_text("<svg>cached</svg>")
+    assert to_svg(puml, cache_dir=tmp_path) == "<svg>cached</svg>"
+    assert first.startswith("<?xml") or first.startswith("<svg")
+
+
+@needs_java
+@pytest.mark.req("ENV-05")
+def test_broken_plantuml_raises_render_error(tmp_path):
+    with pytest.raises(RenderError, match="line"):
+        to_svg("@startuml\nclass {{{ \n@enduml\n", cache_dir=tmp_path)
