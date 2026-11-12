@@ -1,0 +1,2 @@
+# Tooling for the repo itself (docs checks, commit lint, tests of the scripts).
+pytest>=8
