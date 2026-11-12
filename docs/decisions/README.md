@@ -27,3 +27,4 @@ what C4 graders look for.
 | [0009](0009-llm-client-cache-and-budget.md) | LLM client with cache, replay modes, token ledger and budget-exhausted gate | Proposed | 2026-11-09 |
 | [0010](0010-ui-fastapi-htmx-sse.md) | UI: FastAPI + Jinja + HTMX + SSE | Proposed | 2026-11-09 |
 | [0011](0011-showcase-projects.md) | Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board | Proposed | 2026-11-09 |
+| [0012](0012-documentation-and-attribution-workflow.md) | Documentation and attribution workflow: branches, PRs, commit trailers, generated changelog | Proposed | 2026-11-12 |

@@ -2,16 +2,49 @@ name: docs
 
 on:
   push:
-    paths: ["**.md", "scripts/check_docs.py", ".github/workflows/docs.yml"]
+    branches: [main]
   pull_request:
-    paths: ["**.md", "scripts/check_docs.py", ".github/workflows/docs.yml"]
 
 jobs:
-  check:
+  docs:
+    name: docs, traceability, script tests
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest scripts/tests -q
       - run: python scripts/check_docs.py
+      - run: python scripts/trace_report.py --check
+
+  commits:
+    name: commit messages (who / what / why / AI tool)
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/check_commits.py --range "origin/${{ github.base_ref }}..${{ github.event.pull_request.head.sha }}"
+
+  branch-guard:
+    name: main only changes through PRs
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      # Branch protection needs GitHub Pro on a private repo; until then this makes a direct push visible:
+      # a push to main whose head is not a merge commit fails this job (and shows red on the commit).
+      - run: |
+          parents=$(git rev-list --parents -n 1 HEAD | wc -w)
+          if [ "$parents" -lt 3 ]; then
+            echo "::error::Direct commit on main ($(git log -1 --format='%h %an: %s')). Use a branch + PR (CONTRIBUTING.md §2)."
+            exit 1
+          fi
