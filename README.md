@@ -6,7 +6,7 @@ A multi-agent, LLM-based environment that accompanies a developer through a whol
 requirements → UML design → design refinement → code → tests → deployment → maintenance,
 with the developer approving every step and all artefacts kept consistent under change.
 
-> Status: **design done, build starts W1** (2026-11-09). Stack: Python, LangGraph, DeepSeek V4.1 Flash via
+> Status: **W1 in progress** — P1 (clarifying questions → requirements → approval) runs end to end. Stack: Python, LangGraph, DeepSeek V4.1 Flash via
 > OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Repository map
@@ -40,6 +40,15 @@ with the developer approving every step and all artefacts kept consistent under 
 git config commit.template .gitmessage && git config core.hooksPath .githooks
 python -m pip install -r requirements-dev.txt
 cp .env.example .env   # add the OpenRouter key the lab gave our group — never commit .env
+```
+
+Run the environment (needs Python ≥ 3.12):
+
+```bash
+python -m pip install -e ".[dev]"
+env ping               # one live call: is the lab key working?
+env serve              # web UI on http://127.0.0.1:8000 — P1 requirements works end to end (W1)
+python -m pytest       # tests of the environment
 ```
 
 ## Deadlines (from the Project Requirements PDF — "to be confirmed")

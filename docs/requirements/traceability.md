@@ -53,16 +53,16 @@ edit between the markers; CI fails if the table is stale.
 <!-- trace:begin -->
 | Requirement | Implemented in | Tested by | Status |
 |---|---|---|---|
-| ENV-01 | — | — | ⬜ |
-| ENV-02 | `src/env/artefacts/store.py` | `tests/artefacts/test_store.py::test_undo_restores_previous_model`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids`, `tests/artefacts/test_store.py::test_reset_discards_unapproved_changes` | ✅ |
-| ENV-03 | — | — | ⬜ |
-| ENV-04 | — | — | ⬜ |
-| ENV-05 | `src/env/llm/client.py`, `src/env/llm/transport.py` | `tests/llm/test_client.py::test_invalid_json_is_repaired_at_most_twice`, `tests/llm/test_ping.py::test_ping_reports_success`, `tests/llm/test_ping.py::test_ping_without_key_explains_what_to_do`, `tests/llm/test_transport.py::test_other_errors_are_reported_without_the_key` | ✅ |
+| ENV-01 | `src/env/orchestrator/runner.py`, `src/env/ui/app.py` | `tests/orchestrator/test_p1_flow.py::test_questions_then_requirements_then_approval`, `tests/ui/test_app.py::test_p1_end_to_end_through_the_web_ui` | ✅ |
+| ENV-02 | `src/env/artefacts/store.py`, `src/env/orchestrator/graph.py`, `src/env/orchestrator/runner.py`, `src/env/ui/app.py` | `tests/artefacts/test_store.py::test_undo_restores_previous_model`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids`, `tests/artefacts/test_store.py::test_reset_discards_unapproved_changes`, `tests/orchestrator/test_p1_flow.py::test_questions_then_requirements_then_approval`, `tests/orchestrator/test_p1_flow.py::test_restart_resumes_from_checkpoint`, `tests/ui/test_app.py::test_p1_end_to_end_through_the_web_ui` | ✅ |
+| ENV-03 | `src/env/ui/app.py` | `tests/orchestrator/test_p1_flow.py::test_revise_sends_feedback_and_reject_changes_nothing` | ✅ |
+| ENV-04 | `src/env/orchestrator/events.py`, `src/env/ui/app.py` | `tests/orchestrator/test_p1_flow.py::test_activity_log_says_what_each_agent_does`, `tests/ui/test_app.py::test_activity_stream_sends_events` | ✅ |
+| ENV-05 | `src/env/llm/client.py`, `src/env/llm/transport.py`, `src/env/orchestrator/graph.py`, `src/env/ui/app.py` | `tests/llm/test_client.py::test_invalid_json_is_repaired_at_most_twice`, `tests/llm/test_ping.py::test_ping_reports_success`, `tests/llm/test_ping.py::test_ping_without_key_explains_what_to_do`, `tests/llm/test_transport.py::test_other_errors_are_reported_without_the_key`, `tests/orchestrator/test_p1_flow.py::test_llm_error_becomes_a_gate_with_retry`, `tests/test_cli.py::test_ping_without_key_fails_cleanly` | ✅ |
 | ENV-06 | `src/env/artefacts/ids.py`, `src/env/artefacts/model.py`, `src/env/artefacts/ops.py` | `tests/artefacts/test_ids.py::test_allocator_counts_per_prefix_with_three_digits`, `tests/artefacts/test_ids.py::test_allocator_continues_from_stored_counters`, `tests/artefacts/test_ops.py::test_add_assigns_ids_in_code_and_resolves_handles`, `tests/artefacts/test_ops.py::test_handles_inside_nested_lists_get_field_specific_prefixes` | ✅ |
-| ENV-10 | — | — | ⬜ |
-| ENV-11 | — | — | ⬜ |
-| ENV-12 | `src/env/artefacts/ops.py`, `src/env/artefacts/store.py` | `tests/artefacts/test_ops.py::test_update_rename_and_reapproval`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids` | ✅ |
-| ENV-13 | — | — | ⬜ |
+| ENV-10 | `src/env/agents/requirements.py` | `tests/agents/test_requirements_agent.py::test_draft_becomes_a_patch_with_ids_acceptance_criteria_and_clarifications` | ✅ |
+| ENV-11 | `src/env/agents/requirements.py`, `src/env/orchestrator/graph.py` | `tests/agents/test_requirements_agent.py::test_asks_clarifying_questions_instead_of_guessing`, `tests/agents/test_requirements_agent.py::test_previous_answers_are_given_back_to_the_model`, `tests/agents/test_requirements_agent.py::test_no_more_than_two_question_rounds`, `tests/orchestrator/test_p1_flow.py::test_questions_then_requirements_then_approval`, `tests/orchestrator/test_p1_flow.py::test_developer_can_skip_questions_and_accept_assumptions` | ✅ |
+| ENV-12 | `src/env/artefacts/ops.py`, `src/env/artefacts/store.py`, `src/env/orchestrator/graph.py`, `src/env/ui/app.py` | `tests/agents/test_requirements_agent.py::test_feedback_and_current_draft_are_sent_when_revising`, `tests/artefacts/test_ops.py::test_update_rename_and_reapproval`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids`, `tests/orchestrator/test_p1_flow.py::test_revise_sends_feedback_and_reject_changes_nothing`, `tests/ui/test_app.py::test_p1_end_to_end_through_the_web_ui` | ✅ |
+| ENV-13 | `src/env/agents/requirements.py` | `tests/agents/test_requirements_agent.py::test_draft_becomes_a_patch_with_ids_acceptance_criteria_and_clarifications` | ✅ |
 | ENV-20 | — | — | ⬜ |
 | ENV-21 | — | — | ⬜ |
 | ENV-22 | — | — | ⬜ |
@@ -84,11 +84,11 @@ edit between the markers; CI fails if the table is stale.
 | ENV-63 | — | — | ⬜ |
 | ENV-64 | — | — | ⬜ |
 | ENV-65 | — | — | ⬜ |
-| NFR-01 | — | — | ⬜ |
+| NFR-01 | `src/env/agents/registry.py` | — | 🟨 untested |
 | NFR-02 | — | — | ⬜ |
 | NFR-03 | `src/env/llm/client.py`, `src/env/llm/config.py`, `src/env/llm/transport.py` | `tests/llm/test_client.py::test_replay_calls_api_once_then_serves_from_cache`, `tests/llm/test_client.py::test_replay_strict_never_goes_live`, `tests/llm/test_client.py::test_daily_token_limit_raises_budget_exhausted_before_calling`, `tests/llm/test_transport.py::test_payment_required_means_budget_exhausted` | ✅ |
 | NFR-04 | `src/env/llm/cache.py`, `src/env/llm/client.py` | `tests/llm/test_client.py::test_ledger_counts_tokens_per_agent_and_phase` | ✅ |
 | NFR-05 | `src/env/artefacts/model.py`, `src/env/artefacts/store.py` | `tests/artefacts/test_store.py::test_init_creates_git_repo_with_empty_model`, `tests/artefacts/test_store.py::test_apply_writes_model_and_patch_log` | ✅ |
-| NFR-06 | `src/env/llm/client.py` | `tests/llm/test_client.py::test_invalid_json_is_repaired_at_most_twice` | ✅ |
+| NFR-06 | `src/env/llm/client.py` | `tests/agents/test_requirements_agent.py::test_no_more_than_two_question_rounds`, `tests/llm/test_client.py::test_invalid_json_is_repaired_at_most_twice` | ✅ |
 | NFR-07 | — | — | ⬜ |
 <!-- trace:end -->

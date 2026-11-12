@@ -4,7 +4,7 @@ How the code of the environment is organised. **Keep this file in sync with `src
 same commit/PR that adds, moves or removes a module. (AI coding tools are instructed to do this too, see
 [`AGENTS.md`](../AGENTS.md).)
 
-> Status: W1 in progress — `src/env/artefacts` and `src/env/llm` exist. Layout from [implementation-plan §3](implementation-plan.md). CI
+> Status: W1 — `artefacts`, `llm`, `agents` (RequirementsAgent), `orchestrator` (P1 graph) and `ui` exist; `env serve` runs P1 end to end. Layout from [implementation-plan §3](implementation-plan.md). CI
 > (`scripts/check_docs.py`) fails if a package under `src/env/` has no section below.
 
 ## Layout
@@ -62,6 +62,37 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 - **Requirements:** ENV-05, NFR-03, NFR-04, NFR-06
 - **Owner:** Torsten (plan §5)
 - **Related ADRs:** [0004](decisions/0004-llm-deepseek-via-openrouter.md), [0009](decisions/0009-llm-client-cache-and-budget.md)
+
+### `src/env/agents`
+- **Purpose:** the LLM agents and their registry. W1: `RequirementsAgent` (P1).
+- **Main types / functions:** `registry.py` `AgentSpec`, `REGISTRY` (source for the C4 architecture table) · `prompts.py` `load_prompt(name)` (versioned `prompts/*.md`; the version is part of the cache key — bump it on every edit) · `requirements.py` `RequirementsAgent.clarify(description, answered, round)` (≤ 2 rounds, cap in code), `.draft(description, clarifications, feedback, previous) -> DraftResult`, `.to_patch()` (LLM answers domain JSON, code builds the `ModelPatch`; hallucinated references are dropped and reported).
+- **Depends on:** `env.llm`, `env.artefacts.ops`.
+- **Used by:** `env.orchestrator.graph`.
+- **Requirements:** ENV-10, ENV-11, ENV-13, NFR-01
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md)
+
+### `src/env/orchestrator`
+- **Purpose:** LangGraph phase state machine with approval gates (interrupts), checkpointed in SQLite; runs in background threads.
+- **Main types / functions:** `graph.py` `build_p1_graph(deps, checkpointer)` — `clarify ⟲ ask` (questions gate) → `draft` (preview only) → `gate` (approve / revise / reject) → `commit_p1`; LLM failures stop at an `error` gate with retry (`budget_exhausted` / `agent_error`) · `runner.py` `RunManager` (`start`, `resume`, `view` → `RunView` with status running/waiting/done/stopped/error, `wait`, `events`, `continue_run`); all state is in `checkpoints.sqlite`, so a restart loses nothing · `events.py` `EventLog` (`events.jsonl` per run).
+- **Files under `--home` (default `.env-home/`, git-ignored):** `checkpoints.sqlite`, `runs.json`, `runs/<id>/events.jsonl`, `projects/<id>/` (an `ArtefactStore` with `00-input/description.md`).
+- **Depends on:** langgraph, langgraph-checkpoint-sqlite, `env.agents`, `env.artefacts`.
+- **Used by:** `env.ui`, `env.cli`.
+- **Requirements:** ENV-01, ENV-02, ENV-04, ENV-05, ENV-11, ENV-12
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md), [0010](decisions/0010-ui-fastapi-htmx-sse.md)
+
+### `src/env/ui`
+- **Purpose:** web UI — project start, clarifying-questions form, requirements review gate (approve / revise with feedback / reject), approved view, error gate with retry, live activity feed.
+- **Main types / functions:** `app.py` `create_app(manager)`; routes `GET /`, `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/panel`, `POST /runs/{id}/resume` (every developer decision), `POST /runs/{id}/continue`, `GET /runs/{id}/stream` (SSE: `activity` and `panel` events) · `templates/` (`base`, `index`, `run`, `_panel`, `_event`) · `static/` vendored htmx 2.0.4 + htmx-ext-sse 2.2.2 (no CDN at demo time).
+- **Depends on:** fastapi, jinja2, `env.orchestrator`.
+- **Used by:** `env.cli` (`env serve`).
+- **Requirements:** ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-12
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0010](decisions/0010-ui-fastapi-htmx-sse.md)
+- **Known gaps (W2):** stepper and header token count refresh only on page reload; partial approval (one checkbox per op) not yet.
+
+`src/env/cli.py` — `env serve [--home .env-home] [--port 8000]`, `env ping` (key check).
 
 ## Conventions
 
