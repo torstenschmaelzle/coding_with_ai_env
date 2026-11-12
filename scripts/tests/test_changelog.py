@@ -49,3 +49,9 @@ def test_render_statistics():
     assert "| Valeria | 1 |" in out
     assert "| Claude Code (agentic) | 1 |" in out
     assert "| no AI tool declared | 2 |" in out
+
+
+def test_changelog_bookkeeping_commits_excluded():
+    bookkeeping = ("ddddddd4444", "Valeria", "2026-11-22", "docs(changelog): regenerate for W47",
+                   "Weekly.\n\nRefs: ADR-0012\nAI-Tool: none\n")
+    assert [c.sha for c in parse_log(raw(bookkeeping, C1))] == ["aaaaaaa1111"]

@@ -22,7 +22,8 @@ OUT = ROOT / "docs" / "changelog.md"
 REPO_URL = "https://github.com/torstenschmaelzle/coding_with_ai_env"
 HEADER = re.compile(r"^(?P<type>[a-z]+)\((?P<scope>[^)]+)\)!?: (?P<summary>.+)$")
 TRAILER = re.compile(r"^(?P<key>[A-Za-z-]+): (?P<value>.+)$")
-FORMAT = "%H%x1f%an%x1f%ad%x1f%s%x1f%b%x1e"
+# %aN = author name after .mailmap, so one person never shows up under two spellings.
+FORMAT = "%H%x1f%aN%x1f%ad%x1f%s%x1f%b%x1e"
 
 
 @dataclass
@@ -51,6 +52,8 @@ def parse_log(raw: str) -> list[Commit]:
             continue
         sha, author, date, subject, body = (record.split("\x1f") + [""])[:5]
         m = HEADER.match(subject)
+        if m and m["scope"] == "changelog":
+            continue  # regenerating the changelog is bookkeeping, and could never list itself
         c = Commit(sha, author, date, *(m.group("type", "scope", "summary") if m else ("legacy", "", subject)))
         why_lines = []
         for line in body.splitlines():

@@ -18,7 +18,8 @@ automatically in [`docs/changelog.md`](docs/changelog.md).
 
 ```bash
 git config commit.template .gitmessage   # pre-filled commit message with the trailers
-git config core.hooksPath .githooks      # rejects malformed messages locally
+git config core.hooksPath .githooks      # rejects malformed messages and pushes to main
+git config user.name "First Last"        # same spelling every time; add aliases to .mailmap
 python -m pip install -r requirements-dev.txt
 ```
 
