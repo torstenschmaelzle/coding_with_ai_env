@@ -1,66 +1,75 @@
 # Architecture of the Environment
 
-> **DRAFT** — kick-off idea. The current architecture (6 agents, MCP server, deterministic core) is in
-> [implementation-plan §2](../implementation-plan.md) and ADR 0008; this file will be rewritten from the
-> agent registry once code exists.
-> This file becomes the "architecture section" of the report (C4): agents, responsibilities, tools,
-> LLMs, communication, artefact storage and synchronisation.
+> **Status: v1 (2026-11-12), aligned with [implementation-plan §2](../implementation-plan.md) and
+> [ADR 0008](../decisions/0008-agent-roster-and-orchestration.md).** The kick-off sketch (7 agents
+> including a deploy agent and a "consistency agent") is superseded: consistency, drift, impact and
+> deployment are **deterministic modules**, not agents. Once code exists, the agent table and graph are
+> regenerated from the agent registry. This file becomes the report's architecture section (C4).
 
 ## 1. Big picture
 
 ```mermaid
 flowchart TB
     Dev([Developer])
-    UI["UI: chat + artefact views<br/>(requirements · diagrams · code · tests · trace)"]
-    Orch["Orchestrator<br/>phase state machine + approval gates"]
-
-    subgraph Agents
-        RA[Requirements agent<br/>asks clarifying questions]
-        DA[Design agent<br/>UML]
-        DC[Design critic<br/>consistency + coverage]
-        CA[Code agent<br/>thin]
-        TA[Test agent<br/>derive · run · explain]
-        PA[Deploy agent]
-        MA[Consistency / change agent<br/>drift + impact analysis]
+    UI["Web UI — FastAPI + HTMX + SSE<br/>stepper · gate bar · artefact tabs · trace focus · drift/impact panels"]
+    subgraph ORCH["LangGraph orchestrator — phase state machine, approval gates, SqliteSaver"]
+      direction LR
+      P1[P1 requirements] --> P2[P2/P3 design ⟲ critic] --> P4[P4 code] --> P5[P5 tests ⟲ fix] --> P6[P6 deploy]
+      CR[P7 change request] --> IMP[impact → plan → dispatch]
     end
-
-    Store[("Artefact store (per showcase)<br/>requirements · UML · code · tests · deploy · trace model")]
-    Tools["Tools / MCP servers<br/>render UML · run tests · docker · files · code parser"]
-
-    Dev <--> UI <--> Orch
-    Orch --> RA & DA & DC & CA & TA & PA & MA
-    RA & DA & DC & CA & TA & PA & MA <--> Store
-    Agents --- Tools
+    subgraph AG["6 LLM agents"]
+      RA[RequirementsAgent] & DA[DesignAgent] & DC[DesignCritic] & CA[CodeAgent] & TA[TestAgent] & FA[FailureAnalyst]
+    end
+    subgraph CORE["Deterministic core"]
+      STORE[("model.json + git<br/>per showcase")] & RULES[consistency rules] & DRIFT[drift + repair] & REND[PlantUML renderers] & RUN[test runner · deploy templates]
+    end
+    MCP["MCP server env-tools"]
+    LLM["LLMClient — lab OpenRouter key, DeepSeek V4.1 Flash<br/>cache · replay · token ledger"]
+    Dev <--> UI <--> ORCH
+    ORCH --> AG
+    ORCH --> CORE
+    AG --> LLM
+    AG -- tool calls --> MCP --> CORE
 ```
 
-## 2. Agents (to be filled as they are built)
+## 2. Agents
 
-| Agent | Responsibility | Reads | Writes | Tools | LLM | Phase |
-|---|---|---|---|---|---|---|
-| Orchestrator | Phase flow, approval gates, routing developer messages | all | state | — | | all |
-| Requirements | Vague description → structured REQs; clarifying questions | description, chat | requirements | — | | P1 |
-| Design | REQs → UML set | requirements | diagrams | render | | P2/P3 |
-| Design critic | Consistency rules, coverage, design smells | requirements, diagrams | review report | — | | P3 |
-| Code | Design → code skeleton + implementation | diagrams | code | files | | P4 |
-| Test | REQs/use cases/sequences → tests; run; explain failures | requirements, diagrams, code | tests, test report | test runner | | P5 |
-| Deploy | Deployment diagram → Dockerfile/compose/start script; smoke test | diagrams, code | deploy files | docker | | P6 |
-| Consistency/change | Impact analysis, drift detection, propagation | everything | proposals | code parser | | P7 |
+| Agent | Responsibility | Tools (MCP, least privilege) | Loop / cap | Phase |
+|---|---|---|---|---|
+| RequirementsAgent | Description → requirements with acceptance criteria; asks clarifying questions | `read_element` | ≤ 2 question rounds | P1 |
+| DesignAgent | Requirements → all UML views; revises from comments; explains choices | `read_element`, `query_trace`, `run_checks` | tool loop ≤ 3 | P2, P3, P7 |
+| DesignCritic | Semantic review the rules can't do; sees findings, not the designer's reasoning | `read_element`, `query_trace` | 2 rounds | P3 |
+| CodeAgent | Method bodies into the deterministic skeleton, one class per call | `read_element`, `locate_symbol` | ≤ 2 repairs / class | P4, P7 |
+| TestAgent | Test values from acceptance criteria; **never sees the code** | `read_element`, `query_trace` | 1 call / test group | P5 |
+| FailureAnalyst | Classifies failures, explains, proposes fix or change request; read-only | `read_element`, `locate_symbol`, `run_tests` | tool loop, 3 / test | P5, P7 |
+
+Why several agents and not one (C4): context isolation (budget), the test-oracle firewall, opposite
+privileges, an independent critic through information barriers, and addressable units for change
+propagation — details in [ADR 0008](../decisions/0008-agent-roster-and-orchestration.md).
 
 ## 3. Artefact model and traceability
 
-_TBD (Q6)._ Planned: stable IDs (`REQ-nn`, `UC-nn`, …) and a trace model linking requirement → diagram
-element → code symbol → test.
+One Pydantic `ProjectModel` per showcase (`model/model.json`) is the source of truth
+([ADR 0006](../decisions/0006-design-model-as-source-of-truth.md)); PlantUML, SVG, trace matrix and test
+plan are generated from it. IDs (`REQ-004`, `CLS-002`, `TST-007`, …) are assigned by code, never by the
+LLM. Full model: [implementation-plan §2.2](../implementation-plan.md).
 
-## 4. Synchronisation and drift detection
+## 4. Synchronisation and drift
 
-_TBD._ Planned: deterministic extraction of the code's structure (AST) diffed against the class diagram;
-LLM proposes the repair; developer chooses the direction (update diagram vs. update code).
+Deterministic: Python `ast` extraction → match code symbols to design elements (`# trace:` comment,
+name, signature; LLM only for ambiguous renames) → two-way diff against the `sync/NNN` git baseline →
+developer picks the repair direction per finding. Change requests go through `compute_impact` →
+impact preview → `dispatch` to the affected phases only. Details: [implementation-plan §2.3](../implementation-plan.md).
 
 ## 5. Security / guardrails
 
-_TBD._ From the agents lecture: least privilege per agent (e.g. tester cannot write code), sandboxed
-execution of generated code, approval before destructive actions, iteration budgets / stopping conditions.
+- Least privilege per agent (table above); the TestAgent cannot read code, the FailureAnalyst cannot write.
+- Generated code runs in a stripped subprocess: no API key in its environment, confined to the
+  project folder, with timeouts (NFR-02).
+- Every agent loop has an iteration cap and hands back to the developer (NFR-06).
+- The OpenRouter key lives only in `.env` (git-ignored) and is never passed to generated code or logs.
 
 ## 6. UML of the environment itself
 
-_TBD._ Use case, component and sequence diagrams of our own system go in `docs/architecture/diagrams/`.
+Planned in `docs/architecture/diagrams/` once the registry exists (W4): component diagram from the
+registry, sequence diagram of one change request.

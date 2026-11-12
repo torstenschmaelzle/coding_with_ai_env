@@ -16,8 +16,79 @@ showcase run logs). An empty evidence cell two weeks before the demo is a red fl
 
 Status: ⬜ not started · 🟨 in progress · ✅ demo-ready
 
-## Requirement → implementation → test (filled once code exists)
+## Requirement → plan task
 
-| Requirement | Implemented in | Tested by | Notes |
+Which task of the [implementation plan §5](../implementation-plan.md) delivers which requirement. A
+requirement without a task is a gap; a task without a requirement is scope creep.
+
+| Requirement | Plan task (week) |
+|---|---|
+| ENV-01, ENV-10, ENV-11, ENV-12 | RequirementsAgent + P1 gate in the UI (W1) |
+| ENV-13 | RequirementsAgent explain mode / critic rules (W1–W2) |
+| ENV-02, ENV-04, ENV-05 | Spike A (gates, resume), activity feed, gate bar, budget-aware errors (W1–W2) |
+| ENV-03 | Diagram side panel: Why? / alternative (W2) |
+| ENV-06, ENV-24 | Schema v0 + IDs (W1); trace focus + code gutter (W3) |
+| ENV-20, ENV-21 | DesignAgent; renderers use case + class (W1), remaining renderers + SVG (W2) |
+| ENV-22 | Diff dialog, class-diagram parser → `ModelPatch` (W2) |
+| ENV-23 | DesignCritic + `check_consistency` rules (W2) |
+| ENV-30, ENV-31 | Python adapter scaffold + CodeAgent (W2) |
+| ENV-32, ENV-65 | Python adapter (W2); LLM-fallback TS adapter (W4) |
+| ENV-40, ENV-41 | `derive_test_plan`, TestAgent, `run_tests`, `req_status`, test grid (W3) |
+| ENV-42 | FailureAnalyst + fix gate (W3) |
+| ENV-43, ENV-44 | Demo mutants + `env demo check` (W3); one `mutmut` run (W4) |
+| ENV-50, ENV-51 | Deploy templates + `verify_deploy` (W3) |
+| ENV-60, ENV-61, ENV-62 | `compute_impact`, `plan_change`, `dispatch`, impact panel, bug-report path (W3) |
+| ENV-63, ENV-64 | `detect_drift` + repair both ways + drift panel (W3) |
+| NFR-01, NFR-02, NFR-06 | Agent registry, MCP server `env-tools`, tool loops with caps (W2–W3) |
+| NFR-03, NFR-04 | `LLMClient` cache, modes, ledger (W1); fallback video (W4) |
+| NFR-05 | `ArtefactStore` (W1) |
+| NFR-07 | Rehearsals + `env demo check` (W4) |
+
+## Requirement → implementation → test
+
+**Generated** by `python scripts/trace_report.py` from `# implements: ENV-xx` comments in `src/` and
+`@pytest.mark.req("ENV-xx")` markers in `tests/` ([CONTRIBUTING §5](../../CONTRIBUTING.md)). Do not
+edit between the markers; CI fails if the table is stale.
+
+<!-- trace:begin -->
+| Requirement | Implemented in | Tested by | Status |
 |---|---|---|---|
-| | | | |
+| ENV-01 | — | — | ⬜ |
+| ENV-02 | — | — | ⬜ |
+| ENV-03 | — | — | ⬜ |
+| ENV-04 | — | — | ⬜ |
+| ENV-05 | — | — | ⬜ |
+| ENV-06 | — | — | ⬜ |
+| ENV-10 | — | — | ⬜ |
+| ENV-11 | — | — | ⬜ |
+| ENV-12 | — | — | ⬜ |
+| ENV-13 | — | — | ⬜ |
+| ENV-20 | — | — | ⬜ |
+| ENV-21 | — | — | ⬜ |
+| ENV-22 | — | — | ⬜ |
+| ENV-23 | — | — | ⬜ |
+| ENV-24 | — | — | ⬜ |
+| ENV-30 | — | — | ⬜ |
+| ENV-31 | — | — | ⬜ |
+| ENV-32 | — | — | ⬜ |
+| ENV-40 | — | — | ⬜ |
+| ENV-41 | — | — | ⬜ |
+| ENV-42 | — | — | ⬜ |
+| ENV-43 | — | — | ⬜ |
+| ENV-44 | — | — | ⬜ |
+| ENV-50 | — | — | ⬜ |
+| ENV-51 | — | — | ⬜ |
+| ENV-60 | — | — | ⬜ |
+| ENV-61 | — | — | ⬜ |
+| ENV-62 | — | — | ⬜ |
+| ENV-63 | — | — | ⬜ |
+| ENV-64 | — | — | ⬜ |
+| ENV-65 | — | — | ⬜ |
+| NFR-01 | — | — | ⬜ |
+| NFR-02 | — | — | ⬜ |
+| NFR-03 | — | — | ⬜ |
+| NFR-04 | — | — | ⬜ |
+| NFR-05 | — | — | ⬜ |
+| NFR-06 | — | — | ⬜ |
+| NFR-07 | — | — | ⬜ |
+<!-- trace:end -->

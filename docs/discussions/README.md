@@ -8,6 +8,7 @@ assistants (note which tool). Each entry ends with **Outcomes** (→ ADRs, tasks
 |---|---|---|
 | [2026-11-09](2026-11-09-kickoff.md) | Kick-off: assignment analysis, first architecture idea, frameworks, LLM, UML decisions | ADR 0001–0006; open questions Q1–Q13 |
 | [2026-11-09](2026-11-09-design-session.md) | Multi-agent design session (5 specialists + grader) | Implementation plan; ADR 0007–0011 proposed |
+| [2026-11-12](2026-11-12-documentation-workflow.md) | Plan review against the PDF; documentation & attribution workflow | ADR 0012 proposed; CONTRIBUTING, commit lint, generated changelog + traceability; requirements v0.2; Q13 resolved |
 
 ## Entry template
 

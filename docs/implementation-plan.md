@@ -344,3 +344,4 @@ The three C2 change kinds are labelled as such on screen.
 2. **Large showcase with TypeScript via the LLM-fallback adapter.** The grader advised all-Python to save time; we keep TS because multi-language is a goal. OK?
 3. **Live P7a requirement change** on medium (risk: time and budget on demo day) vs. on small.
 4. Questions for Luca on 10 Nov: Ollama fallback allowed? Deadlines (13/16 Dec, 18/30 Dec)?
+   *2026-11-12: Ollama dropped — we use the lab's OpenRouter key only (Q13 resolved, NFR-03 v0.2).*

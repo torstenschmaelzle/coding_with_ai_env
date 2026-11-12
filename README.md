@@ -14,6 +14,8 @@ with the developer approving every step and all artefacts kept consistent under 
 | Path | What lives there |
 |---|---|
 | [`docs/README.md`](docs/README.md) | **Docs home** — where to find what, and the end-of-session routine |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md) | **How we change the repo** — branches, PRs, commit convention (who / what / why / AI tool) |
+| [`docs/changelog.md`](docs/changelog.md) | Generated history of every change with author, reason, references and AI tool |
 | [`docs/implementation-plan.md`](docs/implementation-plan.md) | **What we build, how, and when** — result of the design session |
 | [`docs/project-brief.md`](docs/project-brief.md) | The assignment distilled: phases P1–P7, criteria C1–C7, deadlines, lecture guidelines we follow |
 | [`docs/requirements/`](docs/requirements/) | Requirements of the environment (ENV-xx, NFR-xx) and traceability to the grading criteria |
@@ -23,14 +25,22 @@ with the developer approving every step and all artefacts kept consistent under 
 | [`docs/architecture/`](docs/architecture/) | Architecture of the environment itself: agents, artefact flow, UML of our own system |
 | [`docs/code-structure.md`](docs/code-structure.md) | How the code is organised, module by module — kept in sync with `src/` |
 | [`docs/report-notes/`](docs/report-notes/) | Raw material for the individual reports: AI-tool usage log, failure log |
-| `scripts/check_docs.py` | Docs consistency check (broken links, ADR index) — runs in CI on every push |
-| `src/` | The environment (created once the stack is decided) |
+| `scripts/` | `check_docs.py` (links, indexes, requirement IDs, code-structure coverage) · `check_commits.py` (commit convention) · `changelog.py` · `trace_report.py` — all run in CI · `setup_github.sh` (labels, milestones, merge settings) |
+| `src/` | The environment (W1 onwards; layout in [`docs/code-structure.md`](docs/code-structure.md)) |
 | `showcases/` | The three showcase projects (small / medium / large) with all generated artefacts |
 
 ## Team
 
 - Torsten Schmälzle
 - Valeria
+
+## Getting started
+
+```bash
+git config commit.template .gitmessage && git config core.hooksPath .githooks
+python -m pip install -r requirements-dev.txt
+cp .env.example .env   # add the OpenRouter key the lab gave our group — never commit .env
+```
 
 ## Deadlines (from the Project Requirements PDF — "to be confirmed")
 
