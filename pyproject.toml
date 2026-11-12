@@ -1,0 +1,25 @@
+[project]
+name = "env"
+version = "0.1.0"
+description = "AI-assisted software engineering environment (HSG Coding with AI, WS 2026)"
+requires-python = ">=3.12"
+dependencies = [
+    "pydantic>=2.9",
+    "httpx>=0.27",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["setuptools>=69"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = [
+    "req(*ids): environment requirement(s) this test verifies (ENV-xx / NFR-xx), read by scripts/trace_report.py",
+]
