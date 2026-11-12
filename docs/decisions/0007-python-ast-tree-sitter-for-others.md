@@ -1,8 +1,8 @@
 # 0007 — Language analysis: Python via `ast`, other languages via tree-sitter or LLM fallback (amends 0003)
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-09
-- **Deciders:** Torsten, Valeria (to confirm)
+- **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 design session](../discussions/2026-11-09-design-session.md) · [implementation plan](../implementation-plan.md)
 - **Affects criteria:** C2, C6
 

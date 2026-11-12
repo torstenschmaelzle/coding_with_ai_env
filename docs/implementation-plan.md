@@ -2,7 +2,7 @@
 
 > **Status:** v1, result of the design session on 2026-11-09 (5 specialist proposals, 5 cross-reviews,
 > 1 grader red-team: [`design-session/`](design-session/)). New decisions are recorded as ADRs 0007–0011
-> (status *Proposed* until Torsten and Valeria both agree). This file is the single plan we build from;
+> (*Accepted* by Torsten and Valeria on 2026-11-12). This file is the single plan we build from;
 > when it changes, log why in `discussions/`.
 
 ## 0. The plan in one page
@@ -344,3 +344,4 @@ The three C2 change kinds are labelled as such on screen.
 2. **Large showcase with TypeScript via the LLM-fallback adapter.** The grader advised all-Python to save time; we keep TS because multi-language is a goal. OK?
 3. **Live P7a requirement change** on medium (risk: time and budget on demo day) vs. on small.
 4. Questions for Luca on 10 Nov: Ollama fallback allowed? Deadlines (13/16 Dec, 18/30 Dec)?
+   *2026-11-12: Ollama dropped — we use the lab's OpenRouter key only (Q13 resolved, NFR-03 v0.2).*

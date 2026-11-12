@@ -1,0 +1,16 @@
+# type(scope): summary  (≤ 72 chars, imperative)   e.g. feat(llm): add replay cache
+
+
+# WHY is this change needed? (required — alternatives considered, risks)
+
+
+Refs: 
+AI-Tool: none
+# ── Help ─────────────────────────────────────────────────────────────
+# type:    feat fix docs test refactor perf build ci chore design revert
+# scope:   orchestrator agents llm artefacts render consistency adapters testing
+#          deploy mcp ui cli showcase/small showcase/medium showcase/large docs process adr report
+# Refs:    ENV-xx, NFR-xx, ADR-NNNN, Qn, C1-C7, P1-P7, #issue  — or "none"
+# AI-Tool: Tool (prompting|completion|agentic), e.g. "Claude Code (agentic)" — or "none"
+# Co-Authored-By: Name <email>   (optional)
+# Full rules: CONTRIBUTING.md

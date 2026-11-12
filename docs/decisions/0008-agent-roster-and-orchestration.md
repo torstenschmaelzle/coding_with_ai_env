@@ -1,8 +1,8 @@
 # 0008 — Six LLM agents under a deterministic LangGraph orchestrator, tools via an MCP server
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-09
-- **Deciders:** Torsten, Valeria (to confirm)
+- **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 design session](../discussions/2026-11-09-design-session.md) · [implementation plan](../implementation-plan.md)
 - **Affects criteria:** C3, C4
 

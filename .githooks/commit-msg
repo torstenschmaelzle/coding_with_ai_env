@@ -1,0 +1,4 @@
+#!/bin/sh
+# Rejects commit messages that don't follow CONTRIBUTING.md §3.
+# Enable once per clone: git config core.hooksPath .githooks
+exec python3 "$(git rev-parse --show-toplevel)/scripts/check_commits.py" --file "$1"

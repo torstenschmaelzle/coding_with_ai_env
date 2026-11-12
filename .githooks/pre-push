@@ -1,0 +1,9 @@
+#!/bin/sh
+# Blocks pushing to main directly — main only changes through pull requests (CONTRIBUTING.md §2).
+while read -r local_ref local_sha remote_ref remote_sha; do
+  if [ "$remote_ref" = "refs/heads/main" ]; then
+    echo "✗ Direct push to main is not allowed. Create a branch: git switch -c <type>/<topic>" >&2
+    exit 1
+  fi
+done
+exit 0

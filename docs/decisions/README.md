@@ -17,13 +17,14 @@ what C4 graders look for.
 | # | Title | Status | Date |
 |---|---|---|---|
 | [0001](0001-record-decisions-as-adrs.md) | Record design decisions as ADRs, discussions as dated logs | Accepted | 2026-11-09 |
-| [0002](0002-docs-as-code-markdown-mermaid.md) | Docs as code: Markdown + Mermaid in the repo | Proposed | 2026-11-09 |
+| [0002](0002-docs-as-code-markdown-mermaid.md) | Docs as code: Markdown + Mermaid in the repo | Accepted | 2026-11-09 |
 | [0003](0003-multi-language-via-adapters.md) | Support multiple target languages via language adapters | Accepted | 2026-11-09 |
 | [0004](0004-llm-deepseek-via-openrouter.md) | LLM: DeepSeek V4.1 Flash via OpenRouter (course-provided key) | Accepted | 2026-11-09 |
 | [0005](0005-python-and-langgraph.md) | Python + LangGraph for the environment | Accepted | 2026-11-09 |
 | [0006](0006-design-model-as-source-of-truth.md) | Design model as source of truth; PlantUML rendered and round-trip editable | Accepted | 2026-11-09 |
-| [0007](0007-python-ast-tree-sitter-for-others.md) | Language analysis: Python via `ast`, other languages via tree-sitter or LLM fallback (amends 0003) | Proposed | 2026-11-09 |
-| [0008](0008-agent-roster-and-orchestration.md) | Six LLM agents under a deterministic LangGraph orchestrator, tools via an MCP server | Proposed | 2026-11-09 |
-| [0009](0009-llm-client-cache-and-budget.md) | LLM client with cache, replay modes, token ledger and budget-exhausted gate | Proposed | 2026-11-09 |
-| [0010](0010-ui-fastapi-htmx-sse.md) | UI: FastAPI + Jinja + HTMX + SSE | Proposed | 2026-11-09 |
-| [0011](0011-showcase-projects.md) | Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board | Proposed | 2026-11-09 |
+| [0007](0007-python-ast-tree-sitter-for-others.md) | Language analysis: Python via `ast`, other languages via tree-sitter or LLM fallback (amends 0003) | Accepted | 2026-11-09 |
+| [0008](0008-agent-roster-and-orchestration.md) | Six LLM agents under a deterministic LangGraph orchestrator, tools via an MCP server | Accepted | 2026-11-09 |
+| [0009](0009-llm-client-cache-and-budget.md) | LLM client with cache, replay modes, token ledger and budget-exhausted gate | Accepted | 2026-11-09 |
+| [0010](0010-ui-fastapi-htmx-sse.md) | UI: FastAPI + Jinja + HTMX + SSE | Accepted | 2026-11-09 |
+| [0011](0011-showcase-projects.md) | Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board | Accepted | 2026-11-09 |
+| [0012](0012-documentation-and-attribution-workflow.md) | Documentation and attribution workflow: branches, PRs, commit trailers, generated changelog | Accepted | 2026-11-12 |

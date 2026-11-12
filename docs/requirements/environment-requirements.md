@@ -1,6 +1,6 @@
 # Requirements of the Environment
 
-> **Status: DRAFT v0.1 (2026-11-09)** — derived from the Project Requirements PDF (P1–P7, C1–C7) and the
+> **Status: DRAFT v0.2 (2026-11-12)** — derived from the Project Requirements PDF (P1–P7, C1–C7) and the
 > accepted ADRs. To be reviewed and approved by both group members. We apply to ourselves what the
 > environment will do for others: IDs are stable, every requirement is testable, changes are logged below.
 
@@ -81,8 +81,8 @@ PDF section or ADR the requirement comes from.
 | ID | Requirement | Prio | Source |
 |---|---|---|---|
 | NFR-01 | Multi-agent architecture: each agent has a defined responsibility, tool set and prompt; documented with a diagram. | M | C4 |
-| NFR-02 | Least privilege: each agent only gets the tools it needs; generated code runs sandboxed (e.g. container). | S | Agents/security lecture |
-| NFR-03 | The demo does not depend on a single LLM provider/API key; a fallback provider is configurable. | M | §6 |
+| NFR-02 | Least privilege: each agent only gets the tools it needs; generated code runs sandboxed (stripped environment without API key, confined to the project folder, timeouts; Docker optional). | S | Agents/security lecture, plan §2.4 |
+| NFR-03 | The demo survives an unavailable or exhausted LLM key: all LLM calls run with the group's lab-provided OpenRouter key (ADR 0004) and can be replayed from the recorded cache (`replay-strict`, ADR 0009); a recorded fallback video exists. Provider and model are configuration, not code. | M | §6, ADR 0004, ADR 0009 |
 | NFR-04 | LLM cost and calls are logged per project run. | S | §6 |
 | NFR-05 | All artefacts are stored as plain files (text) in a per-project folder under version control. | S | §6 |
 | NFR-06 | Bounded agent loops: every agent has a stopping condition / iteration budget and hands back to the developer on failure. | M | Agents lecture |
@@ -99,3 +99,4 @@ PDF section or ADR the requirement comes from.
 | Date | Change | By |
 |---|---|---|
 | 2026-11-09 | v0.1 drafted from the assignment and ADR 0001–0003 | Torsten (with Claude) |
+| 2026-11-12 | v0.2: NFR-02 sandbox aligned with plan §2.4 (subprocess, not container); NFR-03 rewritten — the instructors allow only the lab key, so robustness comes from replay cache + fallback video, not a second provider ([discussion](../discussions/2026-11-12-documentation-workflow.md)) | Torsten (with Claude Code) |

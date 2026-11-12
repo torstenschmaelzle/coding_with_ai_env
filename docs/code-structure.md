@@ -4,35 +4,41 @@ How the code of the environment is organised. **Keep this file in sync with `src
 same commit/PR that adds, moves or removes a module. (AI coding tools are instructed to do this too, see
 [`AGENTS.md`](../AGENTS.md).)
 
-> Status: no code yet. **Planned layout: [implementation-plan §3](implementation-plan.md)** (supersedes the sketch below).
+> Status: no code yet. Layout from [implementation-plan §3](implementation-plan.md). CI
+> (`scripts/check_docs.py`) fails if a package under `src/env/` has no section below.
 
-## Proposed layout (assuming Python)
+## Layout
 
 ```
-src/
-  env/
-    orchestrator/      # phase state machine, approval gates, routing
-    agents/            # one module per agent: prompt, tools, input/output schema
-    artefacts/         # artefact store, IDs, trace model, persistence
-    consistency/       # diagram parser, structure diff, impact analysis (language-agnostic)
-    adapters/          # language adapters (ADR 0003): python/, typescript|java/ — tree-sitter based
-    tools/             # MCP servers / tool wrappers (render UML, run tests, docker, files)
-    llm/               # provider abstraction, fallback, cost/budget tracking
-    ui/                # web UI (backend routes + static frontend)
-  tests/               # tests of the environment itself
-showcases/
-  small/  medium/  large/   # each: generated artefacts + run log + maintenance change
+src/env/
+  orchestrator/   LangGraph graph, state, gates, change planning
+  agents/         AgentSpec registry + one module per LLM agent, prompts/*.md
+  llm/            LLMClient (lab OpenRouter key, cache, replay modes, token ledger, JSON repair)
+  artefacts/      ProjectModel, ModelPatch ops, ID allocation, store, trace graph
+  render/         PlantUML renderers, SVG cache, class-diagram parser
+  consistency/    rules, drift detection, repair, impact analysis, sync baseline
+  adapters/       LanguageAdapter interface; python/ (ast), llm_fallback/
+  testing/        test-plan derivation, runner, results, demo mutants
+  deploy/         Jinja templates, rendering, verification
+  mcp/            MCP server env-tools
+  ui/             FastAPI app, templates, static
+  cli.py          env run | demo check | demo reset | metrics
+tests/            tests of the environment itself, each marked @pytest.mark.req("ENV-xx")
+scripts/          repo tooling: docs check, commit lint, changelog, traceability report (+ tests)
+showcases/        small-task-cli/, medium-room-booking/, large-departure-board/
 ```
 
 ## Module reference
 
-_One section per module once it exists:_
+_One section per package once it exists (heading = the path in backticks, e.g. `src/env/llm`):_
 
-### `module/path`
+### `src/env/<package>`
 - **Purpose:**
 - **Main types / functions:**
 - **Depends on:**
 - **Used by:**
+- **Requirements:** ENV-xx (also as `# implements:` in the code)
+- **Owner:**
 - **Related ADRs:**
 
 ## Conventions
