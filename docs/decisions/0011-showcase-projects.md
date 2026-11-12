@@ -1,8 +1,8 @@
 # 0011 — Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-09
-- **Deciders:** Torsten, Valeria (to confirm)
+- **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 design session](../discussions/2026-11-09-design-session.md) · [implementation plan](../implementation-plan.md)
 - **Affects criteria:** C6, C7
 

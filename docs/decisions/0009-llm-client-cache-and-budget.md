@@ -1,8 +1,8 @@
 # 0009 — LLM client with cache, replay modes, token ledger and budget-exhausted gate
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-09
-- **Deciders:** Torsten, Valeria (to confirm)
+- **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 design session](../discussions/2026-11-09-design-session.md) · [implementation plan](../implementation-plan.md)
 - **Affects criteria:** C3, C6, presentation honesty
 

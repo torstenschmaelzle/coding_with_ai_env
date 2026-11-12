@@ -2,7 +2,7 @@
 
 > **Status:** v1, result of the design session on 2026-11-09 (5 specialist proposals, 5 cross-reviews,
 > 1 grader red-team: [`design-session/`](design-session/)). New decisions are recorded as ADRs 0007–0011
-> (status *Proposed* until Torsten and Valeria both agree). This file is the single plan we build from;
+> (*Accepted* by Torsten and Valeria on 2026-11-12). This file is the single plan we build from;
 > when it changes, log why in `discussions/`.
 
 ## 0. The plan in one page

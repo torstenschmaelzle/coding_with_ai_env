@@ -4,17 +4,17 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 
 | # | Question | Why it matters | Options on the table | Owner | Status |
 |---|---|---|---|---|---|
-| Q1b | How do Torsten and Valeria split the work? | Planning, report ownership | Proposal: Torsten = orchestration, LLM layer, agents P1–P3, MCP, UI; Valeria = model, renderers, adapter/drift/impact, testing/deploy ([plan §5](implementation-plan.md)) | both | proposed |
-| Q14 | Accept ADRs 0002, 0007–0012 (Proposed) and the implementation plan? | Start of W1 | review together | both | open |
 | Q15 | Live requirement-change propagation on medium or small showcase in the demo? | Presentation honesty, time | decide after W3 timing | both | open |
 | Q12 | Confirm deadlines (slides vs requirements PDF differ) | Planning | Ask on forum | | open |
 | Q16 | Valeria's GitHub username → add her as collaborator | She can't push, review or merge; no attribution possible | — | Torsten | open |
-| Q17 | Get GitHub Pro (Student Developer Pack) to enable branch protection on `main`? | Until then only hooks + CI make direct pushes visible (ADR 0012) | Pro via Student Pack · make repo public | both | open |
 
 ## Resolved
 
 | # | Question | Resolution |
 |---|---|---|
+| Q14 | Accept ADRs 0002, 0007–0012 and the implementation plan? | Accepted by Torsten and Valeria on 2026-11-12 ([discussion](discussions/2026-11-12-documentation-workflow.md)) |
+| Q1b | Work split | As in [plan §5](implementation-plan.md) (part of the accepted plan) |
+| Q17 | Branch protection via GitHub Pro? | Not needed — hooks + CI branch guard are enough (Torsten, 2026-11-12) |
 | — | How do we document decisions? | [ADR 0001](decisions/0001-record-decisions-as-adrs.md) |
 | Q1 | Who is the second group member? | Valeria |
 | Q5a–f | UML notation, source of truth, class levels, IDs, editing | PlantUML rendered from a Pydantic model, round-trip editing — [ADR 0006](decisions/0006-design-model-as-source-of-truth.md) |

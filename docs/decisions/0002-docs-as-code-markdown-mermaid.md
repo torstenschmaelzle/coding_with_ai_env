@@ -1,8 +1,8 @@
 # 0002 — Docs as code: Markdown + Mermaid in the repo
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-09
-- **Deciders:** Torsten (to confirm with partner)
+- **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 kick-off](../discussions/2026-11-09-kickoff.md)
 - **Affects criteria:** C4
 

@@ -52,3 +52,10 @@ first time. No second provider.
 - Q16: Valeria's GitHub username → add as collaborator (needed before she can push or review).
 - Q17: Get GitHub Pro via the Student Developer Pack to turn on real branch protection?
 - Q14 now also covers ADR 0012.
+
+## Addendum (later the same day)
+
+- Valeria agreed to the implementation plan and ADRs 0002, 0007–0012 → all **Accepted** (Q14, Q1b resolved).
+  Torsten will add her to the GitHub repo (Q16 stays open until then).
+- Branch protection is not needed (Q17 resolved): the `pre-push` hook and the CI branch guard are enough.
+- Implementation starts with W1 (plan §5): project scaffold, artefact schema v0, `LLMClient`.

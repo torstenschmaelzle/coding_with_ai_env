@@ -1,8 +1,8 @@
 # 0012 — Documentation and attribution workflow: branches, PRs, commit trailers, generated changelog
 
-- **Status:** Proposed
+- **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-12
-- **Deciders:** Torsten (proposed), Valeria (to confirm)
+- **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-12 documentation workflow](../discussions/2026-11-12-documentation-workflow.md)
 - **Affects criteria:** C4 (documentation), C5, individual report ("which AI tools, which mode, which tasks")
 
