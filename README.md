@@ -42,10 +42,11 @@ python -m pip install -r requirements-dev.txt
 cp .env.example .env   # add the OpenRouter key the lab gave our group — never commit .env
 ```
 
-Run the environment (needs Python ≥ 3.12):
+Run the environment (needs Python ≥ 3.12 and Java ≥ 11 for diagrams):
 
 ```bash
 python -m pip install -e ".[dev]"
+python scripts/fetch_plantuml.py   # pinned PlantUML jar into .tools/ (no Graphviz needed)
 env ping               # one live call: is the lab key working?
 env serve              # web UI on http://127.0.0.1:8000 — P1 requirements works end to end (W1)
 python -m pytest       # tests of the environment

@@ -4,7 +4,7 @@ How the code of the environment is organised. **Keep this file in sync with `src
 same commit/PR that adds, moves or removes a module. (AI coding tools are instructed to do this too, see
 [`AGENTS.md`](../AGENTS.md).)
 
-> Status: W1 — `artefacts`, `llm`, `agents` (RequirementsAgent), `orchestrator` (P1 graph) and `ui` exist; `env serve` runs P1 end to end. Layout from [implementation-plan §3](implementation-plan.md). CI
+> Status: W1 — `artefacts`, `llm`, `agents` (RequirementsAgent), `orchestrator` (P1 graph), `render` (use case + class) and `ui` exist; `env serve` runs P1 end to end. Layout from [implementation-plan §3](implementation-plan.md). CI
 > (`scripts/check_docs.py`) fails if a package under `src/env/` has no section below.
 
 ## Layout
@@ -91,6 +91,16 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 - **Owner:** Torsten (plan §5)
 - **Related ADRs:** [0010](decisions/0010-ui-fastapi-htmx-sse.md)
 - **Known gaps (W2):** stepper and header token count refresh only on page reload; partial approval (one checkbox per op) not yet.
+
+### `src/env/render`
+- **Purpose:** ProjectModel → PlantUML → SVG. Diagrams are generated, never the source of truth (ADR 0006); every element is a clickable `<a href="#ID">` around its visible label (C5 navigation).
+- **Main types / functions:** `render(view, model, highlight_ids) -> str` with views `use_case`, `class` (W1; sequence, state, activity, component, deployment, domain in W2) · `plantuml/common.py` header (`!pragma layout smetana` — no Graphviz), `link(id, label)` (`[[#ID label]]`, label escaped with HTML entities), `alias`, `text` (no quote/link/newline injection) · `svg.py` `to_svg(puml, cache_dir)` via the local jar, sha256 cache in `.env-cache/svg/`, `RenderError` with the line, `find_jar()` (`PLANTUML_JAR` or `.tools/`).
+- **PlantUML findings (Spike C, 1.2026.9):** use `[[#ID label]]`, not a trailing `[[#ID]]` (prints stray "#ID" text); escape `[ ] { } &` in labels as entities (`]` ends the link, `{…}` is a silently dropped tooltip); do **not** set `skinparam hyperlinkUnderline false` (NullPointerException on class diagrams) — hide the underline in the UI with `svg a text { text-decoration: none }`.
+- **Tests:** golden files in `tests/render/golden/` (`UPDATE_GOLDEN=1` to accept a change after inspecting it) + real renders that check every ID is linked and visible text is verbatim. CI installs Java and the pinned jar; skipped render tests fail CI.
+- **Depends on:** Java ≥ 11, `scripts/fetch_plantuml.py` (pinned 1.2026.9, sha256-checked), `env.artefacts`.
+- **Requirements:** ENV-20, ENV-21
+- **Owner:** Valeria (plan §5); W1 renderers drafted by Torsten with Claude Code
+- **Related ADRs:** [0006](decisions/0006-design-model-as-source-of-truth.md)
 
 `src/env/cli.py` — `env serve [--home .env-home] [--port 8000]`, `env ping` (key check).
 
