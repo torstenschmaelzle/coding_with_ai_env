@@ -22,7 +22,7 @@ class FakeTransport:
         self.calls = []
         self.error = error
 
-    def complete(self, model, messages, temperature, json_mode):
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
         self.calls.append({"model": model, "messages": messages, "temperature": temperature, "json_mode": json_mode})
         if self.error:
             raise self.error
@@ -135,3 +135,26 @@ def test_api_key_never_shown(tmp_path):
     c = client(tmp_path, FakeTransport(GOOD))
     assert "sk-or-secret" not in repr(c.config)
     assert "sk-or-secret" not in str(c.config)
+
+
+@pytest.mark.req("NFR-04")
+def test_reasoning_level_is_part_of_the_cache_key(tmp_path):
+    """A replay must never serve an answer produced with a different reasoning setting."""
+    from env.llm.client import LLMClient, Prompt
+    from env.llm.config import LLMConfig
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        a: int
+
+    seen = []
+
+    class T:
+        def complete(self, model, messages, temperature, json_mode, reasoning=None):
+            from env.llm.transport import Completion
+            seen.append(reasoning)
+            return Completion('{"a": 1}', 1, 1)
+    p = Prompt("x", 1, "[prompt:x] s", "u")
+    for level in ("low", "off", "low"):
+        LLMClient(LLMConfig(api_key="k", mode="replay", cache_path=tmp_path / "c.sqlite", reasoning=level), T()).call("A", p, {}, Out)
+    assert seen == ["low", "off"], "second 'low' call is a cache hit, 'off' is not"

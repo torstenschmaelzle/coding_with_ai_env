@@ -87,3 +87,15 @@ def test_budget_exhausted_is_never_retried():
     with pytest.raises(BudgetExhausted):
         t.complete("m", [], 0, False)
     assert t.retried == 0
+
+
+@pytest.mark.req("NFR-04")
+@pytest.mark.parametrize("level,expected", [("off", {"enabled": False}), ("low", {"effort": "low"}), (None, None)])
+def test_reasoning_level_is_sent_to_openrouter(level, expected):
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return ok()
+    transport(handler).complete("m", [], 0, True, level)
+    assert seen.get("reasoning") == expected

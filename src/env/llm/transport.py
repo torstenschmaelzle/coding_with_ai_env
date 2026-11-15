@@ -31,7 +31,8 @@ class Completion:
 
 
 class Transport(Protocol):
-    def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool) -> Completion: ...
+    def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
+                 reasoning: str | None = None) -> Completion: ...
 
 
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}
@@ -55,10 +56,15 @@ class OpenRouterTransport:
         self.retried += 1
         self._sleep(delay)
 
-    def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool) -> Completion:
+    def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
+                 reasoning: str | None = None) -> Completion:
         body: dict = {"model": model, "messages": messages, "temperature": temperature}
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        if reasoning == "off":  # OpenRouter unified reasoning parameter
+            body["reasoning"] = {"enabled": False}
+        elif reasoning in ("low", "medium", "high"):
+            body["reasoning"] = {"effort": reasoning}
         for attempt in range(self._retries + 1):
             last = attempt == self._retries
             try:

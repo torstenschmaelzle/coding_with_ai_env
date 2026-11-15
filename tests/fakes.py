@@ -13,7 +13,7 @@ class ScriptedTransport:
         self.script = {k: list(v) for k, v in script.items()}
         self.calls: list[dict] = []
 
-    def complete(self, model, messages, temperature, json_mode):
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
         system = messages[0]["content"]
         for marker, responses in self.script.items():
             if f"[prompt:{marker}]" in system:

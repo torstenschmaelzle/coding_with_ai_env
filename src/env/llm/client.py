@@ -86,7 +86,7 @@ class LLMClient:
         return self._transport
 
     def _key(self, agent: str, prompt: Prompt, schema: type[BaseModel], messages: list[dict]) -> str:
-        payload = {"model": self.config.model, "agent": agent, "template": prompt.name, "template_v": prompt.version,
+        payload = {"model": self.config.model, "reasoning": self.config.reasoning, "agent": agent, "template": prompt.name, "template_v": prompt.version,
                    "schema": schema.model_json_schema(), "messages": messages}
         return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
@@ -106,7 +106,8 @@ class LLMClient:
         limit = self.config.daily_token_limit
         if limit is not None and self.ledger.tokens_today() >= limit:
             raise BudgetExhausted(f"daily token limit of {limit} reached — resume tomorrow or use replay")
-        c = self.transport.complete(self.config.model, messages, 0, True)
+        reasoning = None if self.config.reasoning == "default" else self.config.reasoning
+        c = self.transport.complete(self.config.model, messages, 0, True, reasoning)
         self.ledger.record(agent, phase, prompt.name, False, c.prompt_tokens, c.completion_tokens)
         if mode != "live":
             self.cache.put(key, c.text, c.prompt_tokens, c.completion_tokens, self.config.model)

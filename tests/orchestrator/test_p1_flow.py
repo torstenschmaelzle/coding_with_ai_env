@@ -102,7 +102,7 @@ class FlakyTransport:
     def __init__(self, good):
         self.good, self.failed = good, False
 
-    def complete(self, model, messages, temperature, json_mode):
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
         if not self.failed:
             self.failed = True
             raise LLMError("LLM provider error 503: overloaded")
