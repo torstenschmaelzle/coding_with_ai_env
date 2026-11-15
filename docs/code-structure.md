@@ -74,7 +74,7 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 
 ### `src/env/orchestrator`
 - **Purpose:** LangGraph phase state machine with approval gates (interrupts), checkpointed in SQLite; runs in background threads.
-- **Main types / functions:** `graph.py` `build_p1_graph(deps, checkpointer)` — `clarify ⟲ ask` (questions gate) → `draft` (preview only) → `gate` (approve / revise / reject) → `commit_p1`; LLM failures stop at an `error` gate with retry (`budget_exhausted` / `agent_error`) · `runner.py` `RunManager` (`start`, `resume`, `view` → `RunView` with status running/waiting/done/stopped/error, `wait`, `events`, `continue_run`); all state is in `checkpoints.sqlite`, so a restart loses nothing · `events.py` `EventLog` (`events.jsonl` per run).
+- **Main types / functions:** `graph.py` `build_p1_graph(deps, checkpointer)` — `clarify ⟲ ask` (questions gate) → `draft` (preview only) → `gate` (approve / revise / reject) → `commit_p1`; LLM failures stop at an `error` gate with retry (`budget_exhausted` / `agent_error`); a draft that does not validate goes back to the agent once with the exact problems, then to a pure `draft_error` gate (revise with guidance / reject), so an approved draft always commits · `runner.py` `RunManager` (`start`, `resume`, `view` → `RunView` with status running/waiting/done/stopped/error, `wait`, `events`, `continue_run`); all state is in `checkpoints.sqlite`, so a restart loses nothing · `events.py` `EventLog` (`events.jsonl` per run) · `headless.py` `drive(manager, run_id, script)` answers gates from a JSON script through the same `resume` path as the UI (CLI runs, end-to-end tests, recording the replay cache).
 - **Files under `--home` (default `.env-home/`, git-ignored):** `checkpoints.sqlite`, `runs.json`, `runs/<id>/events.jsonl`, `projects/<id>/` (an `ArtefactStore` with `00-input/description.md`).
 - **Depends on:** langgraph, langgraph-checkpoint-sqlite, `env.agents`, `env.artefacts`.
 - **Used by:** `env.ui`, `env.cli`.
@@ -102,7 +102,9 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 - **Owner:** Valeria (plan §5); W1 renderers drafted by Torsten with Claude Code
 - **Related ADRs:** [0006](decisions/0006-design-model-as-source-of-truth.md)
 
-`src/env/cli.py` — `env serve [--home .env-home] [--port 8000]`, `env ping` (key check).
+`src/env/cli.py` — `env serve [--home .env-home] [--port 8000]`, `env run <description.md> [--script answers.json]` (headless run, prints the approved requirements; works in `LLM_MODE=replay-strict` without key or network), `env ping` (key check).
+
+`scripts/spike_b.py` — Spike B: live reliability of DeepSeek with our JSON contracts (validity, repairs, dropped references, tokens, latency) on the three showcase descriptions → `docs/report-notes/spike-b-results.md`.
 
 ## Conventions
 
