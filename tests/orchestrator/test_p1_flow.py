@@ -130,3 +130,38 @@ def test_activity_log_says_what_each_agent_does(tmp_path):
     assert [e["agent"] for e in events][:3] == ["orchestrator", "RequirementsAgent", "RequirementsAgent"]
     assert any("3 requirement(s)" in e["msg"] for e in events)
     assert all({"ts", "agent", "phase", "msg", "level"} <= e.keys() for e in events)
+
+
+def _invalid_draft():
+    """A draft the agent accepts but the model rejects: a field that is a dangling ID reference."""
+    import copy
+    bad = copy.deepcopy(DRAFT)
+    bad["requirements"][0]["description"] = "REQ-099"
+    return bad
+
+
+@pytest.mark.req("ENV-05", "ENV-12", "NFR-06")
+def test_invalid_draft_is_repaired_by_the_agent_before_the_developer_sees_it(tmp_path):
+    m, t = manager(tmp_path, {"requirements.clarify": [NO_QUESTIONS],
+                              "requirements.draft": [_invalid_draft(), DRAFT]})
+    run = m.start("rb", DESC)
+    view = to_gate(m, run, "P1")
+    assert [c["prompt"] for c in t.calls].count("requirements.draft") == 2
+    assert "REQ-099" in t.calls[-1]["messages"][1]["content"]  # the exact problem was fed back
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    assert m.view(run).values["outcome"] == "approved", "an approved draft always commits"
+
+
+@pytest.mark.req("ENV-05", "NFR-06")
+def test_draft_that_stays_invalid_stops_at_an_error_gate_not_a_crash(tmp_path):
+    m, t = manager(tmp_path, {"requirements.clarify": [NO_QUESTIONS],
+                              "requirements.draft": [_invalid_draft(), _invalid_draft(), DRAFT]})
+    run = m.start("rb", DESC)
+    view = to_gate(m, run, "error")
+    assert view.gate["reason"] == "invalid_patch" and "REQ-099" in view.gate["message"]
+    calls = len(t.calls)
+    m.resume(run, {"action": "revise", "feedback": "Do not put IDs into descriptions"})
+    view = to_gate(m, run, "P1")
+    assert len(t.calls) == calls + 1, "resuming the error gate re-runs nothing that was already paid for"
+    assert "Do not put IDs into descriptions" in t.calls[-1]["messages"][1]["content"]
