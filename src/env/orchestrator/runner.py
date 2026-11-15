@@ -17,6 +17,7 @@ from pathlib import Path
 from langgraph.checkpoint.sqlite import SqliteSaver
 from langgraph.types import Command
 
+from env.agents.design import DesignAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
 from env.llm.client import LLMClient
@@ -47,12 +48,14 @@ def _slug(name: str) -> str:
 
 
 class RunManager:
-    def __init__(self, home: Path | str, llm: LLMClient):
+    def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2")):
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.llm = llm
         conn = sqlite3.connect(self.home / "checkpoints.sqlite", check_same_thread=False)
-        self.graph = build_p1_graph(Deps(agent=RequirementsAgent(llm), events=self._events), SqliteSaver(conn))
+        deps = Deps(agent=RequirementsAgent(llm), events=self._events,
+                    design=DesignAgent(llm) if "P2" in phases else None)
+        self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._errors: dict[str, str] = {}
         self._lock = threading.Lock()

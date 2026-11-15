@@ -14,7 +14,7 @@ def manager(tmp_path, script, transport=None):
     llm, t = scripted_llm(tmp_path, script)
     if transport is not None:
         llm._transport = transport
-    return RunManager(tmp_path / "home", llm), t
+    return RunManager(tmp_path / "home", llm, phases=("P1",)), t
 
 
 def to_gate(m, run_id, gate):

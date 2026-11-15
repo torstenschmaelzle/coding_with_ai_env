@@ -427,7 +427,7 @@ def build_sequences(d: SequenceDraft, m: ProjectModel) -> Build:
                 b.warnings.append(f"sequence {s.name}: message {j + 1} between unknown participants, dropped")
                 continue
             op = _op_by_name(m, refs[msg.target][1], msg.operation)
-            if msg.operation and not op and msg.kind != "return":
+            if msg.operation and not op and msg.kind not in ("return", "self", "create"):
                 b.warnings.append(f"sequence {s.name}: {msg.operation!r} is not an operation of "
                                   f"{refs[msg.target][1]} — shown as text")
             rule = msg.rule_id if msg.rule_id in m.rules else None

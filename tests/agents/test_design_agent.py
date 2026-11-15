@@ -61,7 +61,7 @@ def test_wrong_references_are_dropped_and_reported_not_applied(store, tmp_path):
     assert "unknown requirement 'REQ-777'" in w["use_cases"] and "duplicate use case 'U1'" in w["use_cases"]
     assert "REQ-003" not in w["use_cases"], "non-functional requirements need no use case"
     assert "unknown concept, dropped" in w["domain"]
-    assert "'check duration' is not an operation" in w["sequences"] and "unknown participants" in w["sequences"]
+    assert "unknown participants" in w["sequences"] and "'check duration'" not in w["sequences"]  # self-call: no warning
     assert "UC-002 (Cancel booking) has no sequence diagram" in w["sequences"]
     assert len(store.load().use_cases) == 2
 
