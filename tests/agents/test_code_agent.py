@@ -1,0 +1,90 @@
+import json
+
+import pytest
+
+from env.adapters.python import PythonAdapter
+from env.agents.code import CodeAgent
+from env.consistency.drift import detect_drift
+from env.llm.transport import Completion
+from tests.fakes_code import BOOKING, ENTRY, SERVICE
+from tests.fakes import scripted_llm
+from tests.render.test_views import design  # noqa: F401  (fixture)
+
+
+class ByClass:
+    """Answers the class prompt depending on which class it is about (calls run in parallel)."""
+
+    def __init__(self):
+        self.calls = []
+
+    def complete(self, model, messages, temperature, json_mode):
+        system, user = messages[0]["content"], messages[1]["content"]
+        self.calls.append(system.split("\n", 1)[0])
+        if "[prompt:code.entrypoint]" in system:
+            return Completion(json.dumps(ENTRY), 10, 10)
+        return Completion(json.dumps(SERVICE if "class BookingService" in user else BOOKING), 10, 10)
+
+
+def write(files, root):
+    for p, c in files.items():
+        (root / p).parent.mkdir(parents=True, exist_ok=True)
+        (root / p).write_text(c)
+
+
+@pytest.mark.req("ENV-30", "ENV-31")
+def test_skeleton_matches_the_design_with_zero_drift(design, tmp_path):
+    a = PythonAdapter()
+    write(a.scaffold(design), tmp_path)
+    assert a.check(tmp_path).ok
+    code = a.extract_structure(tmp_path)
+    assert detect_drift(design, code) == []
+    assert {s.qualname for s in code.symbols if s.kind == "method" and not s.implemented} == {
+        "Booking.cancel", "BookingService.book", "BookingService.list_bookings"}
+
+
+@pytest.mark.req("ENV-30", "ENV-31", "ENV-05")
+def test_code_agent_fills_bodies_and_rejects_everything_else(design, tmp_path):
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = t = ByClass()
+    result = CodeAgent(llm).generate(design)
+    write(result.files, tmp_path / "code")
+    root = tmp_path / "code"
+    w = " | ".join(result.warnings)
+    assert "import not allowed and dropped: import requests" in w
+    assert "fly_to_moon: not an operation of the design" in w
+    assert "list_bookings: body not usable (SyntaxError" in w, "a broken body stays a stub, the file stays valid"
+    assert "'app/booking.py' is outside the allowed glue paths or overwrites" in w and "../../etc/passwd" in w
+    assert "dependency 'left-pad' not allowed" in w and result.files["requirements.txt"] == ""
+    assert PythonAdapter().check(root).ok
+    assert detect_drift(design, PythonAdapter().extract_structure(root)) == [], "bodies never change the structure"
+    assert "# trace: OP-001" in result.files["app/booking.py"] and "timedelta(hours=24)" in result.files["app/booking.py"]
+    assert len(t.calls) == 3  # Booking, BookingService (Room has no operations), entry point
+
+
+@pytest.mark.req("ENV-31")
+def test_generated_code_runs_and_enforces_the_rule(design, tmp_path):
+    import subprocess, sys
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = ByClass()
+    write(CodeAgent(llm).generate(design).files, tmp_path)
+    probe = ("from datetime import datetime\nfrom app.booking_service import BookingService\nfrom app.room import Room\n"
+             "s = BookingService()\nb = s.book(Room(name='A', capacity=4), datetime(2026,1,1,10), datetime(2026,1,1,11))\n"
+             "print(b.status.value)\n"
+             "try:\n    s.book(Room(name='A', capacity=4), datetime(2026,1,1,10), datetime(2026,1,1,13))\nexcept ValueError as e:\n    print('rejected:', e)\n"
+             "print(b.cancel(datetime(2025,12,30,10)), b.status.value)\n")
+    r = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, capture_output=True, text=True)
+    assert r.stdout.split("\n")[:3] == ["ACTIVE", "rejected: a booking lasts at most 2 h", "True CANCELLED"], r.stderr
+
+
+@pytest.mark.req("ENV-63")
+def test_drift_detects_hand_edits(design, tmp_path):
+    a = PythonAdapter()
+    write(a.scaffold(design), tmp_path)
+    p = tmp_path / "app" / "booking_service.py"
+    src = p.read_text().replace("def list_bookings(self)", "def all_bookings(self)")
+    src = src.replace("def book(self, room: Room, start: datetime, end: datetime)", "def book(self, room: Room, start: datetime)")
+    src += "\n    def export_csv(self) -> str:\n        return ''\n"
+    p.write_text(src)
+    kinds = {(f.kind, f.design_id or f.code) for f in detect_drift(design, a.extract_structure(tmp_path))}
+    assert ("renamed", "OP-003") in kinds and ("signature", "OP-002") in kinds
+    assert ("missing_in_design", "BookingService.export_csv") in kinds
