@@ -7,6 +7,8 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q15 | Live requirement-change propagation on medium or small showcase in the demo? | Presentation honesty, time | decide after W3 timing | both | open |
 | Q12 | Confirm deadlines (slides vs requirements PDF differ) | Planning | Ask on forum | | open |
 | Q16 | Valeria's GitHub username → add her as collaborator | She can't push, review or merge; no attribution possible | — | Torsten | open |
+| Q19 | Accept ADR 0013 (agent output contract: domain drafts + builders, revisions as deltas)? | Shapes every W2 agent | accept / amend | Valeria | open |
+| Q20 | Spike B numbers (DeepSeek first-try validity, tokens) — run `scripts/spike_b.py` on a laptop | Decides P2 call granularity | — | Torsten | open |
 
 ## Resolved
 

@@ -28,3 +28,4 @@ what C4 graders look for.
 | [0010](0010-ui-fastapi-htmx-sse.md) | UI: FastAPI + Jinja + HTMX + SSE | Accepted | 2026-11-09 |
 | [0011](0011-showcase-projects.md) | Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board | Accepted | 2026-11-09 |
 | [0012](0012-documentation-and-attribution-workflow.md) | Documentation and attribution workflow: branches, PRs, commit trailers, generated changelog | Accepted | 2026-11-12 |
+| [0013](0013-agent-output-contract.md) | Agent output contract: domain-shaped drafts, code builds the patch, revisions are deltas | Proposed | 2026-11-15 |
