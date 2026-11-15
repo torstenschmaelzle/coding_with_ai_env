@@ -80,7 +80,7 @@ def test_invalid_draft_gate_offers_guidance_and_reject(tmp_path):
 def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
     from tests.fakes_design import ALL
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
     run = m.start("rb", "rooms")
     m.wait(run)
     m.resume(run, {"action": "approve"})
@@ -98,3 +98,17 @@ def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
     op = c.get(f"/runs/{run}/element/OP-002").text
     assert "book" in op and "REQ-002" in op and "part of" in op and "BookingService" in op
     assert c.get(f"/runs/{run}/element/CLS-999").status_code == 404
+
+
+@pytest.mark.req("ENV-31", "ENV-06")
+def test_code_gate_shows_checks_and_trace_ids_link_back_to_the_design(tmp_path):
+    from tests.orchestrator.test_p4_flow import at_p4_gate
+    m, run, view, _ = at_p4_gate(tmp_path)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Code — review and approve" in panel and "drift 0" in panel and "BookingService.list_bookings" in panel
+    assert "app/booking_service.py" in panel
+    code = c.get(f"/runs/{run}/code", params={"path": "app/booking_service.py"}).text
+    assert '<a href="#OP-002" class="id">OP-002</a>' in code, "trace IDs in code are links into the design"
+    assert "&lt;" not in code or "<script" not in code
+    assert c.get(f"/runs/{run}/code", params={"path": "../../model/model.json"}).status_code == 404

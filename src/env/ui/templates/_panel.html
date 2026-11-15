@@ -86,6 +86,36 @@
     </div>
   </form>
 
+{% elif view.status == "waiting" and gate.gate == "P4" %}
+  <h2>Code — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The skeleton was generated from the approved class diagram (signatures and trace comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point.</p>
+  <ul class="checks">
+    <li class="{{ 'ok' if gate.check_ok else 'bad' }}">{{ "✓ every module compiles and imports" if gate.check_ok else "✗ import check failed" }}</li>
+    <li class="{{ 'ok' if not gate.drift else 'bad' }}">{{ "✓ code matches the design (drift 0)" if not gate.drift else "✗ " ~ gate.drift|length ~ " difference(s) from the design" }}</li>
+    <li class="{{ 'ok' if not gate.stubs else 'warn' }}">{{ "✓ every operation implemented" if not gate.stubs else "⚠ still stubs: " ~ gate.stubs|join(", ") }}</li>
+    {% if gate.entry %}<li>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}</li>{% endif %}
+  </ul>
+  {% if not gate.check_ok %}<pre class="notice err">{{ gate.check_output }}</pre>{% endif %}
+  {% for d in gate.drift %}<div class="notice err">{{ d }}</div>{% endfor %}
+  {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+  {% include "_codeview.html" %}
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Store bookings in SQLite; list_bookings must sort by start time."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve code</button>
+      <button name="action" value="revise">Regenerate with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "done" and view.values.code_commit %}
+  <h2>Code approved</h2>
+  <p class="muted">Committed as <span class="id">{{ view.values.code_commit[:7] }}</span>. Next phase: P5 tests.</p>
+  {% include "_codeview.html" %}
+  <h3>Design</h3>
+  {% include "_design.html" %}
+
 {% elif view.status == "done" and view.values.design_commit %}
   <h2>Design approved</h2>
   <p class="muted">Requirements <span class="id">{{ view.values.commit[:7] }}</span> and design <span class="id">{{ view.values.design_commit[:7] }}</span> are committed. Next phase: P4 code.</p>

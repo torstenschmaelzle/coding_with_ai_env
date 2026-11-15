@@ -122,6 +122,9 @@ class ArtefactStore:
         self._git("commit", "-q", "--allow-empty", "-m", body, "-m", f"Gate: {gate}\nElements: {', '.join(approved) or 'none'}")
         return self._git("rev-parse", "HEAD").strip()
 
-    def reset(self) -> None:
-        self._git("checkout", "-q", "HEAD", "--", "model")
-        self._git("clean", "-q", "-fd", "--", "model")
+    def reset(self, paths: tuple[str, ...] = ("model",)) -> None:
+        """Drop everything since the last approval under `paths` (the model, and e.g. `03-code`)."""
+        for path in paths:
+            if self._git("ls-files", "--", path).strip():
+                self._git("checkout", "-q", "HEAD", "--", path)
+            self._git("clean", "-q", "-fdx", "--", path)

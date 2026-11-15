@@ -39,8 +39,9 @@ def test_env_run_cli_in_replay_strict_needs_no_network(tmp_path, monkeypatch, ca
     desc.write_text("A to-do list for the terminal.", encoding="utf-8")
     cache = tmp_path / "llm.sqlite"
     from tests.fakes_design import ALL
-    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL},
-                          mode="record")
+    from tests.fakes_code import CodeAwareTransport
+    llm, _ = scripted_llm(tmp_path, {}, mode="record")
+    llm._transport = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
     m = RunManager(tmp_path / "rec", llm)
     drive(m, m.start("small", desc.read_text(encoding="utf-8")))
 
@@ -52,3 +53,4 @@ def test_env_run_cli_in_replay_strict_needs_no_network(tmp_path, monkeypatch, ca
     out = capsys.readouterr().out
     assert "REQ-001 [approved] Book a room" in out and ": done" in out
     assert "P2: approve" in out and "CLS-003 [approved] BookingService" in out
+    assert "P4: approve" in out

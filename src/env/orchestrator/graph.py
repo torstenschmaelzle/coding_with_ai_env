@@ -15,7 +15,10 @@ from typing import Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from env.adapters.python import PythonAdapter
+from env.agents.code import CodeAgent
 from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent
+from env.consistency.drift import detect_drift
 from env.agents.requirements import Clarification, RequirementsAgent
 from env.artefacts.ops import ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
@@ -24,6 +27,7 @@ from env.llm.transport import BudgetExhausted, LLMError
 from .events import EventLog
 
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
+CODE_DIR = "03-code"  # artefact catalogue A15
 
 
 class EnvState(TypedDict, total=False):
@@ -47,6 +51,9 @@ class EnvState(TypedDict, total=False):
     design_problems: list[str]
     design_feedback: str
     design_commit: str
+    code_summary: dict  # files, checks, drift, warnings, entry point
+    code_feedback: str
+    code_commit: str
 
 
 @dataclass
@@ -54,6 +61,7 @@ class Deps:
     agent: RequirementsAgent
     events: Callable[[str], EventLog]
     design: DesignAgent | None = None  # None: the graph ends after P1
+    code: CodeAgent | None = None  # None: the graph ends after P2
 
 
 def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "RequirementsAgent", phase: str = "P1"):
@@ -237,6 +245,56 @@ def build_p1_graph(deps: Deps, checkpointer):
         deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)")
         return {"design_commit": sha, "phase": "P3", "design_feedback": ""}
 
+    # ------------------------------------------------------------------ P4 code
+    def code(state: EnvState) -> EnvState:
+        """Skeleton from the design + bodies per class + entry point, then compile/import/drift checks.
+        Starts from the last approval: an uncommitted earlier attempt is discarded."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset(("model", CODE_DIR))
+        model = store.load()
+        feedback = state.get("code_feedback", "")
+        log.log(deps.code.name, "P4", f"Generating the skeleton of {len(model.classes)} class(es) from the design"
+                + (" (with your feedback)" if feedback else ""))
+
+        def progress(msg, r):
+            log.log(deps.code.name, "P4", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
+
+        result = _with_retry(state, deps, "code", lambda: deps.code.generate(model, feedback, progress),
+                             agent=deps.code.name, phase="P4")
+        root = Path(state["project_root"]) / CODE_DIR
+        for rel, content in result.files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(content, encoding="utf-8")
+        adapter = deps.code.adapter
+        check = adapter.check(root)
+        structure = adapter.extract_structure(root)
+        drift = detect_drift(model, structure)
+        stubs = [s.qualname for s in structure.symbols if s.kind == "method" and not s.implemented]
+        for w in result.warnings:
+            log.log(deps.code.name, "P4", w, level="warning")
+        log.log("orchestrator", "P4", ("✓ every module imports" if check.ok else "✗ import check failed")
+                + f" · drift against the design: {len(drift)} · stubs left: {len(stubs)}",
+                level="info" if check.ok and not drift else "warning")
+        e = result.entry
+        return {"phase": "P4", "code_summary": {
+            "files": sorted(result.files), "check_ok": check.ok, "check_output": check.output[-2000:],
+            "drift": [f.message for f in drift], "stubs": stubs, "warnings": result.warnings, "tokens": result.tokens,
+            "provenance": "REPLAY" if result.cached else "LIVE",
+            "entry": {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health} if e else None}}
+
+    def code_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P4", "phase": "P4", **state.get("code_summary", {}),
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"code_feedback": (reply.get("feedback") or "").strip() or "Improve the code.", "outcome": ""}
+        return {"outcome": "approved" if action == "approve" else "rejected"}
+
+    def commit_p4(state: EnvState) -> EnvState:
+        sha = ArtefactStore(state["project_root"]).commit("P4", [], message="code")
+        deps.events(state["run_id"]).log("orchestrator", "P4", f"Code approved and committed ({sha[:7]})")
+        return {"code_commit": sha, "phase": "P5", "code_feedback": ""}
+
     g = StateGraph(EnvState)
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
              ("commit_p1", commit_p1), ("rejected", rejected)]
@@ -263,5 +321,15 @@ def build_p1_graph(deps: Deps, checkpointer):
                             ["rejected", "design"])
     g.add_conditional_edges("design_gate", lambda s: {"approved": "commit_p2", "rejected": "rejected"}.get(
         s.get("outcome"), "design"), ["commit_p2", "rejected", "design"])
-    g.add_edge("commit_p2", END)
+    if not deps.code:
+        g.add_edge("commit_p2", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_node("code", code)
+    g.add_node("code_gate", code_gate)
+    g.add_node("commit_p4", commit_p4)
+    g.add_edge("commit_p2", "code")
+    g.add_edge("code", "code_gate")
+    g.add_conditional_edges("code_gate", lambda s: {"approved": "commit_p4", "rejected": "rejected"}.get(
+        s.get("outcome"), "code"), ["commit_p4", "rejected", "code"])
+    g.add_edge("commit_p4", END)
     return g.compile(checkpointer=checkpointer)

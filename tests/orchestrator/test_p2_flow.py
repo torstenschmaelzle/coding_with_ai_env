@@ -11,7 +11,7 @@ SCRIPT = {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
 
 def at_p2_gate(tmp_path, script=SCRIPT):
     llm, t = scripted_llm(tmp_path, script)
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
     run = m.start("Room booking", "Students book rooms.")
     to_gate(m, run, "P1")
     m.resume(run, {"action": "approve"})
@@ -48,7 +48,7 @@ def test_invalid_view_is_repaired_or_stops_at_an_error_gate(tmp_path):
     bad = {**CLASSES, "classes": [{**CLASSES["classes"][0], "description": "REQ-099"}]}
     m, run, view, t = None, None, None, None
     llm, t = scripted_llm(tmp_path, {**SCRIPT, "design.classes": [bad]})
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
     run = m.start("rb", "x")
     to_gate(m, run, "P1")
     m.resume(run, {"action": "approve"})
