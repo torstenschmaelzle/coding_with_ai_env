@@ -1,0 +1,21 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title Room booking — domain model
+hide circle
+hide methods
+hide empty members
+class "Room" as DOM_001 [[#DOM-001]] {
+  name
+  capacity
+}
+class "Booking" as DOM_002 [[#DOM-002]] {
+  start
+  end
+  status
+}
+DOM_001 "1" -- "*" DOM_002 : [[#DAS-001 is booked in]]
+@enduml

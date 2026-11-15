@@ -1,0 +1,11 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title Room booking — components
+component "Booking core" as CMP_001 [[#CMP-001]]
+interface "BookingAPI" as I_BookingAPI
+CMP_001 - I_BookingAPI
+@enduml
