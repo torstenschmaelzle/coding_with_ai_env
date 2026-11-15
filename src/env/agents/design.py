@@ -10,6 +10,7 @@ never writes patch syntax.
 # implements: ENV-20, ENV-24, NFR-01
 
 import re
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Callable, Literal
 
@@ -535,15 +536,39 @@ class DesignAgent:
     name = "DesignAgent"
     phase = "P2"
 
-    def __init__(self, llm: LLMClient):
+    def __init__(self, llm: LLMClient, workers: int = 4):
         self.llm = llm
+        self.workers = workers
 
     def generate(self, view: str, model: ProjectModel, description: str, feedback: str = "") -> ViewResult:
         schema = DRAFTS[view]
+        if view == "sequences" and len(model.use_cases) > 1:
+            return self._sequences_per_use_case(model, description, feedback)
         result = self.llm.call(self.name, load_prompt(f"design.{view}"), {
-            "description": description, "context": context(model), "feedback": feedback or "(none)"},
-            schema, phase=self.phase)
+            "description": description, "context": context(model), "feedback": feedback or "(none)",
+            "focus": "every use case"}, schema, phase=self.phase)
+        return self._finish(view, result, model)
+
+    def _finish(self, view: str, result: LLMResult, model: ProjectModel) -> ViewResult:
         b = BUILDERS[view](result.value, model)
         patch = ModelPatch(agent=self.name, phase=self.phase, ops=b.ops, provenance=result.provenance,
                            summary=f"{VIEW_TITLES[view]}: {sum(1 for o in b.ops if o.op == 'add')} element(s)")
         return ViewResult(view, result.value, patch, b.warnings, result)
+
+    def _sequences_per_use_case(self, model: ProjectModel, description: str, feedback: str) -> ViewResult:
+        """One call per use case, in parallel: a single call for all of them produced a huge answer that
+        took ~5 minutes (live run 2026-11-15); small answers are faster and fail independently."""
+        prompt, ctx = load_prompt("design.sequences"), context(model)
+
+        def one(uid: str) -> LLMResult:
+            return self.llm.call(self.name, prompt, {
+                "description": description, "context": ctx, "feedback": feedback or "(none)",
+                "focus": f"ONLY use case {uid} ({model.use_cases[uid].name})"}, SequenceDraft, phase=self.phase)
+
+        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+            results = list(pool.map(one, sorted(model.use_cases)))
+        merged = SequenceDraft(sequences=[s for r in results for s in r.value.sequences])
+        total = LLMResult(merged, cached=all(r.cached for r in results), repairs=sum(r.repairs for r in results),
+                          prompt_tokens=sum(r.prompt_tokens for r in results),
+                          completion_tokens=sum(r.completion_tokens for r in results))
+        return self._finish("sequences", total, model)

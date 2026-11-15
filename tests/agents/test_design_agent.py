@@ -33,7 +33,12 @@ def run_all_views(store, tmp_path):
 def test_all_views_build_a_valid_connected_model(store, tmp_path):
     results, t = run_all_views(store, tmp_path)
     m = store.load()
-    assert [c["prompt"] for c in t.calls] == [f"design.{v}" for v in VIEWS]  # one view per call (ADR 0013)
+    prompts = [c["prompt"] for c in t.calls]
+    assert prompts == ["design.use_cases", "design.domain", "design.classes", "design.sequences",
+                       "design.sequences", "design.states", "design.deployment"]  # one view per call, sequences per UC
+    focus = sorted(c["messages"][1]["content"].split("\n", 1)[0] for c in t.calls if c["prompt"] == "design.sequences")
+    assert focus == ["Model the sequence diagram for: ONLY use case UC-001 (Book room)",
+                     "Model the sequence diagram for: ONLY use case UC-002 (Cancel booking)"]
     assert {a.name for a in m.actors.values()} == {"Student", "Staff"}
     assert [c.name for c in m.classes.values()] == ["Room", "Booking", "BookingService"]
     booking = m.classes["CLS-002"]

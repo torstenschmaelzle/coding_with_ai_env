@@ -75,5 +75,11 @@ DEPLOYMENT = {
     "comm_paths": [{"a": "N1", "b": "N2", "protocol": "HTTP", "port": 8000}],
 }
 
+def sequences_by_use_case(messages):
+    """Sequences are generated per use case in parallel; only UC-001 has a scripted scenario."""
+    focus = messages[1]["content"].split("\n", 1)[0]
+    return SEQUENCES if "UC-001" in focus else {"sequences": []}
+
+
 ALL = {"design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
-       "design.sequences": [SEQUENCES], "design.states": [STATES], "design.deployment": [DEPLOYMENT]}
+       "design.sequences": [sequences_by_use_case], "design.states": [STATES], "design.deployment": [DEPLOYMENT]}
