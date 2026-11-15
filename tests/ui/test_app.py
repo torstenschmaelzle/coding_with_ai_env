@@ -9,7 +9,7 @@ from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
 @pytest.fixture
 def ui(tmp_path):
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [QUESTIONS, NO_QUESTIONS], "requirements.draft": [DRAFT]})
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
     return m, TestClient(create_app(m))
 
 
@@ -68,9 +68,33 @@ def test_invalid_draft_gate_offers_guidance_and_reject(tmp_path):
     bad = copy.deepcopy(DRAFT)
     bad["requirements"][0]["description"] = "REQ-099"
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [bad]})
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
     run = m.start("rb", "rooms")
     m.wait(run)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "The draft is not consistent" in html and "REQ-099" in html
     assert 'value="revise"' in html and 'value="reject"' in html
+
+
+@pytest.mark.req("ENV-21", "ENV-06", "ENV-24")
+def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
+    from tests.fakes_design import ALL
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    m = RunManager(tmp_path / "home", llm)
+    run = m.start("rb", "rooms")
+    m.wait(run)
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Design — review and approve" in panel
+    for title in ["Use cases", "Domain model", "Design classes", "Booking lifecycle", "Book room", "Deployment"]:
+        assert title in panel, title
+    assert "REQ-777" in panel, "dropped references are shown"
+    d = c.get(f"/runs/{run}/diagram", params={"key": "sequence:SEQ-001"}).text
+    assert "MSG-001" in d  # SVG link, or the PlantUML source when no jar is installed
+    el = c.get(f"/runs/{run}/element/UC-001").text
+    assert "Book room" in el and "REQ-001" in el and "SEQ-001" in el, "up to requirements, down to the sequence"
+    op = c.get(f"/runs/{run}/element/OP-002").text
+    assert "book" in op and "REQ-002" in op and "part of" in op and "BookingService" in op
+    assert c.get(f"/runs/{run}/element/CLS-999").status_code == 404
