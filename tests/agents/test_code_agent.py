@@ -88,3 +88,15 @@ def test_drift_detects_hand_edits(design, tmp_path):
     kinds = {(f.kind, f.design_id or f.code) for f in detect_drift(design, a.extract_structure(tmp_path))}
     assert ("renamed", "OP-003") in kinds and ("signature", "OP-002") in kinds
     assert ("missing_in_design", "BookingService.export_csv") in kinds
+
+
+@pytest.mark.req("ENV-31")
+def test_interfaces_show_the_real_constructor_of_every_class():
+    """Live run 2026-11-16: bodies called TaskList() although the dataclass needed two arguments."""
+    from env.agents.code import constructor
+    src = ("from dataclasses import dataclass, field\n\n@dataclass\nclass TaskList:\n"
+           "    storage_path: str\n    next_id: int\n    tasks: list = field(default_factory=list)\n\n"
+           "class Repo:\n    def __init__(self, path: str | None = None) -> None:\n        self.path = path\n")
+    assert constructor(src, "TaskList") == "TaskList(storage_path: str, next_id: int, tasks: list = <default>)"
+    assert constructor(src, "Repo") == "Repo(path: str | None = None)"
+    assert constructor(src, "Missing") is None

@@ -110,14 +110,44 @@ def class_context(model: ProjectModel, cid: str) -> str:
     return "\n".join(out)
 
 
+def constructor(source: str, class_name: str) -> str | None:
+    """The real constructor of a skeleton class: dataclass fields or `__init__` parameters, with defaults."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return None
+    for node in tree.body:
+        if not (isinstance(node, ast.ClassDef) and node.name == class_name):
+            continue
+        init = next((n for n in node.body if isinstance(n, ast.FunctionDef) and n.name == "__init__"), None)
+        if init is not None:
+            args = init.args.args[1:]
+            defaults = [None] * (len(args) - len(init.args.defaults)) + list(init.args.defaults)
+            parts = [f"{a.arg}: {ast.unparse(a.annotation) if a.annotation else 'Any'}"
+                     + (f" = {ast.unparse(d)}" if d is not None else "") for a, d in zip(args, defaults)]
+            return f"{class_name}({', '.join(parts)})"
+        if any("dataclass" in ast.unparse(d) for d in node.decorator_list):
+            parts = [f"{n.target.id}: {ast.unparse(n.annotation)}" + (" = <default>" if n.value is not None else "")
+                     for n in node.body if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)]
+            return f"{class_name}({', '.join(parts)})"
+        return f"{class_name}()"
+    return None
+
+
 def interfaces(model: ProjectModel, adapter: PythonAdapter) -> str:
-    """Signatures of every class (import path + members), so bodies call what really exists."""
+    """Signatures of every class (import path, constructor, members), so bodies call what really exists.
+    The constructor is read from the generated skeleton: a live run showed bodies calling `TaskList()` when
+    the dataclass required two arguments, because the constructor was not visible (2026-11-16)."""
+    sources = adapter.scaffold(model)
     out = []
     for eid, e in sorted(model.enums.items()):
         out.append(f"from app.{snake(e.name)} import {e.name.replace(' ', '')}  # enum: {', '.join(e.literals)}")
     for cid, c in sorted(model.classes.items()):
         name = c.name.replace(" ", "")
         out.append(f"from app.{snake(c.name)} import {name}  # <<{c.stereotype or 'class'}>>")
+        ctor = constructor(sources.get(f"app/{snake(c.name)}.py", ""), name)
+        if ctor:
+            out.append(f"    constructor: {ctor}")
         out += [f"    {name}.{a.name}: {a.type.name}{'[]' if a.type.collection == 'list' else ''}" for a in c.attributes]
         for o in c.operations:
             params = ", ".join(f"{p.name}: {p.type.name}" for p in o.params)

@@ -216,6 +216,7 @@ class PythonAdapter:
     def check(self, root: Path) -> CheckResult:
         """Compile everything and import every module of the package in a clean subprocess (no API key)."""
         env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "SYSTEMROOT")}
+        env["PYTHONDONTWRITEBYTECODE"] = "1"  # the check must not leave __pycache__ in the generated code
         mods = sorted(p.relative_to(root).with_suffix("").as_posix().replace("/", ".")
                       for p in (Path(root) / self.package).rglob("*.py") if p.name != "__init__.py")
         script = "import importlib, sys\nfails = []\n" \
