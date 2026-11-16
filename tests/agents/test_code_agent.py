@@ -117,3 +117,15 @@ def test_attributes_set_in_init_are_not_mistaken_for_the_init_method(tmp_path):
     assert by["Repo.__init__"].trace_id is None
     assert by["Repo.path"].kind == "attribute" and by["Repo.path"].trace_id == "ATT-009"
     assert by["Repo.load"].trace_id == "OP-008", "multi-line headers keep their trace"
+
+
+@pytest.mark.req("ENV-63")
+def test_entry_point_glue_classes_are_not_drift():
+    """Live run 2026-11-16: request schemas in app/main.py were reported as 'in the code but not in the design'."""
+    from env.adapters.base import CodeStructure, CodeSymbol
+    from env.artefacts.model import ProjectModel
+    from env.consistency.drift import detect_drift
+    code = CodeStructure(symbols=[CodeSymbol("OpenRequest", "class", "app/main.py", 138, 140),
+                                  CodeSymbol("Helper", "class", "app/helper.py", 1, 3)])
+    found = [f.code for f in detect_drift(ProjectModel.empty("x"), code)]
+    assert found == ["Helper"], "glue in main.py is fine; an untraced class elsewhere is still drift"

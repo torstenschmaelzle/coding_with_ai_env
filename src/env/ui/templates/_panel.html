@@ -1,3 +1,4 @@
+{% set current = view.values.phase or "P1" %}{% set oob = True %}{% include "_stepper.html" %}
 {% set rid = view.run_id %}
 {% if view.status == "running" %}
   <h2><span class="spinner"></span>Working…</h2>

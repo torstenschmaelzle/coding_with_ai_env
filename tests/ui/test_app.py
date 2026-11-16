@@ -132,3 +132,16 @@ def test_p6_gate_shows_checks_and_the_traced_files(tmp_path):
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "Deployment — review and approve" in html and "✓ CLI answers --help" in html
     assert "05-deploy/Dockerfile" in html and "# trace: ART-001, NOD-002" in html
+
+
+@pytest.mark.req("ENV-02", "ENV-04")
+def test_phase_bar_follows_the_run_on_every_panel_refresh(tmp_path):
+    """Live use 2026-11-16: the bar was rendered once on page load and still said P1 at the code gate."""
+    import re
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    bar = re.search(r'<nav id="stepper"[^>]*hx-swap-oob="true".*?</nav>', html, re.S)
+    assert bar, "the panel response re-sends the phase bar out-of-band"
+    assert 'aria-current="step">P5 Tests' in bar.group(0)
+    assert "✓ P1 Requirements" in bar.group(0) and "✓ P4 Code" in bar.group(0)
