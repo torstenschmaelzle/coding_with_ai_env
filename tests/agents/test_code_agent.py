@@ -114,6 +114,6 @@ def test_attributes_set_in_init_are_not_mistaken_for_the_init_method(tmp_path):
         "        self.path = path  # trace: ATT-009\n\n"
         "    def load(\n        self,\n    ) -> None:  # trace: OP-008\n        return None\n")
     by = {s.qualname: s for s in PythonAdapter().extract_structure(tmp_path).symbols}
-    assert by["Repo.__init__"].trace is None
-    assert by["Repo.path"].kind == "attribute" and by["Repo.path"].trace == "ATT-009"
-    assert by["Repo.load"].trace == "OP-008", "multi-line headers keep their trace"
+    assert by["Repo.__init__"].trace_id is None
+    assert by["Repo.path"].kind == "attribute" and by["Repo.path"].trace_id == "ATT-009"
+    assert by["Repo.load"].trace_id == "OP-008", "multi-line headers keep their trace"
