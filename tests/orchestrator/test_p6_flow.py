@@ -1,0 +1,104 @@
+import socket
+import subprocess
+from pathlib import Path
+
+import pytest
+
+from env.artefacts.model import ProjectModel
+from env.artefacts.ops import ModelOp, ModelPatch, apply_patch
+from env.deploy.render import Entry, render_deploy
+from env.deploy.verify import verify_deploy
+from env.llm.client import LLMClient
+from env.llm.config import LLMConfig
+from env.orchestrator.runner import RunManager
+from tests.fakes import DRAFT, NO_QUESTIONS
+from tests.fakes_code import CodeAwareTransport
+from tests.fakes_design import ALL
+from tests.orchestrator.test_p1_flow import to_gate
+
+
+def at_p6_gate(tmp_path):
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local")
+    run = m.start("Room booking", "Students book rooms.")
+    for gate in ("P1", "P2", "P4", "P5"):
+        to_gate(m, run, gate)
+        m.resume(run, {"action": "approve"})
+    return m, run, to_gate(m, run, "P6")
+
+
+@pytest.mark.req("ENV-50", "ENV-51", "ENV-02")
+def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
+    m, run, view = at_p6_gate(tmp_path)
+    g = view.gate
+    assert g["ok"] and g["mode"] == "local"
+    assert [c["name"] for c in g["checks"]] == ["CLI answers --help"]
+    docker = g["files"]["05-deploy/Dockerfile"]
+    assert docker.startswith("# trace: ART-001, NOD-002"), "every deploy file names the design elements it realises"
+    assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
+    assert "dockerfile: 05-deploy/Dockerfile" in g["files"]["05-deploy/compose.yaml"]
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    v = m.view(run)
+    assert v.status == "done" and v.values["phase"] == "P7"
+    files = subprocess.run(["git", "-C", v.values["project_root"], "ls-files", "05-deploy"],
+                           capture_output=True, text=True).stdout.split()
+    assert set(files) == {"05-deploy/Dockerfile", "05-deploy/compose.yaml", "05-deploy/run.sh", "05-deploy/README.md"}
+
+
+def _web_model() -> ProjectModel:
+    ops = [ModelOp(op="add", kind="node", id="$n", reason="t", fields={
+               "name": "web container", "kind": "container", "image": "python:3.12-slim", "ports": ["8000:8000"],
+               "env": {"APP_ENV": "prod"}, "healthcheck": "/health"}),
+           ModelOp(op="add", kind="deploy_artifact", id="$a", reason="t", fields={"name": "web", "node": "$n"})]
+    return apply_patch(ProjectModel.empty("rooms"), ModelPatch(agent="t", phase="P2", ops=ops)).model
+
+
+@pytest.mark.req("ENV-50")
+def test_web_app_listens_on_all_interfaces_in_the_container():
+    files = render_deploy(_web_model(), Entry("web", "uvicorn app.main:app --port 8000", 8000, "/health"))
+    d, c = files["05-deploy/Dockerfile"], files["05-deploy/compose.yaml"]
+    assert 'CMD ["uvicorn", "app.main:app", "--port", "8000", "--host", "0.0.0.0"]' in d
+    assert "EXPOSE 8000" in d and "HEALTHCHECK" in d and "/health" in d
+    assert '- "8000:8000"' in c and "APP_ENV: 'prod'" in c
+    assert "http://localhost:8000/" in files["05-deploy/README.md"]
+
+
+def _free_port() -> int:
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        return s.getsockname()[1]
+
+
+@pytest.mark.req("ENV-51", "NFR-02")
+def test_local_smoke_test_starts_a_real_web_app_and_probes_it(tmp_path, monkeypatch):
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text(
+        "import os\nfrom fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse\napp = FastAPI()\n\n"
+        "@app.get('/health')\ndef health():\n    return {'status': 'ok', 'leak': 'OPENROUTER_API_KEY' in os.environ}\n\n"
+        "@app.get('/', response_class=HTMLResponse)\ndef home():\n    return '<h1>rooms</h1>'\n")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-secret")
+    port = _free_port()
+    ok = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
+    assert ok.ok, ok.checks
+    assert [c.name for c in ok.checks] == ["app answers its health check", "home page loads"]
+
+    (app / "main.py").write_text("raise SystemExit('boom')\n")
+    broken = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"),
+                           mode="local", timeout=3)
+    assert not broken.ok and "did not answer" in broken.checks[0].detail
+
+
+@pytest.mark.req("ENV-51")
+def test_without_docker_auto_mode_falls_back_to_local(tmp_path, monkeypatch):
+    import env.deploy.verify as v
+    monkeypatch.setattr(v.shutil, "which", lambda name: None)
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text("import argparse\nargparse.ArgumentParser().parse_args()\n")
+    res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"))
+    assert res.mode == "local" and res.ok

@@ -123,3 +123,12 @@ def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
     assert "st-fail" in html and "NotImplementedError" in html, "the failure reason is one click away"
     assert "Given a free room, when a student books 3 h" in html, "every test shows its oracle"
     assert "no acceptance criteria — nothing to test" in html and "test_req_002.py" in html
+
+
+@pytest.mark.req("ENV-51", "ENV-04")
+def test_p6_gate_shows_checks_and_the_traced_files(tmp_path):
+    from tests.orchestrator.test_p6_flow import at_p6_gate
+    m, run, _ = at_p6_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Deployment — review and approve" in html and "✓ CLI answers --help" in html
+    assert "05-deploy/Dockerfile" in html and "# trace: ART-001, NOD-002" in html
