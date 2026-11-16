@@ -2,7 +2,7 @@
 fake code of tests.fakes_code. Routed by requirement because the TestAgent calls run in parallel."""
 
 REQ1 = {"imports": ["from datetime import datetime", "from app.booking_service import BookingService",
-                    "from app.room import Room", "import os"],
+                    "from app.room import Room", "import requests"],
         "tests": [{"case": 0, "name": "books a free room", "body":
                    "svc = BookingService()\nroom = Room(name='A 09-110', capacity=4)\n"
                    "b = svc.book(room, datetime(2026, 12, 1, 10), datetime(2026, 12, 1, 11))\n"

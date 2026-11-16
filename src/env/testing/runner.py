@@ -63,7 +63,7 @@ def _parse_junit(path: Path) -> list[CaseResult]:
 
 
 def run_tests(project_root: Path | str, select: list[str] | None = None, timeout: int = 180) -> TestRun:
-    root = Path(project_root)
+    root = Path(project_root).resolve()  # pytest runs *inside* the project: relative paths would point nowhere
     report = root / ".env-run" / "junit.xml"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.unlink(missing_ok=True)
@@ -75,7 +75,12 @@ def run_tests(project_root: Path | str, select: list[str] | None = None, timeout
         cmd += ["-k", " or ".join(f"tst{t.split('-')[1]}" for t in select)]
     try:
         p = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, timeout=timeout)
-        return TestRun(_parse_junit(report), (p.stdout + p.stderr)[-6000:], p.returncode)
+        out = (p.stdout + p.stderr)[-6000:]
+        cases = _parse_junit(report)
+        if p.returncode not in (0, 1, 5) or (p.returncode != 0 and not any(c.tst for c in cases)):
+            # 2 = collection error, 3/4 = internal/usage error: never report that as "untested"
+            cases.append(CaseResult("pytest", None, "error", "pytest could not run the tests:\n" + out[-2500:]))
+        return TestRun(cases, out, p.returncode)
     except subprocess.TimeoutExpired as e:
         out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
         return TestRun(_parse_junit(report), out[-6000:] + f"\n⏱ tests stopped after {timeout} s", -1, True)

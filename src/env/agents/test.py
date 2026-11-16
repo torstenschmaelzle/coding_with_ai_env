@@ -24,9 +24,11 @@ from env.testing.derive import PlannedCase
 
 from .prompts import load_prompt
 
-ALLOWED_IMPORT = re.compile(r"^(from (app(\.[a-z_][a-z0-9_]*)*|datetime|decimal|enum|pathlib|json|re|uuid|"
-                            r"dataclasses|typing|unittest\.mock|fastapi\.testclient) import [\w, ()*]+|"
-                            r"import (pytest|datetime|json|re|uuid|pathlib))$")
+# Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
+_STD = r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess"
+ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|{_STD}|unittest\.mock|fastapi\.testclient) "
+                            rf"import [\w, ()*]+|import ({_STD}|pytest)(, ({_STD}|pytest))*)$")
+FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog")
 
 
 class DTest(BaseModel):
@@ -47,6 +49,7 @@ class TestBuild:
     functions: dict[str, tuple[str, str]] = field(default_factory=dict)
     imports: dict[str, list[str]] = field(default_factory=dict)  # requirement -> imports
     module_of: dict[str, str] = field(default_factory=dict)  # handle -> requirement
+    fixtures: dict[str, list[str]] = field(default_factory=dict)  # handle -> pytest fixtures the body uses
     warnings: list[str] = field(default_factory=list)
     tokens: int = 0
     cached: bool = True
@@ -120,6 +123,7 @@ class TestAgent:
                 if "03-code" in body or "open(" in body and "app/" in body:
                     b.warnings.append(f"{rid}: test {t.name!r} reads the implementation — dropped (oracle firewall)")
                     continue
+                used = {n.id for n in ast.walk(ast.parse(f"def f():\n{body}\n")) if isinstance(n, ast.Name)}
                 seen.add(t.case)
                 c = plan[rid][t.case]
                 h = f"$tst_{_slug(rid)}_{t.case}"
@@ -129,6 +133,7 @@ class TestAgent:
                 ops.append(ModelOp(op="link", kind="trace", id=h, reason=f"tests {rid}",
                                    fields={"target": rid, "type": "verifies", "origin": "llm"}))
                 b.functions[h] = (_slug(t.name), body)
+                b.fixtures[h] = [f for f in FIXTURES if f in used]  # e.g. tmp_path: requested as a parameter
                 b.module_of[h] = rid
             missing = len(plan[rid]) - len(seen)
             if missing:
@@ -162,7 +167,8 @@ def write_test_files(build: TestBuild, resolved: dict[str, str], model: ProjectM
         tc = model.tests.get(tid)
         doc = (tc.oracle_quote if tc else "").replace('"""', "'''")
         per_req.setdefault(build.module_of[h], []).append(
-            f'@pytest.mark.trace("{tid}")\ndef test_tst{num}_{slug}():\n    """{tid}: {doc}"""\n{body}\n')
+            f'@pytest.mark.trace("{tid}")\ndef test_tst{num}_{slug}({", ".join(build.fixtures.get(h, []))}):\n'
+            f'    """{tid}: {doc}"""\n{body}\n')
     files = {"04-tests/conftest.py": CONFTEST}
     for rid, funcs in per_req.items():
         r = model.requirements[rid]

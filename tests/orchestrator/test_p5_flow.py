@@ -37,7 +37,7 @@ def test_tests_from_acceptance_criteria_run_and_report_per_requirement(tmp_path)
     assert rows["REQ-002"]["tests"][0]["oracle"].startswith("Given a free room, when a student books 3 h")
     assert g["counts"] == {"passed": 1, "failed": 1} and g["tests"] == 2
     w = " | ".join(g["warnings"])
-    assert "import 'import os' not allowed" in w and "unknown/duplicate planned case 7" in w
+    assert "import 'import requests' not allowed" in w and "unknown/duplicate planned case 7" in w
     assert "duplicate planned case 0" in w and "not valid Python" in w
 
     root = Path(view.values["project_root"])
@@ -91,3 +91,33 @@ def test_runner_catches_an_injected_bug_and_hides_secrets(tmp_path, monkeypatch)
     (tmp_path / "03-code" / "app" / "limit.py").write_text("def ok(hours):\n    return hours < 2\n")  # mutant
     red = run_tests(tmp_path)
     assert [(c.tst, c.outcome) for c in red.cases][0] == ("TST-001", "failed")
+
+
+@pytest.mark.req("ENV-41", "ENV-05")
+def test_runner_works_with_a_relative_project_path_and_reports_collection_errors(tmp_path, monkeypatch):
+    """Live run 2026-11-16: a relative project root made PYTHONPATH point nowhere → '8 untested'."""
+    (tmp_path / "p" / "03-code" / "app").mkdir(parents=True)
+    (tmp_path / "p" / "03-code" / "app" / "__init__.py").write_text("")
+    (tmp_path / "p" / "04-tests").mkdir()
+    (tmp_path / "p" / "04-tests" / "test_a.py").write_text("import app\n\ndef test_tst001_imports():\n    assert app\n")
+    monkeypatch.chdir(tmp_path)
+    assert [(c.tst, c.outcome) for c in run_tests("p").cases] == [("TST-001", "passed")]
+    (tmp_path / "p" / "04-tests" / "test_b.py").write_text("import does_not_exist\n")
+    broken = run_tests("p")
+    assert any(c.outcome == "error" and "could not run" in c.message for c in broken.cases), "never shown as untested"
+
+
+@pytest.mark.req("ENV-40")
+def test_fixtures_used_in_a_body_become_parameters():
+    from env.agents.test import ALLOWED_IMPORT, TestBuild, write_test_files
+    from env.artefacts.model import ProjectModel, Requirement, TestCase
+    from env.artefacts.ops import ModelPatch
+    m = ProjectModel.empty("x")
+    m.requirements["REQ-001"] = Requirement(id="REQ-001", name="r", kind="functional")
+    m.tests["TST-001"] = TestCase(id="TST-001", name="t", verifies=["REQ-001"], oracle_quote="Given …")
+    b = TestBuild(ModelPatch(agent="a", phase="P5", ops=[]), functions={"$t": ("saves", "    p = tmp_path / 'x'\n    assert p")},
+                  module_of={"$t": "REQ-001"}, fixtures={"$t": ["tmp_path"]})
+    src = write_test_files(b, {"$t": "TST-001"}, m)["04-tests/test_req_001.py"]
+    assert "def test_tst001_saves(tmp_path):" in src
+    assert ALLOWED_IMPORT.match("import os") and ALLOWED_IMPORT.match("from io import StringIO")
+    assert not ALLOWED_IMPORT.match("import requests") and not ALLOWED_IMPORT.match("from socket import socket")
