@@ -17,7 +17,7 @@ class ByClass:
     def __init__(self):
         self.calls = []
 
-    def complete(self, model, messages, temperature, json_mode):
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
         system, user = messages[0]["content"], messages[1]["content"]
         self.calls.append(system.split("\n", 1)[0])
         if "[prompt:code.entrypoint]" in system:

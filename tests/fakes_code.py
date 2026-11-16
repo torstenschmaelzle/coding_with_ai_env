@@ -29,7 +29,7 @@ class CodeAwareTransport:
         self.scripted = ScriptedTransport(script)
         self.calls = self.scripted.calls
 
-    def complete(self, model, messages, temperature, json_mode):
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
         import json
         from env.llm.transport import Completion
         system, user = messages[0]["content"], messages[1]["content"]
