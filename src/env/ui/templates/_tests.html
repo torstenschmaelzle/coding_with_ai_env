@@ -1,0 +1,18 @@
+{# Test results per requirement (P5): status, every test with its oracle, failure message on demand. #}
+<table class="tests">
+  <tr><th>Requirement</th><th>Status</th><th>Tests (oracle → outcome)</th></tr>
+  {% for r in rows %}
+  <tr class="req-{{ r.status }}">
+    <td><a class="id" href="#{{ r.id }}">{{ r.id }}</a> {{ r.name }}</td>
+    <td><span class="chip st-{{ r.status }}">{{ r.status }}</span></td>
+    <td>{% if not r.tests %}<span class="muted">no acceptance criteria — nothing to test</span>{% endif %}
+      <ul class="ac">{% for t in r.tests %}
+        <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
+          {{ t.name }}<div class="muted">{{ t.oracle }}</div>
+          {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}</li>
+      {% endfor %}</ul></td>
+  </tr>
+  {% endfor %}
+</table>
+{% if test_files %}<details><summary>Test code ({{ test_files|length }} file(s))</summary>
+  {% for path, src in test_files %}<h4><code>{{ path }}</code></h4><pre class="code">{{ src }}</pre>{% endfor %}</details>{% endif %}
