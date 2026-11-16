@@ -164,7 +164,11 @@ class PythonAdapter:
             lines = src.splitlines()
 
             def trace(node) -> str | None:
-                for ln in range(node.lineno - 1, min(node.lineno + 1, len(lines))):
+                """The `# trace:` of this node's own header line(s) — never of the first body line: a live run
+                (2026-11-16) attributed `self.path = path  # trace: ATT-009` to `__init__` and reported drift."""
+                body = getattr(node, "body", None)
+                last = (body[0].lineno - 1) if body and isinstance(body, list) else node.end_lineno
+                for ln in range(node.lineno - 1, max(node.lineno, last)):
                     m = TRACE.search(lines[ln])
                     if m:
                         return m.group(1)
@@ -180,6 +184,14 @@ class PythonAdapter:
                             out.symbols.append(CodeSymbol(f"{node.name}.{item.name}", "method", rel, item.lineno,
                                                           item.end_lineno, trace(item),
                                                           [a.arg for a in item.args.args if a.arg != "self"], not stub))
+                        if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                            for st in ast.walk(item):  # attributes of plain classes are set in __init__
+                                targets = st.targets if isinstance(st, ast.Assign) else [st.target] if isinstance(st, ast.AnnAssign) else []
+                                for tg in targets:
+                                    if (isinstance(tg, ast.Attribute) and isinstance(tg.value, ast.Name)
+                                            and tg.value.id == "self" and TRACE.search(lines[st.lineno - 1])):
+                                        out.symbols.append(CodeSymbol(f"{node.name}.{tg.attr}", "attribute", rel,
+                                                                      st.lineno, st.end_lineno, trace(st)))
                         elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
                             out.symbols.append(CodeSymbol(f"{node.name}.{item.target.id}", "attribute", rel,
                                                           item.lineno, item.end_lineno, trace(item)))

@@ -100,3 +100,20 @@ def test_interfaces_show_the_real_constructor_of_every_class():
     assert constructor(src, "TaskList") == "TaskList(storage_path: str, next_id: int, tasks: list = <default>)"
     assert constructor(src, "Repo") == "Repo(path: str | None = None)"
     assert constructor(src, "Missing") is None
+
+
+@pytest.mark.req("ENV-63", "ENV-31")
+def test_attributes_set_in_init_are_not_mistaken_for_the_init_method(tmp_path):
+    """Live run 2026-11-16: `self.path = path  # trace: ATT-009` right under `def __init__` made the
+    extractor attribute ATT-009 to __init__, and every project showed 3 false drift findings."""
+    from env.adapters.python import PythonAdapter
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "repo.py").write_text(
+        "class Repo:  # trace: CLS-003\n"
+        "    def __init__(self, path: str | None = None) -> None:\n"
+        "        self.path = path  # trace: ATT-009\n\n"
+        "    def load(\n        self,\n    ) -> None:  # trace: OP-008\n        return None\n")
+    by = {s.qualname: s for s in PythonAdapter().extract_structure(tmp_path).symbols}
+    assert by["Repo.__init__"].trace is None
+    assert by["Repo.path"].kind == "attribute" and by["Repo.path"].trace == "ATT-009"
+    assert by["Repo.load"].trace == "OP-008", "multi-line headers keep their trace"
