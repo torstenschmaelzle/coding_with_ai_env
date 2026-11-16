@@ -20,9 +20,12 @@ from env.agents.code import CodeAgent
 from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent
 from env.consistency.drift import detect_drift
 from env.agents.requirements import Clarification, RequirementsAgent
+from env.agents.test import TestAgent, write_test_files
 from env.artefacts.ops import ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
+from env.testing.derive import derive_test_plan
+from env.testing.runner import TEST_DIR, req_status, run_tests
 
 from .events import EventLog
 
@@ -54,6 +57,9 @@ class EnvState(TypedDict, total=False):
     code_summary: dict  # files, checks, drift, warnings, entry point
     code_feedback: str
     code_commit: str
+    test_summary: dict  # per requirement: status and its tests; counts; runner output
+    test_feedback: str
+    test_commit: str
 
 
 @dataclass
@@ -62,6 +68,7 @@ class Deps:
     events: Callable[[str], EventLog]
     design: DesignAgent | None = None  # None: the graph ends after P1
     code: CodeAgent | None = None  # None: the graph ends after P2
+    tests: TestAgent | None = None  # None: the graph ends after P4
 
 
 def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "RequirementsAgent", phase: str = "P1"):
@@ -295,6 +302,64 @@ def build_p1_graph(deps: Deps, checkpointer):
         deps.events(state["run_id"]).log("orchestrator", "P4", f"Code approved and committed ({sha[:7]})")
         return {"code_commit": sha, "phase": "P5", "code_feedback": ""}
 
+    def tests(state: EnvState) -> EnvState:
+        """Plan from the acceptance criteria → TestAgent (interface only) → pytest → status per requirement."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset(("model", TEST_DIR))
+        model = store.load()
+        plan = derive_test_plan(model)
+        feedback = state.get("test_feedback", "")
+        log.log(deps.tests.name, "P5", f"Test plan: {sum(map(len, plan.values()))} case(s) from the acceptance "
+                f"criteria of {len(plan)} requirement(s)" + (" (with your feedback)" if feedback else ""))
+
+        def progress(msg, r):
+            log.log(deps.tests.name, "P5", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
+
+        build = _with_retry(state, deps, "tests", lambda: deps.tests.generate(model, plan, feedback, progress),
+                            agent=deps.tests.name, phase="P5")
+        for w in build.warnings:
+            log.log(deps.tests.name, "P5", w, level="warning")
+        applied = store.apply(build.patch)
+        model = store.load()
+        root = Path(state["project_root"])
+        for rel, content in write_test_files(build, applied.resolved, model).items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(content, encoding="utf-8")
+        log.log("orchestrator", "P5", f"Running {len(build.functions)} test(s) with pytest (sandboxed, no secrets)")
+        run = run_tests(root)
+        status = req_status(model, run)
+        by_tst = {c.tst: c for c in run.cases if c.tst}
+        rows = []
+        for rid, r in model.requirements.items():
+            tests = [{"id": tid, "name": t.name, "oracle": t.oracle_quote,
+                      "outcome": by_tst[tid].outcome if tid in by_tst else "not run",
+                      "message": by_tst[tid].message if tid in by_tst else ""}
+                     for tid, t in model.tests.items() if rid in t.verifies]
+            rows.append({"id": rid, "name": r.name, "status": status[rid], "tests": tests})
+        c = run.counts
+        log.log("orchestrator", "P5", f"{c.get('passed', 0)} passed · {c.get('failed', 0)} failed · "
+                f"{c.get('error', 0)} error(s) · requirements: " + ", ".join(
+                    f"{n} {s}" for s, n in sorted({s: list(status.values()).count(s) for s in set(status.values())}.items())),
+                level="info" if run.returncode == 0 else "warning")
+        return {"phase": "P5", "test_summary": {
+            "rows": rows, "counts": c, "output": run.output[-4000:], "timed_out": run.timed_out,
+            "warnings": build.warnings, "tokens": build.tokens, "provenance": "REPLAY" if build.cached else "LIVE",
+            "tests": len(build.functions)}}
+
+    def test_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P5", "phase": "P5", **state.get("test_summary", {}),
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"test_feedback": (reply.get("feedback") or "").strip() or "Improve the tests.", "outcome": ""}
+        return {"outcome": "approved" if action == "approve" else "rejected"}
+
+    def commit_p5(state: EnvState) -> EnvState:
+        store = ArtefactStore(state["project_root"])
+        sha = store.commit("P5", list(store.load().tests), message="tests")
+        deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})")
+        return {"test_commit": sha, "phase": "P6", "test_feedback": ""}
+
     g = StateGraph(EnvState)
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
              ("commit_p1", commit_p1), ("rejected", rejected)]
@@ -331,5 +396,15 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_edge("code", "code_gate")
     g.add_conditional_edges("code_gate", lambda s: {"approved": "commit_p4", "rejected": "rejected"}.get(
         s.get("outcome"), "code"), ["commit_p4", "rejected", "code"])
-    g.add_edge("commit_p4", END)
+    if not deps.tests:
+        g.add_edge("commit_p4", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_node("tests", tests)
+    g.add_node("test_gate", test_gate)
+    g.add_node("commit_p5", commit_p5)
+    g.add_edge("commit_p4", "tests")
+    g.add_edge("tests", "test_gate")
+    g.add_conditional_edges("test_gate", lambda s: {"approved": "commit_p5", "rejected": "rejected"}.get(
+        s.get("outcome"), "tests"), ["commit_p5", "rejected", "tests"])
+    g.add_edge("commit_p5", END)
     return g.compile(checkpointer=checkpointer)
