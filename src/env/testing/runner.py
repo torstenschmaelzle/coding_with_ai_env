@@ -1,0 +1,99 @@
+"""Run the generated tests with pytest in a subprocess and map the results back to requirements.
+
+Sandboxing (plan §2.4): a separate process, working directory confined to the project, a timeout, and an
+environment without the OpenRouter key or any other secret — generated code never sees credentials.
+"""
+
+# implements: ENV-41, NFR-02
+
+import os
+import re
+import subprocess
+import sys
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from env.artefacts.model import ProjectModel
+
+CODE_DIR, TEST_DIR = "03-code", "04-tests"
+TST_IN_NAME = re.compile(r"test_tst(\d{3,})")
+SAFE_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR", "TEMP", "TMP")
+
+
+@dataclass
+class CaseResult:
+    name: str
+    tst: str | None
+    outcome: str  # passed | failed | error | skipped
+    message: str = ""
+
+
+@dataclass
+class TestRun:
+    cases: list[CaseResult] = field(default_factory=list)
+    output: str = ""
+    returncode: int = 0
+    timed_out: bool = False
+
+    @property
+    def counts(self) -> dict[str, int]:
+        out: dict[str, int] = {}
+        for c in self.cases:
+            out[c.outcome] = out.get(c.outcome, 0) + 1
+        return out
+
+
+def _parse_junit(path: Path) -> list[CaseResult]:
+    if not path.exists():
+        return []
+    cases = []
+    for tc in ET.parse(path).getroot().iter("testcase"):
+        name = tc.get("name", "")
+        m = TST_IN_NAME.search(name)
+        outcome, message = "passed", ""
+        for tag in ("failure", "error", "skipped"):
+            el = tc.find(tag)
+            if el is not None:
+                outcome = {"failure": "failed"}.get(tag, tag)
+                message = (el.get("message") or "") + "\n" + (el.text or "")
+                break
+        cases.append(CaseResult(name, f"TST-{m.group(1)}" if m else None, outcome, message.strip()[:3000]))
+    return cases
+
+
+def run_tests(project_root: Path | str, select: list[str] | None = None, timeout: int = 180) -> TestRun:
+    root = Path(project_root)
+    report = root / ".env-run" / "junit.xml"
+    report.parent.mkdir(parents=True, exist_ok=True)
+    report.unlink(missing_ok=True)
+    env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
+    env |= {"PYTHONPATH": str(root / CODE_DIR), "PYTHONDONTWRITEBYTECODE": "1"}
+    cmd = [sys.executable, "-m", "pytest", TEST_DIR, "-q", "-p", "no:cacheprovider", f"--junitxml={report}",
+           "-o", "junit_family=xunit2"]
+    if select:
+        cmd += ["-k", " or ".join(f"tst{t.split('-')[1]}" for t in select)]
+    try:
+        p = subprocess.run(cmd, cwd=root, env=env, capture_output=True, text=True, timeout=timeout)
+        return TestRun(_parse_junit(report), (p.stdout + p.stderr)[-6000:], p.returncode)
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        return TestRun(_parse_junit(report), out[-6000:] + f"\n⏱ tests stopped after {timeout} s", -1, True)
+
+
+def req_status(model: ProjectModel, run: TestRun) -> dict[str, str]:
+    """REQ → pass | fail | partial | untested, via the TestCase elements that verify it."""
+    by_tst = {c.tst: c.outcome for c in run.cases if c.tst}
+    status: dict[str, str] = {}
+    for rid in model.requirements:
+        outcomes = [by_tst.get(tid, "missing") for tid, t in model.tests.items() if rid in t.verifies]
+        outcomes = [o for o in outcomes if o != "missing"]
+        if not outcomes:
+            status[rid] = "untested"
+        elif all(o == "passed" for o in outcomes):
+            status[rid] = "pass"
+        elif any(o == "passed" for o in outcomes):
+            status[rid] = "partial"
+        else:
+            status[rid] = "fail"
+    return status
