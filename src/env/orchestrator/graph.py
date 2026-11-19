@@ -192,7 +192,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"commit": sha, "phase": "P2"}
 
     def rejected(state: EnvState) -> EnvState:
-        ArtefactStore(state["project_root"]).reset()  # drop any uncommitted draft
+        # drop everything since the last approval: the model draft and any generated code, tests or deploy files
+        ArtefactStore(state["project_root"]).reset(("model", CODE_DIR, TEST_DIR, DEPLOY_DIR))
         deps.events(state["run_id"]).log("orchestrator", state.get("phase", "P1"), "Draft rejected — nothing was written")
         return {"outcome": "rejected"}
 

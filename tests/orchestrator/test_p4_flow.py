@@ -51,3 +51,16 @@ def test_revise_regenerates_the_code_from_the_approved_design(tmp_path):
     assert "app/leftover.py" not in view.gate["files"]
     assert not (ArtefactStore(root).root / "03-code" / "app" / "leftover.py").exists(), "uncommitted attempt discarded"
     assert any("Store bookings in SQLite" in c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.class")
+
+
+@pytest.mark.req("ENV-02", "ENV-12")
+def test_reject_at_the_code_gate_leaves_no_generated_files(tmp_path):
+    """Review 2026-11-19: reject only reset the model; the unapproved code stayed in 03-code/ although the
+    activity feed said "nothing was written"."""
+    m, run, view, _ = at_p4_gate(tmp_path)
+    code = ArtefactStore(view.values["project_root"]).root / "03-code"
+    assert (code / "app" / "booking.py").exists()
+    m.resume(run, {"action": "reject"})
+    m.wait(run)
+    assert m.view(run).values["outcome"] == "rejected"
+    assert not code.exists() or not any(code.rglob("*.py")), "nothing unapproved is left behind"
