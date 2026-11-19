@@ -53,6 +53,28 @@ phase by phase:
   propagation, in three stages (UI review items → propagation → PlantUML source editing).
 - Q22 (which P2 diagrams to keep), Q23 (accept ADR 0014) opened.
 
+## Implementation (same day, branch `feat/review-queue`)
+
+Valeria reviewed ADR 0014 and asked for all of it to be built. Built on top of `fix/review-findings`:
+
+- **P1:** clarifying questions one at a time; requirement cards with approve / edit in place / ask the
+  agent; a conflict check after every change, an open conflict blocks both requirements until it is
+  reconciled or kept.
+- **P2:** one view is generated, its diagrams reviewed (approve / ask / edit PlantUML source), then the
+  next view is built from the approved ones; grouped Scenarios → Structure → Behaviour → Architecture.
+  Changes go through `DesignAgent.revise` + `artefacts.reconcile`, so IDs survive.
+- **P4/P5:** one file / one requirement's test module at a time, Pygments syntax highlighting; a change
+  request regenerates only that class (or the entry point) or only that requirement's tests.
+- **Propagation:** `consistency.impact` (one step downstream) after every change; approved dependents
+  become `suspect` with the reason; "Change something earlier" from any later gate goes back to the
+  earliest phase that changed; suspect diagrams are re-checked by the DesignAgent, code and tests are
+  regenerated only where suspect or new.
+- **P6:** "Try the app" starts the generated web app and links to it (free port if 8000 is taken).
+
+Not built from ADR 0014: the deterministic PlantUML parser for use case / class diagrams (§5) — source
+edits of every diagram go through the DesignAgent as a delta request instead; an impact *preview* before
+a change is applied (the impact is shown right after, in the activity feed and as suspect items).
+
 ## Open questions
 
 - Q22, Q23 in [open questions](../open-questions.md).
