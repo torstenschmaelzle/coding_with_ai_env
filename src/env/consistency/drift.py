@@ -26,7 +26,9 @@ class DriftFinding:
 
 
 def _norm(s: str) -> str:
-    return s.replace("_", "").lower()
+    """Compare names the way the adapter writes them: `Check-In Desk` is `CheckInDesk`, `check in` is
+    `check_in` — only letters and digits count, so spaces, hyphens and underscores never look like a rename."""
+    return re.sub(r"[^a-z0-9]", "", s.lower())
 
 
 # The entry point is glue the design deliberately does not model (plan §2.1, CodeAgent): web request
