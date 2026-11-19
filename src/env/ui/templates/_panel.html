@@ -229,25 +229,63 @@
   </details>
 
 {% elif view.status == "waiting" and gate.gate == "P5" %}
-  {% set c = gate.counts or {} %}
-  <h2>Tests — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
-  <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement.</p>
+  {% set c = gate.counts or {} %}{% set items = gate["items"] %}{% set test_files = [] %}
+  <h2>Tests — review one requirement at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement. Approve each requirement's tests, ask for a change (only that requirement's tests are rewritten) or edit them; all tests run again after every change.</p>
   <ul class="checks">
     <li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ gate.tests }} test(s)</li>
     {% if gate.timed_out %}<li class="bad">⏱ the test run hit its time limit</li>{% endif %}
   </ul>
   {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
-  {% set rows = gate.rows %}{% include "_tests.html" %}
+  <div class="review design" data-rid="{{ rid }}">
+    {% include "_review_nav.html" %}
+    <section class="review-detail">
+      {% for i in items %}
+      <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
+               hx-get="/runs/{{ rid }}/code?area=tests&path={{ i.key|urlencode }}" hx-target="find .code-slot"
+               hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span></header>
+        <h3 class="card-title">{% if i.requirement %}<span class="id">{{ i.requirement }}</span> {% endif %}<code>{{ i.key }}</code></h3>
+        {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        {% set rows = gate.rows|selectattr("id", "equalto", i.requirement)|list %}
+        {% if rows %}{% include "_tests.html" %}{% endif %}
+        <div class="code-slot"><p class="muted"><span class="spinner"></span>Loading…</p></div>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <div class="actions">
+            <button class="primary" name="action" value="approve_item"{% if i.status == "approved" %} disabled{% endif %}>{{ "Approved" if i.status == "approved" else "Approve these tests" }}</button>
+            {% if i.requirement %}<button type="button" data-toggle="ask-{{ loop.index }}">Ask for a change</button>{% endif %}
+            <button type="button" data-toggle="src-{{ loop.index }}">Edit</button>
+          </div>
+          <div class="drawer" id="ask-{{ loop.index }}" hidden>
+            <textarea name="feedback" rows="3" placeholder="What should the tests of {{ i.requirement }} do differently? e.g. “Also test a booking of exactly 2 h.”"></textarea>
+            <div class="actions"><button class="primary" name="action" value="change_item">Ask the TestAgent</button></div>
+          </div>
+        </form>
+        <form class="drawer" id="src-{{ loop.index }}" hidden hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <textarea name="content" class="source" rows="20" spellcheck="false">{{ file_sources.get(i.key, "") }}</textarea>
+          <div class="actions"><button class="primary" name="action" value="edit_item">Save {{ i.key }}</button></div>
+        </form>
+      </article>
+      {% endfor %}
+      <aside id="element" class="element"></aside>
+    </section>
+  </div>
+  {% set untested = gate.rows|selectattr("status", "equalto", "untested")|list %}
+  {% if untested %}<div class="notice">Untested (no acceptance criteria): {% for r in untested %}<span class="id">{{ r.id }}</span> {{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
   <details><summary>pytest output</summary><pre>{{ gate.output }}</pre></details>
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Also test a booking of exactly 2 h; TST-004 expects the wrong error."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve tests</button>
-      <button name="action" value="revise">Regenerate tests with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
-    </div>
-  </form>
+  <details class="phase-actions">
+    <summary>All tests at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on all tests, e.g. “Test the boundaries of every limit.” Regenerating clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve">Approve all tests</button>
+        <button name="action" value="revise">Regenerate all tests with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
 
 {% elif view.status == "waiting" and gate.gate == "P6" %}
   <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>

@@ -193,10 +193,11 @@ def create_app(manager: RunManager) -> FastAPI:
                                                                        "error": error, "rid": run_id})
 
     @app.get("/runs/{run_id}/code", response_class=HTMLResponse)
-    def code_file(request: Request, run_id: str, path: str):
-        """One generated file, with every `# trace: ID` turned into a link back into the design (C5)."""
+    def code_file(request: Request, run_id: str, path: str, area: str = "code"):
+        """One generated file, with every `# trace: ID` turned into a link back into the design (C5).
+        `area=tests` shows a generated test module instead of the code."""
         view = run_or_404(run_id)
-        code_root = (Path(view.values["project_root"]) / "03-code").resolve()
+        code_root = (Path(view.values["project_root"]) / ("04-tests" if area == "tests" else "03-code")).resolve()
         file = (code_root / path).resolve()
         if code_root not in file.parents or not file.is_file():
             raise HTTPException(404, "no such file")

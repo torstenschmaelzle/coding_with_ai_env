@@ -131,10 +131,12 @@ def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
     from tests.orchestrator.test_p5_flow import at_p5_gate
     m, run, _, _ = at_p5_gate(tmp_path)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
-    assert "Tests — review and approve" in html and "1 passed · 1 failed · 0 error(s) of 2 test(s)" in html
+    assert "Tests — review one requirement at a time" in html and "1 passed · 1 failed · 0 error(s) of 2 test(s)" in html
     assert "st-fail" in html and "NotImplementedError" in html, "the failure reason is one click away"
     assert "Given a free room, when a student books 3 h" in html, "every test shows its oracle"
-    assert "no acceptance criteria — nothing to test" in html and "test_req_002.py" in html
+    assert "Untested (no acceptance criteria)" in html and 'data-item="test_req_002.py"' in html
+    c = TestClient(create_app(m)).get(f"/runs/{run}/code", params={"area": "tests", "path": "test_req_002.py"}).text
+    assert "TST-002" in c and 'class="t-k"' in c, "the test module, highlighted"
 
 
 @pytest.mark.req("ENV-51", "ENV-04")
