@@ -18,7 +18,7 @@ from env.artefacts.model import ProjectModel
 
 @dataclass
 class DriftFinding:
-    kind: str  # missing_in_code | missing_in_design | renamed | signature
+    kind: str  # missing_in_code | missing_in_design | stale_trace | renamed | signature | unparsable
     design_id: str | None
     code: str | None
     message: str
@@ -70,7 +70,12 @@ def detect_drift(model: ProjectModel, code: CodeStructure) -> list[DriftFinding]
         if (id(sym) in seen or sym.kind == "function" or sym.qualname.split(".")[-1].startswith("_")
                 or GLUE.match(sym.file.replace("\\", "/"))):
             continue
-        if sym.trace_id is None and sym.kind in ("class", "method"):
+        if sym.trace_id is not None and sym.trace_id not in expected:
+            # the design element was removed (or the comment edited): the code still claims to realise it
+            findings.append(DriftFinding("stale_trace", sym.trace_id, sym.qualname,
+                                         f"{sym.qualname} ({sym.file}:{sym.line}) traces to {sym.trace_id}, "
+                                         "which is not in the design"))
+        elif sym.trace_id is None and sym.kind in ("class", "method"):
             findings.append(DriftFinding("missing_in_design", None, sym.qualname,
                                          f"{sym.qualname} ({sym.file}:{sym.line}) is in the code but not in the design",
                                          severity="warning"))
