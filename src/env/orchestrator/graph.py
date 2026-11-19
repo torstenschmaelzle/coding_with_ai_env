@@ -5,7 +5,8 @@ Gates are LangGraph `interrupt`s: the run is checkpointed (SqliteSaver) and wait
 Nodes that interrupt do nothing else, because a resumed node is re-executed from its start. That includes
 LLM failures: a work node that fails returns `llm_error`, and the pure `llm_error` node asks the developer
 and sends the run back to the node that failed.
-Agents never write: `draft` only previews the patch; `commit_p1` applies and commits it after approval.
+Agents never commit: a draft is validated, then applied to the working model as *draft* elements; the
+developer approves them one review item at a time (ADR 0014) and the phase commit happens when all are.
 """
 
 # implements: ENV-02, ENV-05, ENV-11, ENV-12
@@ -21,7 +22,8 @@ from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent
 from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent
 from env.consistency.drift import detect_drift
-from env.agents.requirements import Clarification, RequirementsAgent
+from env.agents.requirements import (Clarification, RequirementsAgent, current_draft, form_to_revision,
+                                     requirement_patch)
 from env.agents.test import TestAgent, write_test_files
 from env.artefacts.ops import ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
@@ -32,7 +34,9 @@ from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
 from .events import EventLog
+from .review import complete, in_conflict, p1_items
 
+ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  # review decisions (ADR 0014)
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
 CODE_DIR = "03-code"  # artefact catalogue A15
 
@@ -67,6 +71,10 @@ class EnvState(TypedDict, total=False):
     deploy_summary: dict  # files, mode, checks, log
     deploy_commit: str
     llm_error: dict | None  # gate payload of a failed LLM step (+ "node" to go back to); None when fine
+    review_action: dict | None  # the developer's last decision at a review gate, carried out by *_apply
+    resolved: dict  # $handle -> ID of the last applied draft (P1: maps draft keys to REQ IDs)
+    conflicts: dict  # P1: REQ -> [{other, kind, reason}] found by the conflict check, until resolved
+    review_notes: dict  # item key -> what happened to it last ("changed: …", "kept both", …)
     retry_node: str
 
 
@@ -114,6 +122,12 @@ def _guarded(name: str, fn):
 def _or_error(route):
     """Wrap a router: a failed LLM step goes to the error gate first."""
     return lambda s: "llm_error" if s.get("llm_error") else route(s)
+
+
+def _drop_conflicts(conflicts: dict, rid: str) -> dict:
+    """Forget every conflict that involves `rid` (it changed, or the developer accepted it)."""
+    return {k: [c for c in cs if c.get("other") != rid] for k, cs in conflicts.items() if k != rid
+            and any(c.get("other") != rid for c in cs)}
 
 
 def _rows(model, ids: list[str]) -> list[dict]:
@@ -164,8 +178,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         # The developer must never approve a patch that cannot be committed: an invalid draft goes back to
         # the agent once with the exact problems (self-repair), then to an error gate — never to the P1 gate.
         for attempt in range(1 + MAX_PATCH_REPAIRS):
+            previous = current_draft(state.get("draft"), state.get("resolved") or {}, store.load())
             result = _with_retry(state, deps, "draft", lambda: agent.draft(
-                state["description"], clar, feedback=feedback, previous=state.get("draft")))
+                state["description"], clar, feedback=feedback, previous=previous))
             try:
                 preview = store.preview(result.patch)
                 problems = [f.message for f in preview.findings if f.severity == "error"]
@@ -180,13 +195,15 @@ def build_p1_graph(deps: Deps, checkpointer):
                             "everything else unchanged:\n- " + "\n- ".join(problems[:10]))
                 continue
             return {"patch": None, "draft_problems": problems}
-        new_ids = [i for i in preview.resolved.values() if i.startswith("REQ-")]
+        store.reset()  # a revised draft replaces the previous one instead of stacking on it
+        applied = store.apply(result.patch)  # draft elements: reviewed and approved one by one (ADR 0014)
         log.log(agent.name, "P1", f"Draft ready: {result.patch.summary}", tokens=result.llm.prompt_tokens + result.llm.completion_tokens,
                 cached=result.llm.cached)
         for w in result.warnings:
             log.log(agent.name, "P1", f"Dropped: {w}", level="warning")
         return {"draft": result.draft.model_dump(), "patch": result.patch.model_dump(), "draft_problems": [],
-                "preview": _rows(preview.model, new_ids), "warnings": result.warnings, "feedback": ""}
+                "resolved": applied.resolved, "warnings": result.warnings, "feedback": "", "conflicts": {},
+                "review_notes": {}}
 
     def draft_error(state: EnvState) -> EnvState:
         """Error gate for a draft that stayed invalid. Pure interrupt node: nothing is re-run on resume.
@@ -202,19 +219,96 @@ def build_p1_graph(deps: Deps, checkpointer):
                             + (f"\nDeveloper guidance: {guidance}" if guidance else ""), "draft_problems": []}
 
     def gate(state: EnvState) -> EnvState:
-        patch = state["patch"]
-        reply = interrupt({"gate": "P1", "phase": "P1", "summary": patch["summary"], "requirements": state["preview"],
+        """P1 review gate: one item per requirement (+ rules, glossary). Pure interrupt node."""
+        patch, model = state["patch"], ArtefactStore(state["project_root"]).load()
+        conflicts = state.get("conflicts") or {}
+        reply = interrupt({"gate": "P1", "phase": "P1", "summary": patch["summary"],
+                           "requirements": _rows(model, list(model.requirements)),
+                           "items": p1_items(model, conflicts, state.get("review_notes")),
+                           "conflicts": {rid: in_conflict(conflicts, rid) for rid in model.requirements
+                                         if in_conflict(conflicts, rid)},
+                           "rules": [{"id": i, "name": b.name, "text": b.condition} for i, b in model.rules.items()],
+                           "glossary": [{"id": i, "name": t.name, "text": t.description} for i, t in model.glossary.items()],
                            "warnings": state.get("warnings", []), "provenance": patch["provenance"],
-                           "options": ["approve", "revise", "reject"]})
+                           "options": ["approve", "revise", "reject", *ITEM_ACTIONS]})
         action = reply.get("action")
         if action == "revise":
-            return {"feedback": (reply.get("feedback") or "").strip() or "Improve the draft."}
-        return {"outcome": "approved" if action == "approve" else "rejected", "feedback": ""}
+            return {"feedback": (reply.get("feedback") or "").strip() or "Improve the draft.", "outcome": "",
+                    "review_action": None}
+        if action == "reject":
+            return {"outcome": "rejected", "feedback": "", "review_action": None}
+        return {"review_action": reply, "outcome": "", "feedback": ""}
+
+    def p1_apply(state: EnvState) -> EnvState:
+        """Carry out one review decision on P1 items; the phase is approved once every item is."""
+        act, log = state.get("review_action") or {}, deps.events(state["run_id"])
+        store = ArtefactStore(state["project_root"])
+        conflicts, notes = dict(state.get("conflicts") or {}), dict(state.get("review_notes") or {})
+        action, key = act.get("action"), act.get("item")
+        items = {i["key"]: i for i in p1_items(store.load(), conflicts)}
+        item = items.get(key)
+        if action == "approve":  # everything still open, except what is in conflict
+            for i in items.values():
+                if i["status"] != "conflict":
+                    store.set_status(i["ids"], "approved")
+            log.log("developer", "P1", "Approved every remaining requirement")
+        elif item is None:
+            log.log("orchestrator", "P1", f"Unknown review item {key!r}", level="warning")
+        elif action == "approve_item":
+            if item["status"] == "conflict":
+                log.log("orchestrator", "P1", f"{key} is in conflict — resolve it before approving", level="warning")
+            else:
+                store.set_status(item["ids"], "approved")
+                log.log("developer", "P1", f"Approved {key} {item['title']}")
+        elif action == "accept_conflict":
+            for other in [c["other"] for c in in_conflict(conflicts, key)]:
+                notes[other] = f"conflict with {key} accepted by the developer"
+            conflicts = _drop_conflicts(conflicts, key)
+            notes[key] = "conflict accepted by the developer"
+            log.log("developer", "P1", f"Kept {key} although it conflicts")
+        elif action in ("edit_item", "change_item") and item["kind"] == "requirement":
+            model = store.load()
+            if action == "edit_item":
+                patch, warnings = requirement_patch(model, key, form_to_revision(model, key, act.get("fields") or {}),
+                                                    "edited by the developer")
+                how = "edited by the developer"
+            else:
+                feedback = (act.get("feedback") or "").strip() or "Improve this requirement."
+                log.log(agent.name, "P1", f"Revising {key}: {feedback}")
+                patch, warnings, res = _with_retry(state, deps, f"revise {key}", lambda: agent.revise_one(
+                    model, state["description"], key, feedback))
+                log.log(agent.name, "P1", f"{key} revised", tokens=res.prompt_tokens + res.completion_tokens,
+                        cached=res.cached)
+                how = f"changed as asked: {feedback}"
+            for w in warnings:
+                log.log(agent.name, "P1", w, level="warning")
+            try:
+                store.apply(patch)
+            except PatchError as e:
+                notes[key] = f"the change could not be applied: {e}"
+                log.log("orchestrator", "P1", notes[key], level="error")
+                return {"review_notes": notes, "review_action": None}
+            store.set_status([key], "draft")  # changed → needs approval again
+            notes[key] = how
+            conflicts = _drop_conflicts(conflicts, key)
+            try:  # advisory: a failing check never blocks the edit
+                found, res = agent.check(store.load(), key)
+                if found:
+                    conflicts[key] = [c.model_dump() for c in found]
+                    log.log(agent.name, "P1", f"{key} conflicts with " + ", ".join(c.other for c in found),
+                            level="warning", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
+            except LLMError as e:
+                log.log(agent.name, "P1", f"Conflict check for {key} failed: {e}", level="warning")
+        else:
+            log.log("orchestrator", "P1", f"Cannot {action} {key}", level="warning")
+        done = complete(p1_items(store.load(), conflicts))
+        return {"conflicts": conflicts, "review_notes": notes, "review_action": None,
+                "outcome": "approved" if done else ""}
 
     def commit_p1(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
-        applied = store.apply(ModelPatch(**state["patch"]))
-        ids = [i for i in applied.resolved.values()]
+        m = store.load()
+        ids = [*m.requirements, *m.clarifications, *m.rules, *m.glossary]
         sha = store.commit("P1", ids, message="requirements")
         deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})")
         return {"commit": sha, "phase": "P2"}
@@ -437,9 +531,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"deploy_commit": sha, "phase": "P7"}
 
     g = StateGraph(EnvState)
-    guarded = ["clarify", "draft"]  # work nodes that call an LLM: their failures go to the llm_error gate
+    guarded = ["clarify", "draft", "p1_apply"]  # work nodes that call an LLM: failures go to the llm_error gate
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
-             ("commit_p1", commit_p1), ("rejected", rejected), ("llm_error", llm_error)]
+             ("p1_apply", p1_apply), ("commit_p1", commit_p1), ("rejected", rejected), ("llm_error", llm_error)]
     if deps.design:
         guarded.append("design")
         nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate), ("commit_p2", commit_p2)]
@@ -458,8 +552,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                             ["gate", "draft_error", "llm_error"])
     g.add_conditional_edges("draft_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "draft",
                             ["rejected", "draft"])
-    g.add_conditional_edges("gate", lambda s: {"approved": "commit_p1", "rejected": "rejected"}.get(s.get("outcome"), "draft"),
-                            ["commit_p1", "rejected", "draft"])
+    g.add_conditional_edges("gate", lambda s: "rejected" if s.get("outcome") == "rejected" else
+                            "p1_apply" if s.get("review_action") else "draft", ["p1_apply", "rejected", "draft"])
+    g.add_conditional_edges("p1_apply", _or_error(lambda s: "commit_p1" if s.get("outcome") == "approved" else "gate"),
+                            ["commit_p1", "gate", "llm_error"])
     g.add_edge("rejected", END)
     if not deps.design:
         g.add_edge("commit_p1", END)
