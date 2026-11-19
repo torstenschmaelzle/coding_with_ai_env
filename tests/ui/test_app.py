@@ -115,10 +115,13 @@ def test_code_gate_shows_checks_and_trace_ids_link_back_to_the_design(tmp_path):
     m, run, view, _ = at_p4_gate(tmp_path)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Code — review and approve" in panel and "drift 0" in panel and "BookingService.list_bookings" in panel
-    assert "app/booking_service.py" in panel
+    assert "Code — review one file at a time" in panel and "drift 0" in panel and "BookingService.list_bookings" in panel
+    assert 'data-item="app/booking_service.py"' in panel and "Approve this file" in panel
+    assert panel.index('data-show="app/booking_status.py"') < panel.index('data-show="app/booking.py"') \
+        < panel.index('data-show="app/booking_service.py"') < panel.index('data-show="app/main.py"'), "reading order"
     code = c.get(f"/runs/{run}/code", params={"path": "app/booking_service.py"}).text
     assert '<a href="#OP-002" class="id">OP-002</a>' in code, "trace IDs in code are links into the design"
+    assert '<span class="t-k">def</span>' in code and 'class="t-nf"' in code, "syntax colours"
     assert "&lt;" not in code or "<script" not in code
     assert c.get(f"/runs/{run}/code", params={"path": "../../model/model.json"}).status_code == 404
 

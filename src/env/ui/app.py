@@ -13,6 +13,9 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
+from pygments.lexers import TextLexer, get_lexer_for_filename
+from pygments.token import STANDARD_TYPES
+from pygments.util import ClassNotFound
 
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
@@ -35,6 +38,33 @@ def tracelinks(line: str) -> Markup:
         return Markup(text)
     head, _, tail = text.partition("trace:")
     return Markup(head + "trace:" + TRACE_ID.sub(r'<a href="#\1" class="id">\1</a>', tail))
+
+
+def highlight(path: str, text: str) -> list[Markup]:
+    """Syntax-coloured lines (Pygments tokens → `<span class="t-…">`), split by line so line numbers and the
+    `# trace:` links keep working; a token that spans lines (a docstring) is split, never left open."""
+    try:
+        lexer = get_lexer_for_filename(path, stripnl=False, stripall=False)
+    except ClassNotFound:
+        lexer = TextLexer(stripnl=False)
+    lines, cur = [], []
+    for ttype, value in lexer.get_tokens(text):
+        css = STANDARD_TYPES.get(ttype) or STANDARD_TYPES.get(ttype.parent, "")
+        for k, part in enumerate(value.split("\n")):
+            if k:
+                lines.append("".join(cur))
+                cur = []
+            if part:
+                cur.append(f'<span class="t-{css}">{escape(part)}</span>' if css else str(escape(part)))
+    if cur:
+        lines.append("".join(cur))
+    if lines and lines[-1] == "" and text.endswith("\n"):
+        lines.pop()
+    out = []
+    for line in lines:
+        head, sep, tail = line.partition("trace:")
+        out.append(Markup(head + sep + TRACE_ID.sub(r'<a href="#\1" class="id">\1</a>', tail) if sep else line))
+    return out
 
 
 def create_app(manager: RunManager) -> FastAPI:
@@ -63,6 +93,10 @@ def create_app(manager: RunManager) -> FastAPI:
             model = ArtefactStore(root).load()
             ctx["diagrams"] = diagrams(model)
             ctx["sources"] = {i["key"]: render(i["key"], model) for i in items if ctx["gate"].get("gate") == "P2"}
+        if root and ctx["gate"].get("gate") in ("P4", "P5"):
+            base = Path(root) / ("03-code" if ctx["gate"]["gate"] == "P4" else "04-tests")
+            ctx["file_sources"] = {i["key"]: (base / i["key"]).read_text(encoding="utf-8", errors="replace")
+                                   for i in items if (base / i["key"]).is_file()}
         if root and (ctx["gate"].get("gate") == "P4" or view.values.get("code_commit")):
             code_root = Path(root) / "03-code"
             ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
@@ -166,7 +200,7 @@ def create_app(manager: RunManager) -> FastAPI:
         file = (code_root / path).resolve()
         if code_root not in file.parents or not file.is_file():
             raise HTTPException(404, "no such file")
-        lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = highlight(path, file.read_text(encoding="utf-8", errors="replace"))
         return templates.TemplateResponse(request, "_code.html", {"path": path, "lines": lines, "rid": run_id})
 
     @app.get("/runs/{run_id}/element/{eid}", response_class=HTMLResponse)

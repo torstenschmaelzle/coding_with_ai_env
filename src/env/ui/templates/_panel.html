@@ -169,8 +169,9 @@
   </details>
 
 {% elif view.status == "waiting" and gate.gate == "P4" %}
-  <h2>Code — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
-  <p class="muted">The skeleton was generated from the approved class diagram (signatures and trace comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point.</p>
+  {% set items = gate["items"] %}
+  <h2>Code — review one file at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The skeleton comes from the approved class diagram (signatures and <code># trace:</code> comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point. Read the files in this order, approve each, ask for a change (only that class is regenerated) or edit it yourself — the checks run again after every change.</p>
   <ul class="checks">
     <li class="{{ 'ok' if gate.check_ok else 'bad' }}">{{ "✓ every module compiles and imports" if gate.check_ok else "✗ import check failed" }}</li>
     <li class="{{ 'ok' if not gate.drift else 'bad' }}">{{ "✓ code matches the design (drift 0)" if not gate.drift else "✗ " ~ gate.drift|length ~ " difference(s) from the design" }}</li>
@@ -178,18 +179,54 @@
     {% if gate.entry %}<li>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}</li>{% endif %}
   </ul>
   {% if not gate.check_ok %}<pre class="notice err">{{ gate.check_output }}</pre>{% endif %}
-  {% for d in gate.drift %}<div class="notice err">{{ d }}</div>{% endfor %}
   {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
-  {% include "_codeview.html" %}
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Store bookings in SQLite; list_bookings must sort by start time."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve code</button>
-      <button name="action" value="revise">Regenerate with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
-    </div>
-  </form>
+  <div class="review design" data-rid="{{ rid }}">
+    {% include "_review_nav.html" %}
+    <section class="review-detail">
+      {% for i in items %}
+      <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
+               hx-get="/runs/{{ rid }}/code?path={{ i.key|urlencode }}" hx-target="find .code-slot"
+               hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>
+          {% if i.element %}<a class="id" href="#{{ i.element }}">{{ i.element }}</a>{% endif %}</header>
+        <h3 class="card-title"><code>{{ i.key }}</code></h3>
+        {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        {% for d in (gate.drift_by_file or {}).get(i.key, []) %}<div class="notice err">{{ d }}</div>{% endfor %}
+        <div class="code-slot"><p class="muted"><span class="spinner"></span>Loading…</p></div>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <div class="actions">
+            <button class="primary" name="action" value="approve_item"{% if i.status == "approved" %} disabled{% endif %}>{{ "Approved" if i.status == "approved" else "Approve this file" }}</button>
+            {% if i.group not in ("Package",) %}<button type="button" data-toggle="ask-{{ loop.index }}">Ask for a change</button>{% endif %}
+            <button type="button" data-toggle="src-{{ loop.index }}">Edit</button>
+          </div>
+          <div class="drawer" id="ask-{{ loop.index }}" hidden>
+            <textarea name="feedback" rows="3" placeholder="What should change in {{ i.title }}? e.g. “list_bookings must sort by start time.”"></textarea>
+            <div class="actions"><button class="primary" name="action" value="change_item">Ask the CodeAgent</button></div>
+          </div>
+        </form>
+        <form class="drawer" id="src-{{ loop.index }}" hidden hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <textarea name="content" class="source" rows="20" spellcheck="false">{{ file_sources.get(i.key, "") }}</textarea>
+          <div class="actions"><button class="primary" name="action" value="edit_item">Save {{ i.title }}</button>
+            <span class="muted">Changing a signature is a design change: the drift check will show it.</span></div>
+        </form>
+      </article>
+      {% endfor %}
+      <aside id="element" class="element"><p class="muted">Click a <span class="id">trace</span> ID in the code to jump to the design element and its requirements.</p></aside>
+    </section>
+  </div>
+  <details class="phase-actions">
+    <summary>All files at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on all of the code, e.g. “Store bookings in SQLite.” Regenerating clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve">Approve all files</button>
+        <button name="action" value="revise">Regenerate all code with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
 
 {% elif view.status == "waiting" and gate.gate == "P5" %}
   {% set c = gate.counts or {} %}

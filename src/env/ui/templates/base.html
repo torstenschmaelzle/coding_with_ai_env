@@ -82,6 +82,20 @@
   .code { font-size: 12.5px; line-height: 1.45; overflow: auto; max-height: 70vh; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 8px; padding: 8px 0; }
   .code .ln { display: inline-block; width: 3.2em; padding-right: .8em; text-align: right; color: var(--muted); user-select: none; }
   .code a.id { color: #b4530a; }
+  /* syntax colours (Pygments short token names) */
+  .hl .t-k, .hl .t-kn, .hl .t-kd, .hl .t-kr, .hl .t-kc, .hl .t-ow { color: #8f3f9b; font-weight: 600; }
+  .hl .t-nf, .hl .t-fm { color: #1f5f8b; } .hl .t-nc { color: #1f5f8b; font-weight: 600; }
+  .hl .t-s, .hl .t-s1, .hl .t-s2, .hl .t-sa, .hl .t-se, .hl .t-si, .hl .t-sb { color: #2e7d4f; }
+  .hl .t-sd { color: #5d7f5f; font-style: italic; }
+  .hl .t-c, .hl .t-c1, .hl .t-cm, .hl .t-ch { color: #8a8a83; font-style: italic; }
+  .hl .t-mi, .hl .t-mf, .hl .t-m { color: #b4530a; } .hl .t-nb, .hl .t-bp { color: #a3650a; }
+  .hl .t-nd { color: #8f3f9b; } .hl .t-o { color: #6b6b66; } .hl .t-nt { color: #1f5f8b; } .hl .t-na { color: #a3650a; }
+  @media (prefers-color-scheme: dark) {
+    .hl .t-k, .hl .t-kn, .hl .t-kd, .hl .t-kr, .hl .t-kc, .hl .t-ow, .hl .t-nd { color: #d49be0; }
+    .hl .t-nf, .hl .t-fm, .hl .t-nc, .hl .t-nt { color: #7fb8e0; }
+    .hl .t-s, .hl .t-s1, .hl .t-s2, .hl .t-sa, .hl .t-se, .hl .t-si, .hl .t-sb { color: #8fd0a2; } .hl .t-sd { color: #9fbf9f; }
+    .hl .t-c, .hl .t-c1, .hl .t-cm, .hl .t-ch { color: #8f8e88; } .hl .t-mi, .hl .t-mf, .hl .t-m, .hl .t-nb, .hl .t-bp, .hl .t-na { color: #e7b26a; }
+  }
   .tabs.files button { font-family: ui-monospace, monospace; font-size: 12px; }
   .chip.st-pass { background: #e3f3e6; color: #2f7a3a; } .chip.st-fail { background: #fbe4e1; color: var(--err); }
   .chip.st-partial { background: #fff1d6; color: var(--warn); } .chip.st-untested { background: #eee; color: #666; }
