@@ -24,8 +24,8 @@ from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, view_diagrams
 from env.consistency.drift import detect_drift
 from env.agents.requirements import (Clarification, RequirementsAgent, current_draft, form_to_revision,
                                      requirement_patch)
-from env.agents.test import TestAgent, write_test_files
-from env.artefacts.ops import ModelPatch, PatchError
+from env.agents.test import TestAgent, requirement_module, write_test_files
+from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
 from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
@@ -621,7 +621,16 @@ def build_p1_graph(deps: Deps, checkpointer):
         for rel, content in write_test_files(build, applied.resolved, model).items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(content, encoding="utf-8")
-        log.log("orchestrator", "P5", f"Running {len(build.functions)} test(s) with pytest (separate process, no secrets)")
+        summary = {"warnings": build.warnings, "tokens": build.tokens,
+                   "provenance": "REPLAY" if build.cached else "LIVE"}
+        return {"phase": "P5", "test_summary": _run_tests(state, summary), "file_approvals": {}, "file_suspect": {},
+                "review_notes": {}}
+
+    def _run_tests(state: EnvState, summary: dict) -> dict:
+        """Run every generated test and map the results to requirements (TST → REQ)."""
+        log, model, root = deps.events(state["run_id"]), ArtefactStore(state["project_root"]).load(), Path(state["project_root"])
+        n = sum(1 for _ in model.tests)
+        log.log("orchestrator", "P5", f"Running {n} test(s) with pytest (separate process, no secrets)")
         run = run_tests(root)
         status = req_status(model, run)
         by_tst = {c.tst: c for c in run.cases if c.tst}
@@ -631,30 +640,91 @@ def build_p1_graph(deps: Deps, checkpointer):
                       "outcome": by_tst[tid].outcome if tid in by_tst else "not run",
                       "message": by_tst[tid].message if tid in by_tst else ""}
                      for tid, t in model.tests.items() if rid in t.verifies]
-            rows.append({"id": rid, "name": r.name, "status": status[rid], "tests": tests})
+            rows.append({"id": rid, "name": r.name, "status": status[rid], "tests": tests,
+                         "module": requirement_module(rid)})
         c = run.counts
         log.log("orchestrator", "P5", f"{c.get('passed', 0)} passed · {c.get('failed', 0)} failed · "
                 f"{c.get('error', 0)} error(s) · requirements: " + ", ".join(
-                    f"{n} {s}" for s, n in sorted({s: list(status.values()).count(s) for s in set(status.values())}.items())),
+                    f"{k} {v}" for v, k in sorted({v: list(status.values()).count(v) for v in set(status.values())}.items())),
                 level="info" if run.returncode == 0 else "warning")
-        return {"phase": "P5", "test_summary": {
-            "rows": rows, "counts": c, "output": run.output[-4000:], "timed_out": run.timed_out,
-            "warnings": build.warnings, "tokens": build.tokens, "provenance": "REPLAY" if build.cached else "LIVE",
-            "tests": len(build.functions)}}
+        return {**summary, "rows": rows, "counts": c, "output": run.output[-4000:], "timed_out": run.timed_out,
+                "tests": n}
 
     def test_gate(state: EnvState) -> EnvState:
+        """P5 review gate: one item per requirement's test module. Pure interrupt node."""
+        model, root = ArtefactStore(state["project_root"]).load(), Path(state["project_root"]) / TEST_DIR
+        names = {requirement_module(rid): rid for rid in model.requirements}
         reply = interrupt({"gate": "P5", "phase": "P5", **state.get("test_summary", {}),
-                           "options": ["approve", "revise", "reject"]})
+                           "items": p5_items(root, state.get("file_approvals") or {}, state.get("review_notes"),
+                                             state.get("file_suspect"), names),
+                           "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item"]})
         action = reply.get("action")
         if action == "revise":
-            return {"test_feedback": (reply.get("feedback") or "").strip() or "Improve the tests.", "outcome": ""}
-        return {"outcome": "approved" if action == "approve" else "rejected"}
+            return {"test_feedback": (reply.get("feedback") or "").strip() or "Improve the tests.", "outcome": "",
+                    "review_action": None}
+        if action == "reject":
+            return {"outcome": "rejected", "review_action": None}
+        return {"review_action": reply, "outcome": ""}
+
+    def test_apply(state: EnvState) -> EnvState:
+        """One review decision on a test module. A change request rewrites only that requirement's tests (new
+        TST elements replace its old ones); an edit is saved as written. All tests run again after a change."""
+        act, log = state.get("review_action") or {}, deps.events(state["run_id"])
+        store = ArtefactStore(state["project_root"])
+        model, root = store.load(), Path(state["project_root"]) / TEST_DIR
+        names = {requirement_module(rid): rid for rid in model.requirements}
+        approvals, notes = dict(state.get("file_approvals") or {}), dict(state.get("review_notes") or {})
+        suspect, summary = dict(state.get("file_suspect") or {}), dict(state.get("test_summary") or {})
+        action, key = act.get("action"), act.get("item")
+        items = {i["key"]: i for i in p5_items(root, approvals, notes, suspect, names)}
+        item = items.get(key)
+        if action == "approve":
+            for rel in items:
+                approvals[rel] = file_hash(root / rel)
+                suspect.pop(rel, None)
+            log.log("developer", "P5", "Approved every test module")
+        elif item is None:
+            log.log("orchestrator", "P5", f"Unknown test module {key!r}", level="warning")
+        elif action == "approve_item":
+            approvals[key] = file_hash(root / key)
+            suspect.pop(key, None)
+            log.log("developer", "P5", f"Approved {key}")
+        elif action == "edit_item":
+            (root / key).write_text((act.get("fields") or {}).get("content", "").replace("\r\n", "\n"), encoding="utf-8")
+            notes[key] = "edited by the developer"
+            summary = _run_tests(state, summary)
+        elif action == "change_item" and item["requirement"]:
+            rid, feedback = item["requirement"], (act.get("feedback") or "").strip() or "Improve these tests."
+            plan = {k: v for k, v in derive_test_plan(model).items() if k == rid}
+            log.log(deps.tests.name, "P5", f"Rewriting the tests of {rid}: {feedback}")
+            build = _with_retry(state, deps, f"tests {rid}", lambda: deps.tests.generate(model, plan, feedback),
+                                agent=deps.tests.name, phase="P5")
+            old = [tid for tid, t in model.tests.items() if rid in t.verifies]
+            build.patch.ops = [ModelOp(op="unlink", kind="trace", id=t.source, reason="tests rewritten",
+                                       fields={"target": t.target, "type": t.type})
+                               for t in model.traces if t.source in old] + \
+                              [ModelOp(op="remove", kind="test_case", id=tid, reason="tests rewritten") for tid in old] + \
+                              build.patch.ops
+            for w in build.warnings:
+                log.log(deps.tests.name, "P5", w, level="warning")
+            applied = store.apply(build.patch)
+            for rel, content in write_test_files(build, applied.resolved, store.load()).items():
+                if rel.endswith(requirement_module(rid)):
+                    (Path(state["project_root"]) / rel).write_text(content, encoding="utf-8")
+            notes[key], summary["tokens"] = f"rewritten as asked: {feedback}", summary.get("tokens", 0) + build.tokens
+            suspect.pop(key, None)
+            summary = _run_tests(state, summary)
+        else:
+            log.log("orchestrator", "P5", f"Cannot {action} {key}", level="warning")
+        done = complete(p5_items(root, approvals, notes, suspect, names))
+        return {"file_approvals": approvals, "review_notes": notes, "file_suspect": suspect, "review_action": None,
+                "test_summary": summary, "outcome": "approved" if done else ""}
 
     def commit_p5(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
         sha = store.commit("P5", list(store.load().tests), message="tests")
         deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})")
-        return {"test_commit": sha, "phase": "P6", "test_feedback": ""}
+        return {"test_commit": sha, "phase": "P6", "test_feedback": "", "review_notes": {}}
 
     def deploy(state: EnvState) -> EnvState:
         """Deployment files from the deployment view (templates, no LLM), then: does it really run?"""
@@ -702,7 +772,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     if deps.code:
         guarded += ["code", "code_apply"]
     if deps.code and deps.tests:
-        guarded.append("tests")
+        guarded += ["tests", "test_apply"]
     for name, fn in nodes:
         g.add_node(name, _guarded(name, fn) if name in guarded else fn)
     g.add_conditional_edges("llm_error", lambda s: s["retry_node"], guarded)
@@ -749,11 +819,14 @@ def build_p1_graph(deps: Deps, checkpointer):
         return g.compile(checkpointer=checkpointer)
     g.add_node("tests", _guarded("tests", tests))
     g.add_node("test_gate", test_gate)
+    g.add_node("test_apply", _guarded("test_apply", test_apply))
     g.add_node("commit_p5", commit_p5)
     g.add_edge("commit_p4", "tests")
     g.add_conditional_edges("tests", _or_error(lambda s: "test_gate"), ["test_gate", "llm_error"])
-    g.add_conditional_edges("test_gate", lambda s: {"approved": "commit_p5", "rejected": "rejected"}.get(
-        s.get("outcome"), "tests"), ["commit_p5", "rejected", "tests"])
+    g.add_conditional_edges("test_gate", lambda s: "rejected" if s.get("outcome") == "rejected" else
+                            "test_apply" if s.get("review_action") else "tests", ["test_apply", "rejected", "tests"])
+    g.add_conditional_edges("test_apply", _or_error(lambda s: "commit_p5" if s.get("outcome") == "approved" else
+                                                    "test_gate"), ["commit_p5", "test_gate", "llm_error"])
     if not deps.deploy_mode:
         g.add_edge("commit_p5", END)
         return g.compile(checkpointer=checkpointer)
