@@ -177,3 +177,21 @@ def test_a_second_click_never_answers_the_next_gate(ui):
     second = c.post(url, data={"action": "approve"})  # the same button again, now that P1 is open
     assert second.status_code == 409 and "already answered" in second.text
     assert m.view(run).status == "waiting" and m.view(run).gate["gate"] == "P1", "P1 was not approved unseen"
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-62")
+def test_a_change_request_from_the_code_gate_shows_what_became_suspect(tmp_path):
+    import re
+    from tests.orchestrator.test_change_request import at
+    m, run, _ = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"))
+    m.wait(run)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Change something earlier" in panel and '<option value="REQ-002">' in panel and '<option value="class">' in panel
+    url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
+    r = c.post(url, data={"action": "change_earlier", "target": "REQ-002", "feedback": "The limit is 3 h"})
+    assert r.status_code == 200
+    m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Requirements — review one at a time" in panel, "back to the earliest phase that changed"
+    assert "change request: The limit is 3 h" in panel and "Booking lasts at most 3 h" in panel

@@ -167,6 +167,7 @@
       </div>
     </form>
   </details>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "waiting" and gate.gate == "P4" %}
   {% set items = gate["items"] %}
@@ -227,6 +228,7 @@
       </div>
     </form>
   </details>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "waiting" and gate.gate == "P5" %}
   {% set c = gate.counts or {} %}{% set items = gate["items"] %}{% set test_files = [] %}
@@ -286,6 +288,7 @@
       </div>
     </form>
   </details>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "waiting" and gate.gate == "P6" %}
   <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>
@@ -299,6 +302,7 @@
       <button class="danger" name="action" value="reject">Reject</button>
     </div>
   </form>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "done" and view.values.deploy_commit %}
   <h2>Project complete</h2>

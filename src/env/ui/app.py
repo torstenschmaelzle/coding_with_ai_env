@@ -153,11 +153,11 @@ def create_app(manager: RunManager) -> FastAPI:
         if action == "answer":
             n = len(view.gate.get("questions", []))
             message["answers"] = [str(form.get(f"answer_{i}", "")).strip() or None for i in range(n)]
-        if action in ("revise", "change_item"):
+        if action in ("revise", "change_item", "change_earlier"):
             message["feedback"] = str(form.get("feedback", ""))
         if form.get("item"):  # a decision about one review item (ADR 0014)
             message["item"] = str(form.get("item"))
-        if action == "edit_item":
+        if action in ("edit_item", "change_earlier"):
             message["fields"] = {k: str(v) for k, v in form.items() if k not in ("action", "item", "feedback")}
         try:
             manager.resume(run_id, message)
