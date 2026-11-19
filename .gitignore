@@ -11,6 +11,9 @@ htmlcov/
 # Node
 node_modules/
 
+# LLM response cache + token ledger (local; see ADR 0009)
+.env-cache/
+
 # Secrets
 .env
 *.key

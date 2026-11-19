@@ -57,7 +57,7 @@ edit between the markers; CI fails if the table is stale.
 | ENV-02 | `src/env/artefacts/store.py` | `tests/artefacts/test_store.py::test_undo_restores_previous_model`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids`, `tests/artefacts/test_store.py::test_reset_discards_unapproved_changes` | ✅ |
 | ENV-03 | — | — | ⬜ |
 | ENV-04 | — | — | ⬜ |
-| ENV-05 | — | — | ⬜ |
+| ENV-05 | `src/env/llm/client.py`, `src/env/llm/transport.py` | `tests/llm/test_client.py::test_invalid_json_is_repaired_at_most_twice`, `tests/llm/test_ping.py::test_ping_reports_success`, `tests/llm/test_ping.py::test_ping_without_key_explains_what_to_do`, `tests/llm/test_transport.py::test_other_errors_are_reported_without_the_key` | ✅ |
 | ENV-06 | `src/env/artefacts/ids.py`, `src/env/artefacts/model.py`, `src/env/artefacts/ops.py` | `tests/artefacts/test_ids.py::test_allocator_counts_per_prefix_with_three_digits`, `tests/artefacts/test_ids.py::test_allocator_continues_from_stored_counters`, `tests/artefacts/test_ops.py::test_add_assigns_ids_in_code_and_resolves_handles`, `tests/artefacts/test_ops.py::test_handles_inside_nested_lists_get_field_specific_prefixes` | ✅ |
 | ENV-10 | — | — | ⬜ |
 | ENV-11 | — | — | ⬜ |
@@ -86,9 +86,9 @@ edit between the markers; CI fails if the table is stale.
 | ENV-65 | — | — | ⬜ |
 | NFR-01 | — | — | ⬜ |
 | NFR-02 | — | — | ⬜ |
-| NFR-03 | — | — | ⬜ |
-| NFR-04 | — | — | ⬜ |
+| NFR-03 | `src/env/llm/client.py`, `src/env/llm/config.py`, `src/env/llm/transport.py` | `tests/llm/test_client.py::test_replay_calls_api_once_then_serves_from_cache`, `tests/llm/test_client.py::test_replay_strict_never_goes_live`, `tests/llm/test_client.py::test_daily_token_limit_raises_budget_exhausted_before_calling`, `tests/llm/test_transport.py::test_payment_required_means_budget_exhausted` | ✅ |
+| NFR-04 | `src/env/llm/cache.py`, `src/env/llm/client.py` | `tests/llm/test_client.py::test_ledger_counts_tokens_per_agent_and_phase` | ✅ |
 | NFR-05 | `src/env/artefacts/model.py`, `src/env/artefacts/store.py` | `tests/artefacts/test_store.py::test_init_creates_git_repo_with_empty_model`, `tests/artefacts/test_store.py::test_apply_writes_model_and_patch_log` | ✅ |
-| NFR-06 | — | — | ⬜ |
+| NFR-06 | `src/env/llm/client.py` | `tests/llm/test_client.py::test_invalid_json_is_repaired_at_most_twice` | ✅ |
 | NFR-07 | — | — | ⬜ |
 <!-- trace:end -->
