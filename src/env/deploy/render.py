@@ -8,6 +8,7 @@ from the node; the start command and port come from the entry point P4 recorded.
 
 # implements: ENV-50
 
+import json
 import re
 import shlex
 from dataclasses import dataclass
@@ -124,14 +125,15 @@ def render_deploy(model: ProjectModel, entry: Entry) -> dict[str, str]:
         if health and health.startswith("/"):
             docker.append(f'HEALTHCHECK --interval=10s --timeout=3s CMD python -c "import urllib.request; '
                           f"urllib.request.urlopen('http://localhost:{port}{health}')\"")
-    docker.append("CMD [" + ", ".join(f'"{c}"' for c in cmd) + "]")
+    docker.append("CMD " + json.dumps(cmd))  # exec form is a JSON array: quotes and backslashes escaped
 
     compose = [f"# trace: {trace}", "services:", f"  {service}:",
                "    build:", "      context: ..", "      dockerfile: 05-deploy/Dockerfile"]
     if entry.kind == "web" and port:
         compose += ["    ports:", f'      - "{port}:{port}"']
     if node and node.env:
-        compose += ["    environment:"] + [f"      {k}: {v!r}" for k, v in sorted(node.env.items())]
+        # a JSON string is a valid YAML double-quoted scalar; Python's repr is not (e.g. "it's")
+        compose += ["    environment:"] + [f"      {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(node.env.items())]
     if entry.kind == "cli":
         compose += ["    stdin_open: true", "    tty: true"]
 

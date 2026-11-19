@@ -61,7 +61,7 @@ def test_web_app_listens_on_all_interfaces_in_the_container():
     d, c = files["05-deploy/Dockerfile"], files["05-deploy/compose.yaml"]
     assert 'CMD ["uvicorn", "app.main:app", "--port", "8000", "--host", "0.0.0.0"]' in d
     assert "EXPOSE 8000" in d and "HEALTHCHECK" in d and "/health" in d
-    assert '- "8000:8000"' in c and "APP_ENV: 'prod'" in c
+    assert '- "8000:8000"' in c and "\"APP_ENV\": \"prod\"" in c
     assert "http://localhost:8000/" in files["05-deploy/README.md"]
 
 
@@ -185,3 +185,17 @@ def test_only_commands_that_start_the_generated_app_are_run(run, allowed, tmp_pa
     if not allowed:
         res = verify_deploy(tmp_path, Entry("cli", run), mode="local")
         assert not res.ok and res.checks[0].name == "start command is allowed"
+
+
+@pytest.mark.req("ENV-50")
+def test_deploy_files_quote_values_correctly():
+    """Review 2026-11-19: env values were written as Python repr (not YAML) and CMD items were not escaped."""
+    import json
+    m = _web_model()
+    m.nodes[next(iter(m.nodes))].env = {"GREETING": "it's \"fine\"", "PATH_HINT": "C:\\srv"}
+    files = render_deploy(m, Entry("web", "uvicorn app.main:app --port 8000", 8000, "/health"))
+    env_lines = [l.strip() for l in files["05-deploy/compose.yaml"].splitlines() if l.strip().startswith('"')]
+    parsed = {k: v for l in env_lines for k, v in json.loads("{" + l + "}").items()}  # JSON ⊂ YAML
+    assert parsed == {"GREETING": "it's \"fine\"", "PATH_HINT": "C:\\srv"}
+    cmd = next(l for l in files["05-deploy/Dockerfile"].splitlines() if l.startswith("CMD "))
+    assert json.loads(cmd[4:]) == ["uvicorn", "app.main:app", "--port", "8000", "--host", "0.0.0.0"]
