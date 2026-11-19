@@ -11,6 +11,7 @@ developer approves them one review item at a time (ADR 0014) and the phase commi
 
 # implements: ENV-02, ENV-05, ENV-11, ENV-12
 
+import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, TypedDict
@@ -113,7 +114,7 @@ def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "Requir
         return fn()
     except LLMError as e:
         reason = "budget_exhausted" if isinstance(e, BudgetExhausted) else "agent_error"
-        deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error")
+        deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error", kind="error")
         raise StepFailed({"gate": "error", "phase": phase, "reason": reason, "message": str(e), "step": what,
                           "options": ["retry"]}) from None
 
@@ -181,7 +182,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     def draft(state: EnvState) -> EnvState:
         log = deps.events(state["run_id"])
         clar = [Clarification(**c) for c in state.get("clarifications", [])]
-        log.log(agent.name, "P1", "Writing the requirements draft" + (" (revising after feedback)" if state.get("feedback") else ""))
+        log.log(agent.name, "P1", "Writing the requirements draft" + (" (revising after feedback)" if state.get("feedback") else ""), kind="phase_started")
         store = ArtefactStore(state["project_root"])
         feedback = state.get("feedback", "")
         # The developer must never approve a patch that cannot be committed: an invalid draft goes back to
@@ -260,7 +261,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             for i in items.values():
                 if i["status"] != "conflict":
                     store.set_status(i["ids"], "approved")
-            log.log("developer", "P1", "Approved every remaining requirement")
+            log.log("developer", "P1", "Approved every remaining requirement", kind="item_approved")
         elif item is None:
             log.log("orchestrator", "P1", f"Unknown review item {key!r}", level="warning")
         elif action == "approve_item":
@@ -268,13 +269,13 @@ def build_p1_graph(deps: Deps, checkpointer):
                 log.log("orchestrator", "P1", f"{key} is in conflict — resolve it before approving", level="warning")
             else:
                 store.set_status(item["ids"], "approved")
-                log.log("developer", "P1", f"Approved {key} {item['title']}")
+                log.log("developer", "P1", f"Approved {key} {item['title']}", kind="item_approved")
         elif action == "accept_conflict":
             for other in [c["other"] for c in in_conflict(conflicts, key)]:
                 notes[other] = f"conflict with {key} accepted by the developer"
             conflicts = _drop_conflicts(conflicts, key)
             notes[key] = "conflict accepted by the developer"
-            log.log("developer", "P1", f"Kept {key} although it conflicts")
+            log.log("developer", "P1", f"Kept {key} although it conflicts", kind="conflict")
         elif action in ("edit_item", "change_item") and item["kind"] == "requirement":
             model = store.load()
             if action == "edit_item":
@@ -283,7 +284,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 how = "edited by the developer"
             else:
                 feedback = (act.get("feedback") or "").strip() or "Improve this requirement."
-                log.log(agent.name, "P1", f"Revising {key}: {feedback}")
+                log.log(agent.name, "P1", f"Revising {key}: {feedback}", kind="item_changed")
                 patch, warnings, res = _with_retry(state, deps, f"revise {key}", lambda: agent.revise_one(
                     model, state["description"], key, feedback))
                 log.log(agent.name, "P1", f"{key} revised", tokens=res.prompt_tokens + res.completion_tokens,
@@ -308,7 +309,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 if found:
                     conflicts[key] = [c.model_dump() for c in found]
                     log.log(agent.name, "P1", f"{key} conflicts with " + ", ".join(c.other for c in found),
-                            level="warning", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
+                            level="warning", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="conflict")
             except LLMError as e:
                 log.log(agent.name, "P1", f"Conflict check for {key} failed: {e}", level="warning")
         else:
@@ -321,9 +322,19 @@ def build_p1_graph(deps: Deps, checkpointer):
         store = ArtefactStore(state["project_root"])
         m = store.load()
         ids = [*m.requirements, *m.clarifications, *m.rules, *m.glossary]
-        sha = store.commit("P1", ids, message="requirements")
-        deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})")
+        sha = _commit(state, store, "P1", ids, "requirements")
+        deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})", kind="phase_approved")
         return {"commit": sha, "phase": "P2"}
+
+    def _commit(state: EnvState, store: ArtefactStore, gate: str, ids: list[str], message: str) -> str:
+        """Commit an approved phase together with the run's history so far (ADR 0015): the project folder —
+        and so a showcase in `showcases/` — carries its own record of what happened, not only `.env-home/`."""
+        events = deps.events(state["run_id"]).path
+        if events.exists():
+            target = store.root / "history" / "events.jsonl"
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(events, target)
+        return store.commit(gate, ids, message=message)
 
     # ------------------------------------------------------------------ change propagation (ADR 0014)
     def _item_of(model, generated: list[str], eid: str) -> str | None:
@@ -366,7 +377,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         deps.events(state["run_id"]).log("orchestrator", state.get("phase", ""), f"Impact of {cause}: "
                                          f"{len(marked)} approved element(s), {len(imp.code_files)} file(s), "
                                          f"{len(imp.test_modules)} test module(s) to re-check; {imp.untouched} unchanged",
-                                         level="warning" if marked or imp.code_files or imp.test_modules else "info")
+                                         level="warning" if marked or imp.code_files or imp.test_modules else "info", kind="impact")
         return {"review_notes": notes, "code_suspect": code_suspect, "test_suspect": test_suspect}
 
     def _earlier(state: EnvState, with_design: bool) -> list[dict]:
@@ -395,7 +406,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", state.get("phase", ""), "A change request needs a target and a description",
                     level="warning")
             return {"review_action": None, "back_to": origin}
-        log.log("developer", state.get("phase", ""), f"Change request for {target}: {request}")
+        log.log("developer", state.get("phase", ""), f"Change request for {target}: {request}", kind="change_request")
         if target in model.requirements:
             patch, warnings, res = _with_retry(state, deps, f"change {target}", lambda: agent.revise_one(
                 model, state["description"], target, request))
@@ -420,7 +431,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         store.set_status(sorted(exclude), "draft")
         notes[target] = f"change request: {request}"
         log.log("orchestrator", phase, f"{target} changed ({len(applied.changes)} change(s)); going back to {phase}",
-                tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
+                tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="item_changed")
         upd = _propagate({**state, "review_notes": notes, "phase": phase}, store, _changed_ids(applied),
                          f"change request on {target}", exclude)
         if target in model.requirements:  # like an edit in P1: is it still compatible with the others?
@@ -483,7 +494,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                     cached=r.llm.cached)
         for view in [v for v in VIEWS if v not in generated]:
             title = VIEW_TITLES[view]
-            log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""))
+            log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""), kind="phase_started")
             extra = ""
             for attempt in range(1 + MAX_PATCH_REPAIRS):
                 r = _with_retry(state, deps, f"design {view}", lambda: deps.design.generate(
@@ -560,12 +571,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         if action == "approve":
             for i in items.values():
                 store.set_status(i["ids"], "approved")
-            log.log("developer", "P2", "Approved every diagram shown so far")
+            log.log("developer", "P2", "Approved every diagram shown so far", kind="item_approved")
         elif item is None:
             log.log("orchestrator", "P2", f"Unknown diagram {key!r}", level="warning")
         elif action == "approve_item":
             store.set_status(item["ids"], "approved")
-            log.log("developer", "P2", f"Approved {item['title']}")
+            log.log("developer", "P2", f"Approved {item['title']}", kind="item_approved")
         elif action in ("change_item", "edit_item"):
             if action == "edit_item":
                 source = ((act.get("fields") or {}).get("source") or "").strip()
@@ -576,7 +587,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 request = (act.get("feedback") or "").strip() or "Improve this diagram."
                 how = f"changed as asked: {request}"
             scope = set(item["ids"]) if item["view"] in ("sequences", "states") else None
-            log.log(deps.design.name, "P2", f"Revising {item['title']}: {request[:120]}")
+            log.log(deps.design.name, "P2", f"Revising {item['title']}: {request[:120]}", kind="item_changed")
             r = _with_retry(state, deps, f"revise {item['title']}", lambda: deps.design.revise(
                 item["view"], store.load(), state["description"], request, scope), agent=deps.design.name, phase="P2")
             for w in r.warnings:
@@ -609,8 +620,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         ids = [eid for coll in ("actors", "use_cases", "concepts", "domain_assocs", "classes", "associations", "enums",
                                 "state_machines", "sequences", "components", "nodes", "artifacts", "comm_paths")
                for eid in getattr(m, coll)]
-        sha = store.commit("P2", ids, message="design")
-        deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)")
+        sha = _commit(state, store, "P2", ids, "design")
+        deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)", kind="phase_approved")
         return {"design_commit": sha, "phase": "P3", "design_feedback": "", "review_notes": {}}
 
     # ------------------------------------------------------------------ P4 code
@@ -625,7 +636,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         store.reset(("model", CODE_DIR))
         model = store.load()
         log.log(deps.code.name, "P4", f"Generating the skeleton of {len(model.classes)} class(es) from the design"
-                + (" (with your feedback)" if feedback else ""))
+                + (" (with your feedback)" if feedback else ""), kind="phase_started")
 
         def progress(msg, r):
             log.log(deps.code.name, "P4", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
@@ -740,21 +751,21 @@ def build_p1_graph(deps: Deps, checkpointer):
             for rel in items:
                 approvals[rel] = file_hash(root / rel)
                 suspect.pop(rel, None)
-            log.log("developer", "P4", "Approved every file")
+            log.log("developer", "P4", "Approved every file", kind="item_approved")
         elif item is None:
             log.log("orchestrator", "P4", f"Unknown file {key!r}", level="warning")
         elif action == "approve_item":
             approvals[key] = file_hash(root / key)
             suspect.pop(key, None)
-            log.log("developer", "P4", f"Approved {key}")
+            log.log("developer", "P4", f"Approved {key}", kind="item_approved")
         elif action == "edit_item":
             (root / key).write_text((act.get("fields") or {}).get("content", "").replace("\r\n", "\n"), encoding="utf-8")
             notes[key] = "edited by the developer"
-            log.log("developer", "P4", f"Edited {key}")
+            log.log("developer", "P4", f"Edited {key}", kind="item_changed")
             summary = _code_checks(state, summary)
         elif action == "change_item":
             feedback = (act.get("feedback") or "").strip() or "Improve this file."
-            log.log(deps.code.name, "P4", f"Changing {key}: {feedback}")
+            log.log(deps.code.name, "P4", f"Changing {key}: {feedback}", kind="item_changed")
             if item["element"] in model.classes:
                 skeleton = deps.code.adapter.scaffold(model)[key]
                 source, warnings, r = _with_retry(state, deps, f"change {key}", lambda: deps.code.fill_class(
@@ -786,8 +797,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 "code_summary": summary, "outcome": "approved" if done else ""}
 
     def commit_p4(state: EnvState) -> EnvState:
-        sha = ArtefactStore(state["project_root"]).commit("P4", [], message="code")
-        deps.events(state["run_id"]).log("orchestrator", "P4", f"Code approved and committed ({sha[:7]})")
+        sha = _commit(state, ArtefactStore(state["project_root"]), "P4", [], "code")
+        deps.events(state["run_id"]).log("orchestrator", "P4", f"Code approved and committed ({sha[:7]})", kind="phase_approved")
         return {"code_commit": sha, "phase": "P5", "code_feedback": "", "review_notes": {}}
 
     def tests(state: EnvState) -> EnvState:
@@ -801,7 +812,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         model = store.load()
         plan = derive_test_plan(model)
         log.log(deps.tests.name, "P5", f"Test plan: {sum(map(len, plan.values()))} case(s) from the acceptance "
-                f"criteria of {len(plan)} requirement(s)" + (" (with your feedback)" if feedback else ""))
+                f"criteria of {len(plan)} requirement(s)" + (" (with your feedback)" if feedback else ""), kind="phase_started")
 
         def progress(msg, r):
             log.log(deps.tests.name, "P5", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
@@ -863,7 +874,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                       {m for m, rid in modules.items() if rid in plan and not (root / m).exists()})
         for rel in redo:
             why = suspect.get(rel, "new requirement").removeprefix("suspect: ")
-            log.log(deps.tests.name, "P5", f"Rewriting the tests of {modules[rel]}: {why}")
+            log.log(deps.tests.name, "P5", f"Rewriting the tests of {modules[rel]}: {why}", kind="item_changed")
             build = _rewrite_tests(state, store, modules[rel])
             summary["tokens"] = summary.get("tokens", 0) + build.tokens
             notes[rel], _ = f"rewritten: {why}", suspect.pop(rel, None)
@@ -930,20 +941,20 @@ def build_p1_graph(deps: Deps, checkpointer):
             for rel in items:
                 approvals[rel] = file_hash(root / rel)
                 suspect.pop(rel, None)
-            log.log("developer", "P5", "Approved every test module")
+            log.log("developer", "P5", "Approved every test module", kind="item_approved")
         elif item is None:
             log.log("orchestrator", "P5", f"Unknown test module {key!r}", level="warning")
         elif action == "approve_item":
             approvals[key] = file_hash(root / key)
             suspect.pop(key, None)
-            log.log("developer", "P5", f"Approved {key}")
+            log.log("developer", "P5", f"Approved {key}", kind="item_approved")
         elif action == "edit_item":
             (root / key).write_text((act.get("fields") or {}).get("content", "").replace("\r\n", "\n"), encoding="utf-8")
             notes[key] = "edited by the developer"
             summary = _run_tests(state, summary)
         elif action == "change_item" and item["requirement"]:
             rid, feedback = item["requirement"], (act.get("feedback") or "").strip() or "Improve these tests."
-            log.log(deps.tests.name, "P5", f"Rewriting the tests of {rid}: {feedback}")
+            log.log(deps.tests.name, "P5", f"Rewriting the tests of {rid}: {feedback}", kind="item_changed")
             build = _rewrite_tests(state, store, rid, feedback)
             notes[key], summary["tokens"] = f"rewritten as asked: {feedback}", summary.get("tokens", 0) + build.tokens
             suspect.pop(key, None)
@@ -956,8 +967,8 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def commit_p5(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
-        sha = store.commit("P5", list(store.load().tests), message="tests")
-        deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})")
+        sha = _commit(state, store, "P5", list(store.load().tests), "tests")
+        deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})", kind="phase_approved")
         return {"test_commit": sha, "phase": "P6", "test_feedback": "", "review_notes": {}}
 
     def deploy(state: EnvState) -> EnvState:
@@ -972,7 +983,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(content, encoding="utf-8")
         log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
-                f"({entry.kind}: `{entry.run}`) — verifying …")
+                f"({entry.kind}: `{entry.run}`) — verifying …", kind="phase_started")
         smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
         if (root / TEST_DIR).exists():  # the deployed code against the generated tests (P5 decided on them)
             run = run_tests(root)
@@ -982,7 +993,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                                       f"{c.get('passed', 0)} of {n} passed", blocking=False))
         for c in smoke.checks:
             log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
-                    level="info" if c.ok else "warning")
+                    level="info" if c.ok else "warning", kind="check" if c.ok else "check_failed")
         return {"phase": "P6", "deploy_summary": {
             "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
             "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail, "blocking": c.blocking} for c in smoke.checks],
@@ -1004,9 +1015,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, ""), "review_action": None}
 
     def commit_p6(state: EnvState) -> EnvState:
-        sha = ArtefactStore(state["project_root"]).commit("P6", [], message="deployment")
+        sha = _commit(state, ArtefactStore(state["project_root"]), "P6", [], "deployment")
         deps.events(state["run_id"]).log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — "
-                                         "the project is complete; change requests go to P7")
+                                         "the project is complete; change requests go to P7", kind="deployed")
         return {"deploy_commit": sha, "phase": "P7"}
 
     g = StateGraph(EnvState)

@@ -194,3 +194,35 @@ def test_every_failed_retry_stops_at_the_gate_again(tmp_path):
         assert "node" not in view.gate
         m.resume(run, {"action": "retry"})
     to_gate(m, run, "P1")
+
+
+@pytest.mark.req("ENV-04", "ENV-05")
+def test_turning_points_are_typed_and_the_history_is_committed_with_the_project(tmp_path):
+    """ADR 0015: typed events; the run's history lives in the project folder, not only in .env-home/."""
+    import json
+    m, _ = manager(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT]})
+    run = m.start("rb", DESC)
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    kinds = [e["kind"] for e in m.events(run)]
+    assert {"phase_started", "item_approved", "phase_approved"} <= set(kinds) and "activity" in kinds
+    root = m.view(run).values["project_root"]
+    history = (ArtefactStore(root).root / "history" / "events.jsonl").read_text().splitlines()
+    assert json.loads(history[-1])["kind"] in ("item_approved", "phase_approved")
+    tracked = subprocess.run(["git", "-C", root, "ls-files", "history"], capture_output=True, text=True).stdout
+    assert "history/events.jsonl" in tracked
+
+
+@pytest.mark.req("ENV-05")
+def test_a_crash_of_the_environment_is_logged_with_its_traceback(tmp_path, monkeypatch):
+    m, _ = manager(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT]})
+    import env.orchestrator.graph as g
+    monkeypatch.setattr(g.ArtefactStore, "commit", lambda *a, **k: (_ for _ in ()).throw(OSError("disk full")))
+    run = m.start("rb", DESC)
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    assert m.view(run).status == "error"
+    log = (tmp_path / "home" / "server.log").read_text()
+    assert "run rb-" in log and "Traceback" in log and "OSError: disk full" in log

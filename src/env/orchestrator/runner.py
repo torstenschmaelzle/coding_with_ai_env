@@ -8,6 +8,7 @@ from the SqliteSaver checkpoint and `resume()` continues it (Spike A, plan §5 W
 
 import atexit
 import json
+import logging
 import re
 import sqlite3
 import threading
@@ -49,6 +50,19 @@ class RunInfo:
     created: str = ""
 
 
+def _server_log(path: Path) -> logging.Logger:
+    """The environment's own log (`<home>/server.log`): exceptions with their traceback, which the activity
+    feed only shows as one line."""
+    logger = logging.getLogger(f"env.server.{path.parent.resolve()}")
+    if not any(isinstance(h, logging.FileHandler) and Path(h.baseFilename) == path.resolve() for h in logger.handlers):
+        handler = logging.FileHandler(path, encoding="utf-8")
+        handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
+        logger.addHandler(handler)
+        logger.setLevel(logging.INFO)
+        logger.propagate = False
+    return logger
+
+
 def _slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "project"
 
@@ -68,6 +82,7 @@ class RunManager:
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run
+        self.log = _server_log(self.home / "server.log")
         atexit.register(self.stop_all_apps)
         self._errors: dict[str, str] = {}
         self._lock = threading.Lock()
@@ -121,8 +136,9 @@ class RunManager:
                 try:
                     self.graph.invoke(payload, self._config(run_id))
                 except Exception as e:  # shown in the UI, never swallowed (ENV-05)
+                    self.log.exception("run %s stopped", run_id)  # the full traceback, for us (ADR 0015)
                     self._errors[run_id] = f"{type(e).__name__}: {e}"
-                    self._events(run_id).log("orchestrator", "-", f"Run stopped: {e}", level="error")
+                    self._events(run_id).log("orchestrator", "-", f"Run stopped: {e}", level="error", kind="error")
 
             t = threading.Thread(target=work, name=f"run-{run_id}", daemon=True)
             self._threads[run_id] = t
@@ -165,7 +181,7 @@ class RunManager:
         root, entry = self._entry(run_id)
         app = start_app(root, entry)
         self._apps[run_id] = app
-        self._events(run_id).log("orchestrator", "P6", f"Started the app: {app.url} (log: {app.log.name})")
+        self._events(run_id).log("orchestrator", "P6", f"Started the app: {app.url} (log: {app.log.name})", kind="app_started")
         return app
 
     def stop_app(self, run_id: str) -> None:
@@ -176,7 +192,7 @@ class RunManager:
                 app.process.wait(5)
             except Exception:  # noqa: BLE001 — never leave it running
                 app.process.kill()
-            self._events(run_id).log("orchestrator", "P6", "Stopped the app")
+            self._events(run_id).log("orchestrator", "P6", "Stopped the app", kind="app_stopped")
 
     def stop_all_apps(self) -> None:
         for run_id in list(self._apps):

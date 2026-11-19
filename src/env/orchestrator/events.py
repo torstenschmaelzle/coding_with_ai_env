@@ -1,4 +1,10 @@
-"""Activity log per run (`events.jsonl`): what each agent is doing, shown live in the UI feed (ENV-04)."""
+"""Activity log per run (`events.jsonl`): what each agent is doing, shown live in the UI feed (ENV-04).
+
+Every turning point carries a `kind` (ADR 0015), so the feed can be filtered and the report's tables be
+generated instead of copied: phase_started, phase_approved, item_approved, item_changed, change_request,
+impact, conflict, check, check_failed, repair_round, ticket_opened, ticket_status, deployed, app_started,
+error. Everything else is `activity`.
+"""
 
 # implements: ENV-04
 
@@ -11,10 +17,10 @@ class EventLog:
     def __init__(self, path: Path):
         self.path = path
 
-    def log(self, agent: str, phase: str, msg: str, level: str = "info", **extra) -> None:
+    def log(self, agent: str, phase: str, msg: str, level: str = "info", kind: str = "activity", **extra) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
         event = {"ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                 "agent": agent, "phase": phase, "msg": msg, "level": level, **extra}
+                 "agent": agent, "phase": phase, "msg": msg, "level": level, "kind": kind, **extra}
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(event, ensure_ascii=False) + "\n")
 
