@@ -212,14 +212,23 @@ class CodeAgent:
                 out.cached = out.cached and r.cached
                 if log:
                     log(f"{model.classes[cid].name}: {len(r.value.methods)} method(s) implemented", r)
+        entry = self.entrypoint(model, out, feedback)
+        if log:
+            log(f"Entry point ({entry.value.kind}): run with `{entry.value.run}`", entry)
+        return out
+
+    def entrypoint(self, model: ProjectModel, out: CodeResult, feedback: str = "") -> LLMResult:
+        """The glue the design does not model (CLI or web entry point, dependencies), written into `out`.
+        Also used on its own when the developer asks for a change to `app/main.py` (ADR 0014)."""
         entry = self.llm.call(self.name, load_prompt("code.entrypoint"), {
             "description": model.meta.name, "interfaces": interfaces(model, self.adapter),
             "deployment": deployment_context(model), "use_cases": use_case_context(model),
             "feedback": feedback or "(none)"}, EntrypointCode, phase=self.phase)
         out.tokens += entry.prompt_tokens + entry.completion_tokens
         out.cached = out.cached and entry.cached
+        designed = set(self.adapter.scaffold(model))
         for f in entry.value.files:
-            if GLUE_PATHS.match(f.path) and f.path not in out.files:
+            if GLUE_PATHS.match(f.path) and f.path not in designed:
                 out.files[f.path] = f.content if f.content.endswith("\n") else f.content + "\n"
             else:
                 out.warnings.append(f"entry point: file {f.path!r} is outside the allowed glue paths or overwrites "
@@ -233,9 +242,7 @@ class CodeAgent:
             out.warnings.append(f"entry point: {problem} — using `{fallback}`")
             entry.value.run = fallback
         out.entry = entry.value
-        if log:
-            log(f"Entry point ({entry.value.kind}): run with `{entry.value.run}`", entry)
-        return out
+        return entry
 
 
 def deployment_context(model: ProjectModel) -> str:
