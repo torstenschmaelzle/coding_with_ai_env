@@ -10,6 +10,7 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q16 | Valeria's GitHub username → add her as collaborator | She can't push, review or merge; no attribution possible | — | Torsten | open |
 | Q19 | Accept ADR 0013 (agent output contract: domain drafts + builders, revisions as deltas)? | Shapes every W2 agent | accept / amend | Valeria | open |
 | Q20 | Spike B numbers (DeepSeek first-try validity, tokens) — run `scripts/spike_b.py` on a laptop | Decides P2 call granularity | — | Torsten | open |
+| Q21 | Plan §1 says IDs are "never reused"; IDs of a *discarded, never committed* draft are handed out again after reset/undo. Keep that? | Reusing keeps regenerated drafts and the replay cache stable; burning them would make every revision shift all IDs (REQ-004 in the demo) | (a) keep: never reused once committed (current code, documented in `artefacts/ids.py`); (b) counters outside the model so nothing is ever reused. Proposal: (a) | both | open |
 
 ## Resolved
 

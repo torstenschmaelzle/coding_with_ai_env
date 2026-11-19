@@ -1,7 +1,9 @@
 """Stable element IDs, assigned by code and never by the LLM (implementation plan §1).
 
-Format `PREFIX-NNN` (at least three digits). Counters live in `model.meta.counters` and only ever grow,
-so an ID is never reused — old commits, change requests and comments keep pointing at the right thing.
+Format `PREFIX-NNN` (at least three digits). Counters live in `model.meta.counters`. A committed ID is never
+reused — old commits, change requests and comments keep pointing at the right thing. The counters are part of
+the model, so `reset`/`undo` of an unapproved draft hand its IDs out again: they never reached a commit, and a
+regenerated draft keeps the same IDs, so prompts (and the replay cache) stay identical (Q21).
 New elements in a patch use temporary handles (`$c1`), resolved when the patch is applied.
 """
 

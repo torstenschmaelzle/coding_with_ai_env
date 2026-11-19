@@ -101,3 +101,15 @@ def test_reset_discards_unapproved_changes(store):
     store.reset()
     assert store.load().requirements == {}
     assert not (store.root / "model/patches").exists() or not any((store.root / "model/patches").iterdir())
+
+
+@pytest.mark.req("ENV-06", "NFR-05")
+def test_committed_ids_are_never_reused_discarded_draft_ids_are(store):
+    """Q21: a committed ID is never handed out again; a regenerated draft gets the same IDs as the
+    discarded one, so its prompts (and the replay cache) stay identical."""
+    first = store.apply(req_patch()).resolved["$r1"]
+    store.commit("P1", [first])
+    draft = store.apply(req_patch("Cancel ≥ 24 h before")).resolved["$r1"]
+    store.reset()
+    again = store.apply(req_patch("Cancel ≥ 24 h before")).resolved["$r1"]
+    assert (first, draft, again) == ("REQ-001", "REQ-002", "REQ-002")
