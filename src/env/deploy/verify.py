@@ -19,7 +19,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .render import DEFAULT_PORT, Entry, container_command
+from .render import DEFAULT_PORT, Entry, command_problem, container_command
 
 SAFE_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR")
 
@@ -177,6 +177,9 @@ def _docker(root: Path, entry: Entry, timeout: float) -> SmokeResult:
 
 def verify_deploy(project_root: Path | str, entry: Entry, mode: str = "auto", timeout: float = 30) -> SmokeResult:
     root = Path(project_root)
+    problem = command_problem(entry.run)  # P4 already enforces this; never start anything else
+    if problem:
+        return SmokeResult(mode if mode != "auto" else "local", [Check("start command is allowed", False, problem)])
     if mode == "auto":
         mode = "docker" if docker_available() else "local"
     try:

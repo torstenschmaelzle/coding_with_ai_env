@@ -19,6 +19,7 @@ from pydantic import BaseModel
 
 from env.adapters.python import PythonAdapter, snake
 from env.artefacts.model import DesignClass, ProjectModel
+from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
 
 from .prompts import load_prompt
@@ -226,6 +227,11 @@ class CodeAgent:
         deps = [d for d in entry.value.dependencies if re.split(r"[<>=\[ ]", d)[0].lower() in ALLOWED_THIRD_PARTY]
         out.warnings += [f"dependency {d!r} not allowed, dropped" for d in entry.value.dependencies if d not in deps]
         out.files["requirements.txt"] = "".join(f"{d}\n" for d in deps)
+        problem = command_problem(entry.value.run)
+        if problem:  # P6 executes this command: only ever the generated app
+            fallback = default_command(entry.value.kind, entry.value.port)
+            out.warnings.append(f"entry point: {problem} — using `{fallback}`")
+            entry.value.run = fallback
         out.entry = entry.value
         if log:
             log(f"Entry point ({entry.value.kind}): run with `{entry.value.run}`", entry)

@@ -8,6 +8,7 @@ from the node; the start command and port come from the entry point P4 recorded.
 
 # implements: ENV-50
 
+import re
 import shlex
 from dataclasses import dataclass
 
@@ -29,6 +30,42 @@ class Entry:
     def from_summary(cls, e: dict | None) -> "Entry":
         e = e or {}
         return cls(e.get("kind") or "cli", e.get("run") or "python -m app.main", e.get("port"), e.get("health"))
+
+
+_PY = ("python", "python3")
+_APP_MODULE = re.compile(r"^app(\.[a-z_][a-z0-9_]*)*$")
+_APP_FILE = re.compile(r"^app(/[a-z_][a-z0-9_]*)*\.py$")
+_ASGI = re.compile(r"^app(\.[a-z_][a-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*$")
+_ARG = re.compile(r"^[A-Za-z0-9_.:/=,@+-]+$")  # plain options and values, nothing a shell would interpret
+
+
+def command_problem(run: str) -> str | None:
+    """Why the start command is not allowed, or None. The LLM proposes it and the smoke test (and `run.sh`)
+    execute it, so it may only start the generated app: `python -m app…`, `python app/….py` or
+    `uvicorn app…:app` (also as `python -m uvicorn`), followed by plain arguments."""
+    try:
+        cmd = shlex.split(run)
+    except ValueError as e:
+        return f"cannot parse the start command ({e})"
+    if cmd[:1] == ["uvicorn"] or (cmd[:1] and cmd[0] in _PY and cmd[1:3] == ["-m", "uvicorn"]):
+        rest = cmd[1:] if cmd[0] == "uvicorn" else cmd[3:]
+        ok = bool(rest) and bool(_ASGI.match(rest[0]))
+    elif cmd[:1] and cmd[0] in _PY and cmd[1:2] == ["-m"]:
+        rest = cmd[3:]
+        ok = len(cmd) > 2 and bool(_APP_MODULE.match(cmd[2]))
+    elif cmd[:1] and cmd[0] in _PY:
+        rest = cmd[2:]
+        ok = len(cmd) > 1 and bool(_APP_FILE.match(cmd[1]))
+    else:
+        return f"start command must run the generated app with python or uvicorn, got {run!r}"
+    if not ok:
+        return f"start command must start the generated `app` package, got {run!r}"
+    bad = [a for a in rest if not _ARG.match(a)]
+    return f"start command has arguments that are not allowed: {bad}" if bad else None
+
+
+def default_command(kind: str, port: int | None = None) -> str:
+    return f"uvicorn app.main:app --port {port or DEFAULT_PORT}" if kind == "web" else "python -m app.main"
 
 
 def _container_target(model: ProjectModel) -> tuple[str | None, str | None]:

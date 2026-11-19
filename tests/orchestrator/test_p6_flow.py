@@ -169,3 +169,19 @@ def test_smoke_test_never_probes_another_program_on_the_app_port(tmp_path):
 
         own = verify_deploy(tmp_path, Entry("web", "python -m app.main", ui.port, "/"), mode="local")
         assert not own.ok and "already in use" in own.checks[0].detail
+
+
+@pytest.mark.req("NFR-02", "ENV-51")
+@pytest.mark.parametrize("run, allowed", [
+    ("python -m app.main", True), ("python3 app/main.py --help", True),
+    ("uvicorn app.main:app --host 0.0.0.0 --port 8000", True), ("python -m uvicorn app.main:app --port=8001", True),
+    ("bash -c 'rm -rf ~'", False), ("python -c \"import os; os.system('x')\"", False),
+    ("python -m http.server", False), ("uvicorn evil:app", False), ("python -m app.main; rm -rf /", False),
+    ("python -m app.main $(whoami)", False), ("sh 05-deploy/run.sh", False)])
+def test_only_commands_that_start_the_generated_app_are_run(run, allowed, tmp_path):
+    """Review 2026-11-19: the LLM's start command was executed as given in local P6 mode and in run.sh."""
+    from env.deploy.render import command_problem
+    assert (command_problem(run) is None) == allowed
+    if not allowed:
+        res = verify_deploy(tmp_path, Entry("cli", run), mode="local")
+        assert not res.ok and res.checks[0].name == "start command is allowed"
