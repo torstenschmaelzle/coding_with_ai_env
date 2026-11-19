@@ -10,6 +10,8 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q16 | Valeria's GitHub username → add her as collaborator | She can't push, review or merge; no attribution possible | — | Torsten | open |
 | Q19 | Accept ADR 0013 (agent output contract: domain drafts + builders, revisions as deltas)? | Shapes every W2 agent | accept / amend | Valeria | open |
 | Q20 | Spike B numbers (DeepSeek first-try validity, tokens) — run `scripts/spike_b.py` on a laptop | Decides P2 call granularity | — | Torsten | open |
+| Q22 | Which P2 diagrams do we keep? The assignment needs use case, class, sequence/activity, component/deployment; we also generate a domain model and state machines | Review time per run vs. Lakeside L4 and the lecture's analysis/design class levels | (a) keep all, grouped (ADR 0014 order); (b) drop the domain model (fold into classes); (c) state machines only for classes with a status enum. Proposal: (a)+(c) | both | open |
+| Q23 | Accept ADR 0014 (review one artefact at a time, change propagation via impact analysis)? | Changes the graph shape of every phase; C2, C3 | accept / amend; stage order | both | open |
 
 ## Resolved
 
