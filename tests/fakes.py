@@ -19,6 +19,8 @@ class ScriptedTransport:
             if f"[prompt:{marker}]" in system:
                 self.calls.append({"prompt": marker, "messages": messages})
                 r = responses.pop(0) if len(responses) > 1 else responses[0]
+                if callable(r):  # answer depending on the request (calls may run in parallel)
+                    r = r(messages)
                 return Completion(r if isinstance(r, str) else json.dumps(r), 50, 10)
         raise AssertionError(f"no scripted response for system prompt: {system[:80]}")
 

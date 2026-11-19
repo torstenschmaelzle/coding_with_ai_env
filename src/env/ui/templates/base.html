@@ -57,6 +57,17 @@
   .spinner { display: inline-block; width: 14px; height: 14px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: spin .8s linear infinite; vertical-align: -2px; margin-right: 6px; }
   @keyframes spin { to { transform: rotate(360deg); } }
   .htmx-request button { opacity: .6; pointer-events: none; }
+  .tabs { display: flex; flex-wrap: wrap; gap: 6px; margin: 12px 0; }
+  .tabs button { padding: 4px 10px; font-size: 13px; } .tabs button.active { border-color: var(--ink, #1d1d1b); font-weight: 600; }
+  .tabs small { color: var(--muted, #777); display: block; font-size: 10px; text-transform: uppercase; letter-spacing: .04em; }
+  .split { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+  @media (max-width: 900px) { .split { grid-template-columns: 1fr; } }
+  .diagram { overflow: auto; border: 1px solid var(--line); border-radius: 8px; padding: 8px; background: #fff; }
+  .diagram svg { max-width: 100%; height: auto; } .diagram svg a text { text-decoration: none; } .diagram svg a { cursor: pointer; }
+  .diagram svg a:hover text { fill: #b4530a; }
+  .puml { font-size: 12px; white-space: pre; overflow: auto; max-height: 360px; }
+  .element { font-size: 13px; } .element h3 { margin-top: 0; font-size: 15px; } .element h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted, #777); }
+  .trace { padding-left: 16px; margin: 0; }
 </style>
 </head>
 <body>
@@ -65,5 +76,17 @@
   <span class="budget">{{ budget.model }} · {{ budget.mode }} · {{ budget.tokens_today }} tokens today{% if budget.limit %} / {{ budget.limit }}{% endif %}</span>
 </header>
 <main>{% block main %}{% endblock %}</main>
+<script>
+  // C5 navigation: any link to "#ID" inside the design (SVG element or trace list) shows that element's traces.
+  function selectTab(btn) { btn.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn)); }
+  document.addEventListener("click", function (ev) {
+    const a = ev.target.closest("a"); const design = ev.target.closest(".design");
+    if (!a || !design) return;
+    const href = a.getAttribute("href") || a.getAttribute("xlink:href") || "";
+    const m = href.match(/^#([A-Z]{2,4}-\d{3,})$/); if (!m) return;
+    ev.preventDefault();
+    htmx.ajax("GET", "/runs/" + design.dataset.rid + "/element/" + m[1], {target: design.querySelector("#element")});
+  });
+</script>
 </body>
 </html>

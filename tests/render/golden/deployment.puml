@@ -1,0 +1,14 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title Room booking — deployment
+node "Laptop" as NOD_001 <<device>> [[#NOD-001]]
+node "app container (python:3.12-slim, 8000:8000)" as NOD_002 <<container>> [[#NOD-002]] {
+  artifact "booking-app" as ART_001 [[#ART-001]]
+  note right of ART_001 : Booking core
+}
+NOD_001 -- NOD_002 : HTTP :8000
+@enduml

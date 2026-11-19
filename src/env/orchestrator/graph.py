@@ -1,4 +1,5 @@
-"""P1 subgraph: clarify ⟲ questions gate → draft → P1 gate → commit (plan §2, ADR 0008).
+"""Phase graph. P1: clarify ⟲ questions gate → draft → P1 gate → commit. P2: generate the design view by
+view → P2 gate (diagrams) → commit (plan §2, ADR 0008, ADR 0013).
 
 Gates are LangGraph `interrupt`s: the run is checkpointed (SqliteSaver) and waits for the developer.
 Nodes that interrupt do nothing else, because a resumed node is re-executed from its start.
@@ -14,6 +15,7 @@ from typing import Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
+from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent
 from env.agents.requirements import Clarification, RequirementsAgent
 from env.artefacts.ops import ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
@@ -41,23 +43,28 @@ class EnvState(TypedDict, total=False):
     draft_problems: list[str]
     outcome: str  # approved | rejected
     commit: str
+    design_views: list[dict]  # per view: title, summary, warnings, provenance, tokens
+    design_problems: list[str]
+    design_feedback: str
+    design_commit: str
 
 
 @dataclass
 class Deps:
     agent: RequirementsAgent
     events: Callable[[str], EventLog]
+    design: DesignAgent | None = None  # None: the graph ends after P1
 
 
-def _with_retry(state: EnvState, deps: Deps, what: str, fn):
+def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "RequirementsAgent", phase: str = "P1"):
     """Run an LLM step; on failure stop at an error gate (ENV-05) and retry when the developer says so."""
     while True:
         try:
             return fn()
         except LLMError as e:
             reason = "budget_exhausted" if isinstance(e, BudgetExhausted) else "agent_error"
-            deps.events(state["run_id"]).log("RequirementsAgent", "P1", f"{what} failed: {e}", level="error")
-            interrupt({"gate": "error", "phase": "P1", "reason": reason, "message": str(e), "step": what,
+            deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error")
+            interrupt({"gate": "error", "phase": phase, "reason": reason, "message": str(e), "step": what,
                        "options": ["retry"]})
 
 
@@ -165,12 +172,77 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"commit": sha, "phase": "P2"}
 
     def rejected(state: EnvState) -> EnvState:
-        deps.events(state["run_id"]).log("orchestrator", "P1", "Draft rejected — nothing was written")
-        return {}
+        ArtefactStore(state["project_root"]).reset()  # drop any uncommitted draft
+        deps.events(state["run_id"]).log("orchestrator", state.get("phase", "P1"), "Draft rejected — nothing was written")
+        return {"outcome": "rejected"}
+
+    # ------------------------------------------------------------------ P2 design
+    def design(state: EnvState) -> EnvState:
+        """Generate every view in order, each on top of the previous ones (uncommitted until the gate).
+        Starts from the last approval, so a resumed or revised run never stacks drafts."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset()
+        feedback, views = state.get("design_feedback", ""), []
+        for view in VIEWS:
+            title = VIEW_TITLES[view]
+            log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""))
+            extra = ""
+            for attempt in range(1 + MAX_PATCH_REPAIRS):
+                r = _with_retry(state, deps, f"design {view}", lambda: deps.design.generate(
+                    view, store.load(), state["description"], "\n".join(x for x in (feedback, extra) if x)),
+                    agent=deps.design.name, phase="P2")
+                try:
+                    problems = [f.message for f in store.preview(r.patch).findings if f.severity == "error"]
+                except PatchError as e:
+                    problems = [str(e)]
+                if not problems:
+                    break
+                log.log(deps.design.name, "P2", f"{title} is not consistent: {problems[0]}", level="warning")
+                extra = "Your previous answer could not be applied. Fix exactly these problems:\n- " + "\n- ".join(problems[:10])
+            else:
+                store.reset()
+                return {"design_views": views, "design_problems": [f"{title}: {p}" for p in problems]}
+            store.apply(r.patch)
+            for w in r.warnings:
+                log.log(deps.design.name, "P2", f"{title}: {w}", level="warning")
+            tokens = r.llm.prompt_tokens + r.llm.completion_tokens
+            log.log(deps.design.name, "P2", r.patch.summary, tokens=tokens, cached=r.llm.cached)
+            views.append({"view": view, "title": title, "summary": r.patch.summary, "warnings": r.warnings,
+                          "provenance": r.patch.provenance, "tokens": tokens})
+        return {"design_views": views, "design_problems": [], "phase": "P2"}
+
+    def design_error(state: EnvState) -> EnvState:
+        problems = state.get("design_problems", [])
+        reply = interrupt({"gate": "error", "phase": "P2", "reason": "invalid_patch", "step": "design",
+                           "message": "; ".join(problems[:5]), "problems": problems, "options": ["revise", "reject"]})
+        if reply.get("action") == "reject":
+            return {"outcome": "rejected", "design_problems": []}
+        return {"design_feedback": (reply.get("feedback") or "").strip(), "design_problems": []}
+
+    def design_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P2", "phase": "P2", "views": state.get("design_views", []),
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"design_feedback": (reply.get("feedback") or "").strip() or "Improve the design.", "outcome": ""}
+        return {"outcome": "approved" if action == "approve" else "rejected"}
+
+    def commit_p2(state: EnvState) -> EnvState:
+        store = ArtefactStore(state["project_root"])
+        m = store.load()
+        ids = [eid for coll in ("actors", "use_cases", "concepts", "domain_assocs", "classes", "associations", "enums",
+                                "state_machines", "sequences", "components", "nodes", "artifacts", "comm_paths")
+               for eid in getattr(m, coll)]
+        sha = store.commit("P2", ids, message="design")
+        deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)")
+        return {"design_commit": sha, "phase": "P3", "design_feedback": ""}
 
     g = StateGraph(EnvState)
-    for name, fn in [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
-                     ("commit_p1", commit_p1), ("rejected", rejected)]:
+    nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
+             ("commit_p1", commit_p1), ("rejected", rejected)]
+    if deps.design:
+        nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate), ("commit_p2", commit_p2)]
+    for name, fn in nodes:
         g.add_node(name, fn)
     g.add_edge(START, "clarify")
     g.add_conditional_edges("clarify", lambda s: "ask" if s.get("questions") else "draft", ["ask", "draft"])
@@ -180,6 +252,16 @@ def build_p1_graph(deps: Deps, checkpointer):
                             ["rejected", "draft"])
     g.add_conditional_edges("gate", lambda s: {"approved": "commit_p1", "rejected": "rejected"}.get(s.get("outcome"), "draft"),
                             ["commit_p1", "rejected", "draft"])
-    g.add_edge("commit_p1", END)
     g.add_edge("rejected", END)
+    if not deps.design:
+        g.add_edge("commit_p1", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_edge("commit_p1", "design")
+    g.add_conditional_edges("design", lambda s: "design_error" if s.get("design_problems") else "design_gate",
+                            ["design_error", "design_gate"])
+    g.add_conditional_edges("design_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "design",
+                            ["rejected", "design"])
+    g.add_conditional_edges("design_gate", lambda s: {"approved": "commit_p2", "rejected": "rejected"}.get(
+        s.get("outcome"), "design"), ["commit_p2", "rejected", "design"])
+    g.add_edge("commit_p2", END)
     return g.compile(checkpointer=checkpointer)

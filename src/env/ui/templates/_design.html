@@ -1,0 +1,14 @@
+{% set rid = view.run_id %}
+<div class="design" data-rid="{{ rid }}">
+  <nav class="tabs">
+    {% for key, v41, title in diagrams %}
+      <button type="button" hx-get="/runs/{{ rid }}/diagram?key={{ key|urlencode }}" hx-target="#diagram"
+              class="{% if loop.first %}active{% endif %}" onclick="selectTab(this)"><small>{{ v41 }}</small> {{ title }}</button>
+    {% endfor %}
+  </nav>
+  <div class="split">
+    <div id="diagram" {% if diagrams %}hx-get="/runs/{{ rid }}/diagram?key={{ diagrams[0][0]|urlencode }}" hx-trigger="load"{% endif %}>
+      {% if not diagrams %}<p class="muted">No diagrams yet.</p>{% endif %}</div>
+    <aside id="element" class="element"><p class="muted">Click an element in a diagram to see its traces.</p></aside>
+  </div>
+</div>

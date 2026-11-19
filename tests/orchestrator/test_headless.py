@@ -12,7 +12,7 @@ from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
 @pytest.mark.req("ENV-01", "ENV-02")
 def test_scripted_run_answers_questions_and_approves(tmp_path):
     llm, t = scripted_llm(tmp_path, {"requirements.clarify": [QUESTIONS, NO_QUESTIONS], "requirements.draft": [DRAFT]})
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
     run = m.start("rb", "rooms")
     out = drive(m, run, {"answers": [["2 h", None]]})
     assert out.status == "done", out.steps
@@ -26,7 +26,7 @@ def test_scripted_run_stops_at_error_gates(tmp_path):
     bad = json.loads(json.dumps(DRAFT))
     bad["requirements"][0]["description"] = "REQ-099"
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [bad]})
-    m = RunManager(tmp_path / "home", llm)
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
     out = drive(m, m.start("rb", "rooms"))
     assert out.status == "error_gate" and "REQ-099" in out.steps[-1]
 
@@ -38,7 +38,8 @@ def test_env_run_cli_in_replay_strict_needs_no_network(tmp_path, monkeypatch, ca
     desc.parent.mkdir(parents=True)
     desc.write_text("A to-do list for the terminal.", encoding="utf-8")
     cache = tmp_path / "llm.sqlite"
-    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT]},
+    from tests.fakes_design import ALL
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL},
                           mode="record")
     m = RunManager(tmp_path / "rec", llm)
     drive(m, m.start("small", desc.read_text(encoding="utf-8")))
@@ -50,3 +51,4 @@ def test_env_run_cli_in_replay_strict_needs_no_network(tmp_path, monkeypatch, ca
     assert main(["run", str(desc), "--home", str(tmp_path / "home")]) == 0
     out = capsys.readouterr().out
     assert "REQ-001 [approved] Book a room" in out and ": done" in out
+    assert "P2: approve" in out and "CLS-003 [approved] BookingService" in out

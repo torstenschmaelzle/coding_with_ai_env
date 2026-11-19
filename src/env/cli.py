@@ -64,6 +64,10 @@ def _run(args) -> int:
         model = ArtefactStore(root).load()
         for rid, r in model.requirements.items():
             print(f"  {rid} [{r.status}] {r.name} ({len(r.acceptance)} AC)")
+        for cid, c in model.classes.items():
+            print(f"  {cid} [{c.status}] {c.name} ({len(c.attributes)} attributes, {len(c.operations)} operations)")
+        print(f"  design: {len(model.use_cases)} use cases, {len(model.classes)} classes, "
+              f"{len(model.sequences)} sequences, {len(model.state_machines)} state machines, {len(model.nodes)} nodes")
     print(f"run {run_id}: {t.status}  —  project in {root}")
     return 0 if t.status == "done" else 1
 

@@ -34,6 +34,19 @@ def text(value: str) -> str:
 _LABEL_ESCAPES = str.maketrans({"&": "&#38;", "[": "&#91;", "]": "&#93;", "{": "&#123;", "}": "&#125;"})
 
 
+_COMPARE = (("<=", "≤"), (">=", "≥"), ("!=", "≠"))
+
+
+def guard(value: str) -> str:
+    """A guard such as "[<= 2 h]" for `alt`/`else` lines. PlantUML wraps the label in brackets itself and
+    reads our own `[…]` as a link (the label vanishes) — so brackets are stripped, and the
+    comparisons <= >= != become ≤ ≥ ≠ (checked against PlantUML's SVG output)."""
+    v = text(value).strip().removeprefix("[").removesuffix("]").strip()
+    for a, b in _COMPARE:
+        v = v.replace(a, b)
+    return v
+
+
 def link(element_id: str, label: str) -> str:
     return f"[[#{element_id} {text(label).translate(_LABEL_ESCAPES)}]]"
 

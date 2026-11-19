@@ -12,8 +12,10 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
+from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
 from env.orchestrator.runner import RunManager
+from env.render import RenderError, diagrams, render, to_svg
 
 HERE = Path(__file__).parent
 PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"),
@@ -37,6 +39,9 @@ def create_app(manager: RunManager) -> FastAPI:
 
     def panel_context(view) -> dict:
         ctx = {"view": view, "gate": view.gate or {}}
+        root = view.values.get("project_root")
+        if root and (ctx["gate"].get("gate") == "P2" or view.values.get("design_commit")):
+            ctx["diagrams"] = diagrams(ArtefactStore(root).load())
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
@@ -90,6 +95,53 @@ def create_app(manager: RunManager) -> FastAPI:
             raise HTTPException(409, f"run is {view.status}")
         manager.continue_run(run_id)
         return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
+
+    @app.get("/runs/{run_id}/diagram", response_class=HTMLResponse)
+    def diagram(request: Request, run_id: str, key: str):
+        """One diagram of the current model (the draft while a gate is open): SVG, or the PlantUML source."""
+        view = run_or_404(run_id)
+        model = ArtefactStore(view.values["project_root"]).load()
+        try:
+            puml = render(key, model)
+        except ValueError:
+            raise HTTPException(404, f"no diagram {key}")
+        try:
+            svg, error = to_svg(puml), None
+        except RenderError as e:
+            svg, error = None, str(e)
+        return templates.TemplateResponse(request, "_diagram.html", {"key": key, "svg": svg, "puml": puml,
+                                                                       "error": error, "rid": run_id})
+
+    @app.get("/runs/{run_id}/element/{eid}", response_class=HTMLResponse)
+    def element(request: Request, run_id: str, eid: str):
+        """C5 navigation: what an element is and what it is traced to, up (towards requirements) and down."""
+        view = run_or_404(run_id)
+        model = ArtefactStore(view.values["project_root"]).load()
+        found, owner = None, None
+        for kind, (coll, _) in KINDS.items():
+            for oid, el in getattr(model, coll).items():
+                if oid == eid:
+                    found, owner = (kind, el), None
+                for nested in ("attributes", "operations", "states", "transitions", "messages", "acceptance"):
+                    for item in getattr(el, nested, []) or []:
+                        if getattr(item, "id", None) == eid:
+                            found, owner = (nested[:-1].replace("acceptance", "acceptance criterion"), item), (oid, el)
+        if not found:
+            raise HTTPException(404, f"unknown element {eid}")
+        up = [(t.target, t.type) for t in model.traces if t.source == eid]
+        down = [(t.source, t.type) for t in model.traces if t.target == eid]
+        if owner:
+            up.append((owner[0], "part of"))
+        names = {}
+        for coll, _ in KINDS.values():
+            for oid, el in getattr(model, coll).items():
+                names[oid] = el.name
+                for nested in ("attributes", "operations"):
+                    for item in getattr(el, nested, []) or []:
+                        if hasattr(item, "id"):  # domain concepts have plain-text attributes
+                            names[item.id] = f"{el.name}.{item.name}"
+        return templates.TemplateResponse(request, "_element.html", {
+            "eid": eid, "kind": found[0], "el": found[1], "up": up, "down": down, "names": names, "rid": run_id})
 
     @app.get("/runs/{run_id}/stream")
     async def stream(request: Request, run_id: str, once: int = 0):

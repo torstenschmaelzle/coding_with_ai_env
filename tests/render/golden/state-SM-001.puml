@@ -1,0 +1,14 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title Booking lifecycle (Booking)
+hide empty description
+state "ACTIVE" as STA_001 [[#STA-001]]
+state "CANCELLED" as STA_002 [[#STA-002]]
+[*] --> STA_001
+STA_001 --> STA_002 : [[#TRN-001 cancel &#91;BR-001: Cancel 24 h before&#93; / cancel()]]
+STA_002 --> [*]
+@enduml
