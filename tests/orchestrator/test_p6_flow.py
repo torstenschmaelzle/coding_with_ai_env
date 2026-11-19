@@ -42,9 +42,8 @@ def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
     assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
     assert "dockerfile: 05-deploy/Dockerfile" in g["files"]["05-deploy/compose.yaml"]
     m.resume(run, {"action": "approve"})
-    m.wait(run)
-    v = m.view(run)
-    assert v.status == "done" and v.values["phase"] == "P7"
+    v = to_gate(m, run, "P7")
+    assert v.values["phase"] == "P7" and v.gate["tickets"] == [], "deployed: the run waits for tickets"
     files = subprocess.run(["git", "-C", v.values["project_root"], "ls-files", "05-deploy"],
                            capture_output=True, text=True).stdout.split()
     assert set(files) == {"05-deploy/Dockerfile", "05-deploy/compose.yaml", "05-deploy/run.sh", "05-deploy/README.md"}

@@ -27,7 +27,7 @@ from env.consistency.drift import detect_drift
 from env.consistency.impact import compute_impact
 from env.agents.requirements import (Clarification, RequirementsAgent, current_draft, form_to_revision,
                                      requirement_patch)
-from env.agents.test import TestAgent, requirement_module, write_test_files
+from env.agents.test import TestAgent, regression_file, requirement_module, write_test_files
 from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
@@ -37,11 +37,14 @@ from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
 from .events import EventLog
+from . import tickets
 from .review import complete, file_hash, in_conflict, p1_items, p2_items, p4_items, p5_items, project_files
 
 ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  # review decisions (ADR 0014)
 MAX_PATCH_REPAIRS = 1
-MAX_REPAIR_ROUNDS = 2  # P6: automatic repairs of an app that does not run, then the developer decides (NFR-06)  # automatic re-drafts when a draft does not validate (NFR-06)
+MAX_REPAIR_ROUNDS = 2
+MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
+REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good  # P6: automatic repairs of an app that does not run, then the developer decides (NFR-06)  # automatic re-drafts when a draft does not validate (NFR-06)
 CODE_DIR = "03-code"  # artefact catalogue A15
 
 
@@ -89,6 +92,10 @@ class EnvState(TypedDict, total=False):
     back_to: str  # after a change to an earlier phase: the node the run goes back to (gate | design)
     repair_rounds: int  # P6: repair rounds used for the current deployment
     repairs: list[dict]  # P6: what each repair round found and changed
+    ticket: str | None  # P7: the ticket being worked on (CR-…)
+    p7_next: str  # where p7_apply goes: p7_gate | change_request | code_gate | bug_reproduce
+    bug_next: str  # where the bug path goes: bug_fix | code_gate | p7_gate
+    fix_rounds: int  # P7: fix attempts for the current bug
     retry_node: str
 
 
@@ -1076,11 +1083,183 @@ def build_p1_graph(deps: Deps, checkpointer):
                 level="warning")
         return {"repair_rounds": rnd, "repairs": [*(state.get("repairs") or []), entry], "outcome": ""}
 
+    # ------------------------------------------------------------------ P7 maintenance: tickets (ADR 0015)
+    def p7_gate(state: EnvState) -> EnvState:
+        """After a deployment that runs: the ticket queue. Pure interrupt node."""
+        store = ArtefactStore(state["project_root"])
+        reply = interrupt({"gate": "P7", "phase": "P7", "tickets": tickets.rows(store),
+                           "deploy": state.get("deploy_summary") or {}, "earlier": _earlier(state, True),
+                           "options": ["open_ticket", "work_ticket", "reject_ticket"]})
+        return {"review_action": reply, "outcome": ""}
+
+    def p7_apply(state: EnvState) -> EnvState:
+        """Open, reject or start working on a ticket. Requirement and design tickets are change requests on
+        their target (ADR 0014); code tickets regenerate their file with the ticket as the request; bug
+        tickets take the reproduce-first path."""
+        act, log = state.get("review_action") or {}, deps.events(state["run_id"])
+        store = ArtefactStore(state["project_root"])
+        fields, action = act.get("fields") or {}, act.get("action")
+        if action == "open_ticket":
+            kind, text = fields.get("kind") or "bug", (act.get("feedback") or fields.get("text") or "").strip()
+            if not text:
+                log.log("orchestrator", "P7", "A ticket needs a description", level="warning")
+                return {"review_action": None, "p7_next": "p7_gate"}
+            cid = tickets.open_ticket(store, kind, text, fields.get("target") or None)
+            log.log("developer", "P7", f"Opened {cid} ({kind}): {text[:100]}", kind="ticket_opened")
+            return {"review_action": None, "p7_next": "p7_gate"}
+        cid = act.get("item") or fields.get("ticket")
+        t = store.load().changes.get(cid or "")
+        if t is None or t.state not in tickets.OPEN_STATES:
+            log.log("orchestrator", "P7", f"No open ticket {cid!r}", level="warning")
+            return {"review_action": None, "p7_next": "p7_gate"}
+        if action == "reject_ticket":
+            tickets.set_state(store, cid, "rejected", act.get("feedback") or "rejected by the developer")
+            log.log("developer", "P7", f"Rejected {cid}", kind="ticket_status")
+            return {"review_action": None, "p7_next": "p7_gate"}
+        if action != "work_ticket":
+            return {"review_action": None, "p7_next": "p7_gate"}
+        if t.kind == "bug":
+            return {"review_action": None, "ticket": cid, "p7_next": "bug_reproduce"}
+        if t.kind in ("requirement", "design"):
+            if not t.target:
+                log.log("orchestrator", "P7", f"{cid} names no requirement or diagram to change", level="warning")
+                return {"review_action": None, "p7_next": "p7_gate"}
+            tickets.set_state(store, cid, "fixing", f"change request on {t.target}")
+            log.log("orchestrator", "P7", f"Working on {cid}: change request on {t.target}", kind="ticket_status")
+            return {"ticket": cid, "p7_next": "change_request", "review_action": {
+                "action": "change_earlier", "fields": {"target": t.target}, "feedback": t.text, "origin": "p7_gate"}}
+        # code ticket: regenerate the target file with the ticket as the request, then review it in P4
+        model, root = store.load(), Path(state["project_root"]) / CODE_DIR
+        rel = t.target or ""
+        owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
+        cid_cls = owner.get(rel)
+        if cid_cls in model.classes and model.classes[cid_cls].operations:
+            source, warnings, r = _with_retry(state, deps, f"change {rel}", lambda: deps.code.fill_class(
+                model, cid_cls, deps.code.adapter.scaffold(model)[rel], t.text), agent=deps.code.name, phase="P7")
+            (root / rel).write_text(source, encoding="utf-8")
+        elif (root / rel).exists() or rel.startswith("app/"):
+            out = CodeResult(files={})
+            _with_retry(state, deps, f"change {rel}", lambda: deps.code.entrypoint(model, out, t.text),
+                        agent=deps.code.name, phase="P7")
+            for path, content in out.files.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(content, encoding="utf-8")
+        else:
+            log.log("orchestrator", "P7", f"{cid}: no file {rel!r} to change", level="warning")
+            return {"review_action": None, "p7_next": "p7_gate"}
+        tickets.set_state(store, cid, "fixing", f"{rel} regenerated with the ticket as the request")
+        notes = dict(state.get("review_notes") or {})
+        notes[rel] = f"changed for {cid}: {t.text[:80]}"
+        log.log(deps.code.name, "P7", f"Working on {cid}: {rel} changed — review it in P4", kind="ticket_status")
+        approvals = {k: v for k, v in (state.get("code_approvals") or {}).items() if k != rel}  # review it again
+        return {"review_action": None, "ticket": cid, "p7_next": "code_gate", "phase": "P4", "review_notes": notes,
+                "code_approvals": approvals, "code_summary": _code_checks(state, dict(state.get("code_summary") or {}))}
+
+    # ------------------------------------------------------------------ P7 bugs: reproduce first (ADR 0015)
+    def _requirement_of(model, t) -> str | None:
+        if t.target in model.requirements:
+            return t.target
+        return next((s for s in t.seeds if s in model.requirements), None)
+
+    def bug_reproduce(state: EnvState) -> EnvState:
+        """Write ONE regression test from the bug report and run it. Red = reproduced → fix. Green = the bug is
+        not reproduced → back to the developer, and no fix is attempted on a guess."""
+        log, store, cid = deps.events(state["run_id"]), ArtefactStore(state["project_root"]), state["ticket"]
+        model, root = store.load(), Path(state["project_root"])
+        t = model.changes[cid]
+        log.log(deps.tests.name, "P7", f"Reproducing {cid}: writing a regression test", kind="ticket_status")
+        reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
+            model, cid, t.text, t.evidence, _requirement_of(model, t)), agent=deps.tests.name, phase="P7")
+        for w in reg.warnings:
+            log.log(deps.tests.name, "P7", w, level="warning")
+        tid = store.apply(reg.patch).resolved["$reg"]
+        path = root / TEST_DIR / REGRESSION_DIR / f"test_{cid.lower().replace('-', '_')}.py"
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(regression_file(tid, reg.name, cid, reg.body, reg.imports), encoding="utf-8")
+        run = run_tests(root, select=[tid])
+        case = next((c for c in run.cases if c.tst == tid), None)
+        if case is None or case.outcome == "passed":
+            # not reproduced: the test and its TestCase go, the ticket goes back with a request for detail
+            path.unlink(missing_ok=True)
+            store.apply(ModelPatch(agent="orchestrator", phase="P7", summary=f"drop {tid}", ops=[
+                *[ModelOp(op="unlink", kind="trace", id=tr.source, reason="did not reproduce",
+                          fields={"target": tr.target, "type": tr.type}) for tr in store.load().traces if tr.source == tid],
+                ModelOp(op="remove", kind="test_case", id=tid, reason="did not reproduce the bug")]))
+            why = "the regression test passes on the current code" if case else "the regression test did not run"
+            tickets.set_state(store, cid, "cannot_reproduce", f"{why} — describe the steps and the expected result")
+            log.log("orchestrator", "P7", f"{cid} could not be reproduced: {why}", level="warning", kind="ticket_status")
+            return {"bug_next": "p7_gate", "phase": "P7", "ticket": None}
+        tickets.set_state(store, cid, "reproduced", f"{tid} fails: {case.message[:200]}", regression_test=tid,
+                          evidence=(t.evidence + "\n\n" if t.evidence else "") + case.message[:2000])
+        log.log("orchestrator", "P7", f"{cid} reproduced: {tid} fails on the current code", kind="ticket_status",
+                tokens=reg.llm.prompt_tokens + reg.llm.completion_tokens, cached=reg.llm.cached)
+        return {"bug_next": "bug_fix", "fix_rounds": 0, "phase": "P7"}
+
+    def bug_fix(state: EnvState) -> EnvState:
+        """Fix a reproduced bug: the FailureAnalyst locates it from the failing test, the CodeAgent changes that
+        one file, then the regression test must pass and every test that passed before must still pass. The
+        developer then reviews the changed file in P4 and the change goes forward to a deployment."""
+        log, store, cid = deps.events(state["run_id"]), ArtefactStore(state["project_root"]), state["ticket"]
+        model, root = store.load(), Path(state["project_root"])
+        t, rnd = model.changes[cid], (state.get("fix_rounds") or 0) + 1
+        before = {c.tst: c.outcome for c in run_tests(root).cases if c.tst}
+        tid = t.regression_test
+        tickets.set_state(store, cid, "fixing", f"fix attempt {rnd} of {MAX_FIX_ROUNDS}")
+        analysis, frames, r = _with_retry(state, deps, f"analyse {cid}", lambda: deps.failure.analyse(
+            model, root, f"{cid}: {t.text}\nThe regression test {tid} fails:\n{t.evidence}", "P7", output=t.evidence),
+            agent=deps.failure.name, phase="P7")
+        log.log(deps.failure.name, "P7", f"{analysis.classification}: {analysis.explanation}"
+                + (f" → {analysis.file}: {analysis.fix}" if analysis.file else ""),
+                tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached, kind="repair_round")
+        if analysis.classification in ("SPEC_AMBIGUITY", "TEST_BUG") or not analysis.file:
+            tickets.set_state(store, cid, "open", f"{analysis.classification}: {analysis.explanation}")
+            return {"bug_next": "p7_gate", "ticket": None}
+        code_root = root / CODE_DIR
+        owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
+        cls, feedback = owner.get(analysis.file), f"Bug {cid}: {t.text}\nCause: {analysis.explanation}\nFix: {analysis.fix}"
+        if cls in model.classes and model.classes[cls].operations:
+            source, _, _ = _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.fill_class(
+                model, cls, deps.code.adapter.scaffold(model)[analysis.file], feedback), agent=deps.code.name, phase="P7")
+            (code_root / analysis.file).write_text(source, encoding="utf-8")
+        else:
+            out = CodeResult(files={})
+            _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.entrypoint(model, out, feedback),
+                        agent=deps.code.name, phase="P7")
+            for rel, content in out.files.items():
+                (code_root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (code_root / rel).write_text(content, encoding="utf-8")
+        after = {c.tst: c.outcome for c in run_tests(root).cases if c.tst}
+        broke = sorted(x for x, o in before.items() if o == "passed" and after.get(x) != "passed")
+        if after.get(tid) == "passed" and not broke:
+            tickets.set_state(store, cid, "verified", f"{tid} passes and no other test broke; {analysis.file} changed")
+            log.log("orchestrator", "P7", f"{cid} fixed in {analysis.file}: {tid} passes, no regression — review the "
+                    "file in P4", kind="ticket_status")
+            notes = dict(state.get("review_notes") or {})
+            notes[analysis.file] = f"fixed for {cid}: {analysis.fix}"[:160]
+            approvals = {k: v for k, v in (state.get("code_approvals") or {}).items() if k != analysis.file}
+            return {"bug_next": "code_gate", "phase": "P4", "fix_rounds": rnd, "review_notes": notes,
+                    "code_approvals": approvals, "code_summary": _code_checks(state, dict(state.get("code_summary") or {}))}
+        why = f"{tid} still fails" if after.get(tid) != "passed" else f"the fix broke {', '.join(broke)}"
+        log.log("orchestrator", "P7", f"Fix attempt {rnd} for {cid} did not work: {why}", level="warning",
+                kind="ticket_status")
+        if rnd >= MAX_FIX_ROUNDS:
+            tickets.set_state(store, cid, "reproduced", f"{MAX_FIX_ROUNDS} fix attempts did not work: {why}")
+            return {"bug_next": "p7_gate", "fix_rounds": rnd, "ticket": None}
+        return {"bug_next": "bug_fix", "fix_rounds": rnd}
+
     def commit_p6(state: EnvState) -> EnvState:
-        sha = _commit(state, ArtefactStore(state["project_root"]), "P6", [], "deployment")
-        deps.events(state["run_id"]).log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — "
-                                         "the project is complete; change requests go to P7", kind="deployed")
-        return {"deploy_commit": sha, "phase": "P7"}
+        store, log = ArtefactStore(state["project_root"]), deps.events(state["run_id"])
+        sha = _commit(state, store, "P6", [], "deployment")
+        log.log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — the app runs; maintenance "
+                "continues with tickets (P7)", kind="deployed")
+        # a ticket being fixed is done when the deployment that contains its fix passes (ADR 0015)
+        done = [cid for cid, t in store.load().changes.items() if t.state in ("fixing", "verified")]
+        for cid in done:
+            tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]})", commit=sha)
+            log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed and the app runs", kind="ticket_status")
+        if done:
+            _commit(state, store, "P7", done, "close " + ", ".join(done))
+        return {"deploy_commit": sha, "phase": "P7", "ticket": None}
 
     g = StateGraph(EnvState)
     guarded = ["clarify", "draft", "p1_apply"]  # work nodes that call an LLM: failures go to the llm_error gate
@@ -1095,7 +1274,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     if deps.code and deps.tests:
         guarded += ["tests", "test_apply"]
     if deps.code and deps.tests and deps.deploy_mode:
-        guarded += ["deploy_repair"]
+        guarded += ["deploy_repair", "p7_apply", "bug_reproduce", "bug_fix"]
     for name, fn in nodes:
         g.add_node(name, _guarded(name, fn) if name in guarded else fn)
     g.add_conditional_edges("llm_error", lambda s: s["retry_node"], guarded)
@@ -1124,7 +1303,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                             "design_apply" if s.get("review_action") else "design",
                             ["change_request", "design_apply", "rejected", "design"])
     back = ["gate", "design", "design_gate"] + (["code_gate"] if deps.code else []) + \
-        (["test_gate"] if deps.code and deps.tests else []) + (["deploy_gate"] if deps.code and deps.tests and deps.deploy_mode else [])
+        (["test_gate"] if deps.code and deps.tests else []) + \
+        (["deploy_gate", "p7_gate"] if deps.code and deps.tests and deps.deploy_mode else [])
     g.add_conditional_edges("change_request", _or_error(lambda s: s.get("back_to") or "gate"), [*back, "llm_error"])
     g.add_conditional_edges("design_apply", _or_error(lambda s: {"commit": "commit_p2", "design": "design"}.get(
         s.get("design_next"), "design_gate")), ["commit_p2", "design", "design_gate", "llm_error"])
@@ -1168,5 +1348,15 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_edge("deploy", "deploy_gate")
     g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected", "repair": "deploy_repair"}.get(
         s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy", "deploy_repair"])
-    g.add_edge("commit_p6", END)
+    g.add_node("p7_gate", p7_gate)
+    g.add_node("p7_apply", _guarded("p7_apply", p7_apply))
+    g.add_edge("commit_p6", "p7_gate")
+    g.add_edge("p7_gate", "p7_apply")
+    g.add_conditional_edges("p7_apply", _or_error(lambda s: s.get("p7_next") or "p7_gate"),
+                            ["p7_gate", "change_request", "code_gate", "bug_reproduce", "llm_error"])
+    g.add_node("bug_reproduce", _guarded("bug_reproduce", bug_reproduce))
+    g.add_node("bug_fix", _guarded("bug_fix", bug_fix))
+    for node in ("bug_reproduce", "bug_fix"):
+        g.add_conditional_edges(node, _or_error(lambda s: s.get("bug_next") or "p7_gate"),
+                                ["bug_fix", "code_gate", "p7_gate", "llm_error"])
     return g.compile(checkpointer=checkpointer)
