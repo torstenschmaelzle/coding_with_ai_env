@@ -116,3 +116,56 @@ def test_deploy_files_and_smoke_test_agree_on_one_port():
     assert resolve_port(ProjectModel.empty("x"), Entry("web", "python -m app.main")) == 8000
     assert resolve_port(ProjectModel.empty("x"), Entry("cli", "python -m app.main")) is None
     assert "EXPOSE 5000" in render_deploy(m, Entry("web", "python -m app.main"))["05-deploy/Dockerfile"]
+
+
+class _ForeignServer:
+    """Stands in for the environment's own UI: answers 200 on every path of a port."""
+
+    def __enter__(self):
+        import http.server
+        import threading
+
+        class Ok(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"not the app")
+
+            def log_message(self, *a):
+                pass
+
+        self.server = http.server.HTTPServer(("127.0.0.1", 0), Ok)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def _web_app(tmp_path, main: str):
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True, exist_ok=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text(main)
+
+
+@pytest.mark.req("ENV-51")
+def test_smoke_test_never_probes_another_program_on_the_app_port(tmp_path):
+    """Review 2026-11-19: the UI runs on 8000 and generated web apps default to 8000 — the smoke test then
+    reached the environment's own UI instead of the app."""
+    with _ForeignServer() as ui:
+        _web_app(tmp_path, "from fastapi import FastAPI\napp = FastAPI()\n\n"
+                           "@app.get('/')\ndef home():\n    return {'app': True}\n")
+        ok = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {ui.port}", ui.port, "/"),
+                           mode="local")
+        assert ok.ok and str(ui.port) not in ok.checks[0].detail, "uvicorn apps are checked on a free port"
+
+        _web_app(tmp_path, "raise SystemExit('boom')\n")
+        broken = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {ui.port}", ui.port, "/"),
+                               mode="local", timeout=3)
+        assert not broken.ok, "the foreign server's 200 never counts for a crashed app"
+
+        own = verify_deploy(tmp_path, Entry("web", "python -m app.main", ui.port, "/"), mode="local")
+        assert not own.ok and "already in use" in own.checks[0].detail
