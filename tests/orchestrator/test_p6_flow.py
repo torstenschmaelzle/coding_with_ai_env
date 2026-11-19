@@ -198,3 +198,30 @@ def test_deploy_files_quote_values_correctly():
     assert parsed == {"GREETING": "it's \"fine\"", "PATH_HINT": "C:\\srv"}
     cmd = next(l for l in files["05-deploy/Dockerfile"].splitlines() if l.startswith("CMD "))
     assert json.loads(cmd[4:]) == ["uvicorn", "app.main:app", "--port", "8000", "--host", "0.0.0.0"]
+
+
+@pytest.mark.req("ENV-51", "ENV-03")
+def test_the_generated_web_app_can_be_started_and_opened(tmp_path):
+    """Valeria, 2026-11-19: "I cannot find any link on where I could open the game." """
+    import time
+    import urllib.request
+    from env.deploy.verify import start_app
+    _web_app(tmp_path, "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/')\ndef home():\n    return {'app': 1}\n")
+    with _ForeignServer() as ui:  # the app's port is taken, e.g. by the environment's own UI
+        app = start_app(tmp_path, Entry("web", f"uvicorn app.main:app --port {ui.port}", ui.port, "/"))
+        try:
+            assert app.port != ui.port and app.url == f"http://127.0.0.1:{app.port}/"
+            for _ in range(60):
+                try:
+                    body = urllib.request.urlopen(app.url, timeout=1).read()
+                    break
+                except OSError:
+                    time.sleep(0.25)
+            assert b'"app":1' in body and app.alive()
+        finally:
+            app.process.terminate()
+            app.process.wait(5)
+    with pytest.raises(ValueError, match="must run the generated app"):
+        start_app(tmp_path, Entry("web", "bash -c evil"))
+    with pytest.raises(ValueError, match="command-line app"):
+        start_app(tmp_path, Entry("cli", "python -m app.main"))
