@@ -191,6 +191,8 @@ def apply_patch(model: ProjectModel, patch: ModelPatch) -> PatchResult:
                 raise PatchError(f"rename {op.id}: only 'name' may change")
         if "id" in fields:
             raise PatchError(f"{op.op} {op.id}: the id cannot be changed")
+        if fields.get("status") == "approved":  # only the developer approves, through a gate (store.commit)
+            raise PatchError(f"{op.op} {op.id}: a patch cannot approve an element; approval happens at a gate")
         element.update(fields)
         _touch(element if loc[0] == "top" else parent, prov)
         if loc[0] == "top" and "status" in fields:
