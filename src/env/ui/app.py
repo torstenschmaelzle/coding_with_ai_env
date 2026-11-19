@@ -93,6 +93,10 @@ def create_app(manager: RunManager) -> FastAPI:
             model = ArtefactStore(root).load()
             ctx["diagrams"] = diagrams(model)
             ctx["sources"] = {i["key"]: render(i["key"], model) for i in items if ctx["gate"].get("gate") == "P2"}
+        if root and ctx["gate"].get("gate") == "P7":  # what a ticket can be about: elements, diagrams, files
+            code_root = Path(root) / "03-code"
+            ctx["ticket_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*.py")
+                                         if "__pycache__" not in p.parts) if code_root.exists() else []
         if root and ctx["gate"].get("gate") in ("P4", "P5"):
             base = Path(root) / ("03-code" if ctx["gate"]["gate"] == "P4" else "04-tests")
             ctx["file_sources"] = {i["key"]: (base / i["key"]).read_text(encoding="utf-8", errors="replace")
@@ -156,11 +160,11 @@ def create_app(manager: RunManager) -> FastAPI:
         if action == "answer":
             n = len(view.gate.get("questions", []))
             message["answers"] = [str(form.get(f"answer_{i}", "")).strip() or None for i in range(n)]
-        if action in ("revise", "change_item", "change_earlier"):
+        if action in ("revise", "change_item", "change_earlier", "open_ticket", "reject_ticket"):
             message["feedback"] = str(form.get("feedback", ""))
         if form.get("item"):  # a decision about one review item (ADR 0014)
             message["item"] = str(form.get("item"))
-        if action in ("edit_item", "change_earlier"):
+        if action in ("edit_item", "change_earlier", "open_ticket"):
             message["fields"] = {k: str(v) for k, v in form.items() if k not in ("action", "item", "feedback")}
         try:
             manager.resume(run_id, message)
