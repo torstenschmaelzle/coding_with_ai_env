@@ -27,6 +27,8 @@ def test_p1_end_to_end_through_the_web_ui(ui):
 
     panel = c.get(f"/runs/{run}/panel").text
     assert "How long may a single booking last?" in panel and 'name="answer_0"' in panel
+    assert panel.count('class="qcard"') == 2 and panel.count(" hidden>") == 1, "one question at a time"
+    assert "Question 1 of 2" in panel and "Next question" in panel
 
     c.post(f"/runs/{run}/resume", data={"action": "answer", "answer_0": "2 h", "answer_1": ""})
     m.wait(run)

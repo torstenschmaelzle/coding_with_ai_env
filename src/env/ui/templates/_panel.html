@@ -26,22 +26,55 @@
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><div class="actions"><button class="primary" name="action" value="retry">Retry {{ gate.step }}</button></div></form>
 
 {% elif view.status == "waiting" and gate.gate == "P1.questions" %}
+  {% set n = gate.questions|length %}
   <h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>
-  <p class="muted">The RequirementsAgent found gaps in the description. Answer what you can — empty answers use the stated assumption.</p>
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+  <p class="muted">The RequirementsAgent found gaps in the description. One question at a time — leave an answer empty to use the stated assumption.</p>
+  <form class="wizard" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+    <div class="wizard-progress" aria-hidden="true">{% for q in gate.questions %}<span data-dot="{{ loop.index0 }}"></span>{% endfor %}</div>
     {% for q in gate.questions %}{% set i = loop.index0 %}
-    <div class="question">
-      <strong>{{ q.question }}</strong>
+    <fieldset class="qcard" data-step="{{ i }}"{% if not loop.first %} hidden{% endif %}>
+      <div class="qcount">Question {{ i + 1 }} of {{ n }}</div>
+      <label class="qtext" for="answer_{{ i }}">{{ q.question }}</label>
       {% if q.why %}<div class="why">Why it matters: {{ q.why }}</div>{% endif %}
-      {% if q.options %}<div class="options">{% for o in q.options %}<button type="button" onclick="this.closest('.question').querySelector('input').value=this.textContent">{{ o }}</button>{% endfor %}</div>{% endif %}
-      <input type="text" name="answer_{{ i }}" placeholder="Assumption if empty: {{ q.assumption_if_unanswered }}">
-    </div>
+      {% if q.options %}<div class="options">{% for o in q.options %}<button type="button" class="opt">{{ o }}</button>{% endfor %}</div>{% endif %}
+      <input type="text" id="answer_{{ i }}" name="answer_{{ i }}" autocomplete="off" placeholder="Your answer">
+      <div class="assume">If you leave it empty: <em>{{ q.assumption_if_unanswered }}</em></div>
+      <div class="actions">
+        {% if not loop.first %}<button type="button" data-go="-1">Back</button>{% endif %}
+        {% if loop.last %}<button class="primary" name="action" value="answer">Send {{ n }} answer{{ "s" if n != 1 }}</button>
+        {% else %}<button type="button" class="primary" data-go="1">Next question</button>{% endif %}
+        <button name="action" value="skip" class="quiet">Skip all — use the assumptions</button>
+      </div>
+    </fieldset>
     {% endfor %}
-    <div class="actions">
-      <button class="primary" name="action" value="answer">Send answers</button>
-      <button name="action" value="skip">Skip — use the assumptions</button>
-    </div>
   </form>
+  <script>
+  (function () {
+    const form = document.currentScript.previousElementSibling;
+    const steps = [...form.querySelectorAll(".qcard")], dots = [...form.querySelectorAll("[data-dot]")];
+    let at = 0;
+    function show(i) {
+      at = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach((s, k) => s.hidden = k !== at);
+      dots.forEach((d, k) => { d.className = k < at ? "done" : k === at ? "now" : ""; });
+      steps[at].querySelector("input").focus();
+    }
+    form.addEventListener("click", ev => {
+      const go = ev.target.closest("[data-go]");
+      if (go) { show(at + Number(go.dataset.go)); return; }
+      const opt = ev.target.closest(".opt");
+      if (opt) {
+        const card = opt.closest(".qcard");
+        card.querySelector("input").value = opt.textContent;
+        card.querySelectorAll(".opt").forEach(b => b.classList.toggle("picked", b === opt));
+      }
+    });
+    form.addEventListener("keydown", ev => {  // Enter moves on; only the last question sends
+      if (ev.key === "Enter" && ev.target.tagName === "INPUT" && at < steps.length - 1) { ev.preventDefault(); show(at + 1); }
+    });
+    show(0);
+  })();
+  </script>
 
 {% elif view.status == "waiting" and gate.gate == "P1" %}
   <h2>Requirements — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>

@@ -49,6 +49,17 @@
   .question .why { color: var(--muted); font-size: 13px; margin: 2px 0 8px; }
   .options { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
   .options button { padding: 3px 10px; font-size: 13px; }
+  .wizard fieldset { border: 0; padding: 0; margin: 0; }
+  .wizard-progress { display: flex; gap: 6px; margin: 4px 0 18px; }
+  .wizard-progress span { flex: 1; height: 4px; border-radius: 2px; background: var(--line); }
+  .wizard-progress span.done { background: var(--ok); } .wizard-progress span.now { background: var(--accent); }
+  .qcount { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+  .qtext { display: block; font-size: 18px; font-weight: 600; margin: 4px 0 6px; line-height: 1.35; }
+  .qcard .options { margin: 12px 0; } .qcard .options button { padding: 6px 14px; font-size: 14px; border-radius: 999px; }
+  .qcard .options button.picked { background: var(--chip); border-color: var(--accent); color: var(--accent); }
+  .qcard input[type=text] { font-size: 16px; padding: 10px 12px; }
+  .assume { font-size: 13px; color: var(--muted); margin-top: 6px; }
+  button.quiet { border-color: transparent; background: transparent; color: var(--muted); margin-left: auto; }
   .notice { border-left: 3px solid var(--warn); padding: 8px 12px; background: var(--bg); margin: 12px 0; font-size: 13.5px; }
   .notice.err { border-color: var(--err); }
   .feed { list-style: none; margin: 0; padding: 0; font-size: 13px; max-height: 70vh; overflow: auto; }
