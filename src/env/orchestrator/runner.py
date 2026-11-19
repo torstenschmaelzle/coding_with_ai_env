@@ -19,6 +19,7 @@ from langgraph.types import Command
 
 from env.agents.code import CodeAgent
 from env.agents.design import DesignAgent
+from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
 from env.llm.client import LLMClient
@@ -49,14 +50,15 @@ def _slug(name: str) -> str:
 
 
 class RunManager:
-    def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P4")):
+    def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P4", "P5")):
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.llm = llm
         conn = sqlite3.connect(self.home / "checkpoints.sqlite", check_same_thread=False)
         deps = Deps(agent=RequirementsAgent(llm), events=self._events,
                     design=DesignAgent(llm) if "P2" in phases else None,
-                    code=CodeAgent(llm) if "P4" in phases else None)
+                    code=CodeAgent(llm) if "P4" in phases else None,
+                    tests=TestAgent(llm) if "P5" in phases else None)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._errors: dict[str, str] = {}

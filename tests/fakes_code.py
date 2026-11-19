@@ -36,6 +36,10 @@ class CodeAwareTransport:
         if "[prompt:code.class]" in system:
             self.calls.append({"prompt": "code.class", "messages": messages})
             return Completion(json.dumps(SERVICE if "class BookingService" in user else BOOKING), 50, 10)
+        if "[prompt:test.cases]" in system:
+            from tests.fakes_tests import answer
+            self.calls.append({"prompt": "test.cases", "messages": messages})
+            return Completion(json.dumps(answer(user)), 50, 10)
         if "[prompt:code.entrypoint]" in system:
             self.calls.append({"prompt": "code.entrypoint", "messages": messages})
             return Completion(json.dumps(ENTRY), 50, 10)

@@ -74,7 +74,7 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 
 ### `src/env/orchestrator`
 - **Purpose:** LangGraph phase state machine with approval gates (interrupts), checkpointed in SQLite; runs in background threads.
-- **Main types / functions:** `graph.py` `build_p1_graph(deps, checkpointer)` — `clarify ⟲ ask` (questions gate) → `draft` (preview only) → `gate` (approve / revise / reject) → `commit_p1`; LLM failures stop at an `error` gate with retry (`budget_exhausted` / `agent_error`); a draft that does not validate goes back to the agent once with the exact problems, then to a pure `draft_error` gate (revise with guidance / reject), so an approved draft always commits · `runner.py` `RunManager` (`start`, `resume`, `view` → `RunView` with status running/waiting/done/stopped/error, `wait`, `events`, `continue_run`); all state is in `checkpoints.sqlite`, so a restart loses nothing · `events.py` `EventLog` (`events.jsonl` per run) · `headless.py` `drive(manager, run_id, script)` answers gates from a JSON script through the same `resume` path as the UI (CLI runs, end-to-end tests, recording the replay cache).
+- **Main types / functions:** `graph.py` `build_p1_graph(deps, checkpointer)` — `clarify ⟲ ask` (questions gate) → `draft` (preview only) → `gate` (approve / revise / reject) → `commit_p1`; LLM failures stop at an `error` gate with retry (`budget_exhausted` / `agent_error`); a draft that does not validate goes back to the agent once with the exact problems, then to a pure `draft_error` gate (revise with guidance / reject), so an approved draft always commits · `runner.py` `RunManager` (`start`, `resume`, `view` → `RunView` with status running/waiting/done/stopped/error, `wait`, `events`, `continue_run`); all state is in `checkpoints.sqlite`, so a restart loses nothing · `events.py` `EventLog` (`events.jsonl` per run) · P5: `tests` (plan → TestAgent → pytest → status per requirement) → `test_gate` → `commit_p5` · `headless.py` `drive(manager, run_id, script)` answers gates from a JSON script through the same `resume` path as the UI (CLI runs, end-to-end tests, recording the replay cache).
 - **Files under `--home` (default `.env-home/`, git-ignored):** `checkpoints.sqlite`, `runs.json`, `runs/<id>/events.jsonl`, `projects/<id>/` (an `ArtefactStore` with `00-input/description.md`).
 - **Depends on:** langgraph, langgraph-checkpoint-sqlite, `env.agents`, `env.artefacts`.
 - **Used by:** `env.ui`, `env.cli`.
@@ -117,6 +117,12 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 - **Main types / functions:** `drift.py` `detect_drift(model, structure) -> list[DriftFinding]` (match by `# trace:` comment, then by name; kinds `missing_in_code`, `missing_in_design`, `renamed`, `signature`), `check_code(model, adapter, root)`. v0 is two-way; the three-way version with a sync baseline follows in P7 (plan §2.3).
 - **Depends on:** `env.adapters`, `env.artefacts`. **Used by:** `env.orchestrator.graph` (P4 node: a freshly generated project must have drift 0).
 - **Requirements:** ENV-63, ENV-31
+
+### `src/env/testing`
+- **Purpose:** P5 without an LLM in the loop where none is needed: what to test, how to run it, what it means per requirement.
+- **Main types / functions:** `derive.py` `derive_test_plan(model) -> {REQ: [PlannedCase]}` (one case per acceptance criterion, oracle quoted verbatim) · `runner.py` `run_tests(project_root, select=None) -> TestRun` (pytest in a subprocess: `PYTHONPATH=03-code`, no secrets in the environment, timeout, JUnit XML → `CaseResult` per `TST-…` from the function name `test_tstNNN_…`), `req_status(model, run) -> {REQ: pass|fail|partial|untested}`.
+- **Depends on:** `env.artefacts`. **Used by:** `env.orchestrator.graph` (P5 node), `env.agents.test` (planned cases).
+- **Requirements:** ENV-40, ENV-41, NFR-02
 
 ## Conventions
 

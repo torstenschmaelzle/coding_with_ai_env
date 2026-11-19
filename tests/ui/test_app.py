@@ -112,3 +112,14 @@ def test_code_gate_shows_checks_and_trace_ids_link_back_to_the_design(tmp_path):
     assert '<a href="#OP-002" class="id">OP-002</a>' in code, "trace IDs in code are links into the design"
     assert "&lt;" not in code or "<script" not in code
     assert c.get(f"/runs/{run}/code", params={"path": "../../model/model.json"}).status_code == 404
+
+
+@pytest.mark.req("ENV-41", "ENV-04")
+def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Tests — review and approve" in html and "1 passed · 1 failed · 0 error(s) of 2 test(s)" in html
+    assert "st-fail" in html and "NotImplementedError" in html, "the failure reason is one click away"
+    assert "Given a free room, when a student books 3 h" in html, "every test shows its oracle"
+    assert "no acceptance criteria — nothing to test" in html and "test_req_002.py" in html

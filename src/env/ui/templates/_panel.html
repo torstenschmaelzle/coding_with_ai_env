@@ -109,6 +109,33 @@
     </div>
   </form>
 
+{% elif view.status == "waiting" and gate.gate == "P5" %}
+  {% set c = gate.counts or {} %}
+  <h2>Tests — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement.</p>
+  <ul class="checks">
+    <li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ gate.tests }} test(s)</li>
+    {% if gate.timed_out %}<li class="bad">⏱ the test run hit its time limit</li>{% endif %}
+  </ul>
+  {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+  {% set rows = gate.rows %}{% include "_tests.html" %}
+  <details><summary>pytest output</summary><pre>{{ gate.output }}</pre></details>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Also test a booking of exactly 2 h; TST-004 expects the wrong error."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve tests</button>
+      <button name="action" value="revise">Regenerate tests with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "done" and view.values.test_commit %}
+  <h2>Tests approved</h2>
+  <p class="muted">Committed as <span class="id">{{ view.values.test_commit[:7] }}</span>. Next phase: P6 deployment.</p>
+  {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}
+  {% include "_codeview.html" %}
+
 {% elif view.status == "done" and view.values.code_commit %}
   <h2>Code approved</h2>
   <p class="muted">Committed as <span class="id">{{ view.values.code_commit[:7] }}</span>. Next phase: P5 tests.</p>

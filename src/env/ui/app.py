@@ -61,6 +61,14 @@ def create_app(manager: RunManager) -> FastAPI:
             code_root = Path(root) / "03-code"
             ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
                                        if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
+        if root and (ctx["gate"].get("gate") == "P5" or view.values.get("test_commit")):
+            test_root = Path(root) / "04-tests"
+            ctx["test_files"] = [(p.relative_to(test_root).as_posix(), p.read_text(encoding="utf-8"))
+                                 for p in sorted(test_root.glob("*.py"))] if test_root.exists() else []
+            if view.values.get("test_commit"):
+                code_root = Path(root) / "03-code"
+                ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
+                                           if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
