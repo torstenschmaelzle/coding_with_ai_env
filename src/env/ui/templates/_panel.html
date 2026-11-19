@@ -293,12 +293,13 @@
 {% elif view.status == "waiting" and gate.gate == "P6" %}
   <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>
   <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
-  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}{% if c.blocking == false %} (reported, not blocking){% endif %}</span></li>{% endfor %}</ul>
   {% include "_app_run.html" %}
   {% include "_deploy.html" %}
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <div class="actions">
-      <button class="primary" name="action" value="approve">Approve deployment</button>
+      {% if "approve" in gate.options %}<button class="primary" name="action" value="approve">Approve deployment</button>
+      {% else %}<span class="notice err">The app does not run yet, so it cannot be approved as deployed.</span>{% endif %}
       <button name="action" value="retry">Verify again</button>
       <button class="danger" name="action" value="reject">Reject</button>
     </div>
@@ -309,7 +310,7 @@
   <h2>Project complete</h2>
   <p class="muted">Deployment committed as <span class="id">{{ view.values.deploy_commit[:7] }}</span>. Requirements, design, code, tests and deployment are approved and traced; change requests and drift checks are P7.</p>
   {% set gate = view.values.deploy_summary %}
-  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}{% if c.blocking == false %} (reported, not blocking){% endif %}</span></li>{% endfor %}</ul>
   {% include "_deploy.html" %}
   {% include "_app_run.html" %}
   {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}
