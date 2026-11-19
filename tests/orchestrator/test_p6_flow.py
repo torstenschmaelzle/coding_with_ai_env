@@ -271,3 +271,64 @@ def test_the_deployment_gate_offers_no_approval_while_the_app_does_not_run(tmp_p
     m.resume(run, {"action": "approve"})  # refused: the gate does not offer it
     m.wait(run)
     assert m.view(run).status == "waiting" and m.view(run).gate["gate"] == "P6"
+
+
+ANALYSIS = {"classification": "CODE_BUG", "explanation": "main.py raises on start", "file": "app/main.py",
+            "fix": "Start the argument parser instead of raising"}
+
+
+def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS):
+    import tests.fakes_code as fc
+    good = fc.ENTRY
+    monkeypatch.setattr(fc, "ENTRY", dict(good, files=[{"path": "app/main.py", "content": "raise RuntimeError('boom')\n"}]))
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                            "failure.analyse": [analysis], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local")
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4", "P5"))
+    view = to_gate(m, run, "P6")
+    monkeypatch.setattr(fc, "ENTRY", good)  # what the CodeAgent writes when asked to repair the entry point
+    return m, run, view, t
+
+
+@pytest.mark.req("ENV-42", "ENV-51", "NFR-06")
+def test_a_failing_deployment_is_repaired_inside_p6(tmp_path, monkeypatch):
+    m, run, view, t = at_failing_p6(tmp_path, monkeypatch)
+    assert view.gate["options"][0] == "repair" and "approve" not in view.gate["options"]
+    m.resume(run, {"action": "repair"})
+    view = to_gate(m, run, "P6")
+    analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
+    assert "app/main.py:1" in analyse and "RuntimeError: boom" in analyse, "the traceback was located"
+    rep = view.gate["repairs"][0]
+    assert (rep["round"], rep["classification"], rep["changed"]) == (1, "CODE_BUG", "app/main.py, requirements.txt")
+    assert view.gate["ok"] and view.gate["options"][0] == "approve", "the repaired app runs"
+    kinds = [e["kind"] for e in m.events(run)]
+    assert "repair_round" in kinds and "check_failed" in kinds
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_repairs_are_bounded_and_an_ambiguous_spec_changes_no_code(tmp_path, monkeypatch):
+    unclear = dict(ANALYSIS, classification="SPEC_AMBIGUITY", explanation="REQ-002 does not say what happens at 2 h")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, unclear)
+    main = Path(view.values["project_root"]) / "03-code" / "app" / "main.py"
+    for rnd in (1, 2):
+        m.resume(run, {"action": "repair"})
+        view = to_gate(m, run, "P6")
+        assert view.gate["repairs"][-1]["changed"] is None and "boom" in main.read_text()
+    assert "repair" not in view.gate["options"], "after two rounds the developer decides"
+
+
+@pytest.mark.req("ENV-42")
+def test_a_traceback_is_located_down_to_the_design_element(tmp_path):
+    from env.adapters.python import PythonAdapter
+    from env.agents.failure import locate
+    from tests.render.test_views import design as _design  # noqa: F401
+    code = tmp_path / "03-code"
+    (code / "app").mkdir(parents=True)
+    (code / "app" / "booking.py").write_text("class Booking:  # trace: CLS-002\n    def cancel(self, now):  # trace: OP-001\n"
+                                             "        x = 1\n        return 1 / 0\n")
+    out = (f'Traceback (most recent call last):\n  File "/usr/lib/python3.12/runpy.py", line 9, in run\n'
+           f'  File "{code / "app" / "booking.py"}", line 4, in cancel\nZeroDivisionError: division by zero\n')
+    frames = locate(out, tmp_path, PythonAdapter())
+    assert [(f.file, f.line, f.symbol, f.trace_id) for f in frames] == [("app/booking.py", 4, "Booking.cancel", "OP-001")]

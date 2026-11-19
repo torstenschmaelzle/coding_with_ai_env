@@ -21,6 +21,7 @@ from langgraph.types import Command
 
 from env.agents.code import CodeAgent
 from env.agents.design import DesignAgent
+from env.agents.failure import FailureAnalyst
 from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
@@ -78,7 +79,8 @@ class RunManager:
                     design=DesignAgent(llm) if "P2" in phases else None,
                     code=CodeAgent(llm) if "P4" in phases else None,
                     tests=TestAgent(llm) if "P5" in phases else None,
-                    deploy_mode=deploy_mode if "P6" in phases else None)
+                    deploy_mode=deploy_mode if "P6" in phases else None,
+                    failure=FailureAnalyst(llm) if "P6" in phases else None)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run

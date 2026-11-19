@@ -21,6 +21,7 @@ from langgraph.types import interrupt
 
 from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent, CodeResult
+from env.agents.failure import FailureAnalyst
 from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, view_diagrams
 from env.consistency.drift import detect_drift
 from env.consistency.impact import compute_impact
@@ -39,7 +40,8 @@ from .events import EventLog
 from .review import complete, file_hash, in_conflict, p1_items, p2_items, p4_items, p5_items, project_files
 
 ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  # review decisions (ADR 0014)
-MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
+MAX_PATCH_REPAIRS = 1
+MAX_REPAIR_ROUNDS = 2  # P6: automatic repairs of an app that does not run, then the developer decides (NFR-06)  # automatic re-drafts when a draft does not validate (NFR-06)
 CODE_DIR = "03-code"  # artefact catalogue A15
 
 
@@ -85,6 +87,8 @@ class EnvState(TypedDict, total=False):
     test_approvals: dict  # P5: test module -> approved content hash
     test_suspect: dict  # P5: test module -> why it must be looked at again
     back_to: str  # after a change to an earlier phase: the node the run goes back to (gate | design)
+    repair_rounds: int  # P6: repair rounds used for the current deployment
+    repairs: list[dict]  # P6: what each repair round found and changed
     retry_node: str
 
 
@@ -96,6 +100,7 @@ class Deps:
     code: CodeAgent | None = None  # None: the graph ends after P2
     tests: TestAgent | None = None  # None: the graph ends after P4
     deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
+    failure: FailureAnalyst | None = None  # P6 repair loop and P7 bug fixes (ADR 0015)
 
 
 class StepFailed(Exception):
@@ -969,7 +974,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         store = ArtefactStore(state["project_root"])
         sha = _commit(state, store, "P5", list(store.load().tests), "tests")
         deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})", kind="phase_approved")
-        return {"test_commit": sha, "phase": "P6", "test_feedback": "", "review_notes": {}}
+        return {"test_commit": sha, "phase": "P6", "test_feedback": "", "review_notes": {}, "repair_rounds": 0,
+                "repairs": []}
 
     def deploy(state: EnvState) -> EnvState:
         """Deployment files from the deployment view (templates, no LLM), then: does it really run?"""
@@ -1002,17 +1008,73 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def deploy_gate(state: EnvState) -> EnvState:
         ok = (state.get("deploy_summary") or {}).get("ok")
-        options = ["approve", "retry", "reject", "change_earlier"] if ok else ["retry", "reject", "change_earlier"]
+        can_repair = deps.failure is not None and (state.get("repair_rounds") or 0) < MAX_REPAIR_ROUNDS
+        options = ["approve", "retry", "reject", "change_earlier"] if ok else \
+            [*(["repair"] if can_repair else []), "retry", "reject", "change_earlier"]
         reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
+                           "repairs": state.get("repairs") or [], "repair_rounds": state.get("repair_rounds") or 0,
+                           "max_repair_rounds": MAX_REPAIR_ROUNDS,
                            "earlier": _earlier(state, True), "options": options})  # no approval while it fails
         action = reply.get("action")
         if action == "change_earlier":
             return {"review_action": {**reply, "origin": "deploy_gate"}, "outcome": ""}
+        if action == "repair" and "repair" in options:
+            return {"outcome": "repair", "review_action": None}
         if action == "approve" and not ok:  # enforced here too, not only by the UI: an app that does not run
             deps.events(state["run_id"]).log("orchestrator", "P6", "Not approved: the app does not run — "
                                              "checking again", level="warning")
             return {"outcome": "", "review_action": None}
         return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, ""), "review_action": None}
+
+    def deploy_repair(state: EnvState) -> EnvState:
+        """One repair round (ADR 0015): the FailureAnalyst locates the failure through the traceback and the
+        `# trace:` comments and names one file and the fix; the CodeAgent changes only that file; P6 checks
+        again. A SPEC_AMBIGUITY changes no code — the requirement must be clarified first."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        model, root = store.load(), Path(state["project_root"])
+        summary = state.get("deploy_summary") or {}
+        rnd = (state.get("repair_rounds") or 0) + 1
+        failed = [f"✗ {c['name']}: {c['detail']}" for c in summary.get("checks", []) if not c["ok"] and c.get("blocking", True)]
+        log.log(deps.failure.name, "P6", f"Repair round {rnd} of {MAX_REPAIR_ROUNDS}: analysing "
+                f"{len(failed)} failed check(s)", kind="repair_round")
+        analysis, frames, r = _with_retry(state, deps, "analyse the failure", lambda: deps.failure.analyse(
+            model, root, "\n".join(failed), "P6", output="\n".join(failed) + "\n" + summary.get("log", "")),
+            agent=deps.failure.name, phase="P6")
+        log.log(deps.failure.name, "P6", f"{analysis.classification}: {analysis.explanation}"
+                + (f" → {analysis.file}: {analysis.fix}" if analysis.file else ""),
+                tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
+        entry = {"round": rnd, "classification": analysis.classification, "explanation": analysis.explanation,
+                 "file": analysis.file, "fix": analysis.fix,
+                 "frames": [f"{f.file}:{f.line} {f.symbol or f.function} {f.trace_id or ''}".strip() for f in frames]}
+        code_root, changed = root / CODE_DIR, None
+        if analysis.classification in ("CODE_BUG", "ENV_OR_DRIFT") and analysis.file:
+            owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
+            cid, feedback = owner.get(analysis.file), f"The app failed: {analysis.explanation}\nFix: {analysis.fix}"
+            if cid in model.classes and model.classes[cid].operations:
+                source, warnings, cr = _with_retry(state, deps, f"repair {analysis.file}", lambda: deps.code.fill_class(
+                    model, cid, deps.code.adapter.scaffold(model)[analysis.file], feedback), agent=deps.code.name, phase="P6")
+                (code_root / analysis.file).write_text(source, encoding="utf-8")
+                changed = analysis.file
+            elif cid is None:  # glue: the entry point, its web files, requirements.txt
+                out = CodeResult(files={})
+                cr = _with_retry(state, deps, f"repair {analysis.file}", lambda: deps.code.entrypoint(model, out, feedback),
+                                 agent=deps.code.name, phase="P6")
+                for rel, content in out.files.items():
+                    (code_root / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (code_root / rel).write_text(content, encoding="utf-8")
+                warnings, changed = out.warnings, ", ".join(sorted(out.files))
+            else:
+                warnings = []
+            for w in warnings:
+                log.log(deps.code.name, "P6", w, level="warning")
+        entry["changed"] = changed
+        if changed:
+            log.log(deps.code.name, "P6", f"Repaired {changed} — checking the deployment again", kind="item_changed")
+        else:
+            log.log("orchestrator", "P6", "No code was changed in this round" + (
+                " — the requirement must be clarified first" if analysis.classification == "SPEC_AMBIGUITY" else ""),
+                level="warning")
+        return {"repair_rounds": rnd, "repairs": [*(state.get("repairs") or []), entry], "outcome": ""}
 
     def commit_p6(state: EnvState) -> EnvState:
         sha = _commit(state, ArtefactStore(state["project_root"]), "P6", [], "deployment")
@@ -1032,6 +1094,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         guarded += ["code", "code_apply"]
     if deps.code and deps.tests:
         guarded += ["tests", "test_apply"]
+    if deps.code and deps.tests and deps.deploy_mode:
+        guarded += ["deploy_repair"]
     for name, fn in nodes:
         g.add_node(name, _guarded(name, fn) if name in guarded else fn)
     g.add_conditional_edges("llm_error", lambda s: s["retry_node"], guarded)
@@ -1097,10 +1161,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         return g.compile(checkpointer=checkpointer)
     g.add_node("deploy", deploy)
     g.add_node("deploy_gate", deploy_gate)
+    g.add_node("deploy_repair", _guarded("deploy_repair", deploy_repair))
+    g.add_conditional_edges("deploy_repair", _or_error(lambda s: "deploy"), ["deploy", "llm_error"])
     g.add_node("commit_p6", commit_p6)
     g.add_edge("commit_p5", "deploy")
     g.add_edge("deploy", "deploy_gate")
-    g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected"}.get(
-        s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy"])
+    g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected", "repair": "deploy_repair"}.get(
+        s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy", "deploy_repair"])
     g.add_edge("commit_p6", END)
     return g.compile(checkpointer=checkpointer)
