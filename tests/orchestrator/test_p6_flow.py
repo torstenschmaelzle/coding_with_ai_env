@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from env.artefacts.model import ProjectModel
+from env.artefacts.store import ArtefactStore
 from env.artefacts.ops import ModelOp, ModelPatch, apply_patch
 from env.deploy.render import Entry, render_deploy
 from env.deploy.verify import verify_deploy
@@ -331,3 +332,27 @@ def test_a_traceback_is_located_down_to_the_design_element(tmp_path):
            f'  File "{code / "app" / "booking.py"}", line 4, in cancel\nZeroDivisionError: division by zero\n')
     frames = locate(out, tmp_path, PythonAdapter())
     assert [(f.file, f.line, f.symbol, f.trace_id) for f in frames] == [("app/booking.py", 4, "Booking.cancel", "OP-001")]
+
+
+@pytest.mark.req("ENV-51", "ENV-60")
+def test_shipping_an_app_that_does_not_run_opens_a_ticket(tmp_path, monkeypatch):
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch)
+    assert "ship_anyway" in view.gate["options"]
+    m.resume(run, {"action": "ship_anyway"})
+    view = to_gate(m, run, "P7")
+    [t] = view.gate["tickets"]
+    assert (t["kind"], t["source"], t["state"]) == ("bug", "smoke_test", "open")
+    assert "does not pass its checks" in t["text"] and "boom" in t["evidence"], "the failure is the evidence"
+    assert any(e["kind"] == "deployed" and "WITHOUT" in e["msg"] for e in m.events(run))
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_an_ambiguous_requirement_found_while_repairing_becomes_a_ticket(tmp_path, monkeypatch):
+    unclear = dict(ANALYSIS, classification="SPEC_AMBIGUITY", explanation="REQ-002 does not say what happens at 2 h")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, unclear)
+    m.resume(run, {"action": "repair"})
+    view = to_gate(m, run, "P6")
+    rep = view.gate["repairs"][0]
+    assert rep["ticket"] == "CR-001"
+    t = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
+    assert (t.kind, t.source, t.text) == ("requirement", "failure_analyst", "REQ-002 does not say what happens at 2 h")

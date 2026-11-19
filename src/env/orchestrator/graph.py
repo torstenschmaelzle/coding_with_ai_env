@@ -1017,7 +1017,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         ok = (state.get("deploy_summary") or {}).get("ok")
         can_repair = deps.failure is not None and (state.get("repair_rounds") or 0) < MAX_REPAIR_ROUNDS
         options = ["approve", "retry", "reject", "change_earlier"] if ok else \
-            [*(["repair"] if can_repair else []), "retry", "reject", "change_earlier"]
+            [*(["repair"] if can_repair else []), "retry", "ship_anyway", "reject", "change_earlier"]
         reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
                            "repairs": state.get("repairs") or [], "repair_rounds": state.get("repair_rounds") or 0,
                            "max_repair_rounds": MAX_REPAIR_ROUNDS,
@@ -1027,6 +1027,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": {**reply, "origin": "deploy_gate"}, "outcome": ""}
         if action == "repair" and "repair" in options:
             return {"outcome": "repair", "review_action": None}
+        if action == "ship_anyway" and "ship_anyway" in options:
+            return {"outcome": "ship_anyway", "review_action": None}
         if action == "approve" and not ok:  # enforced here too, not only by the UI: an app that does not run
             deps.events(state["run_id"]).log("orchestrator", "P6", "Not approved: the app does not run — "
                                              "checking again", level="warning")
@@ -1075,6 +1077,12 @@ def build_p1_graph(deps: Deps, checkpointer):
             for w in warnings:
                 log.log(deps.code.name, "P6", w, level="warning")
         entry["changed"] = changed
+        if analysis.classification == "SPEC_AMBIGUITY":  # code cannot be right until the requirement is clear
+            rid = next((t.target for f in frames for t in model.traces if f.trace_id and t.source == f.trace_id
+                        and t.target in model.requirements), None)
+            entry["ticket"] = tickets.open_ticket(store, "requirement", analysis.explanation, rid,
+                                                  source="failure_analyst", evidence="\n".join(failed))
+            log.log(deps.failure.name, "P6", f"Opened {entry['ticket']}: {analysis.explanation}", kind="ticket_opened")
         if changed:
             log.log(deps.code.name, "P6", f"Repaired {changed} — checking the deployment again", kind="item_changed")
         else:
@@ -1247,13 +1255,27 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"bug_next": "p7_gate", "fix_rounds": rnd, "ticket": None}
         return {"bug_next": "bug_fix", "fix_rounds": rnd}
 
+    def ship_anyway(state: EnvState) -> EnvState:
+        """The developer ships an app that does not pass its checks (ADR 0015): allowed, but never silently —
+        a bug ticket with the failed checks and the app's output is opened first."""
+        store, summary = ArtefactStore(state["project_root"]), state.get("deploy_summary") or {}
+        failed = [f"✗ {c['name']}: {c['detail']}" for c in summary.get("checks", []) if not c["ok"] and c.get("blocking", True)]
+        cid = tickets.open_ticket(store, "bug", "The deployed app does not pass its checks:\n" + "\n".join(failed),
+                                  source="smoke_test", evidence="\n".join(failed) + "\n\n" + summary.get("log", ""))
+        deps.events(state["run_id"]).log("developer", "P6", f"Shipped although the app does not run — {cid} opened",
+                                         level="warning", kind="ticket_opened")
+        return {"outcome": "approved"}
+
     def commit_p6(state: EnvState) -> EnvState:
         store, log = ArtefactStore(state["project_root"]), deps.events(state["run_id"])
         sha = _commit(state, store, "P6", [], "deployment")
-        log.log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — the app runs; maintenance "
-                "continues with tickets (P7)", kind="deployed")
+        runs = (state.get("deploy_summary") or {}).get("ok")
+        log.log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — " + (
+            "the app runs; maintenance continues with tickets (P7)" if runs else
+            "shipped WITHOUT passing its checks; the open ticket says why (P7)"), kind="deployed",
+            level="info" if runs else "warning")
         # a ticket being fixed is done when the deployment that contains its fix passes (ADR 0015)
-        done = [cid for cid, t in store.load().changes.items() if t.state in ("fixing", "verified")]
+        done = [cid for cid, t in store.load().changes.items() if t.state in ("fixing", "verified")] if runs else []
         for cid in done:
             tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]})", commit=sha)
             log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed and the app runs", kind="ticket_status")
@@ -1342,12 +1364,14 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_node("deploy", deploy)
     g.add_node("deploy_gate", deploy_gate)
     g.add_node("deploy_repair", _guarded("deploy_repair", deploy_repair))
+    g.add_node("ship_anyway", ship_anyway)
+    g.add_edge("ship_anyway", "commit_p6")
     g.add_conditional_edges("deploy_repair", _or_error(lambda s: "deploy"), ["deploy", "llm_error"])
     g.add_node("commit_p6", commit_p6)
     g.add_edge("commit_p5", "deploy")
     g.add_edge("deploy", "deploy_gate")
-    g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected", "repair": "deploy_repair"}.get(
-        s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy", "deploy_repair"])
+    g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected", "repair": "deploy_repair", "ship_anyway": "ship_anyway"}.get(
+        s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy", "deploy_repair", "ship_anyway"])
     g.add_node("p7_gate", p7_gate)
     g.add_node("p7_apply", _guarded("p7_apply", p7_apply))
     g.add_edge("commit_p6", "p7_gate")
