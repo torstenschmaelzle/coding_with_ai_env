@@ -64,3 +64,41 @@ def first_open(items: list[dict]) -> str | None:
 
 def file_hash(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest() if path.exists() else ""
+
+
+# ---------------------------------------------------------------- P2: one item per diagram, view by view
+P2_GROUP = {"use_cases": "Scenarios", "domain": "Structure", "classes": "Structure", "sequences": "Behaviour",
+            "states": "Behaviour", "deployment": "Architecture"}
+
+
+def diagram_ids(key: str, model: ProjectModel) -> list[str]:
+    """The model elements one diagram shows — what approving that diagram approves."""
+    kind, _, eid = key.partition(":")
+    if kind in ("sequence", "state"):
+        return [eid]
+    return {"use_case": [*model.actors, *model.use_cases], "domain": [*model.concepts, *model.domain_assocs],
+            "class": [*model.classes, *model.associations, *model.enums], "component": [*model.components],
+            "deployment": [*model.nodes, *model.artifacts, *model.comm_paths]}[kind]
+
+
+def element_status(model: ProjectModel, ids: list[str]) -> list[str]:
+    found = []
+    for coll in ("actors", "use_cases", "concepts", "domain_assocs", "classes", "associations", "enums",
+                 "state_machines", "sequences", "components", "nodes", "artifacts", "comm_paths"):
+        found += [el.status for eid, el in getattr(model, coll).items() if eid in ids]
+    return found
+
+
+def p2_items(model: ProjectModel, generated: list[str], notes: dict | None = None) -> list[dict]:
+    from env.agents.design import VIEWS, view_diagrams
+    from env.render import diagrams
+    notes, titles = notes or {}, {k: t for k, _, t in diagrams(model)}
+    items = []
+    for view in [v for v in VIEWS if v in generated]:
+        for key in view_diagrams(view, model):
+            ids = diagram_ids(key, model)
+            if ids:
+                item = _item(key, "diagram", P2_GROUP[view], titles.get(key, key), ids,
+                             status_of(element_status(model, ids)), notes.get(key, ""))
+                items.append({**item, "view": view})
+    return items

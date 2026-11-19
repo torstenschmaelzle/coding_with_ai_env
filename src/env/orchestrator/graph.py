@@ -20,7 +20,7 @@ from langgraph.types import interrupt
 
 from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent
-from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent
+from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, view_diagrams
 from env.consistency.drift import detect_drift
 from env.agents.requirements import (Clarification, RequirementsAgent, current_draft, form_to_revision,
                                      requirement_patch)
@@ -34,7 +34,7 @@ from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
 from .events import EventLog
-from .review import complete, in_conflict, p1_items
+from .review import complete, in_conflict, p1_items, p2_items
 
 ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  # review decisions (ADR 0014)
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
@@ -75,6 +75,9 @@ class EnvState(TypedDict, total=False):
     resolved: dict  # $handle -> ID of the last applied draft (P1: maps draft keys to REQ IDs)
     conflicts: dict  # P1: REQ -> [{other, kind, reason}] found by the conflict check, until resolved
     review_notes: dict  # item key -> what happened to it last ("changed: …", "kept both", …)
+    design_generated: list[str]  # P2 views generated so far, in VIEWS order (one view, then its review)
+    design_restart: bool  # "redesign everything": drop the P2 draft and start again from the first view
+    design_next: str  # where design_apply goes: gate | design (next view) | commit
     retry_node: str
 
 
@@ -328,12 +331,16 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     # ------------------------------------------------------------------ P2 design
     def design(state: EnvState) -> EnvState:
-        """Generate every view in order, each on top of the previous ones (uncommitted until the gate).
-        Starts from the last approval, so a resumed or revised run never stacks drafts."""
+        """Generate the NEXT view on top of the approved ones, then stop for its review (ADR 0014): each diagram
+        is reviewed before the next view is built from it. A view without diagrams (e.g. no state machines)
+        is skipped. "Redesign everything" drops the P2 draft and starts again from the first view."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
-        store.reset()
-        feedback, views = state.get("design_feedback", ""), []
-        for view in VIEWS:
+        generated, views = list(state.get("design_generated") or []), list(state.get("design_views") or [])
+        if state.get("design_restart") or not generated:
+            store.reset()  # back to the last commit (P1): no stacked drafts
+            generated, views = [], []
+        feedback = state.get("design_feedback", "")
+        for view in [v for v in VIEWS if v not in generated]:
             title = VIEW_TITLES[view]
             log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""))
             extra = ""
@@ -350,16 +357,27 @@ def build_p1_graph(deps: Deps, checkpointer):
                 log.log(deps.design.name, "P2", f"{title} is not consistent: {problems[0]}", level="warning")
                 extra = "Your previous answer could not be applied. Fix exactly these problems:\n- " + "\n- ".join(problems[:10])
             else:
-                store.reset()
-                return {"design_views": views, "design_problems": [f"{title}: {p}" for p in problems]}
+                return {"design_generated": generated, "design_views": views, "design_restart": False,
+                        "design_problems": [f"{title}: {p}" for p in problems]}
+            before = {cid: c.status for cid, c in store.load().classes.items()}
             store.apply(r.patch)
+            # the deployment view assigns classes to components: that is reviewed with the component diagram,
+            # so it does not reopen an approved class diagram
+            placed = [o.id for o in r.patch.ops if o.op == "update" and o.kind == "design_class"
+                      and set(o.fields) <= {"component"} and before.get(o.id) == "approved"]
+            if placed:
+                store.set_status(placed, "approved")
+            generated.append(view)
             for w in r.warnings:
                 log.log(deps.design.name, "P2", f"{title}: {w}", level="warning")
             tokens = r.llm.prompt_tokens + r.llm.completion_tokens
             log.log(deps.design.name, "P2", r.patch.summary, tokens=tokens, cached=r.llm.cached)
             views.append({"view": view, "title": title, "summary": r.patch.summary, "warnings": r.warnings,
                           "provenance": r.patch.provenance, "tokens": tokens})
-        return {"design_views": views, "design_problems": [], "phase": "P2"}
+            if any(i["view"] == view for i in p2_items(store.load(), [view])):
+                break  # something to review
+        return {"design_generated": generated, "design_views": views, "design_problems": [], "phase": "P2",
+                "design_restart": False}
 
     def design_error(state: EnvState) -> EnvState:
         problems = state.get("design_problems", [])
@@ -370,12 +388,71 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"design_feedback": (reply.get("feedback") or "").strip(), "design_problems": []}
 
     def design_gate(state: EnvState) -> EnvState:
+        """P2 review gate: one item per diagram of the views generated so far. Pure interrupt node."""
+        model = ArtefactStore(state["project_root"]).load()
+        generated = state.get("design_generated") or []
         reply = interrupt({"gate": "P2", "phase": "P2", "views": state.get("design_views", []),
-                           "options": ["approve", "revise", "reject"]})
+                           "items": p2_items(model, generated, state.get("review_notes")),
+                           "upcoming": [VIEW_TITLES[v] for v in VIEWS if v not in generated],
+                           "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item"]})
         action = reply.get("action")
         if action == "revise":
-            return {"design_feedback": (reply.get("feedback") or "").strip() or "Improve the design.", "outcome": ""}
-        return {"outcome": "approved" if action == "approve" else "rejected"}
+            return {"design_feedback": (reply.get("feedback") or "").strip() or "Improve the design.", "outcome": "",
+                    "design_restart": True, "review_action": None, "review_notes": {}}
+        if action == "reject":
+            return {"outcome": "rejected", "review_action": None}
+        return {"review_action": reply, "outcome": ""}
+
+    def design_apply(state: EnvState) -> EnvState:
+        """Carry out one review decision on a diagram; when every diagram so far is approved, build the next
+        view, or commit P2 after the last one."""
+        act, log = state.get("review_action") or {}, deps.events(state["run_id"])
+        store = ArtefactStore(state["project_root"])
+        generated, notes = state.get("design_generated") or [], dict(state.get("review_notes") or {})
+        action, key = act.get("action"), act.get("item")
+        items = {i["key"]: i for i in p2_items(store.load(), generated)}
+        item = items.get(key)
+        if action == "approve":
+            for i in items.values():
+                store.set_status(i["ids"], "approved")
+            log.log("developer", "P2", "Approved every diagram shown so far")
+        elif item is None:
+            log.log("orchestrator", "P2", f"Unknown diagram {key!r}", level="warning")
+        elif action == "approve_item":
+            store.set_status(item["ids"], "approved")
+            log.log("developer", "P2", f"Approved {item['title']}")
+        elif action in ("change_item", "edit_item"):
+            if action == "edit_item":
+                source = ((act.get("fields") or {}).get("source") or "").strip()
+                request = ("The developer edited the PlantUML source of the diagram. Make the model match this "
+                           "source exactly:\n" + source)
+                how = "PlantUML source edited by the developer"
+            else:
+                request = (act.get("feedback") or "").strip() or "Improve this diagram."
+                how = f"changed as asked: {request}"
+            scope = set(item["ids"]) if item["view"] in ("sequences", "states") else None
+            log.log(deps.design.name, "P2", f"Revising {item['title']}: {request[:120]}")
+            r = _with_retry(state, deps, f"revise {item['title']}", lambda: deps.design.revise(
+                item["view"], store.load(), state["description"], request, scope), agent=deps.design.name, phase="P2")
+            for w in r.warnings:
+                log.log(deps.design.name, "P2", f"{item['title']}: {w}", level="warning")
+            try:
+                applied = store.apply(r.patch)
+            except PatchError as e:
+                notes[key] = f"the change could not be applied: {e}"
+                log.log("orchestrator", "P2", notes[key], level="error")
+                return {"review_notes": notes, "review_action": None, "design_next": "gate"}
+            store.set_status(item["ids"], "draft")  # the developer looks at it again
+            notes[key] = how if applied.changes else "re-checked: nothing needed to change"
+            log.log(deps.design.name, "P2", r.patch.summary, tokens=r.llm.prompt_tokens + r.llm.completion_tokens,
+                    cached=r.llm.cached)
+        else:
+            log.log("orchestrator", "P2", f"Cannot {action} {key}", level="warning")
+        model = store.load()
+        done = complete(p2_items(model, generated))
+        nxt = "gate" if not done else "design" if any(v not in generated for v in VIEWS) else "commit"
+        return {"review_notes": notes, "review_action": None, "design_next": nxt,
+                "outcome": "approved" if nxt == "commit" else ""}
 
     def commit_p2(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
@@ -385,7 +462,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                for eid in getattr(m, coll)]
         sha = store.commit("P2", ids, message="design")
         deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)")
-        return {"design_commit": sha, "phase": "P3", "design_feedback": ""}
+        return {"design_commit": sha, "phase": "P3", "design_feedback": "", "review_notes": {}}
 
     # ------------------------------------------------------------------ P4 code
     def code(state: EnvState) -> EnvState:
@@ -535,8 +612,9 @@ def build_p1_graph(deps: Deps, checkpointer):
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
              ("p1_apply", p1_apply), ("commit_p1", commit_p1), ("rejected", rejected), ("llm_error", llm_error)]
     if deps.design:
-        guarded.append("design")
-        nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate), ("commit_p2", commit_p2)]
+        guarded += ["design", "design_apply"]
+        nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate),
+                  ("design_apply", design_apply), ("commit_p2", commit_p2)]
     if deps.code:
         guarded.append("code")
     if deps.code and deps.tests:
@@ -565,8 +643,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                             ["design_error", "design_gate", "llm_error"])
     g.add_conditional_edges("design_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "design",
                             ["rejected", "design"])
-    g.add_conditional_edges("design_gate", lambda s: {"approved": "commit_p2", "rejected": "rejected"}.get(
-        s.get("outcome"), "design"), ["commit_p2", "rejected", "design"])
+    g.add_conditional_edges("design_gate", lambda s: "rejected" if s.get("outcome") == "rejected" else
+                            "design_apply" if s.get("review_action") else "design", ["design_apply", "rejected", "design"])
+    g.add_conditional_edges("design_apply", _or_error(lambda s: {"commit": "commit_p2", "design": "design"}.get(
+        s.get("design_next"), "design_gate")), ["commit_p2", "design", "design_gate", "llm_error"])
     if not deps.code:
         g.add_edge("commit_p2", END)
         return g.compile(checkpointer=checkpointer)

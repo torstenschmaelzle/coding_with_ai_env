@@ -10,6 +10,7 @@ from tests.fakes import DRAFT, NO_QUESTIONS
 from tests.fakes_code import CodeAwareTransport
 from tests.fakes_design import ALL
 from tests.orchestrator.test_p1_flow import to_gate
+from tests.orchestrator.test_p2_flow import approve_through
 
 
 def at_p4_gate(tmp_path):
@@ -17,9 +18,7 @@ def at_p4_gate(tmp_path):
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, phases=("P1", "P2", "P4"))
     run = m.start("Room booking", "Students book rooms.")
-    for gate in ("P1", "P2"):
-        to_gate(m, run, gate)
-        m.resume(run, {"action": "approve"})
+    approve_through(m, run, ("P1", "P2"))
     return m, run, to_gate(m, run, "P4"), t
 
 
