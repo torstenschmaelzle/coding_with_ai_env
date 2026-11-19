@@ -1,6 +1,7 @@
 """Command line: `env serve` (web UI), `env run` (headless run with scripted gates), `env ping` (key check)."""
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
@@ -35,7 +36,7 @@ def main(argv: list[str] | None = None) -> int:
 
     config = LLMConfig.from_env()
     print(f"LLM: {config}")  # never prints the key
-    app = create_app(RunManager(Path(args.home), LLMClient(config)))
+    app = create_app(RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto")))
     uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
@@ -54,7 +55,7 @@ def _run(args) -> int:
     script = json.loads(Path(args.script).read_text(encoding="utf-8")) if args.script else {}
     config = LLMConfig.from_env()
     print(f"LLM: {config}")
-    manager = RunManager(Path(args.home), LLMClient(config))
+    manager = RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"))
     run_id = manager.start(name, desc.read_text(encoding="utf-8"))
     t = drive(manager, run_id, script)
     for step in t.steps:

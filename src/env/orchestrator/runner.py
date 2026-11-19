@@ -50,7 +50,8 @@ def _slug(name: str) -> str:
 
 
 class RunManager:
-    def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P4", "P5")):
+    def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P4", "P5", "P6"),
+                 deploy_mode: str = "auto"):
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.llm = llm
@@ -58,7 +59,8 @@ class RunManager:
         deps = Deps(agent=RequirementsAgent(llm), events=self._events,
                     design=DesignAgent(llm) if "P2" in phases else None,
                     code=CodeAgent(llm) if "P4" in phases else None,
-                    tests=TestAgent(llm) if "P5" in phases else None)
+                    tests=TestAgent(llm) if "P5" in phases else None,
+                    deploy_mode=deploy_mode if "P6" in phases else None)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._errors: dict[str, str] = {}

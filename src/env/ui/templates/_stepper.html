@@ -1,0 +1,9 @@
+{# Phase bar. Rendered on page load and re-sent out-of-band with every panel refresh, so it follows the run. #}
+{% set current = current or "P1" %}
+{% set finished = view is defined and view.status == "done" and view.values.deploy_commit %}
+<nav id="stepper" class="stepper" aria-label="Phases"{% if oob %} hx-swap-oob="true"{% endif %}>
+  {% for code, label in [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"), ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")] %}
+    {% set state = "done" if (finished and code != "P7") or code < current else ("active" if code == current else "") %}
+    <span class="step {{ state }}"{% if state == "active" %} aria-current="step"{% endif %}>{% if state == "done" %}✓ {% endif %}{{ code }} {{ label }}</span>
+  {% endfor %}
+</nav>

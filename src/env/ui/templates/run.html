@@ -3,11 +3,7 @@
 {% block main %}
 <h1>{{ view.name }}</h1>
 <p class="muted">{{ description }}</p>
-<nav class="stepper" aria-label="Phases">
-  {% for code, label in phases %}
-    <span class="step {% if code == current %}active{% elif code < current %}done{% endif %}">{{ code }} {{ label }}</span>
-  {% endfor %}
-</nav>
+{% include "_stepper.html" %}
 <div class="grid" hx-ext="sse" sse-connect="/runs/{{ view.run_id }}/stream">
   <section class="card" id="panel" hx-get="/runs/{{ view.run_id }}/panel" hx-trigger="load, sse:panel" hx-swap="innerHTML">
     <span class="spinner"></span>Loading…

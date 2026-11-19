@@ -24,6 +24,8 @@ from env.agents.test import TestAgent, write_test_files
 from env.artefacts.ops import ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
+from env.deploy.render import DEPLOY_DIR, Entry, render_deploy
+from env.deploy.verify import verify_deploy
 from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -60,6 +62,8 @@ class EnvState(TypedDict, total=False):
     test_summary: dict  # per requirement: status and its tests; counts; runner output
     test_feedback: str
     test_commit: str
+    deploy_summary: dict  # files, mode, checks, log
+    deploy_commit: str
 
 
 @dataclass
@@ -69,6 +73,7 @@ class Deps:
     design: DesignAgent | None = None  # None: the graph ends after P1
     code: CodeAgent | None = None  # None: the graph ends after P2
     tests: TestAgent | None = None  # None: the graph ends after P4
+    deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
 
 
 def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "RequirementsAgent", phase: str = "P1"):
@@ -360,6 +365,40 @@ def build_p1_graph(deps: Deps, checkpointer):
         deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})")
         return {"test_commit": sha, "phase": "P6", "test_feedback": ""}
 
+    def deploy(state: EnvState) -> EnvState:
+        """Deployment files from the deployment view (templates, no LLM), then: does it really run?"""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset((DEPLOY_DIR,))
+        model, root = store.load(), Path(state["project_root"])
+        entry = Entry.from_summary(state.get("code_summary", {}).get("entry"))
+        files = render_deploy(model, entry)
+        for rel, content in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(content, encoding="utf-8")
+        log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
+                f"({entry.kind}: `{entry.run}`) — verifying …")
+        smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
+        for c in smoke.checks:
+            log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
+                    level="info" if c.ok else "warning")
+        return {"phase": "P6", "deploy_summary": {
+            "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
+            "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in smoke.checks],
+            "log": smoke.log, "entry": {"kind": entry.kind, "run": entry.run, "port": entry.port,
+                                        "health": entry.health}}}
+
+    def deploy_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
+                           "options": ["approve", "retry", "reject"]})
+        action = reply.get("action")
+        return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, "")}
+
+    def commit_p6(state: EnvState) -> EnvState:
+        sha = ArtefactStore(state["project_root"]).commit("P6", [], message="deployment")
+        deps.events(state["run_id"]).log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — "
+                                         "the project is complete; change requests go to P7")
+        return {"deploy_commit": sha, "phase": "P7"}
+
     g = StateGraph(EnvState)
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
              ("commit_p1", commit_p1), ("rejected", rejected)]
@@ -406,5 +445,15 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_edge("tests", "test_gate")
     g.add_conditional_edges("test_gate", lambda s: {"approved": "commit_p5", "rejected": "rejected"}.get(
         s.get("outcome"), "tests"), ["commit_p5", "rejected", "tests"])
-    g.add_edge("commit_p5", END)
+    if not deps.deploy_mode:
+        g.add_edge("commit_p5", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_node("deploy", deploy)
+    g.add_node("deploy_gate", deploy_gate)
+    g.add_node("commit_p6", commit_p6)
+    g.add_edge("commit_p5", "deploy")
+    g.add_edge("deploy", "deploy_gate")
+    g.add_conditional_edges("deploy_gate", lambda s: {"approved": "commit_p6", "rejected": "rejected"}.get(
+        s.get("outcome"), "deploy"), ["commit_p6", "rejected", "deploy"])
+    g.add_edge("commit_p6", END)
     return g.compile(checkpointer=checkpointer)

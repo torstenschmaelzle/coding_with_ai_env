@@ -8,6 +8,7 @@ generated project must have zero drift.
 
 # implements: ENV-63, ENV-31
 
+import re
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -26,6 +27,12 @@ class DriftFinding:
 
 def _norm(s: str) -> str:
     return s.replace("_", "").lower()
+
+
+# The entry point is glue the design deliberately does not model (plan §2.1, CodeAgent): web request
+# schemas, CLI parsers. Its classes are traced to components by the file header, not to design classes,
+# so they are never "missing in the design" (live run 2026-11-16: OpenRequest, CellClickRequest, …).
+GLUE = re.compile(r"^(app/)?(main\.py|web/[^/]+\.py)$")
 
 
 def detect_drift(model: ProjectModel, code: CodeStructure) -> list[DriftFinding]:
@@ -58,7 +65,8 @@ def detect_drift(model: ProjectModel, code: CodeStructure) -> list[DriftFinding]
                                          f"{sym.qualname}({', '.join(sym.params)}) differs from the design "
                                          f"{qual}({', '.join(params)})"))
     for sym in code.symbols:
-        if id(sym) in seen or sym.kind == "function" or sym.qualname.split(".")[-1].startswith("_"):
+        if (id(sym) in seen or sym.kind == "function" or sym.qualname.split(".")[-1].startswith("_")
+                or GLUE.match(sym.file.replace("\\", "/"))):
             continue
         if sym.trace_id is None and sym.kind in ("class", "method"):
             findings.append(DriftFinding("missing_in_design", None, sym.qualname,
