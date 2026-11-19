@@ -60,3 +60,17 @@ def test_empty_description_is_rejected(ui):
     _, c = ui
     r = c.post("/runs", data={"name": "x", "description": "   "})
     assert r.status_code == 400 and "description" in r.text.lower()
+
+
+@pytest.mark.req("ENV-05")
+def test_invalid_draft_gate_offers_guidance_and_reject(tmp_path):
+    import copy
+    bad = copy.deepcopy(DRAFT)
+    bad["requirements"][0]["description"] = "REQ-099"
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [bad]})
+    m = RunManager(tmp_path / "home", llm)
+    run = m.start("rb", "rooms")
+    m.wait(run)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "The draft is not consistent" in html and "REQ-099" in html
+    assert 'value="revise"' in html and 'value="reject"' in html

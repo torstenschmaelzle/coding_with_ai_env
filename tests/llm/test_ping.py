@@ -6,7 +6,7 @@ from env.llm.transport import Completion
 
 
 class Fake:
-    def complete(self, model, messages, temperature, json_mode):
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
         return Completion('{"ok": true}', 5, 3)
 
 

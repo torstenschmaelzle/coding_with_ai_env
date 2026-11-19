@@ -8,6 +8,16 @@
   <div class="notice err">{{ view.error or "The server stopped while an agent was working." }}</div>
   <form hx-post="/runs/{{ rid }}/continue" hx-target="#panel"><div class="actions"><button class="primary">Continue</button></div></form>
 
+{% elif view.status == "waiting" and gate.gate == "error" and gate.reason == "invalid_patch" %}
+  <h2>The draft is not consistent</h2>
+  <p class="muted">The agent's draft could not be applied to the model, even after one automatic repair. Nothing was written.</p>
+  <ul class="notice err">{% for p in gate.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <textarea name="feedback" rows="3" placeholder="Optional guidance for the agent, e.g. “Do not put IDs into descriptions”"></textarea>
+    <div class="actions"><button class="primary" name="action" value="revise">Draft again</button>
+      <button name="action" value="reject">Reject</button></div>
+  </form>
+
 {% elif view.status == "waiting" and gate.gate == "error" %}
   <h2>{% if gate.reason == "budget_exhausted" %}LLM budget used up{% else %}An agent call failed{% endif %}</h2>
   <div class="notice err">{{ gate.message }}</div>

@@ -14,6 +14,7 @@ from typing import Literal, get_args
 from .transport import LLMError
 
 Mode = Literal["live", "record", "replay", "replay-strict"]
+Reasoning = Literal["off", "low", "medium", "high", "default"]
 DEFAULT_MODEL = "deepseek/deepseek-v4.1-flash-1017"
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 
@@ -44,14 +45,20 @@ class LLMConfig:
     cache_path: Path = Path(".env-cache/llm.sqlite")
     daily_token_limit: int | None = None  # tokens of non-cached calls per UTC day; None = only the provider's limit
     max_repairs: int = 2
+    # Hidden reasoning tokens were ~95 % of DeepSeek's completion tokens (live run 2026-11-15): a 700-token
+    # answer cost 11.8k tokens and minutes. "off" disables reasoning, "default" sends nothing.
+    reasoning: Reasoning = "low"
 
     def __post_init__(self) -> None:
+        if self.reasoning not in get_args(Reasoning):
+            raise ValueError(f"LLM reasoning must be one of {get_args(Reasoning)}, got {self.reasoning!r}")
         if self.mode not in get_args(Mode):
             raise ValueError(f"LLM mode must be one of {get_args(Mode)}, got {self.mode!r}")
         self.cache_path = Path(self.cache_path)
 
     def __str__(self) -> str:
-        return f"LLMConfig(model={self.model}, mode={self.mode}, key={'set' if self.api_key else 'missing'})"
+        return (f"LLMConfig(model={self.model}, mode={self.mode}, reasoning={self.reasoning}, "
+                f"key={'set' if self.api_key else 'missing'})")
 
     @classmethod
     def from_env(cls, dotenv: Path | str = ".env") -> "LLMConfig":
@@ -68,6 +75,7 @@ class LLMConfig:
             mode=get("LLM_MODE", "replay"),
             cache_path=Path(get("LLM_CACHE_PATH", ".env-cache/llm.sqlite")),
             daily_token_limit=int(limit) if limit else None,
+            reasoning=get("LLM_REASONING", "low"),
         )
 
     def require_key(self) -> str:
