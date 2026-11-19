@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from env.adapters.python import PythonAdapter, snake
+from env.adapters.python import PythonAdapter, pascal, snake
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
@@ -142,11 +142,11 @@ def interfaces(model: ProjectModel, adapter: PythonAdapter) -> str:
     sources = adapter.scaffold(model)
     out = []
     for eid, e in sorted(model.enums.items()):
-        out.append(f"from app.{snake(e.name)} import {e.name.replace(' ', '')}  # enum: {', '.join(e.literals)}")
+        out.append(f"from {adapter.import_of(model, eid)} import {pascal(e.name)}  # enum: {', '.join(e.literals)}")
     for cid, c in sorted(model.classes.items()):
-        name = c.name.replace(" ", "")
-        out.append(f"from app.{snake(c.name)} import {name}  # <<{c.stereotype or 'class'}>>")
-        ctor = constructor(sources.get(f"app/{snake(c.name)}.py", ""), name)
+        name = pascal(c.name)  # exactly the names the skeleton uses
+        out.append(f"from {adapter.import_of(model, cid)} import {name}  # <<{c.stereotype or 'class'}>>")
+        ctor = constructor(sources.get(adapter.module_of(model, cid), ""), name)
         if ctor:
             out.append(f"    constructor: {ctor}")
         out += [f"    {name}.{a.name}: {a.type.name}{'[]' if a.type.collection == 'list' else ''}" for a in c.attributes]
@@ -182,7 +182,7 @@ class CodeAgent:
             lines = source.splitlines()
             at = next(i for i, l in enumerate(lines) if l.startswith("from typing import TYPE_CHECKING")) + 1
             source = "\n".join(lines[:at] + imports + lines[at:]) + "\n"
-        cls = c.name.replace(" ", "")
+        cls = pascal(c.name)  # the class name the skeleton uses
         designed = {snake(o.name) for o in c.operations}
         for m in result.value.methods:
             name = snake(m.name.split(".")[-1].split("(")[0])

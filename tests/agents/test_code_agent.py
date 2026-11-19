@@ -140,3 +140,25 @@ def test_an_entry_point_command_that_is_not_the_app_is_replaced(design, tmp_path
     out = CodeAgent(llm).generate(design)
     assert out.entry.run == "python -m app.main"
     assert any("start command must run the generated app" in w for w in out.warnings)
+
+
+@pytest.mark.req("ENV-30", "ENV-31")
+def test_every_design_element_gets_its_own_module(design, tmp_path):
+    """Review 2026-11-19: two names that give the same module, or a class called "Main", overwrote each
+    other's file (or the entry point); lowercase or hyphenated names made the CodeAgent miss its class."""
+    m = design.model_copy(deep=True)
+    room, booking = (next(c for c in m.classes.values() if c.name == n) for n in ("Room", "Booking"))
+    room.name = "main"
+    m.enums[next(iter(m.enums))].name = "booking"  # collides with the class Booking
+    booking.name = "booking"
+    a = PythonAdapter()
+    files = a.scaffold(m)
+    paths = [a.module_of(m, eid) for eid in [*m.classes, *m.enums]]
+    assert len(set(paths)) == len(paths) and "app/main.py" not in paths
+    write(files, tmp_path)
+    assert a.check(tmp_path).ok, a.check(tmp_path).output
+    assert detect_drift(m, a.extract_structure(tmp_path)) == []
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = ByClass()
+    source, warnings, _ = CodeAgent(llm).fill_class(m, booking.id, files[a.module_of(m, booking.id)])
+    assert "timedelta(hours=24)" in source and not any("body not usable" in w for w in warnings)
