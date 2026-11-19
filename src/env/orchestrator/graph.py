@@ -330,7 +330,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         for rel, content in write_test_files(build, applied.resolved, model).items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(content, encoding="utf-8")
-        log.log("orchestrator", "P5", f"Running {len(build.functions)} test(s) with pytest (sandboxed, no secrets)")
+        log.log("orchestrator", "P5", f"Running {len(build.functions)} test(s) with pytest (separate process, no secrets)")
         run = run_tests(root)
         status = req_status(model, run)
         by_tst = {c.tst: c for c in run.cases if c.tst}
