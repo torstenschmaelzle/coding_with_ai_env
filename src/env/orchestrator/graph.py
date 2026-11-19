@@ -30,7 +30,7 @@ from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
 from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
-from env.deploy.verify import verify_deploy
+from env.deploy.verify import Check, verify_deploy
 from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -974,21 +974,33 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
                 f"({entry.kind}: `{entry.run}`) — verifying …")
         smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
+        if (root / TEST_DIR).exists():  # the deployed code against the generated tests (P5 decided on them)
+            run = run_tests(root)
+            c = run.counts
+            n = sum(c.values())
+            smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0,
+                                      f"{c.get('passed', 0)} of {n} passed", blocking=False))
         for c in smoke.checks:
             log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
                     level="info" if c.ok else "warning")
         return {"phase": "P6", "deploy_summary": {
             "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
-            "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in smoke.checks],
+            "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail, "blocking": c.blocking} for c in smoke.checks],
             "log": smoke.log, "entry": {"kind": entry.kind, "run": entry.run, "port": entry.port,
                                         "health": entry.health}}}
 
     def deploy_gate(state: EnvState) -> EnvState:
+        ok = (state.get("deploy_summary") or {}).get("ok")
+        options = ["approve", "retry", "reject", "change_earlier"] if ok else ["retry", "reject", "change_earlier"]
         reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
-                           "earlier": _earlier(state, True), "options": ["approve", "retry", "reject", "change_earlier"]})
+                           "earlier": _earlier(state, True), "options": options})  # no approval while it fails
         action = reply.get("action")
         if action == "change_earlier":
             return {"review_action": {**reply, "origin": "deploy_gate"}, "outcome": ""}
+        if action == "approve" and not ok:  # enforced here too, not only by the UI: an app that does not run
+            deps.events(state["run_id"]).log("orchestrator", "P6", "Not approved: the app does not run — "
+                                             "checking again", level="warning")
+            return {"outcome": "", "review_action": None}
         return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, ""), "review_action": None}
 
     def commit_p6(state: EnvState) -> EnvState:

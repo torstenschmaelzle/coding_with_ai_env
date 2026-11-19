@@ -32,7 +32,11 @@ def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
     m, run, view = at_p6_gate(tmp_path)
     g = view.gate
     assert g["ok"] and g["mode"] == "local"
-    assert [c["name"] for c in g["checks"]] == ["CLI answers --help"]
+    assert [c["name"] for c in g["checks"]] == ["CLI answers --help", "CLI starts without crashing",
+                                                "generated tests pass"]
+    assert g["options"][0] == "approve", "every blocking check passed"
+    tests = g["checks"][-1]
+    assert not tests["blocking"] and tests["detail"] == "1 of 2 passed", "P5's decision, reported again"
     docker = g["files"]["05-deploy/Dockerfile"]
     assert docker.startswith("# trace: ART-001, NOD-002"), "every deploy file names the design elements it realises"
     assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
@@ -225,3 +229,45 @@ def test_the_generated_web_app_can_be_started_and_opened(tmp_path):
         start_app(tmp_path, Entry("web", "bash -c evil"))
     with pytest.raises(ValueError, match="command-line app"):
         start_app(tmp_path, Entry("cli", "python -m app.main"))
+
+
+@pytest.mark.req("ENV-51")
+def test_a_page_that_fails_makes_the_deployment_fail(tmp_path):
+    """ADR 0015: an app that answers its health check but crashes on a real page is not deployed."""
+    _web_app(tmp_path, "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/health')\ndef health():\n"
+                       "    return {'ok': True}\n\n@app.get('/')\ndef home():\n    return {'home': 1}\n\n"
+                       "@app.get('/rooms')\ndef rooms():\n    return 1 / 0\n")
+    port = _free_port()
+    res = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
+    by = {c.name: c for c in res.checks}
+    assert by["app answers its health check"].ok and by["home page loads"].ok
+    assert not by["GET /rooms"].ok and by["GET /rooms"].detail == "HTTP 500"
+    assert not by["no error in the app's output"].ok and "ZeroDivisionError" in by["no error in the app's output"].detail
+    assert not res.ok
+
+
+@pytest.mark.req("ENV-51")
+def test_a_cli_that_crashes_on_start_is_not_deployed_but_one_that_waits_for_input_is(tmp_path):
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text("import sys\nif '--help' in sys.argv:\n    print('usage')\n    sys.exit(0)\n"
+                                 "import json\njson.load(open('tasks.json'))\n")
+    res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local")
+    crash = next(c for c in res.checks if c.name == "CLI starts without crashing")
+    assert not crash.ok and "FileNotFoundError" in crash.detail and not res.ok, "--help alone hid the crash"
+    (app / "main.py").write_text("name = input('Task: ')\nprint(name)\n")  # EOF on empty input is not a crash
+    assert next(c for c in verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local").checks
+                if c.name == "CLI starts without crashing").ok
+
+
+@pytest.mark.req("ENV-51", "ENV-02")
+def test_the_deployment_gate_offers_no_approval_while_the_app_does_not_run(tmp_path, monkeypatch):
+    import tests.fakes_code as fc
+    crashing = dict(fc.ENTRY, files=[{"path": "app/main.py", "content": "raise RuntimeError('boom on start')\n"}])
+    monkeypatch.setattr(fc, "ENTRY", crashing)
+    m, run, view = at_p6_gate(tmp_path)
+    assert not view.gate["ok"] and "approve" not in view.gate["options"]
+    m.resume(run, {"action": "approve"})  # refused: the gate does not offer it
+    m.wait(run)
+    assert m.view(run).status == "waiting" and m.view(run).gate["gate"] == "P6"
