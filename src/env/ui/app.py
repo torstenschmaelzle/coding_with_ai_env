@@ -106,13 +106,19 @@ def create_app(manager: RunManager) -> FastAPI:
         action = str(form.get("action", ""))
         if view.status != "waiting" or action not in (view.gate or {}).get("options", []):
             raise HTTPException(409, f"cannot '{action}' now (run is {view.status})")
+        sent = request.query_params.get("checkpoint")
+        if sent and sent != view.checkpoint:  # e.g. a double click: the first click already answered this gate
+            raise HTTPException(409, "this gate was already answered — the panel shows the current one")
         message: dict = {"action": action}
         if action == "answer":
             n = len(view.gate.get("questions", []))
             message["answers"] = [str(form.get(f"answer_{i}", "")).strip() or None for i in range(n)]
         if action == "revise":
             message["feedback"] = str(form.get("feedback", ""))
-        manager.resume(run_id, message)
+        try:
+            manager.resume(run_id, message)
+        except RuntimeError as e:  # the run started working in between (two clicks at once)
+            raise HTTPException(409, str(e)) from None
         return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
 
     @app.post("/runs/{run_id}/continue", response_class=HTMLResponse)
@@ -120,7 +126,10 @@ def create_app(manager: RunManager) -> FastAPI:
         view = run_or_404(run_id)
         if view.status not in ("stopped", "error"):
             raise HTTPException(409, f"run is {view.status}")
-        manager.continue_run(run_id)
+        try:
+            manager.continue_run(run_id)
+        except RuntimeError as e:
+            raise HTTPException(409, str(e)) from None
         return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
 
     @app.get("/runs/{run_id}/diagram", response_class=HTMLResponse)
