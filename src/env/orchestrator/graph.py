@@ -8,7 +8,7 @@ Agents never write: `draft` only previews the patch; `commit_p1` applies and com
 
 # implements: ENV-02, ENV-05, ENV-11, ENV-12
 
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, TypedDict
 
@@ -24,7 +24,7 @@ from env.agents.test import TestAgent, write_test_files
 from env.artefacts.ops import ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
-from env.deploy.render import DEPLOY_DIR, Entry, render_deploy
+from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import verify_deploy
 from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
@@ -371,6 +371,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         store.reset((DEPLOY_DIR,))
         model, root = store.load(), Path(state["project_root"])
         entry = Entry.from_summary(state.get("code_summary", {}).get("entry"))
+        entry = replace(entry, port=resolve_port(model, entry))  # files and smoke test use the same port
         files = render_deploy(model, entry)
         for rel, content in files.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)

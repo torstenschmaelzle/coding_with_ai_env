@@ -15,6 +15,7 @@ from env.artefacts.model import ProjectModel
 
 DEPLOY_DIR = "05-deploy"
 DEFAULT_IMAGE = "python:3.12-slim"
+DEFAULT_PORT = 8000
 
 
 @dataclass(frozen=True)
@@ -47,12 +48,32 @@ def container_command(entry: Entry) -> list[str]:
     return cmd
 
 
+def command_port(run: str) -> int | None:
+    """The `--port N` / `--port=N` of a start command, if it names one."""
+    cmd = shlex.split(run)
+    for i, arg in enumerate(cmd):
+        value = cmd[i + 1] if arg == "--port" and i + 1 < len(cmd) else arg[7:] if arg.startswith("--port=") else ""
+        if value.isdigit():
+            return int(value)
+    return None
+
+
+def resolve_port(model: ProjectModel, entry: Entry) -> int | None:
+    """The one port the deployment files and the smoke test both use. The start command wins (it is what
+    really runs), then the entry point's port, then the container node's; a web app defaults to 8000."""
+    nid, _ = _container_target(model)
+    node = model.nodes.get(nid) if nid else None
+    node_port = next((int(p.split(":")[-1]) for p in (node.ports if node else []) if p.split(":")[-1].isdigit()), None)
+    port = command_port(entry.run) or entry.port or node_port
+    return port or (DEFAULT_PORT if entry.kind == "web" else None)
+
+
 def render_deploy(model: ProjectModel, entry: Entry) -> dict[str, str]:
     nid, aid = _container_target(model)
     node = model.nodes.get(nid) if nid else None
     trace = ", ".join(x for x in (aid, nid) if x) or "no deployment element"
     image = (node.image if node and node.image and node.image.startswith("python") else None) or DEFAULT_IMAGE
-    port = entry.port or next((int(p.split(":")[-1]) for p in (node.ports if node else []) if p.split(":")[-1].isdigit()), None)
+    port = resolve_port(model, entry)
     health = entry.health or (node.healthcheck if node else None)
     cmd = container_command(entry)
     service = (node.name if node else "app").lower().replace(" ", "-") or "app"

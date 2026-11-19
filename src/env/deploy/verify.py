@@ -18,7 +18,7 @@ import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .render import Entry, container_command
+from .render import DEFAULT_PORT, Entry, container_command
 
 SAFE_ENV = ("PATH", "HOME", "LANG", "LC_ALL", "SYSTEMROOT", "TMPDIR")
 
@@ -78,7 +78,7 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
     env = _env({"PYTHONPATH": str(code), "HOME": str(root / ".env-run" / "home")})
     Path(env["HOME"]).mkdir(parents=True, exist_ok=True)
     if entry.kind == "web":
-        port = entry.port or 8000
+        port = entry.port or DEFAULT_PORT
         p = subprocess.Popen(cmd, cwd=code, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         try:
             ok, detail = _probe_http(f"http://127.0.0.1:{port}{entry.health or '/'}", timeout)
@@ -112,7 +112,7 @@ def _docker(root: Path, entry: Entry, timeout: float) -> SmokeResult:
     if b.returncode != 0:
         return res
     if entry.kind == "web":
-        port = entry.port or 8000
+        port = entry.port or DEFAULT_PORT
         name = f"env-smoke-{root.name.lower()}"
         subprocess.run(["docker", "rm", "-f", name], capture_output=True)
         up = subprocess.run(["docker", "run", "-d", "--name", name, "-p", f"{port}:{port}", tag],

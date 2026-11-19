@@ -102,3 +102,17 @@ def test_without_docker_auto_mode_falls_back_to_local(tmp_path, monkeypatch):
     (app / "main.py").write_text("import argparse\nargparse.ArgumentParser().parse_args()\n")
     res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"))
     assert res.mode == "local" and res.ok
+
+
+@pytest.mark.req("ENV-50", "ENV-51")
+def test_deploy_files_and_smoke_test_agree_on_one_port():
+    """Review 2026-11-19: the files fell back to the node's port, the smoke test to 8000."""
+    from env.deploy.render import resolve_port
+    m = _web_model()
+    m.nodes[next(iter(m.nodes))].ports = ["5000:5000"]
+    assert resolve_port(m, Entry("web", "python -m app.main")) == 5000, "the node's port when nothing else says"
+    assert resolve_port(m, Entry("web", "uvicorn app.main:app --port 8081", 9000)) == 8081, "the command wins"
+    assert resolve_port(m, Entry("web", "uvicorn app.main:app --port=8082")) == 8082
+    assert resolve_port(ProjectModel.empty("x"), Entry("web", "python -m app.main")) == 8000
+    assert resolve_port(ProjectModel.empty("x"), Entry("cli", "python -m app.main")) is None
+    assert "EXPOSE 5000" in render_deploy(m, Entry("web", "python -m app.main"))["05-deploy/Dockerfile"]
