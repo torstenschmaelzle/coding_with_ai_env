@@ -5,12 +5,14 @@ gate panel update over one SSE stream. The UI holds no state of its own — it r
 
 import asyncio
 import json
+import re
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
 from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from markupsafe import Markup, escape
 
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
@@ -22,10 +24,23 @@ PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4",
           ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")]
 
 
+TRACE_ID = re.compile(r"(?<![\w-])([A-Z]{2,4}-\d{3,})(?![\w-])")
+
+
+def tracelinks(line: str) -> Markup:
+    """Escape a code line and turn design IDs in `# trace:` comments into links (handled by the C5 script)."""
+    text = str(escape(line))
+    if "trace:" not in line:
+        return Markup(text)
+    head, _, tail = text.partition("trace:")
+    return Markup(head + "trace:" + TRACE_ID.sub(r'<a href="#\1" class="id">\1</a>', tail))
+
+
 def create_app(manager: RunManager) -> FastAPI:
     app = FastAPI(title="AI-assisted SE environment")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
+    templates.env.filters["tracelinks"] = tracelinks
 
     def run_or_404(run_id: str):
         if not manager.exists(run_id):
@@ -40,8 +55,12 @@ def create_app(manager: RunManager) -> FastAPI:
     def panel_context(view) -> dict:
         ctx = {"view": view, "gate": view.gate or {}}
         root = view.values.get("project_root")
-        if root and (ctx["gate"].get("gate") == "P2" or view.values.get("design_commit")):
+        if root and (ctx["gate"].get("gate") in ("P2", "P4") or view.values.get("design_commit")):
             ctx["diagrams"] = diagrams(ArtefactStore(root).load())
+        if root and (ctx["gate"].get("gate") == "P4" or view.values.get("code_commit")):
+            code_root = Path(root) / "03-code"
+            ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
+                                       if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
@@ -111,6 +130,17 @@ def create_app(manager: RunManager) -> FastAPI:
             svg, error = None, str(e)
         return templates.TemplateResponse(request, "_diagram.html", {"key": key, "svg": svg, "puml": puml,
                                                                        "error": error, "rid": run_id})
+
+    @app.get("/runs/{run_id}/code", response_class=HTMLResponse)
+    def code_file(request: Request, run_id: str, path: str):
+        """One generated file, with every `# trace: ID` turned into a link back into the design (C5)."""
+        view = run_or_404(run_id)
+        code_root = (Path(view.values["project_root"]) / "03-code").resolve()
+        file = (code_root / path).resolve()
+        if code_root not in file.parents or not file.is_file():
+            raise HTTPException(404, "no such file")
+        lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+        return templates.TemplateResponse(request, "_code.html", {"path": path, "lines": lines, "rid": run_id})
 
     @app.get("/runs/{run_id}/element/{eid}", response_class=HTMLResponse)
     def element(request: Request, run_id: str, eid: str):

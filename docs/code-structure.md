@@ -106,6 +106,18 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 
 `scripts/spike_b.py` — Spike B: live reliability of DeepSeek with our JSON contracts (validity, repairs, dropped references, tokens, latency) on the three showcase descriptions → `docs/report-notes/spike-b-results.md`.
 
+### `src/env/adapters`
+- **Purpose:** everything language-specific behind one `LanguageAdapter` protocol (ADR 0003, ADR 0007): skeleton generation, structure extraction, body patching, import check.
+- **Main types / functions:** `base.py` `LanguageAdapter` (`scaffold(model) -> {path: source}`, `extract_structure(root) -> CodeStructure`, `replace_body(source, qualname, body)`, `check(root) -> CheckResult`), `CodeSymbol` (qualname, kind, `trace` ID, implemented?), `CodeStructure` (`by_trace()`). `python/` `PythonAdapter`: every design class → `app/<snake>.py` with exact signatures and `# trace: CLS-/OP-/ATT-` comments (entities as dataclasses, `TYPE_CHECKING` imports against cycles); `ast` extraction; the import check runs in a subprocess without secrets and without writing `__pycache__`.
+- **Depends on:** `env.artefacts`. **Used by:** `env.agents.code`, `env.agents.test` (interface stubs), `env.consistency`.
+- **Requirements:** ENV-30, ENV-31, ENV-32 · **Related ADRs:** [0003](decisions/0003-multi-language-via-adapters.md), [0007](decisions/0007-python-ast-tree-sitter-for-others.md)
+
+### `src/env/consistency`
+- **Purpose:** deterministic checks between the design model and the code (P4 self-check, later P7 drift and repair).
+- **Main types / functions:** `drift.py` `detect_drift(model, structure) -> list[DriftFinding]` (match by `# trace:` comment, then by name; kinds `missing_in_code`, `missing_in_design`, `renamed`, `signature`), `check_code(model, adapter, root)`. v0 is two-way; the three-way version with a sync baseline follows in P7 (plan §2.3).
+- **Depends on:** `env.adapters`, `env.artefacts`. **Used by:** `env.orchestrator.graph` (P4 node: a freshly generated project must have drift 0).
+- **Requirements:** ENV-63, ENV-31
+
 ## Conventions
 
 - Every agent: a system prompt file, an explicit tool list (least privilege), typed input/output schema, a stopping condition.

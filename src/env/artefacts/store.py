@@ -68,7 +68,9 @@ class ArtefactStore:
         if not (self.root / ".git").exists():
             self._git("init", "-q")
         self.save(ProjectModel.empty(name))
-        self._git("add", "model")
+        # generated projects never commit bytecode or per-run scratch output (test reports, logs)
+        (self.root / ".gitignore").write_text("__pycache__/\n*.pyc\n.env-run/\n", encoding="utf-8")
+        self._git("add", "model", ".gitignore")
         self._git("commit", "-q", "-m", f"init: project {name}")
 
     # ---------- model
@@ -122,6 +124,9 @@ class ArtefactStore:
         self._git("commit", "-q", "--allow-empty", "-m", body, "-m", f"Gate: {gate}\nElements: {', '.join(approved) or 'none'}")
         return self._git("rev-parse", "HEAD").strip()
 
-    def reset(self) -> None:
-        self._git("checkout", "-q", "HEAD", "--", "model")
-        self._git("clean", "-q", "-fd", "--", "model")
+    def reset(self, paths: tuple[str, ...] = ("model",)) -> None:
+        """Drop everything since the last approval under `paths` (the model, and e.g. `03-code`)."""
+        for path in paths:
+            if self._git("ls-files", "--", path).strip():
+                self._git("checkout", "-q", "HEAD", "--", path)
+            self._git("clean", "-q", "-fdx", "--", path)
