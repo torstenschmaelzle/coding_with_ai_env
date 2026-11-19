@@ -267,7 +267,7 @@ class DesignDecision(Element):  # DEC-
 
 class TestCase(Element):  # TST-
     verifies: list[str]  # REQ/AC/UC/SEQ/TRN
-    level: Literal["unit", "integration", "scenario", "smoke"] = "unit"
+    level: Literal["unit", "integration", "scenario", "smoke", "regression"] = "unit"
     technique: str = ""  # e.g. boundary value, state transition
     oracle_ref: str | None = None  # AC-/BR- the expected values come from
     oracle_quote: str = ""  # exact text of the oracle
@@ -277,12 +277,27 @@ class TestCase(Element):  # TST-
     last_result: Literal["pass", "fail", "error", "not_run"] = "not_run"
 
 
-class ChangeRequest(Element):  # CR-
+class TicketEvent(Strict):
+    ts: str
+    state: str
+    note: str = ""
+
+
+TicketState = Literal["open", "reproduced", "fixing", "verified", "closed", "rejected", "cannot_reproduce"]
+
+
+class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
     kind: Literal["requirement", "design", "code", "bug"]
     text: str
     seeds: list[str] = []
     impact: list[str] = []
     commit: str | None = None
+    source: Literal["developer", "smoke_test", "test_run", "failure_analyst"] = "developer"
+    state: TicketState = "open"
+    target: str | None = None  # what the ticket is about: a REQ-…, a diagram key, a file in 03-code
+    evidence: str = ""  # error output, failed checks, the failing regression test
+    regression_test: str | None = None  # TST-… that reproduces a bug and stays (reproduce-first)
+    history: list[TicketEvent] = []
 
 
 class AcceptedDeviation(Element):  # DEV- — a drift finding the developer chose to keep
