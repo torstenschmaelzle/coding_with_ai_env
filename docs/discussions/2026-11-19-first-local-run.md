@@ -97,6 +97,32 @@ test that would catch it again, then fix. Can we build that without being able t
   `.env-home/`), a server log for the environment's own errors.
 - → ADR [0015](../decisions/0015-working-deployment-tickets-and-reproduce-first.md) proposed; Q24.
 
+## Implementation of ADR 0015 (branch `feat/working-deployment-tickets`)
+
+Valeria reviewed ADRs 0013–0015 ("all of the ADRs are good") and asked for 0015 to be built. Torsten still
+has to confirm them (Q19, Q23, Q24), so they stay *Proposed*. Built:
+
+- **P6:** every GET page without parameters must load, a CLI is really started (traceback = crash), the
+  generated tests run against the deployed code (reported, not blocking — P5 decided on them). No approval
+  while a blocking check fails — enforced in the graph, not only in the UI. Repair rounds (≤ 2):
+  FailureAnalyst locates the failure through the traceback and `# trace:`, the CodeAgent fixes one file.
+  "Ship anyway" opens a bug ticket; a `SPEC_AMBIGUITY` opens a requirement ticket.
+- **P7:** after a running deployment the run waits at the ticket queue. Requirement/design tickets →
+  change request (ADR 0014); code tickets → that file, then P4 review; bug tickets → regression test must
+  fail (else `cannot_reproduce`, no fix) → fix → regression green and no other test broken → P4 review →
+  forward; the deployment that contains the fix closes the ticket with its commit. Regression tests stay in
+  `04-tests/regression/`.
+- **Logging:** typed events, `history/events.jsonl` committed with every phase, `server.log` with
+  tracebacks.
+- Proven by automated tests with a scripted project that breaks the 2 h rule (red → fix → green, test
+  kept) and one whose "regression test" passes (no fix attempted).
+
+Different from the ADR text: the P6 checks are named by page or command, not by use case (there is no
+deterministic mapping from a use case to a route yet); a P6 repair is accepted by approving the deployment,
+not file by file in P4 (bug fixes in P7 do go through P4); no `gate_opened` event (gates are pure interrupt
+nodes and would log twice on resume); tickets from a later test run (source `test_run`) are not opened
+automatically yet.
+
 ## Open questions
 
 - Q22, Q23, Q24 in [open questions](../open-questions.md).
