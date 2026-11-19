@@ -2,7 +2,9 @@
 view → P2 gate (diagrams) → commit (plan §2, ADR 0008, ADR 0013).
 
 Gates are LangGraph `interrupt`s: the run is checkpointed (SqliteSaver) and waits for the developer.
-Nodes that interrupt do nothing else, because a resumed node is re-executed from its start.
+Nodes that interrupt do nothing else, because a resumed node is re-executed from its start. That includes
+LLM failures: a work node that fails returns `llm_error`, and the pure `llm_error` node asks the developer
+and sends the run back to the node that failed.
 Agents never write: `draft` only previews the patch; `commit_p1` applies and commits it after approval.
 """
 
@@ -64,6 +66,8 @@ class EnvState(TypedDict, total=False):
     test_commit: str
     deploy_summary: dict  # files, mode, checks, log
     deploy_commit: str
+    llm_error: dict | None  # gate payload of a failed LLM step (+ "node" to go back to); None when fine
+    retry_node: str
 
 
 @dataclass
@@ -76,16 +80,40 @@ class Deps:
     deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
 
 
+class StepFailed(Exception):
+    """An LLM step failed; carries the error gate shown to the developer (ENV-05)."""
+
+    def __init__(self, gate: dict):
+        super().__init__(gate["message"])
+        self.gate = gate
+
+
 def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "RequirementsAgent", phase: str = "P1"):
-    """Run an LLM step; on failure stop at an error gate (ENV-05) and retry when the developer says so."""
-    while True:
+    """Run an LLM step; on failure log it and leave the node, so the run stops at the `llm_error` gate.
+    The gate is not raised here: an `interrupt` inside a work node would, on resume, re-run the node and
+    replay the earlier answer for the next failure — one silent extra retry (review 2026-11-19)."""
+    try:
+        return fn()
+    except LLMError as e:
+        reason = "budget_exhausted" if isinstance(e, BudgetExhausted) else "agent_error"
+        deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error")
+        raise StepFailed({"gate": "error", "phase": phase, "reason": reason, "message": str(e), "step": what,
+                          "options": ["retry"]}) from None
+
+
+def _guarded(name: str, fn):
+    """A work node whose LLM failure routes to the `llm_error` gate instead of crashing or interrupting."""
+    def node(state: EnvState) -> EnvState:
         try:
-            return fn()
-        except LLMError as e:
-            reason = "budget_exhausted" if isinstance(e, BudgetExhausted) else "agent_error"
-            deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error")
-            interrupt({"gate": "error", "phase": phase, "reason": reason, "message": str(e), "step": what,
-                       "options": ["retry"]})
+            return {**fn(state), "llm_error": None}
+        except StepFailed as f:
+            return {"llm_error": {**f.gate, "node": name}}
+    return node
+
+
+def _or_error(route):
+    """Wrap a router: a failed LLM step goes to the error gate first."""
+    return lambda s: "llm_error" if s.get("llm_error") else route(s)
 
 
 def _rows(model, ids: list[str]) -> list[dict]:
@@ -190,6 +218,13 @@ def build_p1_graph(deps: Deps, checkpointer):
         sha = store.commit("P1", ids, message="requirements")
         deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})")
         return {"commit": sha, "phase": "P2"}
+
+    def llm_error(state: EnvState) -> EnvState:
+        """Error gate for a failed LLM step. Pure interrupt node; "retry" re-runs the node that failed."""
+        gate = dict(state["llm_error"])
+        node = gate.pop("node")
+        interrupt(gate)
+        return {"llm_error": None, "retry_node": node}
 
     def rejected(state: EnvState) -> EnvState:
         # drop everything since the last approval: the model draft and any generated code, tests or deploy files
@@ -402,16 +437,25 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"deploy_commit": sha, "phase": "P7"}
 
     g = StateGraph(EnvState)
+    guarded = ["clarify", "draft"]  # work nodes that call an LLM: their failures go to the llm_error gate
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
-             ("commit_p1", commit_p1), ("rejected", rejected)]
+             ("commit_p1", commit_p1), ("rejected", rejected), ("llm_error", llm_error)]
     if deps.design:
+        guarded.append("design")
         nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate), ("commit_p2", commit_p2)]
+    if deps.code:
+        guarded.append("code")
+    if deps.code and deps.tests:
+        guarded.append("tests")
     for name, fn in nodes:
-        g.add_node(name, fn)
+        g.add_node(name, _guarded(name, fn) if name in guarded else fn)
+    g.add_conditional_edges("llm_error", lambda s: s["retry_node"], guarded)
     g.add_edge(START, "clarify")
-    g.add_conditional_edges("clarify", lambda s: "ask" if s.get("questions") else "draft", ["ask", "draft"])
+    g.add_conditional_edges("clarify", _or_error(lambda s: "ask" if s.get("questions") else "draft"),
+                            ["ask", "draft", "llm_error"])
     g.add_conditional_edges("ask", lambda s: "clarify" if s.get("questions") else "draft", ["clarify", "draft"])
-    g.add_conditional_edges("draft", lambda s: "gate" if s.get("patch") else "draft_error", ["gate", "draft_error"])
+    g.add_conditional_edges("draft", _or_error(lambda s: "gate" if s.get("patch") else "draft_error"),
+                            ["gate", "draft_error", "llm_error"])
     g.add_conditional_edges("draft_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "draft",
                             ["rejected", "draft"])
     g.add_conditional_edges("gate", lambda s: {"approved": "commit_p1", "rejected": "rejected"}.get(s.get("outcome"), "draft"),
@@ -421,8 +465,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         g.add_edge("commit_p1", END)
         return g.compile(checkpointer=checkpointer)
     g.add_edge("commit_p1", "design")
-    g.add_conditional_edges("design", lambda s: "design_error" if s.get("design_problems") else "design_gate",
-                            ["design_error", "design_gate"])
+    g.add_conditional_edges("design", _or_error(lambda s: "design_error" if s.get("design_problems") else "design_gate"),
+                            ["design_error", "design_gate", "llm_error"])
     g.add_conditional_edges("design_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "design",
                             ["rejected", "design"])
     g.add_conditional_edges("design_gate", lambda s: {"approved": "commit_p2", "rejected": "rejected"}.get(
@@ -430,21 +474,21 @@ def build_p1_graph(deps: Deps, checkpointer):
     if not deps.code:
         g.add_edge("commit_p2", END)
         return g.compile(checkpointer=checkpointer)
-    g.add_node("code", code)
+    g.add_node("code", _guarded("code", code))
     g.add_node("code_gate", code_gate)
     g.add_node("commit_p4", commit_p4)
     g.add_edge("commit_p2", "code")
-    g.add_edge("code", "code_gate")
+    g.add_conditional_edges("code", _or_error(lambda s: "code_gate"), ["code_gate", "llm_error"])
     g.add_conditional_edges("code_gate", lambda s: {"approved": "commit_p4", "rejected": "rejected"}.get(
         s.get("outcome"), "code"), ["commit_p4", "rejected", "code"])
     if not deps.tests:
         g.add_edge("commit_p4", END)
         return g.compile(checkpointer=checkpointer)
-    g.add_node("tests", tests)
+    g.add_node("tests", _guarded("tests", tests))
     g.add_node("test_gate", test_gate)
     g.add_node("commit_p5", commit_p5)
     g.add_edge("commit_p4", "tests")
-    g.add_edge("tests", "test_gate")
+    g.add_conditional_edges("tests", _or_error(lambda s: "test_gate"), ["test_gate", "llm_error"])
     g.add_conditional_edges("test_gate", lambda s: {"approved": "commit_p5", "rejected": "rejected"}.get(
         s.get("outcome"), "tests"), ["commit_p5", "rejected", "tests"])
     if not deps.deploy_mode:
