@@ -16,6 +16,7 @@ from markupsafe import Markup, escape
 
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
+from env.orchestrator.review import first_open
 from env.orchestrator.runner import RunManager
 from env.render import RenderError, diagrams, render, to_svg
 
@@ -52,8 +53,11 @@ def create_app(manager: RunManager) -> FastAPI:
         return {"model": cfg.model, "mode": cfg.mode, "tokens_today": manager.llm.ledger.tokens_today(),
                 "limit": cfg.daily_token_limit}
 
-    def panel_context(view) -> dict:
+    def panel_context(view, focus: str | None = None) -> dict:
         ctx = {"view": view, "gate": view.gate or {}}
+        items = ctx["gate"].get("items") or []
+        keys = {i["key"] for i in items}
+        ctx["focus"] = focus if focus in keys else first_open(items)  # the item shown (ADR 0014)
         root = view.values.get("project_root")
         if root and (ctx["gate"].get("gate") in ("P2", "P4") or view.values.get("design_commit")):
             ctx["diagrams"] = diagrams(ArtefactStore(root).load())
@@ -96,8 +100,8 @@ def create_app(manager: RunManager) -> FastAPI:
             "description": view.values.get("description", "")})
 
     @app.get("/runs/{run_id}/panel", response_class=HTMLResponse)
-    def panel(request: Request, run_id: str):
-        return templates.TemplateResponse(request, "_panel.html", panel_context(run_or_404(run_id)))
+    def panel(request: Request, run_id: str, focus: str | None = None):
+        return templates.TemplateResponse(request, "_panel.html", panel_context(run_or_404(run_id), focus))
 
     @app.post("/runs/{run_id}/resume", response_class=HTMLResponse)
     async def resume(request: Request, run_id: str):
@@ -113,8 +117,12 @@ def create_app(manager: RunManager) -> FastAPI:
         if action == "answer":
             n = len(view.gate.get("questions", []))
             message["answers"] = [str(form.get(f"answer_{i}", "")).strip() or None for i in range(n)]
-        if action == "revise":
+        if action in ("revise", "change_item"):
             message["feedback"] = str(form.get("feedback", ""))
+        if form.get("item"):  # a decision about one review item (ADR 0014)
+            message["item"] = str(form.get("item"))
+        if action == "edit_item":
+            message["fields"] = {k: str(v) for k, v in form.items() if k not in ("action", "item", "feedback")}
         try:
             manager.resume(run_id, message)
         except RuntimeError as e:  # the run started working in between (two clicks at once)

@@ -1,0 +1,12 @@
+{# Review list (ADR 0014): every item of the phase with its status; one is shown at a time. #}
+{% set done = items|selectattr("status", "equalto", "approved")|list|length %}
+<nav class="review-nav" aria-label="Review items">
+  <div class="review-count">{{ done }} of {{ items|length }} approved</div>
+  {% for i in items %}
+    {% if loop.first or i.group != loop.previtem.group %}<div class="review-group">{{ i.group }}</div>{% endif %}
+    <button type="button" class="review-item st-{{ i.status }}{% if i.key == focus %} active{% endif %}" data-show="{{ i.key }}">
+      <span class="dot" title="{{ i.status }}"></span><span class="rt">{{ i.title }}</span>
+      {% if i.status != "approved" and i.status != "pending" %}<span class="chip st-{{ i.status }}">{{ i.status }}</span>{% endif %}
+    </button>
+  {% endfor %}
+</nav>

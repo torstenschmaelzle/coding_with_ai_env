@@ -77,31 +77,39 @@
   </script>
 
 {% elif view.status == "waiting" and gate.gate == "P1" %}
-  <h2>Requirements — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
-  <p class="muted">{{ gate.summary }}. Nothing is written until you approve.</p>
+  {% set items = gate["items"] %}
+  <h2>Requirements — review one at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">{{ gate.summary }}. Approve each requirement, edit it in place, or ask the agent to change it; every change is checked against the other requirements. The phase is done when every item is approved.</p>
   {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
-  <table>
-    <tr><th>ID</th><th>Requirement and acceptance criteria</th><th>Kind</th><th>Priority</th></tr>
-    {% for r in gate.requirements %}
-    <tr>
-      <td><span class="id">{{ r.id }}</span></td>
-      <td><strong>{{ r.name }}</strong>{% for f in r.flags %} <span class="chip flag">{{ f }}</span>{% endfor %}
-        {% if r.description %}<div class="muted">{{ r.description }}</div>{% endif %}
-        {% if r.acceptance %}<ul class="ac">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span> Given {{ a.given }}, when {{ a.when }}, then {{ a.then }}</li>{% endfor %}</ul>
-        {% else %}<div class="notice">No acceptance criteria — this cannot be tested yet.</div>{% endif %}</td>
-      <td>{{ r.kind|replace("_", "-") }}</td><td>{{ r.priority }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Split REQ-001 into booking and cancelling; the limit is 3 h, not 2 h."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve requirements</button>
-      <button name="action" value="revise">Revise with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
-    </div>
-  </form>
+  <div class="review">
+    {% include "_review_nav.html" %}
+    <section class="review-detail">
+      {% for r in gate.requirements %}{% include "_req_card.html" %}{% endfor %}
+      {% for key, title, rows in [("rules", "Business rules", gate.rules or []), ("glossary", "Glossary", gate.glossary or [])] if rows %}
+        {% set item = items|selectattr("key", "equalto", key)|first %}
+        <article class="review-card" data-item="{{ key }}"{% if key != focus %} hidden{% endif %}>
+          <header><span class="chip st-{{ item.status }}">{{ item.status }}</span></header>
+          <h3 class="card-title">{{ title }}</h3>
+          <dl class="terms">{% for t in rows %}<dt><span class="id">{{ t.id }}</span> {{ t.name }}</dt><dd>{{ t.text }}</dd>{% endfor %}</dl>
+          <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+            <input type="hidden" name="item" value="{{ key }}">
+            <div class="actions"><button class="primary" name="action" value="approve_item"{% if item.status == "approved" %} disabled{% endif %}>{{ "Approved" if item.status == "approved" else "Approve " ~ title|lower }}</button></div>
+          </form>
+        </article>
+      {% endfor %}
+    </section>
+  </div>
+  <details class="phase-actions">
+    <summary>All requirements at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on the whole draft, e.g. “Add a requirement for cancelling.” Redrafting keeps your edits as the starting point but clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve"{% if gate.conflicts %} disabled title="resolve the conflicts first"{% endif %}>Approve all remaining</button>
+        <button name="action" value="revise">Redraft everything with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
 
 {% elif view.status == "waiting" and gate.gate == "P2" %}
   <h2>Design — review and approve</h2>
