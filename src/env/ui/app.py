@@ -60,7 +60,9 @@ def create_app(manager: RunManager) -> FastAPI:
         ctx["focus"] = focus if focus in keys else first_open(items)  # the item shown (ADR 0014)
         root = view.values.get("project_root")
         if root and (ctx["gate"].get("gate") in ("P2", "P4") or view.values.get("design_commit")):
-            ctx["diagrams"] = diagrams(ArtefactStore(root).load())
+            model = ArtefactStore(root).load()
+            ctx["diagrams"] = diagrams(model)
+            ctx["sources"] = {i["key"]: render(i["key"], model) for i in items if ctx["gate"].get("gate") == "P2"}
         if root and (ctx["gate"].get("gate") == "P4" or view.values.get("code_commit")):
             code_root = Path(root) / "03-code"
             ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")

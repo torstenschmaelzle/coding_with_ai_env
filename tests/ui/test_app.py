@@ -89,10 +89,17 @@ def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
     m.wait(run)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Design — review and approve" in panel
+    assert "Design — review one diagram at a time" in panel and "REQ-777" in panel, "dropped references are shown"
+    assert 'data-item="use_case"' in panel and "Edit PlantUML source" in panel and "@startuml" in panel
+    assert panel.index("Domain model") > panel.index(">Next<"), "later views are listed as upcoming"
+    for _ in range(5):  # domain, classes, sequences, states, deployment
+        m.resume(run, {"action": "approve"})
+        m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
     for title in ["Use cases", "Domain model", "Design classes", "Booking lifecycle", "Book room", "Deployment"]:
         assert title in panel, title
-    assert "REQ-777" in panel, "dropped references are shown"
+    for group in ["Scenarios", "Structure", "Behaviour", "Architecture"]:
+        assert f'review-group">{group}' in panel, group
     d = c.get(f"/runs/{run}/diagram", params={"key": "sequence:SEQ-001"}).text
     assert "MSG-001" in d  # SVG link, or the PlantUML source when no jar is installed
     el = c.get(f"/runs/{run}/element/UC-001").text
