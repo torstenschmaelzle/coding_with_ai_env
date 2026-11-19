@@ -102,3 +102,63 @@ def p2_items(model: ProjectModel, generated: list[str], notes: dict | None = Non
                              status_of(element_status(model, ids)), notes.get(key, ""))
                 items.append({**item, "view": view})
     return items
+
+
+# ---------------------------------------------------------------- P4/P5: one item per file
+P4_ORDER = ["Enumerations", "Entities", "Services", "Entry point", "Dependencies", "Package"]
+
+
+def project_files(root: Path) -> list[str]:
+    if not root.exists():
+        return []
+    skip = {"__pycache__", ".venv", ".pytest_cache"}
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob("*") if p.is_file() and not skip & set(p.parts))
+
+
+def file_status(path: Path, rel: str, approvals: dict, suspect: dict) -> str:
+    if rel in suspect:
+        return "suspect"
+    return "approved" if approvals.get(rel) and approvals.get(rel) == file_hash(path) else "pending"
+
+
+def p4_items(model: ProjectModel, root: Path, approvals: dict, notes: dict | None = None,
+             suspect: dict | None = None) -> list[dict]:
+    """Every generated file, in the order a reader understands it: enums, entities, services, glue."""
+    from env.adapters.python import PythonAdapter
+    a, notes, suspect = PythonAdapter(), notes or {}, suspect or {}
+    owner = {a.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
+
+    def group(rel: str) -> str:
+        eid = owner.get(rel)
+        if eid in model.enums:
+            return "Enumerations"
+        if eid:
+            return "Entities" if model.classes[eid].stereotype in ("entity", "dto") else "Services"
+        if rel == "requirements.txt":
+            return "Dependencies"
+        return "Package" if rel.endswith("__init__.py") else "Entry point"
+
+    items = []
+    for rel in project_files(root):
+        eid = owner.get(rel)
+        title = rel.rsplit("/", 1)[-1]
+        items.append({**_item(rel, "file", group(rel), title, [eid] if eid else [],
+                              file_status(root / rel, rel, approvals, suspect), suspect.get(rel) or notes.get(rel, "")),
+                      "element": eid})
+    return sorted(items, key=lambda i: (P4_ORDER.index(i["group"]), i["key"]))
+
+
+def p5_items(root: Path, approvals: dict, notes: dict | None = None, suspect: dict | None = None,
+             names: dict | None = None) -> list[dict]:
+    """One item per generated test module (one per requirement), then the shared conftest."""
+    notes, suspect, names = notes or {}, suspect or {}, names or {}
+    items = []
+    for rel in project_files(root):
+        if not rel.endswith(".py"):
+            continue
+        group = "Shared" if rel.endswith("conftest.py") else "Tests per requirement"
+        rid = names.get(rel)
+        items.append({**_item(rel, "test_module", group, rid or rel.rsplit("/", 1)[-1], [rid] if rid else [],
+                              file_status(root / rel, rel, approvals, suspect), suspect.get(rel) or notes.get(rel, "")),
+                      "requirement": rid})
+    return sorted(items, key=lambda i: (i["group"] == "Shared", i["key"]))

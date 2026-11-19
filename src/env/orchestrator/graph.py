@@ -19,7 +19,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from env.adapters.python import PythonAdapter
-from env.agents.code import CodeAgent
+from env.agents.code import CodeAgent, CodeResult
 from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, view_diagrams
 from env.consistency.drift import detect_drift
 from env.agents.requirements import (Clarification, RequirementsAgent, current_draft, form_to_revision,
@@ -34,7 +34,7 @@ from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
 from .events import EventLog
-from .review import complete, in_conflict, p1_items, p2_items
+from .review import complete, file_hash, in_conflict, p1_items, p2_items, p4_items, p5_items, project_files
 
 ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  # review decisions (ADR 0014)
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
@@ -78,6 +78,8 @@ class EnvState(TypedDict, total=False):
     design_generated: list[str]  # P2 views generated so far, in VIEWS order (one view, then its review)
     design_restart: bool  # "redesign everything": drop the P2 draft and start again from the first view
     design_next: str  # where design_apply goes: gate | design (next view) | commit
+    file_approvals: dict  # P4/P5: path -> content hash the developer approved (an edit reopens the file)
+    file_suspect: dict  # P4/P5: path -> why it must be looked at again (change upstream, ADR 0014)
     retry_node: str
 
 
@@ -484,35 +486,117 @@ def build_p1_graph(deps: Deps, checkpointer):
         for rel, content in result.files.items():
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(content, encoding="utf-8")
-        adapter = deps.code.adapter
-        check = adapter.check(root)
-        structure = adapter.extract_structure(root)
-        drift = detect_drift(model, structure)
-        stubs = [s.qualname for s in structure.symbols if s.kind == "method" and not s.implemented]
         for w in result.warnings:
             log.log(deps.code.name, "P4", w, level="warning")
+        e = result.entry
+        summary = {"warnings": result.warnings, "tokens": result.tokens,
+                   "provenance": "REPLAY" if result.cached else "LIVE",
+                   "entry": {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health} if e else None}
+        return {"phase": "P4", "code_summary": _code_checks(state, summary), "file_approvals": {},
+                "file_suspect": {}, "review_notes": {}}
+
+    def _code_checks(state: EnvState, summary: dict) -> dict:
+        """Import check, drift and stubs of the code as it is now; drift per file for the review items."""
+        log, model = deps.events(state["run_id"]), ArtefactStore(state["project_root"]).load()
+        root, adapter = Path(state["project_root"]) / CODE_DIR, deps.code.adapter
+        check, structure = adapter.check(root), adapter.extract_structure(root)
+        drift = detect_drift(model, structure)
+        stubs = [s.qualname for s in structure.symbols if s.kind == "method" and not s.implemented]
+        files = {sym.qualname: sym.file for sym in structure.symbols}  # code side of a finding
+        module = {eid: adapter.module_of(model, eid) for eid in [*model.enums, *model.classes]}
+        for cid, c in model.classes.items():  # design side: members live in their class's module
+            module.update({x.id: module[cid] for x in [*c.attributes, *c.operations]})
+        per_file: dict[str, list[str]] = {}
+        for f in drift:
+            rel = files.get(f.code or "") or (f.code if (f.code or "").endswith(".py") else None) \
+                or module.get(f.design_id or "")
+            if rel:
+                per_file.setdefault(rel, []).append(f.message)
         log.log("orchestrator", "P4", ("✓ every module imports" if check.ok else "✗ import check failed")
                 + f" · drift against the design: {len(drift)} · stubs left: {len(stubs)}",
                 level="info" if check.ok and not drift else "warning")
-        e = result.entry
-        return {"phase": "P4", "code_summary": {
-            "files": sorted(result.files), "check_ok": check.ok, "check_output": check.output[-2000:],
-            "drift": [f.message for f in drift], "stubs": stubs, "warnings": result.warnings, "tokens": result.tokens,
-            "provenance": "REPLAY" if result.cached else "LIVE",
-            "entry": {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health} if e else None}}
+        return {**summary, "files": project_files(root), "check_ok": check.ok, "check_output": check.output[-2000:],
+                "drift": [f.message for f in drift], "drift_by_file": per_file, "stubs": stubs}
 
     def code_gate(state: EnvState) -> EnvState:
+        """P4 review gate: one item per file, in reading order. Pure interrupt node."""
+        model, root = ArtefactStore(state["project_root"]).load(), Path(state["project_root"]) / CODE_DIR
         reply = interrupt({"gate": "P4", "phase": "P4", **state.get("code_summary", {}),
-                           "options": ["approve", "revise", "reject"]})
+                           "items": p4_items(model, root, state.get("file_approvals") or {},
+                                             state.get("review_notes"), state.get("file_suspect")),
+                           "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item"]})
         action = reply.get("action")
         if action == "revise":
-            return {"code_feedback": (reply.get("feedback") or "").strip() or "Improve the code.", "outcome": ""}
-        return {"outcome": "approved" if action == "approve" else "rejected"}
+            return {"code_feedback": (reply.get("feedback") or "").strip() or "Improve the code.", "outcome": "",
+                    "review_action": None}
+        if action == "reject":
+            return {"outcome": "rejected", "review_action": None}
+        return {"review_action": reply, "outcome": ""}
+
+    def code_apply(state: EnvState) -> EnvState:
+        """One review decision on a file. A change request regenerates only that class's bodies (signatures
+        come from the design and stay) or only the entry point; an edit is saved as it is. Checks re-run."""
+        act, log = state.get("review_action") or {}, deps.events(state["run_id"])
+        store = ArtefactStore(state["project_root"])
+        model, root = store.load(), Path(state["project_root"]) / CODE_DIR
+        approvals, notes = dict(state.get("file_approvals") or {}), dict(state.get("review_notes") or {})
+        suspect = dict(state.get("file_suspect") or {})
+        action, key = act.get("action"), act.get("item")
+        items = {i["key"]: i for i in p4_items(model, root, approvals, notes, suspect)}
+        item, summary = items.get(key), dict(state.get("code_summary") or {})
+        if action == "approve":
+            for rel in items:
+                approvals[rel] = file_hash(root / rel)
+                suspect.pop(rel, None)
+            log.log("developer", "P4", "Approved every file")
+        elif item is None:
+            log.log("orchestrator", "P4", f"Unknown file {key!r}", level="warning")
+        elif action == "approve_item":
+            approvals[key] = file_hash(root / key)
+            suspect.pop(key, None)
+            log.log("developer", "P4", f"Approved {key}")
+        elif action == "edit_item":
+            (root / key).write_text((act.get("fields") or {}).get("content", "").replace("\r\n", "\n"), encoding="utf-8")
+            notes[key] = "edited by the developer"
+            log.log("developer", "P4", f"Edited {key}")
+            summary = _code_checks(state, summary)
+        elif action == "change_item":
+            feedback = (act.get("feedback") or "").strip() or "Improve this file."
+            log.log(deps.code.name, "P4", f"Changing {key}: {feedback}")
+            if item["element"] in model.classes:
+                skeleton = deps.code.adapter.scaffold(model)[key]
+                source, warnings, r = _with_retry(state, deps, f"change {key}", lambda: deps.code.fill_class(
+                    model, item["element"], skeleton, feedback), agent=deps.code.name, phase="P4")
+                (root / key).write_text(source, encoding="utf-8")
+            elif item["group"] == "Entry point" or key == "requirements.txt":
+                out = CodeResult(files={})
+                r = _with_retry(state, deps, f"change {key}", lambda: deps.code.entrypoint(model, out, feedback),
+                                agent=deps.code.name, phase="P4")
+                for rel, content in out.files.items():
+                    (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                    (root / rel).write_text(content, encoding="utf-8")
+                warnings, e = out.warnings, out.entry
+                summary["entry"] = {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health}
+            else:
+                log.log("orchestrator", "P4", f"{key} has nothing to generate — edit it instead", level="warning")
+                return {"review_action": None}
+            for w in warnings:
+                log.log(deps.code.name, "P4", w, level="warning")
+            log.log(deps.code.name, "P4", f"{key} regenerated", tokens=r.prompt_tokens + r.completion_tokens,
+                    cached=r.cached)
+            notes[key] = f"changed as asked: {feedback}"
+            suspect.pop(key, None)
+            summary = _code_checks(state, summary)
+        else:
+            log.log("orchestrator", "P4", f"Cannot {action} {key}", level="warning")
+        done = complete(p4_items(model, root, approvals, notes, suspect))
+        return {"file_approvals": approvals, "review_notes": notes, "file_suspect": suspect, "review_action": None,
+                "code_summary": summary, "outcome": "approved" if done else ""}
 
     def commit_p4(state: EnvState) -> EnvState:
         sha = ArtefactStore(state["project_root"]).commit("P4", [], message="code")
         deps.events(state["run_id"]).log("orchestrator", "P4", f"Code approved and committed ({sha[:7]})")
-        return {"code_commit": sha, "phase": "P5", "code_feedback": ""}
+        return {"code_commit": sha, "phase": "P5", "code_feedback": "", "review_notes": {}}
 
     def tests(state: EnvState) -> EnvState:
         """Plan from the acceptance criteria → TestAgent (interface only) → pytest → status per requirement."""
@@ -616,7 +700,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate),
                   ("design_apply", design_apply), ("commit_p2", commit_p2)]
     if deps.code:
-        guarded.append("code")
+        guarded += ["code", "code_apply"]
     if deps.code and deps.tests:
         guarded.append("tests")
     for name, fn in nodes:
@@ -652,11 +736,14 @@ def build_p1_graph(deps: Deps, checkpointer):
         return g.compile(checkpointer=checkpointer)
     g.add_node("code", _guarded("code", code))
     g.add_node("code_gate", code_gate)
+    g.add_node("code_apply", _guarded("code_apply", code_apply))
     g.add_node("commit_p4", commit_p4)
     g.add_edge("commit_p2", "code")
     g.add_conditional_edges("code", _or_error(lambda s: "code_gate"), ["code_gate", "llm_error"])
-    g.add_conditional_edges("code_gate", lambda s: {"approved": "commit_p4", "rejected": "rejected"}.get(
-        s.get("outcome"), "code"), ["commit_p4", "rejected", "code"])
+    g.add_conditional_edges("code_gate", lambda s: "rejected" if s.get("outcome") == "rejected" else
+                            "code_apply" if s.get("review_action") else "code", ["code_apply", "rejected", "code"])
+    g.add_conditional_edges("code_apply", _or_error(lambda s: "commit_p4" if s.get("outcome") == "approved" else
+                                                    "code_gate"), ["commit_p4", "code_gate", "llm_error"])
     if not deps.tests:
         g.add_edge("commit_p4", END)
         return g.compile(checkpointer=checkpointer)
