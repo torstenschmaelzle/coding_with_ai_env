@@ -59,3 +59,14 @@ first time. No second provider.
   Torsten will add her to the GitHub repo (Q16 stays open until then).
 - Branch protection is not needed (Q17 resolved): the `pre-push` hook and the CI branch guard are enough.
 - Implementation starts with W1 (plan §5): project scaffold, artefact schema v0, `LLMClient`.
+
+## W1 progress (same day)
+
+- **Spike A: go.** LangGraph `interrupt` + `SqliteSaver` + resume through FastAPI/HTMX/SSE works; a server
+  restart in the middle of the P1 review gate loses nothing (tested in `test_restart_resumes_from_checkpoint`
+  and by hand in the browser).
+- **RequirementsAgent design choice:** the LLM answers in a domain-shaped JSON (requirements, rules, glossary
+  with its own keys), and code builds the `ModelPatch`. Reason: a flash model is more reliable with plain
+  domain JSON than with patch syntax and `$handles`; wrong references are dropped and shown as warnings.
+  Spike B (patch validity rate with the real model) still needs the lab key.
+- PRs: #2 schema v0, #3 LLMClient, #4 P1 end to end (stacked in that order).

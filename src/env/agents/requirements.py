@@ -1,0 +1,168 @@
+"""RequirementsAgent (P1): clarifying questions first, then a requirements draft (plan §2.1).
+
+The LLM never writes patch syntax or IDs. It answers in a domain-shaped JSON (`RequirementsDraft`), and
+`to_patch` turns that into a `ModelPatch` deterministically — robust with a small model, and every
+reference the LLM got wrong is dropped and reported instead of corrupting the model.
+"""
+
+# implements: ENV-10, ENV-11, ENV-13
+
+import json
+from dataclasses import dataclass, field
+from typing import Literal
+
+from pydantic import BaseModel
+
+from env.artefacts.ops import ModelOp, ModelPatch
+from env.llm.client import LLMClient, LLMResult
+
+from .prompts import load_prompt
+
+MAX_ROUNDS = 2
+
+
+class ClarifyingQuestion(BaseModel):
+    question: str
+    why: str = ""
+    options: list[str] = []
+    assumption_if_unanswered: str = ""
+
+
+class ClarifyOutput(BaseModel):
+    questions: list[ClarifyingQuestion] = []
+    ready: bool = False
+
+
+class Clarification(BaseModel):
+    """A question as asked in the UI, with the developer's answer (None = take the assumption)."""
+
+    question: str
+    answer: str | None = None
+    why: str = ""
+    options: list[str] = []
+    assumption_if_unanswered: str = ""
+
+
+class DraftCriterion(BaseModel):
+    given: str
+    when: str
+    then: str
+
+
+class DraftRequirement(BaseModel):
+    key: str
+    name: str
+    description: str = ""
+    kind: Literal["functional", "non_functional"]
+    priority: Literal["must", "should", "could"] = "must"
+    nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
+    acceptance: list[DraftCriterion] = []
+    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []
+    based_on_questions: list[int] = []
+
+
+class DraftRule(BaseModel):
+    key: str
+    name: str
+    condition: str
+    requirement_keys: list[str] = []
+
+
+class DraftTerm(BaseModel):
+    term: str
+    description: str = ""
+    synonyms: list[str] = []
+
+
+class RequirementsDraft(BaseModel):
+    requirements: list[DraftRequirement]
+    business_rules: list[DraftRule] = []
+    glossary: list[DraftTerm] = []
+
+
+@dataclass
+class DraftResult:
+    draft: RequirementsDraft
+    patch: ModelPatch
+    warnings: list[str] = field(default_factory=list)
+    llm: LLMResult | None = None
+
+
+def _answered(clarifications: list[Clarification]) -> str:
+    if not clarifications:
+        return "(none)"
+    return "\n".join(f"{i}: {c.question} → {c.answer if c.answer else f'(no answer; assume: {c.assumption_if_unanswered})'}"
+                     for i, c in enumerate(clarifications))
+
+
+class RequirementsAgent:
+    name = "RequirementsAgent"
+    phase = "P1"
+
+    def __init__(self, llm: LLMClient):
+        self.llm = llm
+
+    def clarify(self, description: str, answered: list[Clarification], round: int) -> LLMResult[ClarifyOutput]:
+        if round > MAX_ROUNDS:  # loop cap enforced in code (NFR-06)
+            return LLMResult(ClarifyOutput(questions=[], ready=True), cached=False, repairs=0,
+                             prompt_tokens=0, completion_tokens=0)
+        return self.llm.call(self.name, load_prompt("requirements.clarify"),
+                             {"description": description, "answered": _answered(answered), "round": round},
+                             ClarifyOutput, phase=self.phase)
+
+    def draft(self, description: str, clarifications: list[Clarification], feedback: str = "",
+              previous: dict | None = None) -> DraftResult:
+        result = self.llm.call(self.name, load_prompt("requirements.draft"), {
+            "description": description,
+            "answered": _answered(clarifications),
+            "previous": json.dumps(previous, ensure_ascii=False, indent=1) if previous else "(none)",
+            "feedback": feedback or "(none)",
+        }, RequirementsDraft, phase=self.phase)
+        patch, warnings = self.to_patch(result.value, clarifications, result.provenance)
+        return DraftResult(result.value, patch, warnings, result)
+
+    def to_patch(self, draft: RequirementsDraft, clarifications: list[Clarification],
+                 provenance: str = "LIVE") -> tuple[ModelPatch, list[str]]:
+        ops: list[ModelOp] = []
+        warnings: list[str] = []
+        used_q = sorted({i for r in draft.requirements for i in r.based_on_questions if 0 <= i < len(clarifications)})
+        q_handle = {i: f"$q{i}" for i in used_q}
+        for i in used_q:
+            c = clarifications[i]
+            ops.append(ModelOp(op="add", kind="clarification", id=q_handle[i], reason="asked in P1", fields={
+                "name": c.question[:80], "question": c.question, "answer": c.answer, "options": c.options,
+                "assumption_if_unanswered": c.assumption_if_unanswered or None}))
+
+        r_handle = {r.key: f"$r{n}" for n, r in enumerate(draft.requirements)}
+        for n, r in enumerate(draft.requirements):
+            sources = []
+            for i in r.based_on_questions:
+                if i in q_handle:
+                    sources.append(q_handle[i])
+                else:
+                    warnings.append(f"requirement {r.key} refers to unknown question {i}")
+            ops.append(ModelOp(op="add", kind="requirement", id=r_handle[r.key], reason="derived from the description",
+                               fields={"name": r.name, "description": r.description, "kind": r.kind,
+                                       "priority": r.priority, "nfr_category": r.nfr_category, "flags": r.flags,
+                                       "source_clarifications": sources,
+                                       "acceptance": [{"id": f"$a{n}_{j}", **ac.model_dump()}
+                                                      for j, ac in enumerate(r.acceptance)]}))
+
+        for n, b in enumerate(draft.business_rules):
+            ops.append(ModelOp(op="add", kind="business_rule", id=f"$b{n}", reason="rule stated in the requirements",
+                               fields={"name": b.name, "condition": b.condition}))
+            for key in b.requirement_keys:
+                if key in r_handle:
+                    ops.append(ModelOp(op="link", kind="trace", id=f"$b{n}", reason=f"rule comes from {key}",
+                                       fields={"target": r_handle[key], "type": "derives"}))
+                else:
+                    warnings.append(f"business rule {b.key} refers to unknown requirement {key}")
+
+        for n, g in enumerate(draft.glossary):
+            ops.append(ModelOp(op="add", kind="glossary_term", id=f"$t{n}", reason="domain term",
+                               fields={"name": g.term, "description": g.description, "synonyms": g.synonyms}))
+
+        summary = (f"{len(draft.requirements)} requirement(s), {len(draft.business_rules)} business rule(s), "
+                   f"{len(draft.glossary)} glossary term(s), {len(used_q)} clarification(s)")
+        return ModelPatch(agent=self.name, phase=self.phase, ops=ops, summary=summary,
+                          provenance=provenance), warnings
