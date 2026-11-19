@@ -158,3 +158,15 @@ def test_reasoning_level_is_part_of_the_cache_key(tmp_path):
     for level in ("low", "off", "low"):
         LLMClient(LLMConfig(api_key="k", mode="replay", cache_path=tmp_path / "c.sqlite", reasoning=level), T()).call("A", p, {}, Out)
     assert seen == ["low", "off"], "second 'low' call is a cache hit, 'off' is not"
+
+
+@pytest.mark.req("ENV-05", "NFR-04")
+def test_an_answer_that_stays_invalid_is_not_replayed(tmp_path):
+    """Review 2026-11-19: the invalid answer and its failed repairs stayed in the cache, so in replay mode
+    "retry" at the error gate served the same failure forever."""
+    with pytest.raises(LLMOutputError):
+        call(client(tmp_path, FakeTransport("bad", "still bad", "nope")))
+    t = FakeTransport(GOOD)
+    assert call(client(tmp_path, t)).value.questions == ["How long may a booking last?"]
+    assert len(t.calls) == 1, "the retry asks the model again"
+    assert call(client(tmp_path, FakeTransport(), mode="replay-strict")).cached, "a good answer is still recorded"

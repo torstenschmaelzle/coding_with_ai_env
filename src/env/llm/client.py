@@ -91,9 +91,10 @@ class LLMClient:
         return hashlib.sha256(json.dumps(payload, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
 
     def _complete(self, agent: str, phase: str, prompt: Prompt, slices: dict,
-                  schema: type[BaseModel]) -> tuple[Completion, bool]:
+                  schema: type[BaseModel], keys: list[str]) -> tuple[Completion, bool]:
         messages = prompt.messages(slices)
         key = self._key(agent, prompt, schema, messages)
+        keys.append(key)
         mode = self.config.mode
         if mode in ("replay", "replay-strict"):
             hit = self.cache.get(key)
@@ -114,7 +115,8 @@ class LLMClient:
         return c, False
 
     def call(self, agent: str, prompt: Prompt, slices: dict, schema: type[T], phase: str = "") -> LLMResult[T]:
-        c, cached = self._complete(agent, phase, prompt, slices, schema)
+        keys: list[str] = []  # the call and its repairs: replayed together, or forgotten together
+        c, cached = self._complete(agent, phase, prompt, slices, schema, keys)
         pt, ct, text = c.prompt_tokens, c.completion_tokens, c.text
         for repairs in range(self.config.max_repairs + 1):
             try:
@@ -122,10 +124,14 @@ class LLMClient:
                 return LLMResult(value, cached, repairs, pt, ct)
             except ValidationError as e:
                 if repairs == self.config.max_repairs:
+                    # Never keep a chain that ended invalid: replay would serve the same failure again and
+                    # "retry" at the error gate could never succeed (review 2026-11-19).
+                    if self.config.mode != "live":
+                        self.cache.delete(keys)
                     raise LLMOutputError(f"{agent}: output still invalid after {repairs} repair call(s): "
                                          f"{e.error_count()} error(s)") from None
                 errors = "\n".join(f"- {'.'.join(map(str, err['loc']))}: {err['msg']}" for err in e.errors()[:20])
                 r, r_cached = self._complete(f"{agent}/json_repair", phase, REPAIR, {
-                    "schema": json.dumps(schema.model_json_schema()), "errors": errors, "output": text[:4000]}, schema)
+                    "schema": json.dumps(schema.model_json_schema()), "errors": errors, "output": text[:4000]}, schema, keys)
                 text, pt, ct, cached = r.text, pt + r.prompt_tokens, ct + r.completion_tokens, cached and r_cached
         raise AssertionError("unreachable")
