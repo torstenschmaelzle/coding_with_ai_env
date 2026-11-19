@@ -1,0 +1,35 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title HSG room booking — design classes
+hide empty members
+enum "BookingStatus" as ENM_001 [[#ENM-001]] {
+  REQUESTED
+  CONFIRMED
+  CANCELLED
+}
+class "Room" as CLS_001 <<entity>> [[#CLS-001]] {
+  {field} - [[#ATT-001 name : str]]
+  {field} - [[#ATT-002 capacity : int]]
+}
+class "Booking" as CLS_002 <<entity>> [[#CLS-002]] {
+  {field} - [[#ATT-003 start : datetime]]
+  {field} - [[#ATT-004 status : BookingStatus]]
+  {method} + [[#OP-001 cancel(now : datetime) : None]]
+}
+class "BookingService" as CLS_003 <<service>> [[#CLS-003]] {
+  {method} + [[#OP-002 book(room : Room, start : datetime) : Booking]]
+  {method} + [[#OP-003 find_free() : list&#91;Room&#93; &#123;static&#125;]]
+}
+interface "BookingRepository" as CLS_004 [[#CLS-004]] {
+  {method} {abstract} + [[#OP-004 save(b : Booking) : None]]
+}
+class "SqlBookingRepository" as CLS_005 <<repository>> [[#CLS-005]]
+CLS_004 <|.. CLS_005
+CLS_002 "*" --> "1" CLS_001 : [[#ASC-001 for]]
+CLS_003 ..> CLS_004
+CLS_001 "1" *--> "*" CLS_002 : [[#ASC-003 holds]]
+@enduml
