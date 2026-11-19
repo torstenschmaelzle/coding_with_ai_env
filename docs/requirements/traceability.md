@@ -54,20 +54,20 @@ edit between the markers; CI fails if the table is stale.
 | Requirement | Implemented in | Tested by | Status |
 |---|---|---|---|
 | ENV-01 | — | — | ⬜ |
-| ENV-02 | — | — | ⬜ |
+| ENV-02 | `src/env/artefacts/store.py` | `tests/artefacts/test_store.py::test_undo_restores_previous_model`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids`, `tests/artefacts/test_store.py::test_reset_discards_unapproved_changes` | ✅ |
 | ENV-03 | — | — | ⬜ |
 | ENV-04 | — | — | ⬜ |
 | ENV-05 | — | — | ⬜ |
-| ENV-06 | — | — | ⬜ |
+| ENV-06 | `src/env/artefacts/ids.py`, `src/env/artefacts/model.py`, `src/env/artefacts/ops.py` | `tests/artefacts/test_ids.py::test_allocator_counts_per_prefix_with_three_digits`, `tests/artefacts/test_ids.py::test_allocator_continues_from_stored_counters`, `tests/artefacts/test_ops.py::test_add_assigns_ids_in_code_and_resolves_handles`, `tests/artefacts/test_ops.py::test_handles_inside_nested_lists_get_field_specific_prefixes` | ✅ |
 | ENV-10 | — | — | ⬜ |
 | ENV-11 | — | — | ⬜ |
-| ENV-12 | — | — | ⬜ |
+| ENV-12 | `src/env/artefacts/ops.py`, `src/env/artefacts/store.py` | `tests/artefacts/test_ops.py::test_update_rename_and_reapproval`, `tests/artefacts/test_store.py::test_commit_approves_elements_and_records_ids` | ✅ |
 | ENV-13 | — | — | ⬜ |
 | ENV-20 | — | — | ⬜ |
 | ENV-21 | — | — | ⬜ |
 | ENV-22 | — | — | ⬜ |
 | ENV-23 | — | — | ⬜ |
-| ENV-24 | — | — | ⬜ |
+| ENV-24 | `src/env/artefacts/model.py`, `src/env/artefacts/validate.py` | `tests/artefacts/test_validate.py::test_dangling_reference_is_reported` | ✅ |
 | ENV-30 | — | — | ⬜ |
 | ENV-31 | — | — | ⬜ |
 | ENV-32 | — | — | ⬜ |
@@ -88,7 +88,7 @@ edit between the markers; CI fails if the table is stale.
 | NFR-02 | — | — | ⬜ |
 | NFR-03 | — | — | ⬜ |
 | NFR-04 | — | — | ⬜ |
-| NFR-05 | — | — | ⬜ |
+| NFR-05 | `src/env/artefacts/model.py`, `src/env/artefacts/store.py` | `tests/artefacts/test_store.py::test_init_creates_git_repo_with_empty_model`, `tests/artefacts/test_store.py::test_apply_writes_model_and_patch_log` | ✅ |
 | NFR-06 | — | — | ⬜ |
 | NFR-07 | — | — | ⬜ |
 <!-- trace:end -->
