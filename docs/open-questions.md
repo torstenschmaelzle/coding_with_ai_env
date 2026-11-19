@@ -11,6 +11,8 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q19 | Accept ADR 0013 (agent output contract: domain drafts + builders, revisions as deltas)? | Shapes every W2 agent | accept / amend | Valeria | open |
 | Q20 | Spike B numbers (DeepSeek first-try validity, tokens) — run `scripts/spike_b.py` on a laptop | Decides P2 call granularity | — | Torsten | open |
 | Q21 | Plan §1 says IDs are "never reused"; IDs of a *discarded, never committed* draft are handed out again after reset/undo. Keep that? | Reusing keeps regenerated drafts and the replay cache stable; burning them would make every revision shift all IDs (REQ-004 in the demo) | (a) keep: never reused once committed (current code, documented in `artefacts/ids.py`); (b) counters outside the model so nothing is ever reused. Proposal: (a) | both | open |
+| Q22 | Which P2 diagrams do we keep? The assignment needs use case, class, sequence/activity, component/deployment; we also generate a domain model and state machines | Review time per run vs. Lakeside L4 and the lecture's analysis/design class levels | (a) keep all, grouped (ADR 0014 order); (b) drop the domain model (fold into classes); (c) state machines only for classes with a status enum. Proposal: (a)+(c) | both | open |
+| Q23 | Accept ADR 0014 (review one artefact at a time, change propagation via impact analysis)? | Changes the graph shape of every phase; C2, C3 | accept / amend; stage order | both | open |
 
 ## Resolved
 
