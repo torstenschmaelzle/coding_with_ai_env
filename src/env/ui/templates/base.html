@@ -124,6 +124,10 @@
   .chip.st-approved { color: var(--ok); border-color: var(--ok); } .chip.st-pending { color: var(--muted); }
   .chip.st-suspect, .chip.st-conflict { color: var(--err); border-color: var(--err); }
   button[disabled] { opacity: .55; cursor: default; }
+  a.button { display: inline-block; text-decoration: none; border-radius: 8px; padding: 8px 14px; border: 1px solid var(--line); }
+  a.button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+  .app-run { margin: 16px 0; padding: 14px 16px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg); }
+  .app-run h3 { margin-top: 0; }
   .review-item.upcoming { color: var(--muted); cursor: default; opacity: .7; } .review-item.upcoming .dot { border-style: dashed; }
   .review.design .diagram { margin-top: 8px; } textarea.source { font-family: var(--mono); font-size: 12.5px; min-height: 280px; }
   .review-detail #element { margin-top: 14px; border-top: 1px solid var(--line); padding-top: 10px; }

@@ -109,6 +109,9 @@ def create_app(manager: RunManager) -> FastAPI:
                 code_root = Path(root) / "03-code"
                 ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
                                            if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
+        if view.values.get("deploy_summary"):
+            ctx["app"] = manager.app_status(view.run_id)
+            ctx["entry"] = view.values["deploy_summary"].get("entry") or {}
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
@@ -175,6 +178,24 @@ def create_app(manager: RunManager) -> FastAPI:
         except RuntimeError as e:
             raise HTTPException(409, str(e)) from None
         return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
+
+    @app.post("/runs/{run_id}/app/{verb}", response_class=HTMLResponse)
+    def app_control(request: Request, run_id: str, verb: str):
+        """Start or stop the generated web app after P6, so the developer can open it."""
+        view = run_or_404(run_id)
+        error = None
+        if verb == "start":
+            try:
+                manager.start_app(run_id)
+            except (ValueError, RuntimeError, OSError) as e:
+                error = str(e)
+        elif verb == "stop":
+            manager.stop_app(run_id)
+        else:
+            raise HTTPException(404, "unknown action")
+        return templates.TemplateResponse(request, "_app_run.html", {
+            "view": view, "rid": run_id, "app": manager.app_status(run_id), "error": error,
+            "entry": (view.values.get("deploy_summary") or {}).get("entry") or {}})
 
     @app.get("/runs/{run_id}/diagram", response_class=HTMLResponse)
     def diagram(request: Request, run_id: str, key: str):

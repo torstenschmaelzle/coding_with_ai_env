@@ -294,6 +294,7 @@
   <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>
   <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
   <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  {% include "_app_run.html" %}
   {% include "_deploy.html" %}
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <div class="actions">
@@ -310,6 +311,7 @@
   {% set gate = view.values.deploy_summary %}
   <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
   {% include "_deploy.html" %}
+  {% include "_app_run.html" %}
   {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}
 
 {% elif view.status == "done" and view.values.test_commit %}
