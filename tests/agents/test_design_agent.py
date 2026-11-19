@@ -1,0 +1,80 @@
+import pytest
+
+from env.agents.design import VIEWS, DesignAgent, context
+from env.agents.requirements import RequirementsAgent
+from env.artefacts.store import ArtefactStore
+from tests.fakes import DRAFT, scripted_llm
+from tests.fakes_design import ALL
+
+
+@pytest.fixture
+def store(tmp_path):
+    """A project whose P1 (requirements of tests.fakes.DRAFT) is approved."""
+    s = ArtefactStore(tmp_path / "proj")
+    s.init("Room booking")
+    from env.agents.requirements import RequirementsDraft
+    patch, _ = RequirementsAgent(None).to_patch(RequirementsDraft(**DRAFT), [])
+    applied = s.apply(patch)
+    s.commit("P1", list(applied.resolved.values()))
+    return s
+
+
+def run_all_views(store, tmp_path):
+    llm, t = scripted_llm(tmp_path, ALL)
+    agent, results = DesignAgent(llm), {}
+    for view in VIEWS:
+        r = agent.generate(view, store.load(), "Students book rooms.")
+        store.apply(r.patch)
+        results[view] = r
+    return results, t
+
+
+@pytest.mark.req("ENV-20", "ENV-24")
+def test_all_views_build_a_valid_connected_model(store, tmp_path):
+    results, t = run_all_views(store, tmp_path)
+    m = store.load()
+    prompts = [c["prompt"] for c in t.calls]
+    assert prompts == ["design.use_cases", "design.domain", "design.classes", "design.sequences",
+                       "design.sequences", "design.states", "design.deployment"]  # one view per call, sequences per UC
+    focus = sorted(c["messages"][1]["content"].split("\n", 1)[0] for c in t.calls if c["prompt"] == "design.sequences")
+    assert focus == ["Model the sequence diagram for: ONLY use case UC-001 (Book room)",
+                     "Model the sequence diagram for: ONLY use case UC-002 (Cancel booking)"]
+    assert {a.name for a in m.actors.values()} == {"Student", "Staff"}
+    assert [c.name for c in m.classes.values()] == ["Room", "Booking", "BookingService"]
+    booking = m.classes["CLS-002"]
+    assert booking.realises_concept == "DOM-002" and booking.component == "CMP-001"
+    status = next(a for a in booking.attributes if a.name == "status")
+    assert status.type.ref == "ENM-001", "enum key in a type becomes a model reference"
+    assert next(a for a in booking.attributes if a.name == "room").type.ref == "CLS-001"
+    assert booking.operations[0].rule_refs == ["BR-001"]
+    seq = m.sequences["SEQ-001"]
+    book = next(o for o in m.classes["CLS-003"].operations if o.name == "book")
+    assert seq.messages[0].op_ref == book.id, "sequence messages point at the class operation by ID"
+    assert seq.messages[1].rule_ref == "BR-001" and seq.messages[1].alt_group == "g1"
+    sm = m.state_machines["SM-001"]
+    assert [s.literal for s in sm.states] == ["ACTIVE", "CANCELLED"] and sm.transitions[0].guard_rule == "BR-001"
+    links = {(tl.source, tl.target, tl.type) for tl in m.traces}
+    assert ("UC-001", "REQ-001", "realises") in links and ("UC-001", "REQ-002", "realises") in links
+    assert (book.id, "REQ-002", "realises") in links, "operation-level trace for C5 navigation"
+    assert ("ART-001", "CMP-001", "deploys") in links
+
+
+@pytest.mark.req("ENV-20", "ENV-05")
+def test_wrong_references_are_dropped_and_reported_not_applied(store, tmp_path):
+    results, _ = run_all_views(store, tmp_path)
+    w = {v: " | ".join(r.warnings) for v, r in results.items()}
+    assert "unknown requirement 'REQ-777'" in w["use_cases"] and "duplicate use case 'U1'" in w["use_cases"]
+    assert "REQ-003" not in w["use_cases"], "non-functional requirements need no use case"
+    assert "unknown concept, dropped" in w["domain"]
+    assert "unknown participants" in w["sequences"] and "'check duration'" not in w["sequences"]  # self-call: no warning
+    assert "UC-002 (Cancel booking) has no sequence diagram" in w["sequences"]
+    assert len(store.load().use_cases) == 2
+
+
+@pytest.mark.req("ENV-20")
+def test_context_shows_ids_for_the_next_view(store, tmp_path):
+    run_all_views(store, tmp_path)
+    text = context(store.load())
+    assert "REQ-002 [functional] Booking lasts at most 2 h" in text
+    assert "CLS-003 BookingService <<service>>" in text and "book(room, start, end)" in text
+    assert "ENM-001 BookingStatus = ACTIVE, CANCELLED" in text

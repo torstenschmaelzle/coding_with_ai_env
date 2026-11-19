@@ -1,0 +1,240 @@
+"""Python adapter: skeleton from the design class diagram, `ast`-based structure extraction, body patching.
+
+`scaffold` makes the design/code alignment structural (P4, C5): every design class becomes a module
+`app/<snake_name>.py`, every attribute a field, every operation a method with the exact signature and a
+`# trace: OP-…` comment. The CodeAgent later only replaces method bodies, so signatures cannot drift.
+Type hints use `from __future__ import annotations` + `TYPE_CHECKING` imports, so entity classes may
+reference each other without circular imports.
+"""
+
+# implements: ENV-30, ENV-31, ENV-32
+
+import ast
+import keyword
+import os
+import re
+import subprocess
+import sys
+import textwrap
+from pathlib import Path
+
+from env.adapters.base import CheckResult, CodeStructure, CodeSymbol
+from env.artefacts.model import DesignClass, Operation, ProjectModel, TypeRef
+
+TRACE = re.compile(r"#\s*trace:\s*([A-Z]{2,4}-\d{3,})")
+PRIMITIVES = {"str": "str", "string": "str", "int": "int", "integer": "int", "float": "float", "double": "float",
+              "decimal": "float", "bool": "bool", "boolean": "bool", "date": "date", "datetime": "datetime",
+              "time": "time", "timedelta": "timedelta", "none": "None", "void": "None", "dict": "dict",
+              "uuid": "str", "any": "object", "object": "object", "bytes": "bytes"}
+DATETIME = {"date", "datetime", "time", "timedelta"}
+
+
+def snake(name: str) -> str:
+    s = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name.strip()).lower()
+    s = re.sub(r"[^a-z0-9_]+", "_", s).strip("_") or "x"
+    return s + "_" if keyword.iskeyword(s) or s[0].isdigit() else s
+
+
+def pascal(name: str) -> str:
+    parts = re.split(r"[^A-Za-z0-9]+", name.strip())
+    s = "".join(p[:1].upper() + p[1:] for p in parts if p) or "X"
+    return "X" + s if s[0].isdigit() else s
+
+
+def ident(name: str) -> str:
+    s = snake(name)
+    return s
+
+
+class PythonAdapter:
+    language = "python"
+    package = "app"
+
+    # ------------------------------------------------------------------ names
+    def module_of(self, model: ProjectModel, eid: str) -> str:
+        el = model.classes.get(eid) or model.enums.get(eid)
+        return f"{self.package}/{snake(el.name)}.py"
+
+    def _type(self, model: ProjectModel, t: TypeRef | None, needs: set[str]) -> str:
+        if t is None:
+            return "None"
+        if t.ref and (t.ref in model.classes or t.ref in model.enums):
+            name = pascal((model.classes.get(t.ref) or model.enums[t.ref]).name)
+            needs.add(t.ref)
+        else:
+            base = PRIMITIVES.get(t.name.strip().lower())
+            if base in DATETIME:
+                needs.add(base)
+            name = base or "object"
+        return {"list": f"list[{name}]", "set": f"set[{name}]", "optional": f"{name} | None"}.get(t.collection or "", name)
+
+    # ------------------------------------------------------------------ scaffold
+    def _imports(self, model: ProjectModel, eid: str, needs: set[str]) -> list[str]:
+        lines = ["from __future__ import annotations", ""]
+        std = sorted(n for n in needs if n in DATETIME)
+        if std:
+            lines.append(f"from datetime import {', '.join(std)}")
+        refs = sorted(n for n in needs if n != eid and (n in model.classes or n in model.enums))
+        lines.append("from typing import TYPE_CHECKING")
+        if refs:
+            lines += ["", "if TYPE_CHECKING:"]
+            for r in refs:
+                el = model.classes.get(r) or model.enums[r]
+                lines.append(f"    from {self.package}.{snake(el.name)} import {pascal(el.name)}")
+        return lines
+
+    def _operation(self, model: ProjectModel, o: Operation, needs: set[str], abstract: bool) -> list[str]:
+        params = [] if o.static else ["self"]
+        for p in o.params:
+            params.append(f"{ident(p.name)}: {self._type(model, p.type, needs)}")
+        ret = self._type(model, o.returns, needs)
+        deco = ["    @staticmethod"] if o.static else []
+        rules = f" (rules: {', '.join(o.rule_refs)})" if o.rule_refs else ""
+        return [*deco, f"    def {ident(o.name)}({', '.join(params)}) -> {ret}:  # trace: {o.id}",
+                f'        """{o.name}{rules}."""',
+                "        raise NotImplementedError"]
+
+    def _class(self, model: ProjectModel, cid: str, c: DesignClass) -> str:
+        needs: set[str] = set()
+        name = pascal(c.name)
+        bases = [pascal(model.classes[g].name) for g in c.generalises if g in model.classes]
+        bases += [pascal(model.classes[i].name) for i in c.implements if i in model.classes]
+        for b in [*c.generalises, *c.implements]:
+            needs.add(b)
+        entity = c.stereotype in ("entity", "dto")
+        body: list[str] = []
+        if entity:
+            fields = []
+            for a in c.attributes:
+                ann = self._type(model, a.type, needs)
+                default = " = field(default_factory=list)" if a.type.collection == "list" else \
+                          " = field(default_factory=set)" if a.type.collection == "set" else \
+                          " = None" if a.type.collection == "optional" else ""
+                fields.append((default != "", f"    {ident(a.name)}: {ann}{default}  # trace: {a.id}"))
+            body += [f for _, f in sorted(fields, key=lambda x: x[0])]  # fields without default first
+        elif c.attributes:
+            args = ", ".join(f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in c.attributes)
+            body.append(f"    def __init__(self, {args}) -> None:")
+            body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in c.attributes]
+        for o in c.operations:
+            if body:
+                body.append("")
+            body += self._operation(model, o, needs, c.stereotype == "interface")
+        if not body:
+            body = ["    pass"]
+        head = self._imports(model, cid, needs)
+        if entity:
+            head.insert(2, "from dataclasses import dataclass, field")
+        bases_src = f"({', '.join(bases)})" if bases else ""
+        # base classes are needed at runtime, not only for type checking
+        runtime = [f"from {self.package}.{snake(model.classes[b].name)} import {pascal(model.classes[b].name)}"
+                   for b in [*c.generalises, *c.implements] if b in model.classes]
+        doc = c.description or f"{c.name} (design class {cid})."
+        src = [f'"""{name}: {doc}"""', "", *head, *runtime, "", "",
+               *(["@dataclass"] if entity else []),
+               f"class {name}{bases_src}:  # trace: {cid}", f'    """{doc}"""', "", *body]
+        return "\n".join(src).replace('"""\n\n\n', '"""\n\n') + "\n"
+
+    def _enum(self, eid: str, e) -> str:
+        members = [f'    {re.sub(r"[^A-Z0-9_]", "_", lit.upper()) or "X"} = "{lit}"' for lit in e.literals] or ["    pass"]
+        return "\n".join([f'"""{e.name} (status values)."""', "", "from enum import Enum", "", "",
+                          f"class {pascal(e.name)}(str, Enum):  # trace: {eid}", *members]) + "\n"
+
+    def scaffold(self, model: ProjectModel) -> dict[str, str]:
+        files = {f"{self.package}/__init__.py": f'"""{model.meta.name} — generated from the design model."""\n'}
+        for eid, e in sorted(model.enums.items()):
+            files[self.module_of(model, eid)] = self._enum(eid, e)
+        for cid, c in sorted(model.classes.items()):
+            files[self.module_of(model, cid)] = self._class(model, cid, c)
+        return files
+
+    # ------------------------------------------------------------------ analysis
+    def extract_structure(self, root: Path) -> CodeStructure:
+        out = CodeStructure()
+        for path in sorted(Path(root).rglob("*.py")):
+            rel = path.relative_to(root).as_posix()
+            if "/tests/" in f"/{rel}" or rel.startswith("tests/"):
+                continue
+            src = path.read_text(encoding="utf-8")
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                out.unparsable.append(rel)
+                continue
+            lines = src.splitlines()
+
+            def trace(node) -> str | None:
+                """The `# trace:` of this node's own header line(s) — never of the first body line: a live run
+                (2026-11-16) attributed `self.path = path  # trace: ATT-009` to `__init__` and reported drift."""
+                body = getattr(node, "body", None)
+                last = (body[0].lineno - 1) if body and isinstance(body, list) else node.end_lineno
+                for ln in range(node.lineno - 1, max(node.lineno, last)):
+                    m = TRACE.search(lines[ln])
+                    if m:
+                        return m.group(1)
+                return None
+
+            for node in tree.body:
+                if isinstance(node, ast.ClassDef):
+                    out.symbols.append(CodeSymbol(node.name, "class", rel, node.lineno, node.end_lineno, trace(node)))
+                    for item in node.body:
+                        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                            stub = (len(item.body) <= 2 and isinstance(item.body[-1], ast.Raise)
+                                    and "NotImplementedError" in ast.unparse(item.body[-1]))
+                            out.symbols.append(CodeSymbol(f"{node.name}.{item.name}", "method", rel, item.lineno,
+                                                          item.end_lineno, trace(item),
+                                                          [a.arg for a in item.args.args if a.arg != "self"], not stub))
+                        if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                            for st in ast.walk(item):  # attributes of plain classes are set in __init__
+                                targets = st.targets if isinstance(st, ast.Assign) else [st.target] if isinstance(st, ast.AnnAssign) else []
+                                for tg in targets:
+                                    if (isinstance(tg, ast.Attribute) and isinstance(tg.value, ast.Name)
+                                            and tg.value.id == "self" and TRACE.search(lines[st.lineno - 1])):
+                                        out.symbols.append(CodeSymbol(f"{node.name}.{tg.attr}", "attribute", rel,
+                                                                      st.lineno, st.end_lineno, trace(st)))
+                        elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):
+                            out.symbols.append(CodeSymbol(f"{node.name}.{item.target.id}", "attribute", rel,
+                                                          item.lineno, item.end_lineno, trace(item)))
+                elif isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
+                    out.symbols.append(CodeSymbol(node.name, "function", rel, node.lineno, node.end_lineno, trace(node)))
+        return out
+
+    def replace_body(self, source: str, qualname: str, body: str) -> str:
+        tree = ast.parse(source)
+        cls_name, _, fn_name = qualname.rpartition(".")
+        scope = tree.body
+        if cls_name:
+            cls = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls_name), None)
+            if cls is None:
+                raise KeyError(f"class {cls_name} not found")
+            scope = cls.body
+        fn = next((n for n in scope if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == fn_name), None)
+        if fn is None:
+            raise KeyError(f"{qualname} not found")
+        lines = source.splitlines()
+        first = fn.body[0]
+        keep_doc = isinstance(first, ast.Expr) and isinstance(getattr(first, "value", None), ast.Constant) \
+            and isinstance(first.value.value, str)
+        start = (fn.body[1].lineno if keep_doc and len(fn.body) > 1 else fn.body[0].lineno) - 1
+        if keep_doc and len(fn.body) == 1:
+            start = fn.body[0].end_lineno
+        indent = " " * (fn.col_offset + 4)
+        new = textwrap.indent(textwrap.dedent(body).strip("\n"), indent).splitlines() or [f"{indent}pass"]
+        result = lines[:start] + new + lines[fn.end_lineno:]
+        out = "\n".join(result) + "\n"
+        ast.parse(out)  # never return broken code
+        return out
+
+    def check(self, root: Path) -> CheckResult:
+        """Compile everything and import every module of the package in a clean subprocess (no API key)."""
+        env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "SYSTEMROOT")}
+        env["PYTHONDONTWRITEBYTECODE"] = "1"  # the check must not leave __pycache__ in the generated code
+        mods = sorted(p.relative_to(root).with_suffix("").as_posix().replace("/", ".")
+                      for p in (Path(root) / self.package).rglob("*.py") if p.name != "__init__.py")
+        script = "import importlib, sys\nfails = []\n" \
+                 f"for m in {mods!r}:\n    try:\n        importlib.import_module(m)\n" \
+                 "    except Exception as e:\n        fails.append(f'{m}: {type(e).__name__}: {e}')\n" \
+                 "print('\\n'.join(fails)); sys.exit(1 if fails else 0)\n"
+        r = subprocess.run([sys.executable, "-c", script], cwd=root, env=env, capture_output=True, text=True,
+                           timeout=60)
+        return CheckResult(r.returncode == 0, (r.stdout + r.stderr).strip())

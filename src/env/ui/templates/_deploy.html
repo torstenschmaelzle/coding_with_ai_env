@@ -1,0 +1,6 @@
+{# Deployment files (P6) and how to run them. #}
+{% if gate.entry %}<p>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}{% if gate.entry.health %} · health <code>{{ gate.entry.health }}</code>{% endif %}</p>{% endif %}
+{% for path, src in (gate.files or {}).items() %}
+<details{% if loop.first %} open{% endif %}><summary><code>{{ path }}</code></summary><pre class="code">{{ src }}</pre></details>
+{% endfor %}
+{% if gate.log %}<details><summary>Output of the smoke test</summary><pre>{{ gate.log }}</pre></details>{% endif %}

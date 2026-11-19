@@ -1,0 +1,8 @@
+<div class="diagram" data-key="{{ key }}">
+  {% if svg %}{{ svg|safe }}
+  {% else %}
+    <div class="notice">{{ error }}</div>
+    <pre class="puml">{{ puml }}</pre>
+  {% endif %}
+  <details><summary class="muted">PlantUML source</summary><pre class="puml">{{ puml }}</pre></details>
+</div>

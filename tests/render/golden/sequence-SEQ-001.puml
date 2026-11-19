@@ -1,0 +1,20 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title Book room — SEQ-001
+autoactivate off
+hide footbox
+actor "Student" as PAR_001 [[#ACT-001]]
+participant "BookingService" as PAR_002 [[#CLS-003]]
+PAR_001 -> PAR_002 : [[#MSG-001 book(room, start, end)]]
+alt ≤ 2 h
+PAR_002 -> PAR_002 : [[#MSG-002 check duration ‹BR-001›]]
+create participant "Booking" as PAR_003 [[#CLS-002]]
+PAR_002 -> PAR_003 : [[#MSG-003 Booking]]
+else > 2 h
+PAR_002 --> PAR_001 : [[#MSG-004 rejected]]
+end
+@enduml

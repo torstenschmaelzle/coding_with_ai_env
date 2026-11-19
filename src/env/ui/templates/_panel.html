@@ -1,0 +1,189 @@
+{% set current = view.values.phase or "P1" %}{% set oob = True %}{% include "_stepper.html" %}
+{% set rid = view.run_id %}
+{% if view.status == "running" %}
+  <h2><span class="spinner"></span>Working…</h2>
+  <p class="muted">Follow the activity feed. This panel updates by itself.</p>
+
+{% elif view.status == "error" or view.status == "stopped" %}
+  <h2>The run stopped</h2>
+  <div class="notice err">{{ view.error or "The server stopped while an agent was working." }}</div>
+  <form hx-post="/runs/{{ rid }}/continue" hx-target="#panel"><div class="actions"><button class="primary">Continue</button></div></form>
+
+{% elif view.status == "waiting" and gate.gate == "error" and gate.reason == "invalid_patch" %}
+  <h2>The draft is not consistent</h2>
+  <p class="muted">The agent's draft could not be applied to the model, even after one automatic repair. Nothing was written.</p>
+  <ul class="notice err">{% for p in gate.problems %}<li>{{ p }}</li>{% endfor %}</ul>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <textarea name="feedback" rows="3" placeholder="Optional guidance for the agent, e.g. “Do not put IDs into descriptions”"></textarea>
+    <div class="actions"><button class="primary" name="action" value="revise">Draft again</button>
+      <button name="action" value="reject">Reject</button></div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "error" %}
+  <h2>{% if gate.reason == "budget_exhausted" %}LLM budget used up{% else %}An agent call failed{% endif %}</h2>
+  <div class="notice err">{{ gate.message }}</div>
+  <p class="muted">Nothing was lost — the run is saved at this point.{% if gate.reason == "budget_exhausted" %} Retry tomorrow, or switch to replay mode.{% endif %}</p>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel"><div class="actions"><button class="primary" name="action" value="retry">Retry {{ gate.step }}</button></div></form>
+
+{% elif view.status == "waiting" and gate.gate == "P1.questions" %}
+  <h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>
+  <p class="muted">The RequirementsAgent found gaps in the description. Answer what you can — empty answers use the stated assumption.</p>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    {% for q in gate.questions %}{% set i = loop.index0 %}
+    <div class="question">
+      <strong>{{ q.question }}</strong>
+      {% if q.why %}<div class="why">Why it matters: {{ q.why }}</div>{% endif %}
+      {% if q.options %}<div class="options">{% for o in q.options %}<button type="button" onclick="this.closest('.question').querySelector('input').value=this.textContent">{{ o }}</button>{% endfor %}</div>{% endif %}
+      <input type="text" name="answer_{{ i }}" placeholder="Assumption if empty: {{ q.assumption_if_unanswered }}">
+    </div>
+    {% endfor %}
+    <div class="actions">
+      <button class="primary" name="action" value="answer">Send answers</button>
+      <button name="action" value="skip">Skip — use the assumptions</button>
+    </div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "P1" %}
+  <h2>Requirements — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">{{ gate.summary }}. Nothing is written until you approve.</p>
+  {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
+  <table>
+    <tr><th>ID</th><th>Requirement and acceptance criteria</th><th>Kind</th><th>Priority</th></tr>
+    {% for r in gate.requirements %}
+    <tr>
+      <td><span class="id">{{ r.id }}</span></td>
+      <td><strong>{{ r.name }}</strong>{% for f in r.flags %} <span class="chip flag">{{ f }}</span>{% endfor %}
+        {% if r.description %}<div class="muted">{{ r.description }}</div>{% endif %}
+        {% if r.acceptance %}<ul class="ac">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span> Given {{ a.given }}, when {{ a.when }}, then {{ a.then }}</li>{% endfor %}</ul>
+        {% else %}<div class="notice">No acceptance criteria — this cannot be tested yet.</div>{% endif %}</td>
+      <td>{{ r.kind|replace("_", "-") }}</td><td>{{ r.priority }}</td>
+    </tr>
+    {% endfor %}
+  </table>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Split REQ-001 into booking and cancelling; the limit is 3 h, not 2 h."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve requirements</button>
+      <button name="action" value="revise">Revise with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "P2" %}
+  <h2>Design — review and approve</h2>
+  <p class="muted">The DesignAgent built every view from the approved requirements, one view per call. Click any element to see what it is traced to. Nothing is approved until you approve.</p>
+  {% include "_design.html" %}
+  {% set warn = gate.views|map(attribute="warnings")|sum(start=[]) %}
+  {% if warn %}<details class="notice"><summary>{{ warn|length }} reference(s) the agent got wrong were dropped — check them</summary>
+    <ul>{% for v in gate.views %}{% for w in v.warnings %}<li><strong>{{ v.title }}:</strong> {{ w }}</li>{% endfor %}{% endfor %}</ul></details>{% endif %}
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Add a RoomAdmin class for staff; cancellation must check the 24 h rule in Booking, not in the service."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve design</button>
+      <button name="action" value="revise">Redesign with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "P4" %}
+  <h2>Code — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The skeleton was generated from the approved class diagram (signatures and trace comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point.</p>
+  <ul class="checks">
+    <li class="{{ 'ok' if gate.check_ok else 'bad' }}">{{ "✓ every module compiles and imports" if gate.check_ok else "✗ import check failed" }}</li>
+    <li class="{{ 'ok' if not gate.drift else 'bad' }}">{{ "✓ code matches the design (drift 0)" if not gate.drift else "✗ " ~ gate.drift|length ~ " difference(s) from the design" }}</li>
+    <li class="{{ 'ok' if not gate.stubs else 'warn' }}">{{ "✓ every operation implemented" if not gate.stubs else "⚠ still stubs: " ~ gate.stubs|join(", ") }}</li>
+    {% if gate.entry %}<li>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}</li>{% endif %}
+  </ul>
+  {% if not gate.check_ok %}<pre class="notice err">{{ gate.check_output }}</pre>{% endif %}
+  {% for d in gate.drift %}<div class="notice err">{{ d }}</div>{% endfor %}
+  {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+  {% include "_codeview.html" %}
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Store bookings in SQLite; list_bookings must sort by start time."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve code</button>
+      <button name="action" value="revise">Regenerate with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "P5" %}
+  {% set c = gate.counts or {} %}
+  <h2>Tests — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement.</p>
+  <ul class="checks">
+    <li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ gate.tests }} test(s)</li>
+    {% if gate.timed_out %}<li class="bad">⏱ the test run hit its time limit</li>{% endif %}
+  </ul>
+  {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+  {% set rows = gate.rows %}{% include "_tests.html" %}
+  <details><summary>pytest output</summary><pre>{{ gate.output }}</pre></details>
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <h3>Ask for changes</h3>
+    <textarea name="feedback" placeholder="e.g. Also test a booking of exactly 2 h; TST-004 expects the wrong error."></textarea>
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve tests</button>
+      <button name="action" value="revise">Regenerate tests with my feedback</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "waiting" and gate.gate == "P6" %}
+  <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>
+  <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
+  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  {% include "_deploy.html" %}
+  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+    <div class="actions">
+      <button class="primary" name="action" value="approve">Approve deployment</button>
+      <button name="action" value="retry">Verify again</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+
+{% elif view.status == "done" and view.values.deploy_commit %}
+  <h2>Project complete</h2>
+  <p class="muted">Deployment committed as <span class="id">{{ view.values.deploy_commit[:7] }}</span>. Requirements, design, code, tests and deployment are approved and traced; change requests and drift checks are P7.</p>
+  {% set gate = view.values.deploy_summary %}
+  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  {% include "_deploy.html" %}
+  {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}
+
+{% elif view.status == "done" and view.values.test_commit %}
+  <h2>Tests approved</h2>
+  <p class="muted">Committed as <span class="id">{{ view.values.test_commit[:7] }}</span>. Next phase: P6 deployment.</p>
+  {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}
+  {% include "_codeview.html" %}
+
+{% elif view.status == "done" and view.values.code_commit %}
+  <h2>Code approved</h2>
+  <p class="muted">Committed as <span class="id">{{ view.values.code_commit[:7] }}</span>. Next phase: P5 tests.</p>
+  {% include "_codeview.html" %}
+  <h3>Design</h3>
+  {% include "_design.html" %}
+
+{% elif view.status == "done" and view.values.design_commit %}
+  <h2>Design approved</h2>
+  <p class="muted">Requirements <span class="id">{{ view.values.commit[:7] }}</span> and design <span class="id">{{ view.values.design_commit[:7] }}</span> are committed. Next phase: P4 code.</p>
+  {% include "_design.html" %}
+
+{% elif view.status == "done" and view.values.outcome == "approved" %}
+  <h2>Requirements approved</h2>
+  <p class="muted">Committed as <span class="id">{{ view.values.commit[:7] }}</span>. Next phase: P2 design (arrives in W2).</p>
+  <table>
+    <tr><th>ID</th><th>Requirement</th><th>Status</th></tr>
+    {% for r in approved %}
+    <tr><td><span class="id">{{ r.id }}</span></td>
+      <td><strong>{{ r.name }}</strong>{% if r.source_clarifications %} <span class="muted">from {% for c in r.source_clarifications %}<span class="id">{{ c }}</span> {% endfor %}</span>{% endif %}
+        <ul class="ac">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span> Given {{ a.given }}, when {{ a.when }}, then {{ a.then }}</li>{% endfor %}</ul></td>
+      <td><span class="chip live">{{ r.status }}</span></td></tr>
+    {% endfor %}
+  </table>
+
+{% elif view.status == "done" and view.values.outcome == "rejected" %}
+  <h2>Draft rejected</h2>
+  <p class="muted">Nothing was written to the project. <a href="/">Start again</a>.</p>
+{% endif %}

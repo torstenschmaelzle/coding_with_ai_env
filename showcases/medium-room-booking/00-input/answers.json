@@ -1,0 +1,5 @@
+{
+  "_comment": "Scripted gate answers for `env run` (demo rules: REQ-004 max 2 h, BR-002 cancel >= 24 h before start). null = take the agent's assumption.",
+  "answers": [["2 hours", "at least 24 hours before the start", null, null, null]],
+  "P1": "approve"
+}

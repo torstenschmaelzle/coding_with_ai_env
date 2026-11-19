@@ -6,7 +6,7 @@ A multi-agent, LLM-based environment that accompanies a developer through a whol
 requirements → UML design → design refinement → code → tests → deployment → maintenance,
 with the developer approving every step and all artefacts kept consistent under change.
 
-> Status: **design done, build starts W1** (2026-11-09). Stack: Python, LangGraph, DeepSeek V4.1 Flash via
+> Status: **W1 in progress** — P1 (clarifying questions → requirements → approval) runs end to end. Stack: Python, LangGraph, DeepSeek V4.1 Flash via
 > OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Repository map
@@ -41,6 +41,40 @@ git config commit.template .gitmessage && git config core.hooksPath .githooks
 python -m pip install -r requirements-dev.txt
 cp .env.example .env   # add the OpenRouter key the lab gave our group — never commit .env
 ```
+
+Run the environment (needs Python ≥ 3.12 and Java ≥ 11 for diagrams):
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+python -m pip install -e ".[dev]"
+python scripts/fetch_plantuml.py   # pinned PlantUML jar into .tools/ (no Graphviz needed)
+env ping               # one live call: is the lab key working?
+env serve              # web UI on http://127.0.0.1:8000 — P1 requirements → P6 deployment
+python -m pytest       # tests of the environment
+```
+
+### Try it
+
+**In the browser:** `env serve`, open http://127.0.0.1:8000, paste a description (e.g. from
+`showcases/*/00-input/description.md`) and walk through the gates: clarifying questions → requirements →
+design (clickable diagrams) → code → tests per requirement → deployment. Every gate lets you approve,
+give feedback and regenerate, or reject. A small project takes about 5 minutes and ~150k tokens live.
+
+**Headless** (same graph, gates answered from a script, default: approve everything):
+
+```bash
+env run showcases/small-task-cli/00-input/description.md
+env run showcases/medium-room-booking/00-input/description.md --script showcases/medium-room-booking/00-input/answers.json
+```
+
+Projects are created under `.env-home/projects/<run-id>/` (git-ignored, one git commit per approved gate):
+`model/model.json` (requirements, design, tests, traces), `03-code/`, `04-tests/`, `05-deploy/`.
+
+| Setting (env var or `.env`) | Values | Default |
+|---|---|---|
+| `LLM_MODE` | `replay` (cache first, live on a miss) · `record` · `live` · `replay-strict` (demo: a miss is an error) | `replay` |
+| `LLM_REASONING` | DeepSeek's hidden reasoning: `off` · `low` · `medium` · `high` · `default` | `low` |
+| `DEPLOY_MODE` | P6 verification: `auto` (Docker if a daemon runs) · `docker` · `local` | `auto` |
 
 ## Deadlines (from the Project Requirements PDF — "to be confirmed")
 

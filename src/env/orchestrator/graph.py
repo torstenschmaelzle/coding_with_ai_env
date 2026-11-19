@@ -1,0 +1,459 @@
+"""Phase graph. P1: clarify ⟲ questions gate → draft → P1 gate → commit. P2: generate the design view by
+view → P2 gate (diagrams) → commit (plan §2, ADR 0008, ADR 0013).
+
+Gates are LangGraph `interrupt`s: the run is checkpointed (SqliteSaver) and waits for the developer.
+Nodes that interrupt do nothing else, because a resumed node is re-executed from its start.
+Agents never write: `draft` only previews the patch; `commit_p1` applies and commits it after approval.
+"""
+
+# implements: ENV-02, ENV-05, ENV-11, ENV-12
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Callable, TypedDict
+
+from langgraph.graph import END, START, StateGraph
+from langgraph.types import interrupt
+
+from env.adapters.python import PythonAdapter
+from env.agents.code import CodeAgent
+from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent
+from env.consistency.drift import detect_drift
+from env.agents.requirements import Clarification, RequirementsAgent
+from env.agents.test import TestAgent, write_test_files
+from env.artefacts.ops import ModelPatch, PatchError
+from env.artefacts.store import ArtefactStore
+from env.llm.transport import BudgetExhausted, LLMError
+from env.deploy.render import DEPLOY_DIR, Entry, render_deploy
+from env.deploy.verify import verify_deploy
+from env.testing.derive import derive_test_plan
+from env.testing.runner import TEST_DIR, req_status, run_tests
+
+from .events import EventLog
+
+MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
+CODE_DIR = "03-code"  # artefact catalogue A15
+
+
+class EnvState(TypedDict, total=False):
+    run_id: str
+    name: str
+    project_root: str
+    description: str
+    phase: str
+    round: int
+    clarifications: list[dict]
+    questions: list[dict]
+    draft: dict | None
+    patch: dict | None
+    preview: list[dict]
+    warnings: list[str]
+    feedback: str
+    draft_problems: list[str]
+    outcome: str  # approved | rejected
+    commit: str
+    design_views: list[dict]  # per view: title, summary, warnings, provenance, tokens
+    design_problems: list[str]
+    design_feedback: str
+    design_commit: str
+    code_summary: dict  # files, checks, drift, warnings, entry point
+    code_feedback: str
+    code_commit: str
+    test_summary: dict  # per requirement: status and its tests; counts; runner output
+    test_feedback: str
+    test_commit: str
+    deploy_summary: dict  # files, mode, checks, log
+    deploy_commit: str
+
+
+@dataclass
+class Deps:
+    agent: RequirementsAgent
+    events: Callable[[str], EventLog]
+    design: DesignAgent | None = None  # None: the graph ends after P1
+    code: CodeAgent | None = None  # None: the graph ends after P2
+    tests: TestAgent | None = None  # None: the graph ends after P4
+    deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
+
+
+def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "RequirementsAgent", phase: str = "P1"):
+    """Run an LLM step; on failure stop at an error gate (ENV-05) and retry when the developer says so."""
+    while True:
+        try:
+            return fn()
+        except LLMError as e:
+            reason = "budget_exhausted" if isinstance(e, BudgetExhausted) else "agent_error"
+            deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error")
+            interrupt({"gate": "error", "phase": phase, "reason": reason, "message": str(e), "step": what,
+                       "options": ["retry"]})
+
+
+def _rows(model, ids: list[str]) -> list[dict]:
+    rows = []
+    for rid, r in model.requirements.items():
+        if rid in ids:
+            rows.append({"id": rid, "name": r.name, "description": r.description, "kind": r.kind,
+                         "priority": r.priority, "flags": list(r.flags), "status": r.status,
+                         "acceptance": [{"id": a.id, "given": a.given, "when": a.when, "then": a.then}
+                                        for a in r.acceptance],
+                         "sources": list(r.source_clarifications)})
+    return rows
+
+
+def build_p1_graph(deps: Deps, checkpointer):
+    agent = deps.agent
+
+    def clarify(state: EnvState) -> EnvState:
+        rnd = state.get("round", 1)
+        answered = [Clarification(**c) for c in state.get("clarifications", [])]
+        deps.events(state["run_id"]).log(agent.name, "P1", f"Reading the description (question round {rnd})")
+        result = _with_retry(state, deps, "clarify", lambda: agent.clarify(state["description"], answered, rnd))
+        qs = [q.model_dump() for q in result.value.questions]
+        msg = f"{len(qs)} clarifying question(s)" if qs else "No (more) questions — the description is clear enough"
+        deps.events(state["run_id"]).log(agent.name, "P1", msg, tokens=result.prompt_tokens + result.completion_tokens,
+                                         cached=result.cached)
+        return {"questions": qs, "round": rnd + 1}
+
+    def ask(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P1.questions", "phase": "P1", "questions": state["questions"],
+                           "round": state.get("round", 2) - 1, "options": ["answer", "skip"]})
+        answers = (reply.get("answers") or []) if reply.get("action") == "answer" else []
+        new = []
+        for i, q in enumerate(state["questions"]):
+            a = answers[i] if i < len(answers) else None
+            new.append({**{k: q.get(k) for k in ("question", "why", "options", "assumption_if_unanswered")},
+                        "answer": (a or "").strip() or None})
+        done = reply.get("action") == "skip"
+        return {"clarifications": state.get("clarifications", []) + new, "questions": [] if done else state["questions"],
+                "round": 99 if done else state.get("round", 2)}
+
+    def draft(state: EnvState) -> EnvState:
+        log = deps.events(state["run_id"])
+        clar = [Clarification(**c) for c in state.get("clarifications", [])]
+        log.log(agent.name, "P1", "Writing the requirements draft" + (" (revising after feedback)" if state.get("feedback") else ""))
+        store = ArtefactStore(state["project_root"])
+        feedback = state.get("feedback", "")
+        # The developer must never approve a patch that cannot be committed: an invalid draft goes back to
+        # the agent once with the exact problems (self-repair), then to an error gate — never to the P1 gate.
+        for attempt in range(1 + MAX_PATCH_REPAIRS):
+            result = _with_retry(state, deps, "draft", lambda: agent.draft(
+                state["description"], clar, feedback=feedback, previous=state.get("draft")))
+            try:
+                preview = store.preview(result.patch)
+                problems = [f.message for f in preview.findings if f.severity == "error"]
+            except PatchError as e:
+                problems = [str(e)]
+            if not problems:
+                break
+            log.log(agent.name, "P1", f"Draft is not consistent ({len(problems)} problem(s)): {problems[0]}",
+                    level="warning")
+            if attempt < MAX_PATCH_REPAIRS:
+                feedback = ("Your previous draft could not be applied. Fix exactly these problems and keep "
+                            "everything else unchanged:\n- " + "\n- ".join(problems[:10]))
+                continue
+            return {"patch": None, "draft_problems": problems}
+        new_ids = [i for i in preview.resolved.values() if i.startswith("REQ-")]
+        log.log(agent.name, "P1", f"Draft ready: {result.patch.summary}", tokens=result.llm.prompt_tokens + result.llm.completion_tokens,
+                cached=result.llm.cached)
+        for w in result.warnings:
+            log.log(agent.name, "P1", f"Dropped: {w}", level="warning")
+        return {"draft": result.draft.model_dump(), "patch": result.patch.model_dump(), "draft_problems": [],
+                "preview": _rows(preview.model, new_ids), "warnings": result.warnings, "feedback": ""}
+
+    def draft_error(state: EnvState) -> EnvState:
+        """Error gate for a draft that stayed invalid. Pure interrupt node: nothing is re-run on resume.
+        The developer adds guidance (a cached LLM would answer an identical prompt identically) or rejects."""
+        problems = state.get("draft_problems", [])
+        reply = interrupt({"gate": "error", "phase": "P1", "reason": "invalid_patch", "step": "draft",
+                           "message": "; ".join(problems[:5]), "problems": problems,
+                           "options": ["revise", "reject"]})
+        if reply.get("action") == "reject":
+            return {"outcome": "rejected", "draft_problems": []}
+        guidance = (reply.get("feedback") or "").strip()
+        return {"feedback": "Your previous draft could not be applied:\n- " + "\n- ".join(problems[:10])
+                            + (f"\nDeveloper guidance: {guidance}" if guidance else ""), "draft_problems": []}
+
+    def gate(state: EnvState) -> EnvState:
+        patch = state["patch"]
+        reply = interrupt({"gate": "P1", "phase": "P1", "summary": patch["summary"], "requirements": state["preview"],
+                           "warnings": state.get("warnings", []), "provenance": patch["provenance"],
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"feedback": (reply.get("feedback") or "").strip() or "Improve the draft."}
+        return {"outcome": "approved" if action == "approve" else "rejected", "feedback": ""}
+
+    def commit_p1(state: EnvState) -> EnvState:
+        store = ArtefactStore(state["project_root"])
+        applied = store.apply(ModelPatch(**state["patch"]))
+        ids = [i for i in applied.resolved.values()]
+        sha = store.commit("P1", ids, message="requirements")
+        deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})")
+        return {"commit": sha, "phase": "P2"}
+
+    def rejected(state: EnvState) -> EnvState:
+        ArtefactStore(state["project_root"]).reset()  # drop any uncommitted draft
+        deps.events(state["run_id"]).log("orchestrator", state.get("phase", "P1"), "Draft rejected — nothing was written")
+        return {"outcome": "rejected"}
+
+    # ------------------------------------------------------------------ P2 design
+    def design(state: EnvState) -> EnvState:
+        """Generate every view in order, each on top of the previous ones (uncommitted until the gate).
+        Starts from the last approval, so a resumed or revised run never stacks drafts."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset()
+        feedback, views = state.get("design_feedback", ""), []
+        for view in VIEWS:
+            title = VIEW_TITLES[view]
+            log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""))
+            extra = ""
+            for attempt in range(1 + MAX_PATCH_REPAIRS):
+                r = _with_retry(state, deps, f"design {view}", lambda: deps.design.generate(
+                    view, store.load(), state["description"], "\n".join(x for x in (feedback, extra) if x)),
+                    agent=deps.design.name, phase="P2")
+                try:
+                    problems = [f.message for f in store.preview(r.patch).findings if f.severity == "error"]
+                except PatchError as e:
+                    problems = [str(e)]
+                if not problems:
+                    break
+                log.log(deps.design.name, "P2", f"{title} is not consistent: {problems[0]}", level="warning")
+                extra = "Your previous answer could not be applied. Fix exactly these problems:\n- " + "\n- ".join(problems[:10])
+            else:
+                store.reset()
+                return {"design_views": views, "design_problems": [f"{title}: {p}" for p in problems]}
+            store.apply(r.patch)
+            for w in r.warnings:
+                log.log(deps.design.name, "P2", f"{title}: {w}", level="warning")
+            tokens = r.llm.prompt_tokens + r.llm.completion_tokens
+            log.log(deps.design.name, "P2", r.patch.summary, tokens=tokens, cached=r.llm.cached)
+            views.append({"view": view, "title": title, "summary": r.patch.summary, "warnings": r.warnings,
+                          "provenance": r.patch.provenance, "tokens": tokens})
+        return {"design_views": views, "design_problems": [], "phase": "P2"}
+
+    def design_error(state: EnvState) -> EnvState:
+        problems = state.get("design_problems", [])
+        reply = interrupt({"gate": "error", "phase": "P2", "reason": "invalid_patch", "step": "design",
+                           "message": "; ".join(problems[:5]), "problems": problems, "options": ["revise", "reject"]})
+        if reply.get("action") == "reject":
+            return {"outcome": "rejected", "design_problems": []}
+        return {"design_feedback": (reply.get("feedback") or "").strip(), "design_problems": []}
+
+    def design_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P2", "phase": "P2", "views": state.get("design_views", []),
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"design_feedback": (reply.get("feedback") or "").strip() or "Improve the design.", "outcome": ""}
+        return {"outcome": "approved" if action == "approve" else "rejected"}
+
+    def commit_p2(state: EnvState) -> EnvState:
+        store = ArtefactStore(state["project_root"])
+        m = store.load()
+        ids = [eid for coll in ("actors", "use_cases", "concepts", "domain_assocs", "classes", "associations", "enums",
+                                "state_machines", "sequences", "components", "nodes", "artifacts", "comm_paths")
+               for eid in getattr(m, coll)]
+        sha = store.commit("P2", ids, message="design")
+        deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)")
+        return {"design_commit": sha, "phase": "P3", "design_feedback": ""}
+
+    # ------------------------------------------------------------------ P4 code
+    def code(state: EnvState) -> EnvState:
+        """Skeleton from the design + bodies per class + entry point, then compile/import/drift checks.
+        Starts from the last approval: an uncommitted earlier attempt is discarded."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset(("model", CODE_DIR))
+        model = store.load()
+        feedback = state.get("code_feedback", "")
+        log.log(deps.code.name, "P4", f"Generating the skeleton of {len(model.classes)} class(es) from the design"
+                + (" (with your feedback)" if feedback else ""))
+
+        def progress(msg, r):
+            log.log(deps.code.name, "P4", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
+
+        result = _with_retry(state, deps, "code", lambda: deps.code.generate(model, feedback, progress),
+                             agent=deps.code.name, phase="P4")
+        root = Path(state["project_root"]) / CODE_DIR
+        for rel, content in result.files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(content, encoding="utf-8")
+        adapter = deps.code.adapter
+        check = adapter.check(root)
+        structure = adapter.extract_structure(root)
+        drift = detect_drift(model, structure)
+        stubs = [s.qualname for s in structure.symbols if s.kind == "method" and not s.implemented]
+        for w in result.warnings:
+            log.log(deps.code.name, "P4", w, level="warning")
+        log.log("orchestrator", "P4", ("✓ every module imports" if check.ok else "✗ import check failed")
+                + f" · drift against the design: {len(drift)} · stubs left: {len(stubs)}",
+                level="info" if check.ok and not drift else "warning")
+        e = result.entry
+        return {"phase": "P4", "code_summary": {
+            "files": sorted(result.files), "check_ok": check.ok, "check_output": check.output[-2000:],
+            "drift": [f.message for f in drift], "stubs": stubs, "warnings": result.warnings, "tokens": result.tokens,
+            "provenance": "REPLAY" if result.cached else "LIVE",
+            "entry": {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health} if e else None}}
+
+    def code_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P4", "phase": "P4", **state.get("code_summary", {}),
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"code_feedback": (reply.get("feedback") or "").strip() or "Improve the code.", "outcome": ""}
+        return {"outcome": "approved" if action == "approve" else "rejected"}
+
+    def commit_p4(state: EnvState) -> EnvState:
+        sha = ArtefactStore(state["project_root"]).commit("P4", [], message="code")
+        deps.events(state["run_id"]).log("orchestrator", "P4", f"Code approved and committed ({sha[:7]})")
+        return {"code_commit": sha, "phase": "P5", "code_feedback": ""}
+
+    def tests(state: EnvState) -> EnvState:
+        """Plan from the acceptance criteria → TestAgent (interface only) → pytest → status per requirement."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset(("model", TEST_DIR))
+        model = store.load()
+        plan = derive_test_plan(model)
+        feedback = state.get("test_feedback", "")
+        log.log(deps.tests.name, "P5", f"Test plan: {sum(map(len, plan.values()))} case(s) from the acceptance "
+                f"criteria of {len(plan)} requirement(s)" + (" (with your feedback)" if feedback else ""))
+
+        def progress(msg, r):
+            log.log(deps.tests.name, "P5", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
+
+        build = _with_retry(state, deps, "tests", lambda: deps.tests.generate(model, plan, feedback, progress),
+                            agent=deps.tests.name, phase="P5")
+        for w in build.warnings:
+            log.log(deps.tests.name, "P5", w, level="warning")
+        applied = store.apply(build.patch)
+        model = store.load()
+        root = Path(state["project_root"])
+        for rel, content in write_test_files(build, applied.resolved, model).items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(content, encoding="utf-8")
+        log.log("orchestrator", "P5", f"Running {len(build.functions)} test(s) with pytest (sandboxed, no secrets)")
+        run = run_tests(root)
+        status = req_status(model, run)
+        by_tst = {c.tst: c for c in run.cases if c.tst}
+        rows = []
+        for rid, r in model.requirements.items():
+            tests = [{"id": tid, "name": t.name, "oracle": t.oracle_quote,
+                      "outcome": by_tst[tid].outcome if tid in by_tst else "not run",
+                      "message": by_tst[tid].message if tid in by_tst else ""}
+                     for tid, t in model.tests.items() if rid in t.verifies]
+            rows.append({"id": rid, "name": r.name, "status": status[rid], "tests": tests})
+        c = run.counts
+        log.log("orchestrator", "P5", f"{c.get('passed', 0)} passed · {c.get('failed', 0)} failed · "
+                f"{c.get('error', 0)} error(s) · requirements: " + ", ".join(
+                    f"{n} {s}" for s, n in sorted({s: list(status.values()).count(s) for s in set(status.values())}.items())),
+                level="info" if run.returncode == 0 else "warning")
+        return {"phase": "P5", "test_summary": {
+            "rows": rows, "counts": c, "output": run.output[-4000:], "timed_out": run.timed_out,
+            "warnings": build.warnings, "tokens": build.tokens, "provenance": "REPLAY" if build.cached else "LIVE",
+            "tests": len(build.functions)}}
+
+    def test_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P5", "phase": "P5", **state.get("test_summary", {}),
+                           "options": ["approve", "revise", "reject"]})
+        action = reply.get("action")
+        if action == "revise":
+            return {"test_feedback": (reply.get("feedback") or "").strip() or "Improve the tests.", "outcome": ""}
+        return {"outcome": "approved" if action == "approve" else "rejected"}
+
+    def commit_p5(state: EnvState) -> EnvState:
+        store = ArtefactStore(state["project_root"])
+        sha = store.commit("P5", list(store.load().tests), message="tests")
+        deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})")
+        return {"test_commit": sha, "phase": "P6", "test_feedback": ""}
+
+    def deploy(state: EnvState) -> EnvState:
+        """Deployment files from the deployment view (templates, no LLM), then: does it really run?"""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store.reset((DEPLOY_DIR,))
+        model, root = store.load(), Path(state["project_root"])
+        entry = Entry.from_summary(state.get("code_summary", {}).get("entry"))
+        files = render_deploy(model, entry)
+        for rel, content in files.items():
+            (root / rel).parent.mkdir(parents=True, exist_ok=True)
+            (root / rel).write_text(content, encoding="utf-8")
+        log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
+                f"({entry.kind}: `{entry.run}`) — verifying …")
+        smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
+        for c in smoke.checks:
+            log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
+                    level="info" if c.ok else "warning")
+        return {"phase": "P6", "deploy_summary": {
+            "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
+            "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail} for c in smoke.checks],
+            "log": smoke.log, "entry": {"kind": entry.kind, "run": entry.run, "port": entry.port,
+                                        "health": entry.health}}}
+
+    def deploy_gate(state: EnvState) -> EnvState:
+        reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
+                           "options": ["approve", "retry", "reject"]})
+        action = reply.get("action")
+        return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, "")}
+
+    def commit_p6(state: EnvState) -> EnvState:
+        sha = ArtefactStore(state["project_root"]).commit("P6", [], message="deployment")
+        deps.events(state["run_id"]).log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — "
+                                         "the project is complete; change requests go to P7")
+        return {"deploy_commit": sha, "phase": "P7"}
+
+    g = StateGraph(EnvState)
+    nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
+             ("commit_p1", commit_p1), ("rejected", rejected)]
+    if deps.design:
+        nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate), ("commit_p2", commit_p2)]
+    for name, fn in nodes:
+        g.add_node(name, fn)
+    g.add_edge(START, "clarify")
+    g.add_conditional_edges("clarify", lambda s: "ask" if s.get("questions") else "draft", ["ask", "draft"])
+    g.add_conditional_edges("ask", lambda s: "clarify" if s.get("questions") else "draft", ["clarify", "draft"])
+    g.add_conditional_edges("draft", lambda s: "gate" if s.get("patch") else "draft_error", ["gate", "draft_error"])
+    g.add_conditional_edges("draft_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "draft",
+                            ["rejected", "draft"])
+    g.add_conditional_edges("gate", lambda s: {"approved": "commit_p1", "rejected": "rejected"}.get(s.get("outcome"), "draft"),
+                            ["commit_p1", "rejected", "draft"])
+    g.add_edge("rejected", END)
+    if not deps.design:
+        g.add_edge("commit_p1", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_edge("commit_p1", "design")
+    g.add_conditional_edges("design", lambda s: "design_error" if s.get("design_problems") else "design_gate",
+                            ["design_error", "design_gate"])
+    g.add_conditional_edges("design_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "design",
+                            ["rejected", "design"])
+    g.add_conditional_edges("design_gate", lambda s: {"approved": "commit_p2", "rejected": "rejected"}.get(
+        s.get("outcome"), "design"), ["commit_p2", "rejected", "design"])
+    if not deps.code:
+        g.add_edge("commit_p2", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_node("code", code)
+    g.add_node("code_gate", code_gate)
+    g.add_node("commit_p4", commit_p4)
+    g.add_edge("commit_p2", "code")
+    g.add_edge("code", "code_gate")
+    g.add_conditional_edges("code_gate", lambda s: {"approved": "commit_p4", "rejected": "rejected"}.get(
+        s.get("outcome"), "code"), ["commit_p4", "rejected", "code"])
+    if not deps.tests:
+        g.add_edge("commit_p4", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_node("tests", tests)
+    g.add_node("test_gate", test_gate)
+    g.add_node("commit_p5", commit_p5)
+    g.add_edge("commit_p4", "tests")
+    g.add_edge("tests", "test_gate")
+    g.add_conditional_edges("test_gate", lambda s: {"approved": "commit_p5", "rejected": "rejected"}.get(
+        s.get("outcome"), "tests"), ["commit_p5", "rejected", "tests"])
+    if not deps.deploy_mode:
+        g.add_edge("commit_p5", END)
+        return g.compile(checkpointer=checkpointer)
+    g.add_node("deploy", deploy)
+    g.add_node("deploy_gate", deploy_gate)
+    g.add_node("commit_p6", commit_p6)
+    g.add_edge("commit_p5", "deploy")
+    g.add_edge("deploy", "deploy_gate")
+    g.add_conditional_edges("deploy_gate", lambda s: {"approved": "commit_p6", "rejected": "rejected"}.get(
+        s.get("outcome"), "deploy"), ["commit_p6", "rejected", "deploy"])
+    g.add_edge("commit_p6", END)
+    return g.compile(checkpointer=checkpointer)

@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ view.name }} · SE Environment{% endblock %}
+{% block main %}
+<h1>{{ view.name }}</h1>
+<p class="muted">{{ description }}</p>
+{% include "_stepper.html" %}
+<div class="grid" hx-ext="sse" sse-connect="/runs/{{ view.run_id }}/stream">
+  <section class="card" id="panel" hx-get="/runs/{{ view.run_id }}/panel" hx-trigger="load, sse:panel" hx-swap="innerHTML">
+    <span class="spinner"></span>Loading…
+  </section>
+  <aside class="card">
+    <h2>Activity</h2>
+    <ul class="feed" sse-swap="activity" hx-swap="beforeend"></ul>
+  </aside>
+</div>
+{% endblock %}

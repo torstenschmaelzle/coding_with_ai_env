@@ -6,6 +6,7 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 |---|---|---|---|---|---|
 | Q15 | Live requirement-change propagation on medium or small showcase in the demo? | Presentation honesty, time | decide after W3 timing | both | open |
 | Q12 | Confirm deadlines (slides vs requirements PDF differ) | Planning | Ask on forum | | open |
+| Q18 | Showcases as nested git repos (plan §3) vs. files in this repo? A nested `.git` makes our repo store only a pointer, so graders would not see the showcase artefacts | C6 needs the artefacts in *our* repo | (a) store's git dir outside the folder (e.g. `.envgit/`, git-ignored) + export history to `RUN-LOG.md`; (b) one GitHub repo per showcase; (c) flatten before submission. Proposal: (a) | both | open |
 | Q16 | Valeria's GitHub username → add her as collaborator | She can't push, review or merge; no attribution possible | — | Torsten | open |
 | Q19 | Accept ADR 0013 (agent output contract: domain drafts + builders, revisions as deltas)? | Shapes every W2 agent | accept / amend | Valeria | open |
 | Q20 | Spike B numbers (DeepSeek first-try validity, tokens) — run `scripts/spike_b.py` on a laptop | Decides P2 call granularity | — | Torsten | open |

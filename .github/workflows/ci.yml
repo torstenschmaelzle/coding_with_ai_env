@@ -1,0 +1,30 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  env-tests:
+    name: environment tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+      - uses: actions/cache@v4
+        with:
+          path: .tools
+          key: plantuml-${{ hashFiles('scripts/fetch_plantuml.py') }}
+      - run: python scripts/fetch_plantuml.py
+      - run: python -m pip install -e ".[dev]"
+      # -rs lists skipped tests: the SVG tests must not silently skip in CI (bash runs with pipefail)
+      - run: |
+          python -m pytest tests -q -rs | tee pytest.out
+          ! grep -q SKIPPED pytest.out

@@ -59,3 +59,30 @@ first time. No second provider.
   Torsten will add her to the GitHub repo (Q16 stays open until then).
 - Branch protection is not needed (Q17 resolved): the `pre-push` hook and the CI branch guard are enough.
 - Implementation starts with W1 (plan §5): project scaffold, artefact schema v0, `LLMClient`.
+
+## W1 progress (same day)
+
+- **Spike A: go.** LangGraph `interrupt` + `SqliteSaver` + resume through FastAPI/HTMX/SSE works; a server
+  restart in the middle of the P1 review gate loses nothing (tested in `test_restart_resumes_from_checkpoint`
+  and by hand in the browser).
+- **RequirementsAgent design choice:** the LLM answers in a domain-shaped JSON (requirements, rules, glossary
+  with its own keys), and code builds the `ModelPatch`. Reason: a flash model is more reliable with plain
+  domain JSON than with patch syntax and `$handles`; wrong references are dropped and shown as warnings.
+  Spike B (patch validity rate with the real model) still needs the lab key.
+- PRs: #2 schema v0, #3 LLMClient, #4 P1 end to end (stacked in that order).
+
+## Spike C result (same day): GO
+
+Question (plan §5 W1): can PlantUML put clickable ID links on classes **and sequence messages** in SVG?
+
+- **Yes** — with PlantUML 1.2026.9 (pinned, local jar) and the built-in **Smetana** layout, so no Graphviz
+  is needed anywhere (developer machines, CI, Docker). Clicks on a sequence message, an operation and an
+  `alt` guard resolved to `#MSG-001`, `#OP-001`, `#BR-001` in the browser.
+- **Three traps found and handled** (details in `docs/code-structure.md` → `src/env/render`):
+  1. A trailing `[[#ID]]` on members/messages prints a stray "#ID" text → use `[[#ID label]]`.
+  2. `]` and `{…}` inside a label break or silently drop text (`list[Room]`, `{static}`) → HTML entities.
+  3. `skinparam hyperlinkUnderline false` crashes class diagrams (NPE) → hide underlines with CSS.
+- Cost: ~1 s JVM start per diagram → SVGs cached by content hash. A persistent PlantUML process is a W2
+  option if re-rendering all views after a change feels slow.
+- Renderers for use case and class diagrams done (golden files + real-render tests). Owner per plan is
+  Valeria; she should review the visual style before the remaining renderers follow the same pattern.

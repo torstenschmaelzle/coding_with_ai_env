@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="grid">
+  <section class="card">
+    <h1>New project</h1>
+    <p class="muted">Describe the software you want — vague is fine. The environment asks before it guesses.</p>
+    {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+    <form method="post" action="/runs">
+      <h3>Name</h3>
+      <input type="text" name="name" value="{{ name or '' }}" placeholder="Room booking">
+      <h3>Description</h3>
+      <textarea name="description" placeholder="An app where HSG students can book study rooms…"></textarea>
+      <div class="actions"><button class="primary" type="submit">Start with requirements</button></div>
+    </form>
+  </section>
+  <aside class="card">
+    <h2>Projects</h2>
+    {% if runs %}<ul class="feed">{% for r in runs|reverse %}<li><a href="/runs/{{ r.run_id }}">{{ r.name }}</a> <span class="muted">{{ r.run_id }}</span></li>{% endfor %}</ul>
+    {% else %}<p class="muted">None yet.</p>{% endif %}
+  </aside>
+</div>
+{% endblock %}

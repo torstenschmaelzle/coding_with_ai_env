@@ -1,0 +1,101 @@
+import json
+
+import httpx
+import pytest
+
+from env.llm.transport import BudgetExhausted, LLMError, OpenRouterTransport
+
+
+def transport(handler, retries=3):
+    return OpenRouterTransport("https://openrouter.test/api/v1", "sk-or-secret",
+                               client=httpx.Client(transport=httpx.MockTransport(handler)),
+                               retries=retries, sleep=lambda s: None)
+
+
+def ok(text="{}"):
+    return httpx.Response(200, json={"choices": [{"message": {"content": text}}],
+                                     "usage": {"prompt_tokens": 1, "completion_tokens": 1}})
+
+
+def sequence(*responses):
+    """Handler that answers with the given responses (or raises given exceptions) in order."""
+    queue = list(responses)
+
+    def handler(request):
+        r = queue.pop(0)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    return handler
+
+
+def test_sends_openai_compatible_request_and_parses_usage():
+    seen = {}
+
+    def handler(request):
+        seen["auth"] = request.headers["authorization"]
+        seen["url"] = str(request.url)
+        seen["body"] = json.loads(request.content)
+        return httpx.Response(200, json={"choices": [{"message": {"content": "{}"}}],
+                                         "usage": {"prompt_tokens": 7, "completion_tokens": 3}})
+
+    c = transport(handler).complete("deepseek/x", [{"role": "user", "content": "hi"}], 0, True)
+    assert (c.text, c.prompt_tokens, c.completion_tokens) == ("{}", 7, 3)
+    assert seen["auth"] == "Bearer sk-or-secret"
+    assert seen["url"] == "https://openrouter.test/api/v1/chat/completions"
+    assert seen["body"]["model"] == "deepseek/x" and seen["body"]["temperature"] == 0
+    assert seen["body"]["response_format"] == {"type": "json_object"}
+
+
+@pytest.mark.req("NFR-03")
+def test_payment_required_means_budget_exhausted():
+    t = transport(lambda r: httpx.Response(402, json={"error": {"message": "daily limit reached"}}))
+    with pytest.raises(BudgetExhausted, match="daily limit"):
+        t.complete("m", [], 0, False)
+
+
+@pytest.mark.req("ENV-05")
+def test_other_errors_are_reported_without_the_key():
+    t = transport(lambda r: httpx.Response(500, text="boom"), retries=0)
+    with pytest.raises(LLMError) as e:
+        t.complete("m", [], 0, False)
+    assert "500" in str(e.value) and "sk-or-secret" not in str(e.value)
+
+
+@pytest.mark.req("ENV-05", "NFR-03")
+@pytest.mark.parametrize("hiccup", [httpx.Response(429, headers={"retry-after": "2"}, json={"error": {"message": "rate"}}),
+                                    httpx.Response(503, text="busy"),
+                                    httpx.ConnectTimeout("slow"),
+                                    httpx.Response(200, json={"choices": [{"message": {"content": ""}}]})])
+def test_transient_failures_are_retried(hiccup):
+    t = transport(sequence(hiccup, ok('{"a": 1}')))
+    assert t.complete("m", [], 0, True).text == '{"a": 1}'
+    assert t.retried == 1
+
+
+@pytest.mark.req("ENV-05")
+def test_retries_are_bounded_and_the_last_error_is_reported():
+    t = transport(sequence(*[httpx.Response(503, text="busy")] * 4), retries=3)
+    with pytest.raises(LLMError, match="503"):
+        t.complete("m", [], 0, False)
+    assert t.retried == 3
+
+
+@pytest.mark.req("NFR-03")
+def test_budget_exhausted_is_never_retried():
+    t = transport(sequence(httpx.Response(402, json={"error": {"message": "credits"}}), ok()))
+    with pytest.raises(BudgetExhausted):
+        t.complete("m", [], 0, False)
+    assert t.retried == 0
+
+
+@pytest.mark.req("NFR-04")
+@pytest.mark.parametrize("level,expected", [("off", {"enabled": False}), ("low", {"effort": "low"}), (None, None)])
+def test_reasoning_level_is_sent_to_openrouter(level, expected):
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return ok()
+    transport(handler).complete("m", [], 0, True, level)
+    assert seen.get("reasoning") == expected

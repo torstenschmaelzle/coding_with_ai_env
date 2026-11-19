@@ -4,7 +4,7 @@ How the code of the environment is organised. **Keep this file in sync with `src
 same commit/PR that adds, moves or removes a module. (AI coding tools are instructed to do this too, see
 [`AGENTS.md`](../AGENTS.md).)
 
-> Status: no code yet. Layout from [implementation-plan §3](implementation-plan.md). CI
+> Status: W1 — `artefacts`, `llm`, `agents` (RequirementsAgent), `orchestrator` (P1 graph), `render` (use case + class) and `ui` exist; `env serve` runs P1 end to end. Layout from [implementation-plan §3](implementation-plan.md). CI
 > (`scripts/check_docs.py`) fails if a package under `src/env/` has no section below.
 
 ## Layout
@@ -40,6 +40,95 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 - **Requirements:** ENV-xx (also as `# implements:` in the code)
 - **Owner:**
 - **Related ADRs:**
+
+### `src/env/artefacts`
+- **Purpose:** the project model (schema v0) — single source of truth per project; IDs; patch application; validation; storage + approval commits.
+- **Main types / functions:** `model.py` `ProjectModel` + element classes, `KINDS`/`NESTED_KINDS` (kind → collection, ID prefix) · `ids.py` `IdAllocator`, `is_id`, `is_handle` · `ops.py` `ModelOp`, `ModelPatch`, `apply_patch() -> PatchResult` (pure), `PatchError` · `validate.py` `validate() -> list[Finding]` (dangling references) · `store.py` `ArtefactStore` (`init`, `load`, `save`, `preview`, `apply`, `undo`, `commit(gate, ids)`, `reset`).
+- **Files it owns per project:** `model/model.json` (sorted, 2-space indent), `model/patches/NNNN-<phase>-<agent>.json` (append-only log with resolved handles).
+- **Depends on:** pydantic; `git` on PATH.
+- **Used by:** everything (agents produce `ModelPatch`, renderers read `ProjectModel`, orchestrator calls `apply`/`commit`).
+- **Requirements:** ENV-02, ENV-06, ENV-12, ENV-24, NFR-05
+- **Owner:** Valeria (plan §5); v0 drafted by Torsten with Claude Code
+- **Related ADRs:** [0006](decisions/0006-design-model-as-source-of-truth.md), [0003](decisions/0003-multi-language-via-adapters.md)
+- **Schema notes v0:** ID prefixes from plan §1 plus `TRM DAS STA TRN PAR AN CPA DEV` for nested/omitted kinds; sequence `alt` fragments are flat (`Message.alt_group`/`alt_guard`); test-case IDs `TST-` (plan §1 wins over round-2 `TC-`). Freeze on 2026-11-20.
+
+### `src/env/llm`
+- **Purpose:** the only door to the LLM — the lab's OpenRouter key, DeepSeek V4.1 Flash, temperature 0; response cache with four modes, token ledger, JSON repair, budget stop.
+- **Main types / functions:** `config.py` `LLMConfig.from_env()` (env vars override `.env`; key hidden from repr/str), `MissingApiKey` · `transport.py` `OpenRouterTransport`, `Completion`, `LLMError`, `BudgetExhausted` · `cache.py` `ResponseCache`, `Ledger` (`summary()` per agent/phase, `tokens_today()`) · `client.py` `LLMClient.call(agent, prompt, slices, schema, phase) -> LLMResult` (`cached`, `provenance`, `repairs`, tokens), `Prompt`, `CacheMiss`, `LLMOutputError` · `__main__.py` `python -m env.llm` = one live ping to check the key.
+- **Modes:** `live` (call, store nothing) · `record` (call, store) · `replay` (cache first, call + store on miss; default) · `replay-strict` (miss = `CacheMiss`).
+- **Files:** `.env-cache/llm.sqlite` (git-ignored): `responses` (cache) + `calls` (ledger).
+- **Depends on:** httpx, pydantic.
+- **Used by:** every agent (from W1: RequirementsAgent).
+- **Requirements:** ENV-05, NFR-03, NFR-04, NFR-06
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0004](decisions/0004-llm-deepseek-via-openrouter.md), [0009](decisions/0009-llm-client-cache-and-budget.md)
+
+### `src/env/agents`
+- **Purpose:** the LLM agents and their registry. W1: `RequirementsAgent` (P1).
+- **Main types / functions:** `registry.py` `AgentSpec`, `REGISTRY` (source for the C4 architecture table) · `prompts.py` `load_prompt(name)` (versioned `prompts/*.md`; the version is part of the cache key — bump it on every edit) · `requirements.py` `RequirementsAgent.clarify(description, answered, round)` (≤ 2 rounds, cap in code), `.draft(description, clarifications, feedback, previous) -> DraftResult`, `.to_patch()` (LLM answers domain JSON, code builds the `ModelPatch`; hallucinated references are dropped and reported).
+- **Depends on:** `env.llm`, `env.artefacts.ops`.
+- **Used by:** `env.orchestrator.graph`.
+- **Requirements:** ENV-10, ENV-11, ENV-13, NFR-01
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md)
+
+### `src/env/orchestrator`
+- **Purpose:** LangGraph phase state machine with approval gates (interrupts), checkpointed in SQLite; runs in background threads.
+- **Main types / functions:** `graph.py` `build_p1_graph(deps, checkpointer)` — `clarify ⟲ ask` (questions gate) → `draft` (preview only) → `gate` (approve / revise / reject) → `commit_p1`; LLM failures stop at an `error` gate with retry (`budget_exhausted` / `agent_error`); a draft that does not validate goes back to the agent once with the exact problems, then to a pure `draft_error` gate (revise with guidance / reject), so an approved draft always commits · `runner.py` `RunManager` (`start`, `resume`, `view` → `RunView` with status running/waiting/done/stopped/error, `wait`, `events`, `continue_run`); all state is in `checkpoints.sqlite`, so a restart loses nothing · `events.py` `EventLog` (`events.jsonl` per run) · P5: `tests` (plan → TestAgent → pytest → status per requirement) → `test_gate` → `commit_p5` · P6: `deploy` (render + verify) → `deploy_gate` (approve / verify again / reject) → `commit_p6` · `headless.py` `drive(manager, run_id, script)` answers gates from a JSON script through the same `resume` path as the UI (CLI runs, end-to-end tests, recording the replay cache).
+- **Files under `--home` (default `.env-home/`, git-ignored):** `checkpoints.sqlite`, `runs.json`, `runs/<id>/events.jsonl`, `projects/<id>/` (an `ArtefactStore` with `00-input/description.md`).
+- **Depends on:** langgraph, langgraph-checkpoint-sqlite, `env.agents`, `env.artefacts`.
+- **Used by:** `env.ui`, `env.cli`.
+- **Requirements:** ENV-01, ENV-02, ENV-04, ENV-05, ENV-11, ENV-12
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md), [0010](decisions/0010-ui-fastapi-htmx-sse.md)
+
+### `src/env/ui`
+- **Purpose:** web UI — project start, clarifying-questions form, requirements review gate (approve / revise with feedback / reject), approved view, error gate with retry, live activity feed.
+- **Main types / functions:** `app.py` `create_app(manager)`; routes `GET /`, `POST /runs`, `GET /runs/{id}`, `GET /runs/{id}/panel`, `POST /runs/{id}/resume` (every developer decision), `POST /runs/{id}/continue`, `GET /runs/{id}/stream` (SSE: `activity` and `panel` events) · `templates/` (`base`, `index`, `run`, `_panel`, `_event`) · `static/` vendored htmx 2.0.4 + htmx-ext-sse 2.2.2 (no CDN at demo time).
+- **Depends on:** fastapi, jinja2, `env.orchestrator`.
+- **Used by:** `env.cli` (`env serve`).
+- **Requirements:** ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-12
+- **Owner:** Torsten (plan §5)
+- **Related ADRs:** [0010](decisions/0010-ui-fastapi-htmx-sse.md)
+- **Known gaps (W2):** stepper and header token count refresh only on page reload; partial approval (one checkbox per op) not yet.
+
+### `src/env/render`
+- **Purpose:** ProjectModel → PlantUML → SVG. Diagrams are generated, never the source of truth (ADR 0006); every element is a clickable `<a href="#ID">` around its visible label (C5 navigation).
+- **Main types / functions:** `render(view, model, highlight_ids) -> str` with views `use_case`, `class` (W1; sequence, state, activity, component, deployment, domain in W2) · `plantuml/common.py` header (`!pragma layout smetana` — no Graphviz), `link(id, label)` (`[[#ID label]]`, label escaped with HTML entities), `alias`, `text` (no quote/link/newline injection) · `svg.py` `to_svg(puml, cache_dir)` via the local jar, sha256 cache in `.env-cache/svg/`, `RenderError` with the line, `find_jar()` (`PLANTUML_JAR` or `.tools/`).
+- **PlantUML findings (Spike C, 1.2026.9):** use `[[#ID label]]`, not a trailing `[[#ID]]` (prints stray "#ID" text); escape `[ ] { } &` in labels as entities (`]` ends the link, `{…}` is a silently dropped tooltip); do **not** set `skinparam hyperlinkUnderline false` (NullPointerException on class diagrams) — hide the underline in the UI with `svg a text { text-decoration: none }`.
+- **Tests:** golden files in `tests/render/golden/` (`UPDATE_GOLDEN=1` to accept a change after inspecting it) + real renders that check every ID is linked and visible text is verbatim. CI installs Java and the pinned jar; skipped render tests fail CI.
+- **Depends on:** Java ≥ 11, `scripts/fetch_plantuml.py` (pinned 1.2026.9, sha256-checked), `env.artefacts`.
+- **Requirements:** ENV-20, ENV-21
+- **Owner:** Valeria (plan §5); W1 renderers drafted by Torsten with Claude Code
+- **Related ADRs:** [0006](decisions/0006-design-model-as-source-of-truth.md)
+
+`src/env/cli.py` — `env serve [--home .env-home] [--port 8000]`, `env run <description.md> [--script answers.json]` (headless run, prints the approved requirements; works in `LLM_MODE=replay-strict` without key or network), `env ping` (key check).
+
+`scripts/spike_b.py` — Spike B: live reliability of DeepSeek with our JSON contracts (validity, repairs, dropped references, tokens, latency) on the three showcase descriptions → `docs/report-notes/spike-b-results.md`.
+
+### `src/env/adapters`
+- **Purpose:** everything language-specific behind one `LanguageAdapter` protocol (ADR 0003, ADR 0007): skeleton generation, structure extraction, body patching, import check.
+- **Main types / functions:** `base.py` `LanguageAdapter` (`scaffold(model) -> {path: source}`, `extract_structure(root) -> CodeStructure`, `replace_body(source, qualname, body)`, `check(root) -> CheckResult`), `CodeSymbol` (qualname, kind, `trace` ID, implemented?), `CodeStructure` (`by_trace()`). `python/` `PythonAdapter`: every design class → `app/<snake>.py` with exact signatures and `# trace: CLS-/OP-/ATT-` comments (entities as dataclasses, `TYPE_CHECKING` imports against cycles); `ast` extraction; the import check runs in a subprocess without secrets and without writing `__pycache__`.
+- **Depends on:** `env.artefacts`. **Used by:** `env.agents.code`, `env.agents.test` (interface stubs), `env.consistency`.
+- **Requirements:** ENV-30, ENV-31, ENV-32 · **Related ADRs:** [0003](decisions/0003-multi-language-via-adapters.md), [0007](decisions/0007-python-ast-tree-sitter-for-others.md)
+
+### `src/env/consistency`
+- **Purpose:** deterministic checks between the design model and the code (P4 self-check, later P7 drift and repair).
+- **Main types / functions:** `drift.py` `detect_drift(model, structure) -> list[DriftFinding]` (match by `# trace:` comment, then by name; kinds `missing_in_code`, `missing_in_design`, `renamed`, `signature`), `check_code(model, adapter, root)`. v0 is two-way; the three-way version with a sync baseline follows in P7 (plan §2.3).
+- **Depends on:** `env.adapters`, `env.artefacts`. **Used by:** `env.orchestrator.graph` (P4 node: a freshly generated project must have drift 0).
+- **Requirements:** ENV-63, ENV-31
+
+### `src/env/testing`
+- **Purpose:** P5 without an LLM in the loop where none is needed: what to test, how to run it, what it means per requirement.
+- **Main types / functions:** `derive.py` `derive_test_plan(model) -> {REQ: [PlannedCase]}` (one case per acceptance criterion, oracle quoted verbatim) · `runner.py` `run_tests(project_root, select=None) -> TestRun` (pytest in a subprocess: `PYTHONPATH=03-code`, no secrets in the environment, timeout, JUnit XML → `CaseResult` per `TST-…` from the function name `test_tstNNN_…`), `req_status(model, run) -> {REQ: pass|fail|partial|untested}`.
+- **Depends on:** `env.artefacts`. **Used by:** `env.orchestrator.graph` (P5 node), `env.agents.test` (planned cases).
+- **Requirements:** ENV-40, ENV-41, NFR-02
+
+### `src/env/deploy`
+- **Purpose:** P6 — deployment artefacts (A18) from the deployment view, and proof that they run.
+- **Main types / functions:** `render.py` `render_deploy(model, Entry) -> {path: content}` (`05-deploy/Dockerfile`, `compose.yaml`, `run.sh`, `README.md`; deterministic templates, no LLM; each file starts with `# trace: ART-…, NOD-…`; a web server is started with `--host 0.0.0.0` in the container) · `verify.py` `verify_deploy(root, entry, mode="auto"|"docker"|"local") -> SmokeResult` (docker: build, run, probe health, remove; local fallback when no Docker daemon: start the entry point without secrets and probe the health path, or `--help` for a CLI).
+- **Depends on:** `env.artefacts`. **Used by:** `env.orchestrator.graph` (P6 node; `DEPLOY_MODE` env var for `env run` / `env serve`).
+- **Requirements:** ENV-50, ENV-51, NFR-02
 
 ## Conventions
 

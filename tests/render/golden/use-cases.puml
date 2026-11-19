@@ -1,0 +1,28 @@
+@startuml
+!pragma layout smetana
+skinparam shadowing false
+skinparam hyperlinkColor #1d1d1b
+skinparam defaultFontName Helvetica
+skinparam roundCorner 6
+title HSG room booking — use cases
+left to right direction
+skinparam packageStyle rectangle
+actor "Student" as ACT_001 [[#ACT-001]]
+actor "HSG Calendar" as ACT_002 <<system>> [[#ACT-002]]
+actor "Room admin" as ACT_003 [[#ACT-003]]
+rectangle "HSG room booking" {
+  usecase "Book room" as UC_001 [[#UC-001]]
+  usecase "Check availability" as UC_002 [[#UC-002]]
+  usecase "Cancel booking" as UC_003 [[#UC-003]]
+  usecase "Block room for exam" as UC_004 [[#UC-004]]
+  usecase "Notify waiting list" as UC_005 [[#UC-005]]
+}
+ACT_001 --> UC_001
+UC_001 --> ACT_002
+UC_001 ..> UC_002 : <<include>>
+ACT_001 --> UC_002
+ACT_001 --> UC_003
+ACT_003 --> UC_004
+ACT_001 --> UC_005
+UC_005 ..> UC_003 : <<extend>>
+@enduml

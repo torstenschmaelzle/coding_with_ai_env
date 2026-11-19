@@ -1,0 +1,147 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from env.orchestrator.runner import RunManager
+from env.ui.app import create_app
+from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
+
+
+@pytest.fixture
+def ui(tmp_path):
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [QUESTIONS, NO_QUESTIONS], "requirements.draft": [DRAFT]})
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
+    return m, TestClient(create_app(m))
+
+
+@pytest.mark.req("ENV-01", "ENV-02", "ENV-12")
+def test_p1_end_to_end_through_the_web_ui(ui):
+    m, c = ui
+    assert "New project" in c.get("/").text
+    r = c.post("/runs", data={"name": "Room booking", "description": "Students book study rooms."},
+               follow_redirects=False)
+    assert r.status_code == 303
+    run = r.headers["location"].rsplit("/", 1)[-1]
+    m.wait(run)
+    page = c.get(f"/runs/{run}").text
+    assert "Room booking" in page and "Requirements" in page
+
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "How long may a single booking last?" in panel and 'name="answer_0"' in panel
+
+    c.post(f"/runs/{run}/resume", data={"action": "answer", "answer_0": "2 h", "answer_1": ""})
+    m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "REQ-002" in panel and "Booking lasts at most 2 h" in panel and "the booking is rejected" in panel
+    assert "untestable" in panel and 'value="approve"' in panel
+
+    c.post(f"/runs/{run}/resume", data={"action": "approve"})
+    m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "approved" in panel.lower() and "REQ-001" in panel
+
+
+@pytest.mark.req("ENV-04")
+def test_activity_stream_sends_events(ui):
+    m, c = ui
+    run = c.post("/runs", data={"name": "rb", "description": "d"}, follow_redirects=False).headers["location"].rsplit("/", 1)[-1]
+    m.wait(run)
+    with c.stream("GET", f"/runs/{run}/stream?once=1") as r:
+        body = "".join(r.iter_text())
+    assert r.headers["content-type"].startswith("text/event-stream")
+    assert "event: activity" in body and "RequirementsAgent" in body and "event: panel" in body
+
+
+def test_unknown_run_is_404(ui):
+    _, c = ui
+    assert c.get("/runs/nope").status_code == 404
+
+
+def test_empty_description_is_rejected(ui):
+    _, c = ui
+    r = c.post("/runs", data={"name": "x", "description": "   "})
+    assert r.status_code == 400 and "description" in r.text.lower()
+
+
+@pytest.mark.req("ENV-05")
+def test_invalid_draft_gate_offers_guidance_and_reject(tmp_path):
+    import copy
+    bad = copy.deepcopy(DRAFT)
+    bad["requirements"][0]["description"] = "REQ-099"
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [bad]})
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
+    run = m.start("rb", "rooms")
+    m.wait(run)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "The draft is not consistent" in html and "REQ-099" in html
+    assert 'value="revise"' in html and 'value="reject"' in html
+
+
+@pytest.mark.req("ENV-21", "ENV-06", "ENV-24")
+def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
+    from tests.fakes_design import ALL
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
+    run = m.start("rb", "rooms")
+    m.wait(run)
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Design — review and approve" in panel
+    for title in ["Use cases", "Domain model", "Design classes", "Booking lifecycle", "Book room", "Deployment"]:
+        assert title in panel, title
+    assert "REQ-777" in panel, "dropped references are shown"
+    d = c.get(f"/runs/{run}/diagram", params={"key": "sequence:SEQ-001"}).text
+    assert "MSG-001" in d  # SVG link, or the PlantUML source when no jar is installed
+    el = c.get(f"/runs/{run}/element/UC-001").text
+    assert "Book room" in el and "REQ-001" in el and "SEQ-001" in el, "up to requirements, down to the sequence"
+    op = c.get(f"/runs/{run}/element/OP-002").text
+    assert "book" in op and "REQ-002" in op and "part of" in op and "BookingService" in op
+    assert c.get(f"/runs/{run}/element/CLS-999").status_code == 404
+
+
+@pytest.mark.req("ENV-31", "ENV-06")
+def test_code_gate_shows_checks_and_trace_ids_link_back_to_the_design(tmp_path):
+    from tests.orchestrator.test_p4_flow import at_p4_gate
+    m, run, view, _ = at_p4_gate(tmp_path)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Code — review and approve" in panel and "drift 0" in panel and "BookingService.list_bookings" in panel
+    assert "app/booking_service.py" in panel
+    code = c.get(f"/runs/{run}/code", params={"path": "app/booking_service.py"}).text
+    assert '<a href="#OP-002" class="id">OP-002</a>' in code, "trace IDs in code are links into the design"
+    assert "&lt;" not in code or "<script" not in code
+    assert c.get(f"/runs/{run}/code", params={"path": "../../model/model.json"}).status_code == 404
+
+
+@pytest.mark.req("ENV-41", "ENV-04")
+def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Tests — review and approve" in html and "1 passed · 1 failed · 0 error(s) of 2 test(s)" in html
+    assert "st-fail" in html and "NotImplementedError" in html, "the failure reason is one click away"
+    assert "Given a free room, when a student books 3 h" in html, "every test shows its oracle"
+    assert "no acceptance criteria — nothing to test" in html and "test_req_002.py" in html
+
+
+@pytest.mark.req("ENV-51", "ENV-04")
+def test_p6_gate_shows_checks_and_the_traced_files(tmp_path):
+    from tests.orchestrator.test_p6_flow import at_p6_gate
+    m, run, _ = at_p6_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Deployment — review and approve" in html and "✓ CLI answers --help" in html
+    assert "05-deploy/Dockerfile" in html and "# trace: ART-001, NOD-002" in html
+
+
+@pytest.mark.req("ENV-02", "ENV-04")
+def test_phase_bar_follows_the_run_on_every_panel_refresh(tmp_path):
+    """Live use 2026-11-16: the bar was rendered once on page load and still said P1 at the code gate."""
+    import re
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    bar = re.search(r'<nav id="stepper"[^>]*hx-swap-oob="true".*?</nav>', html, re.S)
+    assert bar, "the panel response re-sends the phase bar out-of-band"
+    assert 'aria-current="step">P5 Tests' in bar.group(0)
+    assert "✓ P1 Requirements" in bar.group(0) and "✓ P4 Code" in bar.group(0)
