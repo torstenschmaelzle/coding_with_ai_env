@@ -12,6 +12,7 @@ assistants (note which tool). Each entry ends with **Outcomes** (→ ADRs, tasks
 | [2026-11-15](2026-11-15-w1-review.md) | W1 code review and improvements before W2 | ADR 0013 proposed; fixes on `feat/w1-hardening`; Spike B script |
 | [2026-11-19](2026-11-19-code-review.md) | Merged the P1–P6 stack (#2–#11, then #7); code review of `src/env/` | 12 findings fixed on `fix/review-findings`; NFR-02 v0.3; Q21 |
 | [2026-11-19](2026-11-19-first-local-run.md) | First local run P1 → P6: usability feedback (one item at a time, change propagation, no app link) | ADR 0014 proposed; Q22, Q23 |
+| [2026-11-20](2026-11-20-number-guess-run.md) | Number Guess run: requirement tickets did nothing, diagram changes unchecked, 5 bugs | ADR 0016 proposed; fixes on `fix/change-sets`; Q25 |
 
 ## Entry template
 
