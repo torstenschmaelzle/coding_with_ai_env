@@ -63,14 +63,17 @@ def _parse_junit(path: Path) -> list[CaseResult]:
     return cases
 
 
-def run_tests(project_root: Path | str, select: list[str] | None = None, timeout: int = 180) -> TestRun:
+def run_tests(project_root: Path | str, select: list[str] | None = None, timeout: int = 180,
+              paths: list[str] | None = None) -> TestRun:
+    """Run the generated tests. `paths` (relative to the project) limits the run to those files, so one test can
+    run even when another module does not import — a collection error elsewhere aborts a whole-folder run."""
     root = Path(project_root).resolve()  # pytest runs *inside* the project: relative paths would point nowhere
     report = root / ".env-run" / "junit.xml"
     report.parent.mkdir(parents=True, exist_ok=True)
     report.unlink(missing_ok=True)
     env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
     env |= {"PYTHONPATH": str(root / CODE_DIR), "PYTHONDONTWRITEBYTECODE": "1"}
-    cmd = [sys.executable, "-m", "pytest", TEST_DIR, "-q", "-p", "no:cacheprovider", f"--junitxml={report}",
+    cmd = [sys.executable, "-m", "pytest", *(paths or [TEST_DIR]), "-q", "-p", "no:cacheprovider", f"--junitxml={report}",
            "-o", "junit_family=xunit2"]
     if select:
         cmd += ["-k", " or ".join(f"tst{t.split('-')[1]}" for t in select)]

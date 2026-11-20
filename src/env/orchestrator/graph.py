@@ -1184,7 +1184,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         path = root / TEST_DIR / REGRESSION_DIR / f"test_{cid.lower().replace('-', '_')}.py"
         path.parent.mkdir(parents=True, exist_ok=True)
         path.write_text(regression_file(tid, reg.name, cid, reg.body, reg.imports), encoding="utf-8")
-        run = run_tests(root, select=[tid])
+        run = run_tests(root, paths=[path.relative_to(root).as_posix()])  # alone: other modules cannot stop it
         case = next((c for c in run.cases if c.tst == tid), None)
         if case is None or case.outcome == "passed":
             # not reproduced: the test and its TestCase go, the ticket goes back with a request for detail
@@ -1193,8 +1193,9 @@ def build_p1_graph(deps: Deps, checkpointer):
                 *[ModelOp(op="unlink", kind="trace", id=tr.source, reason="did not reproduce",
                           fields={"target": tr.target, "type": tr.type}) for tr in store.load().traces if tr.source == tid],
                 ModelOp(op="remove", kind="test_case", id=tid, reason="did not reproduce the bug")]))
-            why = "the regression test passes on the current code" if case else "the regression test did not run"
-            tickets.set_state(store, cid, "cannot_reproduce", f"{why} — describe the steps and the expected result")
+            why = "the regression test passes on the current code" if case else \
+                "the regression test did not run:\n" + run.output.strip()[-1500:]
+            tickets.set_state(store, cid, "cannot_reproduce", f"{why}\n— describe the steps and the expected result")
             log.log("orchestrator", "P7", f"{cid} could not be reproduced: {why}", level="warning", kind="ticket_status")
             return {"bug_next": "p7_gate", "phase": "P7", "ticket": None}
         tickets.set_state(store, cid, "reproduced", f"{tid} fails: {case.message[:200]}", regression_test=tid,

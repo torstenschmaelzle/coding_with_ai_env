@@ -170,3 +170,31 @@ def test_a_bug_that_cannot_be_reproduced_goes_back_without_a_fix(tmp_path, monke
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == code
     assert not (root / "04-tests" / "regression" / "test_cr_001.py").exists()
     assert not [x for x in ArtefactStore(root).load().tests.values() if x.level == "regression"]
+
+
+@pytest.mark.req("ENV-42", "ENV-41")
+def test_a_regression_test_runs_even_when_another_test_module_is_broken(tmp_path, monkeypatch):
+    """Number Guess run: "could not be reproduced: the regression test did not run" — a broken generated module
+    aborted the whole-folder pytest run before the regression test was collected."""
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch)
+    root = Path(view.values["project_root"])
+    (root / "04-tests" / "test_req_001.py").write_text("def broken(:\n")  # a module that does not import
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug", "target": "REQ-002"},
+                   "feedback": "A booking of 3 h is accepted; it must be rejected"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    m.wait(run)
+    states = [h.state for h in ArtefactStore(root).load().changes["CR-001"].history]
+    assert states[1] == "reproduced", "the regression test ran on its own and failed"
+
+
+@pytest.mark.req("ENV-42")
+def test_when_a_regression_test_cannot_run_its_error_is_shown(tmp_path, monkeypatch):
+    broken = dict(REPRODUCE_3H, imports=["from app.nowhere import Nothing"])
+    m, run, view, _ = buggy_deployed(tmp_path, monkeypatch, regression=broken)
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug"}, "feedback": "Bookings are wrong"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P7")
+    note = view.gate["tickets"][0]["history"][-1]["note"]
+    assert "did not run" in note and "app.nowhere" in note, "the developer sees why"
