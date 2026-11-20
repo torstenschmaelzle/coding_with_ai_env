@@ -43,7 +43,9 @@ def test_env_run_cli_in_replay_strict_needs_no_network(tmp_path, monkeypatch, ca
     llm, _ = scripted_llm(tmp_path, {}, mode="record")
     llm._transport = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
     m = RunManager(tmp_path / "rec", llm)
-    drive(m, m.start("small", desc.read_text(encoding="utf-8")))
+    from tests.fakes_code import WORKING_SERVICE, using
+    with using(WORKING_SERVICE):  # recorded with an app whose generated tests pass
+        drive(m, m.start("small", desc.read_text(encoding="utf-8")))
 
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("LLM_MODE", "replay-strict")

@@ -10,21 +10,22 @@ from env.llm.client import LLMClient
 from env.llm.config import LLMConfig
 from env.orchestrator.runner import RunManager
 from tests.fakes import DRAFT, NO_QUESTIONS
-from tests.fakes_code import CodeAwareTransport
+from tests.fakes_code import WORKING_SERVICE, CodeAwareTransport, using
 from tests.fakes_design import ALL
 from tests.orchestrator.test_p1_flow import to_gate
 from tests.orchestrator.test_p1_review import REVISED_R2
 from tests.orchestrator.test_p2_flow import approve_design, approve_through
 
 
-def deployed(tmp_path, **script):
+def deployed(tmp_path, service=None, **script):
     t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
                             "requirements.revise": [REVISED_R2], "requirements.check": [{"conflicts": []}], **ALL,
                             **script})
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5", "P6"))
+    with using(service or WORKING_SERVICE):  # generated tests pass, so P6 can be approved
+        approve_through(m, run, ("P1", "P2", "P4", "P5", "P6"))
     return m, run, to_gate(m, run, "P7"), t
 
 
@@ -97,26 +98,24 @@ def test_a_rejected_ticket_stays_on_record(tmp_path):
 
 
 # ---------------------------------------------------------------- reproduce first (ADR 0015)
-REPRODUCE_3H = {"name": "rejects a 3 h booking",
+REPRODUCE_3H = {"name": "rejects a 2 h 20 min booking",
                 "imports": ["from datetime import datetime", "from app.booking_service import BookingService",
                             "from app.room import Room"],
                 "body": "svc = BookingService()\nwith pytest.raises(ValueError):\n"
-                        "    svc.book(Room(name='A', capacity=2), datetime(2026, 1, 5, 10), datetime(2026, 1, 5, 13))"}
+                        "    svc.book(Room(name='A', capacity=2), datetime(2026, 1, 5, 10), datetime(2026, 1, 5, 12, 20))"}
 FIX = {"classification": "CODE_BUG", "explanation": "book() never checks the duration",
        "file": "app/booking_service.py", "fix": "Raise ValueError when end - start is longer than 2 h"}
 
 
 def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H):
-    """A project whose BookingService accepts any duration: the 2 h rule (REQ-002) is broken."""
+    """A project whose BookingService allows 2 h 30 min instead of 2 h: the generated test (a 3 h booking) still
+    passes, so it is deployed — the bug only shows when a developer books 2 h 20 min."""
     import copy
     import tests.fakes_code as fc
-    good = fc.SERVICE
-    buggy = copy.deepcopy(good)
-    buggy["methods"][0]["body"] = ("b = Booking(start=start, end=end, status=BookingStatus.ACTIVE, room=room)\n"
-                                   "self._bookings = getattr(self, '_bookings', []) + [b]\nreturn b")
-    monkeypatch.setattr(fc, "SERVICE", buggy)
-    m, run, view, t = deployed(tmp_path, **{"test.regression": [regression], "failure.analyse": [FIX]})
-    monkeypatch.setattr(fc, "SERVICE", good)  # what the CodeAgent writes when it is asked to fix the class
+    buggy = copy.deepcopy(fc.WORKING_SERVICE)
+    buggy["methods"][0]["body"] = buggy["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=30)")
+    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "failure.analyse": [FIX]})
+    monkeypatch.setattr(fc, "SERVICE", fc.WORKING_SERVICE)  # what the CodeAgent writes when asked to fix the class
     return m, run, view, t
 
 
@@ -124,9 +123,9 @@ def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H):
 def test_a_bug_is_reproduced_by_a_failing_test_then_fixed_and_the_test_stays(tmp_path, monkeypatch):
     m, run, view, t = buggy_deployed(tmp_path, monkeypatch)
     root = Path(view.values["project_root"])
-    assert "timedelta(hours=2)" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "the bug"
+    assert "minutes=30" in (root / "03-code" / "app" / "booking_service.py").read_text(), "the bug"
     m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug", "target": "REQ-002"},
-                   "feedback": "A booking of 3 h is accepted; it must be rejected"})
+                   "feedback": "A booking of 2 h 20 min is accepted; it must be rejected"})
     to_gate(m, run, "P7")
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
 
@@ -140,7 +139,7 @@ def test_a_bug_is_reproduced_by_a_failing_test_then_fixed_and_the_test_stays(tmp
     assert tc.level == "regression" and tc.verifies == ["REQ-002"] and "CR-001" in tc.technique
     reg = root / "04-tests" / "regression" / "test_cr_001.py"
     assert f'@pytest.mark.trace("{tid}")' in reg.read_text()
-    assert "timedelta(hours=2)" in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
+    assert "minutes=30" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
     analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
     assert tid in analyse and "DID NOT RAISE" in analyse, "the analyst got the failing test"
     item = next(i for i in view.gate["items"] if i["key"] == "app/booking_service.py")

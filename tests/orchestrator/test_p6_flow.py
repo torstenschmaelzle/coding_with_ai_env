@@ -13,7 +13,7 @@ from env.llm.client import LLMClient
 from env.llm.config import LLMConfig
 from env.orchestrator.runner import RunManager
 from tests.fakes import DRAFT, NO_QUESTIONS
-from tests.fakes_code import CodeAwareTransport
+from tests.fakes_code import WORKING_SERVICE, CodeAwareTransport, using
 from tests.fakes_design import ALL
 from tests.orchestrator.test_p1_flow import to_gate
 from tests.orchestrator.test_p2_flow import approve_through
@@ -24,7 +24,8 @@ def at_p6_gate(tmp_path):
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5"))
+    with using(WORKING_SERVICE):  # every generated test passes: the deployment can be approved
+        approve_through(m, run, ("P1", "P2", "P4", "P5"))
     return m, run, to_gate(m, run, "P6")
 
 
@@ -37,7 +38,7 @@ def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
                                                 "generated tests pass"]
     assert g["options"][0] == "approve", "every blocking check passed"
     tests = g["checks"][-1]
-    assert not tests["blocking"] and tests["detail"] == "1 of 2 passed", "P5's decision, reported again"
+    assert tests["blocking"] and tests["ok"] and tests["detail"] == "2 of 2 passed", "a failing test blocks (ADR 0015)"
     docker = g["files"]["05-deploy/Dockerfile"]
     assert docker.startswith("# trace: ART-001, NOD-002"), "every deploy file names the design elements it realises"
     assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
@@ -286,7 +287,8 @@ def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS):
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5"))
+    with using(WORKING_SERVICE):
+        approve_through(m, run, ("P1", "P2", "P4", "P5"))
     view = to_gate(m, run, "P6")
     monkeypatch.setattr(fc, "ENTRY", good)  # what the CodeAgent writes when asked to repair the entry point
     return m, run, view, t
@@ -356,3 +358,18 @@ def test_an_ambiguous_requirement_found_while_repairing_becomes_a_ticket(tmp_pat
     assert rep["ticket"] == "CR-001"
     t = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
     assert (t.kind, t.source, t.text) == ("requirement", "failure_analyst", "REQ-002 does not say what happens at 2 h")
+
+
+@pytest.mark.req("ENV-51", "ENV-41")
+def test_a_failing_generated_test_blocks_the_deployment(tmp_path):
+    """Number Guess run: P6 could be approved while "generated tests pass" was ✗. ADR 0015: it blocks."""
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local")
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4", "P5"))  # the default fake: list_bookings is broken, a test fails
+    view = to_gate(m, run, "P6")
+    tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
+    assert not tests["ok"] and tests["blocking"] and not view.gate["ok"]
+    assert "approve" not in view.gate["options"] and "ship_anyway" in view.gate["options"]
+    assert "--- generated tests ---" in view.gate["log"], "the failing test is what a repair round reads"

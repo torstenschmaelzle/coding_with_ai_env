@@ -914,8 +914,14 @@ def build_p1_graph(deps: Deps, checkpointer):
                 f"{c.get('error', 0)} error(s) · requirements: " + ", ".join(
                     f"{k} {v}" for v, k in sorted({v: list(status.values()).count(v) for v in set(status.values())}.items())),
                 level="info" if run.returncode == 0 else "warning")
+        broken = next((x.message for x in run.cases if x.tst is None and x.outcome == "error"), None)
+        ran = sum(1 for x in run.cases if x.tst)
+        blocked = ("pytest could not collect or run the tests — fix the failing module first:\n" + broken[-1500:]
+                   if broken else "no generated test ran" if n and not ran else None)
+        if blocked:  # never approvable: a run that did not happen is not a result (Number Guess run)
+            log.log("orchestrator", "P5", blocked.splitlines()[0], level="error", kind="check_failed")
         return {**summary, "rows": rows, "counts": c, "output": run.output[-4000:], "timed_out": run.timed_out,
-                "tests": n}
+                "tests": n, "blocked": blocked}
 
     def test_gate(state: EnvState) -> EnvState:
         """P5 review gate: one item per requirement's test module. Pure interrupt node."""
@@ -973,7 +979,10 @@ def build_p1_graph(deps: Deps, checkpointer):
             summary = _run_tests(state, summary)
         else:
             log.log("orchestrator", "P5", f"Cannot {action} {key}", level="warning")
-        done = complete(p5_items(root, approvals, notes, suspect, names))
+        done = complete(p5_items(root, approvals, notes, suspect, names)) and not summary.get("blocked")
+        if complete(p5_items(root, approvals, notes, suspect, names)) and summary.get("blocked"):
+            log.log("orchestrator", "P5", "Every test module is approved, but the tests did not run — P5 stays open",
+                    level="warning")
         return {"test_approvals": approvals, "review_notes": notes, "test_suspect": suspect, "review_action": None,
                 "test_summary": summary, "outcome": "approved" if done else ""}
 
@@ -998,12 +1007,14 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
                 f"({entry.kind}: `{entry.run}`) — verifying …", kind="phase_started")
         smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
-        if (root / TEST_DIR).exists():  # the deployed code against the generated tests (P5 decided on them)
+        if (root / TEST_DIR).exists():  # the deployed code against the generated tests: a failing test blocks too
             run = run_tests(root)
             c = run.counts
-            n = sum(c.values())
-            smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0,
-                                      f"{c.get('passed', 0)} of {n} passed", blocking=False))
+            n, broken = sum(c.values()), next((x for x in run.cases if x.tst is None and x.outcome == "error"), None)
+            detail = "pytest could not collect the tests" if broken else f"{c.get('passed', 0)} of {n} passed"
+            smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0 and not broken, detail))
+            if not smoke.checks[-1].ok:  # what the FailureAnalyst reads in a repair round
+                smoke.log = (smoke.log + "\n\n--- generated tests ---\n" + run.output[-3000:]).strip()
         for c in smoke.checks:
             log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
                     level="info" if c.ok else "warning", kind="check" if c.ok else "check_failed")
