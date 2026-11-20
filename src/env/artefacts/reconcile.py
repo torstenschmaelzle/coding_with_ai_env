@@ -8,6 +8,7 @@ change to an existing view, `reconcile` turns that description into a delta agai
 - nested items (attributes, operations, states, …) keep their IDs the same way;
 - an existing element of the view that is not described any more is removed, together with its traces, and
   every reference to it elsewhere in the model is cleaned up (the impact analysis then marks those owners);
+  the same holds for a nested item an updated element no longer has (an operation moved to another class);
 - trace links that exist already are not added twice; traces of the view that were not described again
   are unlinked.
 
@@ -97,6 +98,7 @@ def reconcile(model: ProjectModel, patch: ModelPatch, kinds: list[str], scope: s
     mapped: dict[str, str] = {}
     matched: dict[str, str] = {}  # handle -> existing ID
     out_of_scope: set[str] = set()
+    dropped: set[str] = set()  # nested items (an operation, a state, …) an updated element no longer has
 
     adds = [o for o in patch.ops if o.op == "add" and o.kind in colls]
     # named elements first (their handles are the ends of associations), then the ones matched by ends
@@ -132,6 +134,7 @@ def reconcile(model: ProjectModel, patch: ModelPatch, kinds: list[str], scope: s
                         k = _nested_key(f, item, mapped)
                         if k in pool:
                             mapped[item["id"]] = pool.pop(k)
+                dropped |= set(pool.values()) - {i.get("id") for i in fields[f] if isinstance(i, dict)}
             ops.append(ModelOp(op="update", kind=o.kind, id=eid, fields=fields, reason=o.reason))
         else:
             ops.append(o)
@@ -139,12 +142,16 @@ def reconcile(model: ProjectModel, patch: ModelPatch, kinds: list[str], scope: s
 
     # drop updates that change nothing: unchanged elements stay approved
     def same(op: ModelOp) -> bool:  # compared through the schema, so omitted defaults are not a change
-        old = existing[op.kind][op.id]
+        old = data[KINDS[op.kind][0]].get(op.id) if op.kind in KINDS else None
+        if old is None:
+            return False
         try:
             return _model_class(op.kind).model_validate({**old, **op.fields}).model_dump(mode="json") == old
         except ValueError:
             return False
-    ops = [op for op in ops if not (op.op == "update" and op.kind in colls and same(op))]
+    # also updates of other kinds the view sets (the deployment view places classes in components): a class
+    # already in that component is not changed, and keeps its approval
+    ops = [op for op in ops if not (op.op == "update" and same(op))]
 
     # traces: no duplicates; traces of the view's elements that were not described again go
     traces = {(t["source"], t["target"], t["type"]) for t in data["traces"]}
@@ -162,6 +169,7 @@ def reconcile(model: ProjectModel, patch: ModelPatch, kinds: list[str], scope: s
     view_ids = {eid for k in kinds for eid in in_scope[k]}
     view_ids |= {n for k in kinds for eid in in_scope[k] for n in _nested_ids(existing[k][eid])}
     gone = set(removed) | {n for k in kinds for eid in removed & set(existing[k]) for n in _nested_ids(existing[k][eid])}
+    gone |= dropped  # e.g. an operation moved to another class: the messages that called it must not dangle
     for t in data["traces"]:
         key = (t["source"], t["target"], t["type"])
         if t.get("origin") == "developer":
@@ -177,11 +185,18 @@ def reconcile(model: ProjectModel, patch: ModelPatch, kinds: list[str], scope: s
     if gone:
         trial = apply_patch(model, ModelPatch(**{**patch.model_dump(), "ops": [o.model_dump() for o in ops]})).model
         tdata = trial.model_dump(mode="json")
-        owners = {f.ids[0] for f in validate(trial) if f.code == "dangling_ref" and f.ids[1] in gone}
+        owners = _owners(trial, tdata, gone)
         for kind, (coll, _) in KINDS.items():
             for eid in sorted(owners & set(tdata[coll])):
                 ops += _cleanup(kind, eid, tdata[coll][eid], gone)
     return ModelPatch(**{**patch.model_dump(), "ops": [o.model_dump() for o in ops]})
+
+
+def _owners(trial: ProjectModel, tdata: dict, gone: set[str]) -> set[str]:
+    """The top-level elements that still refer to `gone` — a reference held by a nested item (a message of a
+    sequence, a transition of a state machine) belongs to the element that contains it."""
+    top = {n: eid for coll, _ in KINDS.values() for eid, el in tdata[coll].items() for n in _nested_ids(el)}
+    return {top.get(f.ids[0], f.ids[0]) for f in validate(trial) if f.code == "dangling_ref" and f.ids[1] in gone}
 
 
 def _model_class(kind: str):
@@ -230,7 +245,7 @@ def removal_ops(model: ProjectModel, kind: str, ids: list[str], reason: str) -> 
     ops += [ModelOp(op="remove", kind=kind, id=eid, reason=reason) for eid in ids if eid in data[coll]]
     trial = apply_patch(model, ModelPatch(agent="reconcile", phase="", ops=ops)).model
     tdata = trial.model_dump(mode="json")
-    owners_ = {f.ids[0] for f in validate(trial) if f.code == "dangling_ref" and f.ids[1] in gone}
+    owners_ = _owners(trial, tdata, gone)
     for k, (c, _) in KINDS.items():
         for eid in sorted(owners_ & set(tdata[c])):
             ops += _cleanup(k, eid, tdata[c][eid], gone)
