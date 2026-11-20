@@ -75,10 +75,17 @@ DEPLOYMENT = {
     "comm_paths": [{"a": "N1", "b": "N2", "protocol": "HTTP", "port": 8000}],
 }
 
+CANCEL = {"sequences": [{
+    "use_case_id": "UC-002", "name": "Cancel booking", "participants": [{"key": "s", "ref": "ACT-001"},
+                                                                         {"key": "b", "ref": "CLS-002"}],
+    "messages": [{"source": "s", "target": "b", "operation": "cancel", "args": "now", "rule_id": "BR-001"}]}]}
+
+
 def sequences_by_use_case(messages):
-    """Sequences are generated per use case in parallel; only UC-001 has a scripted scenario."""
+    """Sequences are generated per use case in parallel: one scripted scenario per use case, so the consistency
+    pass (ADR 0017: every use case has a sequence) has nothing to report on the fixture."""
     focus = messages[1]["content"].split("\n", 1)[0]
-    return SEQUENCES if "UC-001" in focus else {"sequences": []}
+    return SEQUENCES if "UC-001" in focus else CANCEL if "UC-002" in focus else {"sequences": []}
 
 
 NO_CONFLICTS = {"conflicts": []}  # the requirement check after a diagram change (ADR 0016 §5)

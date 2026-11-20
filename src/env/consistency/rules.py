@@ -1,0 +1,100 @@
+"""The consistency pass (ADR 0017, project brief §6): Lakeside L1, L2, L4, L5 and coverage, deterministic.
+
+A diagram set describes one system only if its views agree. Each rule only looks at views that have been
+generated (on the first pass, "every use case has a sequence" is not asked before the sequences exist). A finding
+names the elements it is about; the P2 review shows it on every diagram that shows one of them and blocks
+approving that diagram until it is fixed or accepted with a note (`AcceptedDeviation`, DEV-…). L3 ("no diagram
+contradicts a constraint") needs judgement and stays the DesignAgent's requirements check.
+"""
+
+# implements: ENV-24, ENV-22
+
+from dataclasses import dataclass
+
+from env.artefacts.model import ProjectModel
+
+DATA_ONLY = ("entity", "dto")  # classes that only carry data: not expected to appear in a sequence
+
+
+@dataclass(frozen=True)
+class RuleFinding:
+    rule: str  # L1 | L2 | L4 | L5 | COV-SEQ | COV-CMP | COV-UC | COV-REQ
+    ids: tuple[str, ...]  # the elements it is about (the first one is where it is fixed)
+    message: str
+
+    @property
+    def key(self) -> str:
+        """Stable identity, so an accepted finding stays accepted until the elements change."""
+        return f"{self.rule}:{'+'.join(self.ids)}"
+
+
+def _has(generated, *views) -> bool:
+    return generated is None or all(v in generated for v in views)
+
+
+def check(model: ProjectModel, generated: list[str] | None = None, accepted: set[str] | None = None) -> list[RuleFinding]:
+    """Every open finding over the generated views (None = all views), minus those accepted with a note."""
+    out: list[RuleFinding] = []
+    ops = {o.id: cid for cid, c in model.classes.items() for o in c.operations}
+    in_sequences: set[str] = set()
+    actors_in_sequences: set[str] = set()
+    for s in model.sequences.values():
+        refs = {p.id: p.ref for p in s.participants}
+        in_sequences |= {r for r in refs.values() if r in model.classes}
+        actors_in_sequences |= {r for r in refs.values() if r in model.actors}
+        in_sequences |= {ops[m.op_ref] for m in s.messages if m.op_ref in ops}
+
+    if _has(generated, "states", "classes"):  # L1: a guard rule is also enforced where the behaviour lives
+        enforced = {r for c in model.classes.values() for o in c.operations for r in o.rule_refs}
+        enforced |= {m.rule_ref for s in model.sequences.values() for m in s.messages if m.rule_ref}
+        for sid, sm in model.state_machines.items():
+            for t in sm.transitions:
+                if t.guard_rule and t.guard_rule not in enforced and t.guard_rule in model.rules:
+                    out.append(RuleFinding("L1", (sid, t.guard_rule), f"{sm.name}: the guard {t.guard_rule} "
+                                           f"({model.rules[t.guard_rule].name}) is enforced by no operation or message"))
+    if _has(generated, "sequences", "deployment"):  # L2: sequence participants run somewhere
+        for cid in sorted(c for c in in_sequences if c in model.classes):
+            c = model.classes[cid]
+            if not c.component or c.component not in model.components:
+                out.append(RuleFinding("L2", (cid,), f"{c.name} takes part in a sequence but is in no component"))
+        deployed = {m for a in model.artifacts.values() if a.node in model.nodes for m in a.manifests}
+        for kid, k in model.components.items():
+            if kid not in deployed and not k.external:
+                out.append(RuleFinding("L2", (kid,), f"component {k.name} is deployed on no node"))
+    if _has(generated, "states"):  # L4: states = status enum literals
+        for sid, sm in model.state_machines.items():
+            enum = model.enums.get(sm.status_enum or "")
+            if enum:
+                states = {st.literal or st.name for st in sm.states}
+                if states != set(enum.literals):
+                    out.append(RuleFinding("L4", (sid, enum.id), f"{sm.name} has states {sorted(states)} but "
+                                           f"{enum.name} has {sorted(enum.literals)}"))
+    if _has(generated, "use_cases", "sequences"):  # L5: every use-case actor appears in the dynamic diagrams
+        used = {a for u in model.use_cases.values() for a in [u.primary_actor, *u.secondary_actors] if a in model.actors}
+        for aid in sorted(used - actors_in_sequences):
+            out.append(RuleFinding("L5", (aid,), f"actor {model.actors[aid].name} appears in no sequence diagram"))
+        covered = {s.use_case for s in model.sequences.values()}
+        for uid, u in model.use_cases.items():  # coverage: every use case has a sequence
+            if uid not in covered:
+                out.append(RuleFinding("COV-UC", (uid,), f"use case {u.name} has no sequence diagram"))
+    if _has(generated, "classes", "sequences"):  # coverage: behaviour is used somewhere
+        for cid, c in model.classes.items():
+            if c.operations and c.stereotype not in DATA_ONLY and not c.technical and cid not in in_sequences:
+                out.append(RuleFinding("COV-SEQ", (cid,), f"{c.name} has operations but appears in no sequence"))
+    if _has(generated, "classes", "deployment"):
+        for cid, c in model.classes.items():
+            if not c.component:
+                out.append(RuleFinding("COV-CMP", (cid,), f"{c.name} is in no component"))
+    if _has(generated, "use_cases", "classes"):  # coverage: every functional requirement reaches the design
+        design = {*model.use_cases, *model.classes, *model.concepts, *model.sequences, *ops}
+        traced = {t.target for t in model.traces if t.source in design}
+        for rid, r in model.requirements.items():
+            if r.kind == "functional" and rid not in traced:
+                out.append(RuleFinding("COV-REQ", (rid,), f"{rid} {r.name} is realised by no design element"))
+    accepted = accepted or set()
+    return [f for f in out if f.key not in accepted]
+
+
+def accepted_keys(model: ProjectModel) -> set[str]:
+    """Findings the developer kept on purpose (AcceptedDeviation.finding holds the finding's key)."""
+    return {d.finding for d in model.deviations.values()}

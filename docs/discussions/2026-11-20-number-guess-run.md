@@ -47,6 +47,19 @@ diagrams (rebuilt, Player added, IDs kept) and the sequence diagram (suspect); `
 `game_service.py`; 4 test modules. Then P6 passes and the deployment closes the ticket. The scenario found one
 more gap: a file regenerated with the same text kept its approval — fixed.
 
+## Design changes (second assessment)
+
+Valeria: a DESIGN change still does not keep the design consistent. Confirmed: propagation is downstream only
+(use cases and domain are never revisited after a class-diagram change); an added class reaches nothing (no
+dependents yet); a removed element only gets its references cleaned up; suspect marks are hints, not updates;
+the Lakeside pass L1–L5 does not exist. Agreed design → ADR [0017](../decisions/0017-design-change-sets-and-consistency-pass.md):
+a design change set (the DesignAgent assesses the change against all views, deltas per view, recorded as a design
+ticket with marks and impact), the deterministic consistency pass (L1, L2, L4, L5, coverage) blocking diagram
+approval unless accepted with a note, design tickets without a target worked as design change sets.
+Requirements stay upstream-only (conflict, never auto-edited). Deviations agreed: one CR per design change set
+with cross-view impact; L3 stays the LLM check; "data-only" = entity/dto or `technical`; updates applied as
+drafts with "revert" for the whole set; no live run from the cloud session. Q26.
+
 ## Open questions
 
 - Q25 in [open questions](../open-questions.md).

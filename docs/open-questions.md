@@ -15,6 +15,7 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q23 | Accept ADR 0014 (review one artefact at a time, change propagation via impact analysis)? | Changes the graph shape of every phase; C2, C3 | accept / amend; stage order | both | open |
 | Q24 | Accept ADR 0015 (only a working app is deployed, P6 repair loop, tickets for P7, reproduce-first bug fixes, typed events)? | Changes the end of the pipeline and all of P7; C1, C2, C7 | accept / amend; order of work | both | open |
 | Q25 | Accept ADR 0016 (change sets: assess, transitive impact, fundamental → redesign of affected views, marks, diagram changes checked against requirements)? | Amends how ADR 0014 marks changes; C2 | accept / amend | both | open |
+| Q26 | Accept ADR 0017 (design change sets across all views, consistency pass L1/L2/L4/L5 + coverage blocking diagram approval)? | Every design change; P3 self-review; C2 design demo | accept / amend | both | open |
 
 ## Resolved
 

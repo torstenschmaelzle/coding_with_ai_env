@@ -38,7 +38,7 @@ def test_the_design_is_built_and_reviewed_view_by_view(tmp_path):
     assert any("REQ-777" in w for w in view.gate["views"][0]["warnings"]), "warnings reach the developer"
     assert [c["prompt"] for c in t.calls if c["prompt"].startswith("design.")] == ["design.use_cases"]
     seen = approve_design(m, run)
-    assert seen == [["use_case"], ["domain"], ["class"], ["sequence:SEQ-001"], ["state:SM-001"],
+    assert seen == [["use_case"], ["domain"], ["class"], ["sequence:SEQ-001", "sequence:SEQ-002"], ["state:SM-001"],
                     ["component", "deployment"]], "each view is reviewed before the next is built from it"
     done = m.view(run)
     assert done.status == "done" and done.values["phase"] == "P3"

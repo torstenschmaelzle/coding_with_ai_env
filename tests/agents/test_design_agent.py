@@ -67,7 +67,8 @@ def test_wrong_references_are_dropped_and_reported_not_applied(store, tmp_path):
     assert "REQ-003" not in w["use_cases"], "non-functional requirements need no use case"
     assert "unknown concept, dropped" in w["domain"]
     assert "unknown participants" in w["sequences"] and "'check duration'" not in w["sequences"]  # self-call: no warning
-    assert "UC-002 (Cancel booking) has no sequence diagram" in w["sequences"]
+    # the fixture now has a sequence for every use case; a missing one is the consistency pass's COV-UC (ADR 0017)
+    assert "has no sequence diagram" not in w["sequences"]
     assert len(store.load().use_cases) == 2
 
 
