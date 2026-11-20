@@ -1,12 +1,26 @@
-{# Review list (ADR 0014): every item of the phase with its status; one is shown at a time. #}
+{# Review list (ADR 0014): every item of the phase with its status; one is shown at a time.
+   While a ticket is worked on (ADR 0016) only what it marked — or what still needs approval — is listed; the rest
+   is collapsed under "N unchanged". #}
 {% set done = items|selectattr("status", "equalto", "approved")|list|length %}
-<nav class="review-nav" aria-label="Review items">
-  <div class="review-count">{{ done }} of {{ items|length }} approved</div>
-  {% for i in items %}
-    {% if loop.first or i.group != loop.previtem.group %}<div class="review-group">{{ i.group }}</div>{% endif %}
+{% set ticketed = items|selectattr("mark")|list %}
+{% macro row(i) %}
     <button type="button" class="review-item st-{{ i.status }}{% if i.key == focus %} active{% endif %}" data-show="{{ i.key }}">
       <span class="dot" title="{{ i.status }}"></span><span class="rt">{{ i.title }}</span>
+      {% if i.mark %}<span class="chip mark mark-{{ i.mark }}" title="{{ gate.ticket.id if gate.ticket else '' }}">{{ i.mark }}</span>{% endif %}
       {% if i.status != "approved" and i.status != "pending" %}<span class="chip st-{{ i.status }}">{{ i.status }}</span>{% endif %}
     </button>
+{% endmacro %}
+<nav class="review-nav" aria-label="Review items">
+  <div class="review-count">{{ done }} of {{ items|length }} approved</div>
+  {% set shown = items %}
+  {% if ticketed %}{% set shown = items|selectattr("mark")|list + items|rejectattr("mark")|rejectattr("status", "equalto", "approved")|list %}{% endif %}
+  {% for i in shown %}
+    {% if loop.first or i.group != loop.previtem.group %}<div class="review-group">{{ i.group }}</div>{% endif %}
+    {{ row(i) }}
   {% endfor %}
+  {% if ticketed %}
+    {% set rest = items|rejectattr("mark")|selectattr("status", "equalto", "approved")|list %}
+    {% if rest %}<details class="unchanged"><summary>{{ rest|length }} unchanged</summary>
+      {% for i in rest %}{{ row(i) }}{% endfor %}</details>{% endif %}
+  {% endif %}
 </nav>

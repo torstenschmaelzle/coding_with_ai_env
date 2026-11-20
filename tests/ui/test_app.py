@@ -217,3 +217,20 @@ def test_tickets_are_opened_and_shown_after_deployment(tmp_path):
     to_gate(m, run, "P7")
     panel = c.get(f"/runs/{run}/panel").text
     assert "CR-001" in panel and "A booking of 3 h is accepted" in panel and "Work on CR-001" in panel
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-03")
+def test_a_change_set_shows_its_ticket_and_only_the_marked_items(tmp_path):
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P1")
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Working on <span class=\"id\">CR-001</span>" in panel and "Groups book rooms" in panel
+    assert "mark-changed" in panel and "mark-new" in panel and "CR-001 · changed" in panel
+    start = panel.index('class="review-nav"')
+    nav = panel[start:panel.index("</nav>", start)]
+    assert "unchanged</summary>" in nav, "approved, unmarked requirements are collapsed"
+    assert nav.index("Booking lasts at most 3 h") < nav.index("unchanged</summary>") < nav.index("Book a room")

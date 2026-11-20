@@ -27,7 +27,8 @@
 
 {% elif view.status == "waiting" and gate.gate == "P1.questions" %}
   {% set n = gate.questions|length %}
-  <h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>
+  {% if gate.ticket %}<h2>Questions about <span class="id">{{ gate.ticket }}</span></h2><p class="muted">The RequirementsAgent needs these answers to assess the change.</p>
+  {% else %}<h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>{% endif %}
   <p class="muted">The RequirementsAgent found gaps in the description. One question at a time — leave an answer empty to use the stated assumption.</p>
   <form class="wizard" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <div class="wizard-progress" aria-hidden="true">{% for q in gate.questions %}<span data-dot="{{ loop.index0 }}"></span>{% endfor %}</div>
@@ -78,6 +79,7 @@
 
 {% elif view.status == "waiting" and gate.gate == "P1" %}
   {% set items = gate["items"] %}
+  {% include "_ticket_banner.html" %}
   <h2>Requirements — review one at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
   <p class="muted">{{ gate.summary }}. Approve each requirement, edit it in place, or ask the agent to change it; every change is checked against the other requirements. The phase is done when every item is approved.</p>
   {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
@@ -113,6 +115,7 @@
 
 {% elif view.status == "waiting" and gate.gate == "P2" %}
   {% set items = gate["items"] %}
+  {% include "_ticket_banner.html" %}
   <h2>Design — review one diagram at a time</h2>
   <p class="muted">The DesignAgent builds the design view by view, each from the approved ones before it. Approve a diagram, ask for a change, or edit its PlantUML source — a change keeps the IDs of everything it does not touch. Click any element to see what it is traced to.</p>
   {% set warn = gate.views|map(attribute="warnings")|sum(start=[]) %}
@@ -129,7 +132,7 @@
       <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
                hx-get="/runs/{{ rid }}/diagram?key={{ i.key|urlencode }}" hx-target="find .diagram-slot"
                hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
-        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span></header>
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}</header>
         <h3 class="card-title">{{ i.title }}</h3>
         {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
         <div class="diagram-slot"><p class="muted"><span class="spinner"></span>Rendering…</p></div>
@@ -171,6 +174,7 @@
 
 {% elif view.status == "waiting" and gate.gate == "P4" %}
   {% set items = gate["items"] %}
+  {% include "_ticket_banner.html" %}
   <h2>Code — review one file at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
   <p class="muted">The skeleton comes from the approved class diagram (signatures and <code># trace:</code> comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point. Read the files in this order, approve each, ask for a change (only that class is regenerated) or edit it yourself — the checks run again after every change.</p>
   <ul class="checks">
@@ -188,7 +192,7 @@
       <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
                hx-get="/runs/{{ rid }}/code?path={{ i.key|urlencode }}" hx-target="find .code-slot"
                hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
-        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}
           {% if i.element %}<a class="id" href="#{{ i.element }}">{{ i.element }}</a>{% endif %}</header>
         <h3 class="card-title"><code>{{ i.key }}</code></h3>
         {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
@@ -232,6 +236,7 @@
 
 {% elif view.status == "waiting" and gate.gate == "P5" %}
   {% set c = gate.counts or {} %}{% set items = gate["items"] %}{% set test_files = [] %}
+  {% include "_ticket_banner.html" %}
   <h2>Tests — review one requirement at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
   <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement. Approve each requirement's tests, ask for a change (only that requirement's tests are rewritten) or edit them; all tests run again after every change.</p>
   <ul class="checks">
@@ -247,7 +252,7 @@
       <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
                hx-get="/runs/{{ rid }}/code?area=tests&path={{ i.key|urlencode }}" hx-target="find .code-slot"
                hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
-        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span></header>
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}</header>
         <h3 class="card-title">{% if i.requirement %}<span class="id">{{ i.requirement }}</span> {% endif %}<code>{{ i.key }}</code></h3>
         {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
         {% set rows = gate.rows|selectattr("id", "equalto", i.requirement)|list %}
@@ -327,6 +332,7 @@
       <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|replace("_", " ") }}</span>
         <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}</span></header>
       <p>{{ t.text }}</p>
+      {% if t.impact_summary %}<div class="muted">Impact: {{ t.impact_summary }}{% if t.fundamental %} · fundamental change{% endif %} · {{ t.marks|length }} item(s) marked</div>{% endif %}
       {% if t.evidence %}<details><summary>Evidence</summary><pre>{{ t.evidence }}</pre></details>{% endif %}
       <details><summary>History</summary><ul class="ac">{% for h in t.history %}<li>{{ h.ts }} · <strong>{{ h.state|replace("_", " ") }}</strong>{% if h.note %} — {{ h.note }}{% endif %}</li>{% endfor %}</ul></details>
       {% if t.open %}
