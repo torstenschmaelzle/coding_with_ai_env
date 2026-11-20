@@ -11,7 +11,9 @@
 
 import hashlib
 import json
+import os
 import subprocess
+import threading
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -78,8 +80,14 @@ class ArtefactStore:
         return ProjectModel.model_validate_json(self.model_path.read_text(encoding="utf-8"))
 
     def save(self, model: ProjectModel) -> None:
+        self.write_model(_dump(model))
+
+    def write_model(self, text: str) -> None:
+        """Atomic: the UI reads the model while a run writes it, and must never see a half-written file."""
         self.model_path.parent.mkdir(parents=True, exist_ok=True)
-        self.model_path.write_text(_dump(model), encoding="utf-8")
+        tmp = self.model_path.with_name(f".{self.model_path.name}.{os.getpid()}.{threading.get_ident()}.tmp")
+        tmp.write_text(text, encoding="utf-8")
+        os.replace(tmp, self.model_path)
 
     # ---------- patches
     def preview(self, patch: ModelPatch) -> Preview:
@@ -106,7 +114,7 @@ class ArtefactStore:
         current = self.model_path.read_text(encoding="utf-8")
         if _hash(current) != applied.after_hash or not applied.patch_file.exists():
             raise StaleUndo(f"patch {applied.number} is not the latest change to the model")
-        self.model_path.write_text(applied.before_json, encoding="utf-8")
+        self.write_model(applied.before_json)
         applied.patch_file.unlink()
 
     # ---------- approval
