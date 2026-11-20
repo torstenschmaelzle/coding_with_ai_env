@@ -81,5 +81,6 @@ def sequences_by_use_case(messages):
     return SEQUENCES if "UC-001" in focus else {"sequences": []}
 
 
-ALL = {"design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
+NO_CONFLICTS = {"conflicts": []}  # the requirement check after a diagram change (ADR 0016 §5)
+ALL = {"design.check": [NO_CONFLICTS], "design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
        "design.sequences": [sequences_by_use_case], "design.states": [STATES], "design.deployment": [DEPLOYMENT]}

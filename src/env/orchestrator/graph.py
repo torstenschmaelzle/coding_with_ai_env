@@ -22,7 +22,7 @@ from langgraph.types import interrupt
 from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent, CodeResult
 from env.agents.failure import FailureAnalyst
-from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, view_diagrams
+from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, check_against_requirements, view_diagrams
 from env.consistency.drift import detect_drift
 from env.consistency.impact import impact_closure
 from env.consistency.impact import owners as owners_of
@@ -101,6 +101,7 @@ class EnvState(TypedDict, total=False):
     ticket_answers: list[dict]  # answers to the change set's questions
     ticket_next: str  # where ticket_assess goes: ticket_ask | gate | p7_gate
     ticket_seeds: list[str]  # IDs the approved change set touched: where the impact closure starts
+    ticket_origin: str  # the gate a change set came from (p7_gate | design_gate): where a no-op goes back
     fix_rounds: int  # P7: fix attempts for the current bug
     retry_node: str
 
@@ -431,6 +432,10 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"id": t.id, "text": t.text, "fundamental": t.fundamental, "impact_summary": t.impact_summary,
                 "marked": len(t.marks)}
 
+    def _snapshot(state: EnvState, key: str) -> Path:
+        """The model as it was before the last change to diagram `key` — what "revert" restores."""
+        return Path(state["project_root"]) / ".env-run" / "before" / (key.replace(":", "_") + ".json")
+
     def _changed_ids(applied) -> set[str]:
         return {c.id for c in applied.changes if c.kind != "trace"}
 
@@ -597,8 +602,9 @@ def build_p1_graph(deps: Deps, checkpointer):
                            "ticket": _ticket_card(state),
                            "upcoming": [VIEW_TITLES[v] for v in VIEWS if v not in generated],
                            "earlier": _earlier(state, False),
+                           "conflicts": state.get("design_conflicts") or {},
                            "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item",
-                                       "change_earlier"]})
+                                       "change_earlier", "accept_conflict", "revert", "to_requirement"]})
         action = reply.get("action")
         if action == "change_earlier":
             return {"review_action": {**reply, "origin": "design_gate"}, "outcome": ""}
@@ -616,17 +622,45 @@ def build_p1_graph(deps: Deps, checkpointer):
         store = ArtefactStore(state["project_root"])
         generated, notes = state.get("design_generated") or [], dict(state.get("review_notes") or {})
         action, key, propagated = act.get("action"), act.get("item"), {}
-        items = {i["key"]: i for i in p2_items(store.load(), generated)}
+        conflicts = dict(state.get("design_conflicts") or {})
+        items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts)}
         item = items.get(key)
         if action == "approve":
             for i in items.values():
-                store.set_status(i["ids"], "approved")
-            log.log("developer", "P2", "Approved every diagram shown so far", kind="item_approved")
+                if i["status"] != "conflict":  # a conflict is decided first (ADR 0016 §5)
+                    store.set_status(i["ids"], "approved")
+            log.log("developer", "P2", "Approved every diagram shown so far" + (
+                " (except those in conflict)" if conflicts else ""), kind="item_approved")
         elif item is None:
             log.log("orchestrator", "P2", f"Unknown diagram {key!r}", level="warning")
+        elif action == "approve_item" and item["status"] == "conflict":
+            log.log("orchestrator", "P2", f"{item['title']} contradicts or goes beyond a requirement — decide first",
+                    level="warning")
         elif action == "approve_item":
             store.set_status(item["ids"], "approved")
             log.log("developer", "P2", f"Approved {item['title']}", kind="item_approved")
+        elif action == "accept_conflict" and key in conflicts:
+            conflicts.pop(key)
+            notes[key] = "kept although it goes beyond / against a requirement (developer)"
+            log.log("developer", "P2", f"Kept {item['title']} despite the conflict", kind="conflict")
+        elif action == "revert" and key in conflicts:
+            before = _snapshot(state, key)
+            if before.exists():
+                store.model_path.write_text(before.read_text(encoding="utf-8"), encoding="utf-8")
+            conflicts.pop(key)
+            notes[key] = "the change was reverted (it contradicted / went beyond a requirement)"
+            log.log("developer", "P2", f"Reverted the change to {item['title']}", kind="item_changed")
+        elif action == "to_requirement" and key in conflicts:
+            # (a) the diagram change is really a requirement change: assess it like a requirement ticket
+            cs = conflicts.pop(key)
+            reasons = "; ".join(f"{c['kind']} {c['requirement'] or 'the requirements'}: {c['reason']}" for c in cs)
+            cid = tickets.open_ticket(store, "requirement", f"{cs[0]['request']}\n(from a change to {item['title']}: "
+                                      f"{reasons})", source="developer")
+            notes[key] = f"turned into requirement change {cid}"
+            log.log("developer", "P2", f"{item['title']}: the change becomes requirement change {cid}",
+                    kind="ticket_opened")
+            return {"review_notes": notes, "review_action": None, "design_conflicts": conflicts, "ticket": cid,
+                    "ticket_answers": [], "design_next": "ticket_assess", "ticket_origin": "design_gate"}
         elif action in ("change_item", "edit_item"):
             if action == "edit_item":
                 source = ((act.get("fields") or {}).get("source") or "").strip()
@@ -642,6 +676,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 item["view"], store.load(), state["description"], request, scope), agent=deps.design.name, phase="P2")
             for w in r.warnings:
                 log.log(deps.design.name, "P2", f"{item['title']}: {w}", level="warning")
+            before = store.model_path.read_text(encoding="utf-8")
             try:
                 applied = store.apply(r.patch)
             except PatchError as e:
@@ -650,6 +685,20 @@ def build_p1_graph(deps: Deps, checkpointer):
                 return {"review_notes": notes, "review_action": None, "design_next": "gate"}
             store.set_status(item["ids"], "draft")  # the developer looks at it again
             notes[key] = how if applied.changes else "re-checked: nothing needed to change"
+            if applied.changes:  # ADR 0016 §5: does the change still fit the approved requirements?
+                snap = _snapshot(state, key)
+                snap.parent.mkdir(parents=True, exist_ok=True)
+                snap.write_text(before, encoding="utf-8")
+                try:
+                    found, cr = check_against_requirements(deps.design, store.load(), item["view"], request, scope)
+                    conflicts.pop(key, None)
+                    if found:
+                        conflicts[key] = found
+                        log.log(deps.design.name, "P2", f"{item['title']}: " + "; ".join(
+                            f"{c['kind']} {c['requirement'] or 'the requirements'} — {c['reason']}" for c in found),
+                            level="warning", kind="conflict", tokens=cr.prompt_tokens + cr.completion_tokens)
+                except LLMError as e:
+                    log.log(deps.design.name, "P2", f"Requirement check of {item['title']} failed: {e}", level="warning")
             if applied.changes:
                 propagated = _propagate({**state, "review_notes": notes}, store, _changed_ids(applied),
                                         f"change to {item['title']}", set(item["ids"]))
@@ -659,9 +708,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         else:
             log.log("orchestrator", "P2", f"Cannot {action} {key}", level="warning")
         model = store.load()
-        done = complete(p2_items(model, generated))
+        done = complete(p2_items(model, generated, conflicts=conflicts))
         nxt = "gate" if not done else "design" if any(v not in generated for v in VIEWS) else "commit"
-        return {**propagated, "review_notes": notes, "review_action": None,
+        return {**propagated, "review_notes": notes, "review_action": None, "design_conflicts": conflicts,
                 "design_next": nxt, "outcome": "approved" if nxt == "commit" else ""}
 
     def commit_p2(state: EnvState) -> EnvState:
@@ -1182,7 +1231,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": None, "ticket": cid, "p7_next": "bug_reproduce"}
         if t.kind == "requirement" or (t.kind == "design" and not t.target):
             # ADR 0016: the RequirementsAgent finds what the change touches — no target needed
-            return {"review_action": None, "ticket": cid, "ticket_answers": [], "p7_next": "ticket_assess"}
+            return {"review_action": None, "ticket": cid, "ticket_answers": [], "p7_next": "ticket_assess",
+                    "ticket_origin": "p7_gate"}
         if t.kind == "design":
             tickets.set_state(store, cid, "fixing", f"change request on {t.target}")
             log.log("orchestrator", "P7", f"Working on {cid}: change request on {t.target}", kind="ticket_status")
@@ -1238,7 +1288,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log(agent.name, "P7", w, level="warning")
         if not patch.ops:
             tickets.set_state(store, cid, "open", "the assessment found no requirement to change: " + (cs.reason or "—"))
-            return {"ticket_next": "p7_gate", "ticket": None}
+            return {"ticket_next": state.get("ticket_origin") or "p7_gate", "ticket": None}
         applied = store.apply(patch)
         marks = {applied.resolved.get(k, k): v for k, v in marks.items()}
         store.set_status([k for k, v in marks.items() if v != "removed"], "draft")
@@ -1458,7 +1508,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
              ("p1_apply", p1_apply), ("commit_p1", commit_p1), ("rejected", rejected), ("llm_error", llm_error)]
     if deps.design:
-        guarded += ["design", "design_apply", "change_request"]
+        guarded += ["design", "design_apply", "change_request", "ticket_assess"]
         nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate),
                   ("design_apply", design_apply), ("commit_p2", commit_p2), ("change_request", change_request)]
     if deps.code:
@@ -1466,7 +1516,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     if deps.code and deps.tests:
         guarded += ["tests", "test_apply"]
     if deps.code and deps.tests and deps.deploy_mode:
-        guarded += ["deploy_repair", "p7_apply", "bug_reproduce", "bug_fix", "ticket_assess"]
+        guarded += ["deploy_repair", "p7_apply", "bug_reproduce", "bug_fix"]
     for name, fn in nodes:
         g.add_node(name, _guarded(name, fn) if name in guarded else fn)
     g.add_conditional_edges("llm_error", lambda s: s["retry_node"], guarded)
@@ -1498,8 +1548,16 @@ def build_p1_graph(deps: Deps, checkpointer):
         (["test_gate"] if deps.code and deps.tests else []) + \
         (["deploy_gate", "p7_gate"] if deps.code and deps.tests and deps.deploy_mode else [])
     g.add_conditional_edges("change_request", _or_error(lambda s: s.get("back_to") or "gate"), [*back, "llm_error"])
-    g.add_conditional_edges("design_apply", _or_error(lambda s: {"commit": "commit_p2", "design": "design"}.get(
-        s.get("design_next"), "design_gate")), ["commit_p2", "design", "design_gate", "llm_error"])
+    g.add_node("ticket_assess", _guarded("ticket_assess", ticket_assess))
+    g.add_node("ticket_ask", ticket_ask)
+    g.add_edge("ticket_ask", "ticket_assess")
+    if not (deps.code and deps.tests and deps.deploy_mode):  # no P7 queue: a change set returns to P1 or P2
+        g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
+                                                           or "design_gate"), ["ticket_ask", "gate", "design_gate",
+                                                                               "llm_error"])
+    g.add_conditional_edges("design_apply", _or_error(lambda s: {"commit": "commit_p2", "design": "design",
+                                                                 "ticket_assess": "ticket_assess"}.get(
+        s.get("design_next"), "design_gate")), ["commit_p2", "design", "design_gate", "ticket_assess", "llm_error"])
     if not deps.code:
         g.add_edge("commit_p2", END)
         return g.compile(checkpointer=checkpointer)
@@ -1548,11 +1606,9 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_edge("p7_gate", "p7_apply")
     g.add_conditional_edges("p7_apply", _or_error(lambda s: s.get("p7_next") or "p7_gate"),
                             ["p7_gate", "change_request", "code_gate", "bug_reproduce", "ticket_assess", "llm_error"])
-    g.add_node("ticket_assess", _guarded("ticket_assess", ticket_assess))
-    g.add_node("ticket_ask", ticket_ask)
-    g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or "p7_gate"),
-                            ["ticket_ask", "gate", "p7_gate", "llm_error"])
-    g.add_edge("ticket_ask", "ticket_assess")
+    g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
+                                                       or "p7_gate"), ["ticket_ask", "gate", "p7_gate", "design_gate",
+                                                                       "llm_error"])
     g.add_node("bug_reproduce", _guarded("bug_reproduce", bug_reproduce))
     g.add_node("bug_fix", _guarded("bug_fix", bug_fix))
     for node in ("bug_reproduce", "bug_fix"):
