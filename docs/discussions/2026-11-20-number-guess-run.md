@@ -60,6 +60,29 @@ Requirements stay upstream-only (conflict, never auto-edited). Deviations agreed
 with cross-view impact; L3 stays the LLM check; "data-only" = entity/dto or `technical`; updates applied as
 drafts with "revert" for the whole set; no live run from the cloud session. Q26.
 
+### Built (design changes)
+
+On `feat/design-change-sets`, scripted in `tests/orchestrator/test_design_change_scenario.py` (Number Guess, after
+P2 — a change sent back from the code or test gate):
+
+- "Add a Scoreboard class that keeps the best guess count of the session" → the requirements check says *beyond*
+  → "make it a requirement change" → P1 shows the new requirement (badge *new*) → after approval the class view
+  is traced to it (`design_origin`), the consistency pass sends "Scoreboard is in no component" / "appears in no
+  sequence" to deployment and sequences → nothing open at the end, requirements were never edited by the design.
+- "Split GameService into GameService and TurnLoop" → no conflict → the assessment names sequences, deployment,
+  domain → the play-again sequence goes to TurnLoop, the component contains it, the domain is checked (unchanged)
+  → CR-001 (design, developer) with marks on the class diagram, SEQ-002 and the component only; SEQ-001 keeps its
+  approval → reviewed one by one → P4: `turn_loop.py` new, `game_service.py` and `main.py` changed, `game.py`
+  untouched; their tests rewritten.
+- "Revert the whole change" puts model, ticket and marks back as they were.
+- A P7 design ticket without a target runs the same change set over the whole design and closes with the next
+  deployment.
+
+The scenarios found four gaps the unit tests had not: an operation moved between classes made the patch fail
+(the message calling it was not cleaned up), the deployment view's no-op class updates marked unchanged classes,
+tests and the entry point that use a changed class were not reached, and the UI could read a half-written
+`model.json`. All fixed, each with a test; failure-log rows.
+
 ## Open questions
 
 - Q25 in [open questions](../open-questions.md).

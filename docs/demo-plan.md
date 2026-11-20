@@ -14,6 +14,7 @@ is only a fallback and must be announced.
 | 1:00–2:00 | Architecture slide | C4 | Agents + artefact flow diagram |
 | 2:00–4:00 | P1: vague description → clarifying questions → approved requirements | C1, C3 | |
 | 4:00–6:00 | P2/P3: diagrams rendered, developer changes one, all diagrams update; critic finding | C1, C2, C7 | |
+| (in 4:00–6:00) | C2 design change: "split GameService into GameService and TurnLoop" → the play-again sequence moves to TurnLoop, the component contains it, the domain is checked; CR badges on exactly those diagrams, reviewed one by one; then `turn_loop.py` (new), `game_service.py`, `main.py` and their tests regenerated, nothing else. "Add a Scoreboard" instead → caught as beyond the requirements → becomes a requirement change. Consistency pass shows nothing open | C2, C7 | ADR 0017; scripted in `test_design_change_scenario.py` |
 | 6:00–6:30 | P4: code generated (keep short!) | — | |
 | 6:30–7:30 | Navigate one requirement → diagram → code → test and back | C5 | |
 | 7:30–8:30 | P5: tests run; injected bug → red → fix → green | C7 | |

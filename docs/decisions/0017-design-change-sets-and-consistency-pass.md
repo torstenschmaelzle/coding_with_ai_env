@@ -53,3 +53,17 @@ exist.
 - A busy P2 session creates several design tickets; they are history, closed by the next deployment.
 - Wrong if the assessment over-reaches (changes views that did not need it); the review of marked items shows it,
   and "revert" undoes the whole set.
+
+## Implementation notes
+
+- **Where it runs:** after a diagram change in P2 (`design_apply`) and after one sent back from a later gate
+  (`change_request`); after a ticket's rebuild and re-checks the consistency pass repairs what is left.
+- **The assessment replaces the one-step suspects within the design:** once every view was assessed, other
+  diagrams are not marked suspect again; the closure still reaches code files and test modules. A test module or
+  entry-point file that names a changed class is marked as well (tests trace to requirements, glue to the
+  component, so the graph alone does not reach them).
+- **Only touched diagrams go back to draft:** a change to one sequence leaves the other sequences approved.
+- **Revert** restores the model, the ticket it opened and the suspect marks from before the change
+  (`.env-run/before/`). It is offered on the changed diagram while it is not approved.
+- **Beyond → requirement change → design:** the diagram that went beyond keeps its change; once the new
+  requirement is approved, that view is traced to it and its change set runs (`design_origin`).
