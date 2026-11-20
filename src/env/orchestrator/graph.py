@@ -789,6 +789,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             (root / rel).write_text(source, encoding="utf-8")
             notes[rel], _ = f"regenerated: {why}", suspect.pop(rel, None)
             tickets.add_marks(store, state.get("ticket"), {f"{CODE_DIR}/{rel}": "changed" if rel in approvals else "new"})
+            approvals.pop(rel, None)  # regenerated for a change: reviewed again, even if the text came out the same
         log.log("orchestrator", "P4", f"Updated {len(redo)} file(s) after the change; the others keep their approval")
         summary["tokens"] = summary.get("tokens", 0) + tokens
         return {"phase": "P4", "code_summary": _code_checks(state, summary), "code_approvals": approvals,
@@ -980,6 +981,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             summary["tokens"] = summary.get("tokens", 0) + build.tokens
             notes[rel], _ = f"rewritten: {why}", suspect.pop(rel, None)
             tickets.add_marks(store, state.get("ticket"), {f"{TEST_DIR}/{rel}": "changed"})
+            approvals.pop(rel, None)
         return {"phase": "P5", "test_summary": _run_tests(state, summary), "test_approvals": approvals,
                 "test_suspect": suspect, "review_notes": notes}
 
