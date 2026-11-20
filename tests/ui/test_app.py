@@ -234,3 +234,13 @@ def test_a_change_set_shows_its_ticket_and_only_the_marked_items(tmp_path):
     nav = panel[start:panel.index("</nav>", start)]
     assert "unchanged</summary>" in nav, "approved, unmarked requirements are collapsed"
     assert nav.index("Booking lasts at most 3 h") < nav.index("unchanged</summary>") < nav.index("Book a room")
+
+
+@pytest.mark.req("ENV-24", "ENV-60")
+def test_a_diagram_conflict_offers_requirement_change_revert_and_keep(tmp_path):
+    from tests.orchestrator.test_p2_flow import _conflicted
+    m, run, _, _, _ = _conflicted(tmp_path)
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "does not fit the approved requirements" in panel and "REQ-001" in panel
+    for action in ("to_requirement", "revert", "accept_conflict"):
+        assert f'value="{action}"' in panel

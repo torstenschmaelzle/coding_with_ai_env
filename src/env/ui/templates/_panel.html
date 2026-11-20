@@ -135,6 +135,16 @@
         <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}</header>
         <h3 class="card-title">{{ i.title }}</h3>
         {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        {% set cs = (gate.conflicts or {}).get(i.key, []) %}
+        {% if cs %}<div class="notice err"><strong>This change does not fit the approved requirements:</strong>
+          <ul>{% for c in cs %}<li>{{ c.kind }} {% if c.requirement %}<span class="id">{{ c.requirement }}</span>{% else %}the requirements{% endif %} — {{ c.reason }}</li>{% endfor %}</ul>
+          <form class="inline" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+            <input type="hidden" name="item" value="{{ i.key }}">
+            <div class="actions"><button class="primary" name="action" value="to_requirement">Make it a requirement change</button>
+              <button name="action" value="revert">Revert my change</button>
+              <button name="action" value="accept_conflict" class="quiet">Keep it anyway</button></div>
+            <div class="muted">A requirement change goes back to P1 as a ticket: the RequirementsAgent proposes which requirements change, and everything that depends on them is marked. Or ask for a narrower change below.</div>
+          </form></div>{% endif %}
         <div class="diagram-slot"><p class="muted"><span class="spinner"></span>Rendering…</p></div>
         <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
           <input type="hidden" name="item" value="{{ i.key }}">
