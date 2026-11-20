@@ -49,24 +49,49 @@ def to_gate_any(m, run):
     return v
 
 
-@pytest.mark.req("ENV-60", "ENV-62", "C2")
-def test_a_requirement_ticket_goes_back_through_the_phases_and_closes_when_deployed(tmp_path):
-    m, run, view, _ = deployed(tmp_path)
-    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement", "target": "REQ-002"},
-                   "feedback": "Bookings may last 3 h"})
-    view = to_gate(m, run, "P7")
-    [t] = view.gate["tickets"]
-    assert (t["id"], t["state"], t["kind"], t["source"]) == ("CR-001", "open", "requirement", "developer")
-    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
-    view = to_gate(m, run, "P1")
-    assert ArtefactStore(view.values["project_root"]).load().requirements["REQ-002"].name == "Booking lasts at most 3 h"
-    view = forward(m, run)
-    [t] = view.gate["tickets"]
-    assert t["state"] == "closed" and t["commit"], "closed by the deployment that contains the fix"
-    assert [h["state"] for h in t["history"]] == ["open", "fixing", "closed"]
+GROUPS_3H = {"changes": [
+    {"action": "modify", "ref": "REQ-002", "reason": "groups may book longer",
+     "requirement": {**{k: v for k, v in REVISED_R2.items() if k != "acceptance"},
+                     "acceptance": [{"ref": "AC-002", "given": "a free room", "when": "a group books 4 h",
+                                     "then": "the booking is rejected"}]}},
+    {"action": "add", "reason": "the new group rule",
+     "requirement": {"name": "Groups book rooms together", "description": "A group of students books one room.",
+                     "kind": "functional", "priority": "must", "nfr_category": None, "flags": [],
+                     "acceptance": [{"ref": None, "given": "a group of 3", "when": "it books a room",
+                                     "then": "the booking lists all 3"}]}},
+    {"action": "remove", "ref": "REQ-003", "reason": "replaced by the group rule"}],
+    "questions": [], "fundamental": False, "reason": ""}
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-62", "C2")
+def test_a_requirement_ticket_is_assessed_into_a_change_set_and_closes_when_deployed(tmp_path):
+    """Number Guess run: a requirement ticket without "About" did nothing. ADR 0016: it is assessed."""
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"},
+                   "feedback": "Groups book rooms together, up to 3 h"})  # no target: the agent finds it
+    to_gate(m, run, "P7")
+    with using(WORKING_SERVICE):  # code regenerated for the change works, so P6 can pass
+        m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+        view = to_gate(m, run, "P1")
+        _change_set_checks(view)
+        view = forward(m, run)
     root = view.values["project_root"]
-    log = subprocess.run(["git", "-C", root, "log", "--format=%s"], capture_output=True, text=True).stdout
-    assert log.splitlines()[0].startswith("P7: approve") and "close CR-001" in log.splitlines()[0]
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    assert ticket.state == "closed" and ticket.commit and ticket.impact_summary.endswith("untouched")
+    assert ticket.impact, "the impact is recorded on the ticket"
+
+
+def _change_set_checks(view):
+    root = view.values["project_root"]
+    model = ArtefactStore(root).load()
+    assert model.requirements["REQ-002"].name == "Booking lasts at most 3 h", "modified, same ID"
+    assert "REQ-003" not in model.requirements, "removed"
+    new = next(r for r in model.requirements if model.requirements[r].name == "Groups book rooms together")
+    ticket = model.changes["CR-001"]
+    assert ticket.marks == {"REQ-002": "changed", new: "new", "REQ-003": "removed"}
+    assert ticket.state == "fixing" and "1 changed, 1 new, 1 removed" in ticket.history[-1].note
+    items = {i["key"]: i for i in view.gate["items"]}
+    assert items["REQ-002"]["mark"] == "changed" and items[new]["mark"] == "new" and items["REQ-001"]["mark"] is None
 
 
 @pytest.mark.req("ENV-60", "ENV-62")
@@ -197,3 +222,44 @@ def test_when_a_regression_test_cannot_run_its_error_is_shown(tmp_path, monkeypa
     view = to_gate(m, run, "P7")
     note = view.gate["tickets"][0]["history"][-1]["note"]
     assert "did not run" in note and "app.nowhere" in note, "the developer sees why"
+
+
+@pytest.mark.req("ENV-60", "ENV-11")
+def test_a_change_set_asks_its_open_questions_first(tmp_path):
+    asking = {**GROUPS_3H, "questions": [{"question": "How many students may a group have?", "why": "a limit",
+                                          "options": ["3", "5"], "assumption_if_unanswered": "3"}]}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [asking, GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P1.questions")
+    assert view.gate["questions"][0]["question"] == "How many students may a group have?"
+    m.resume(run, {"action": "answer", "answers": ["5"]})
+    to_gate(m, run, "P1")
+    second = [c for c in t.calls if c["prompt"] == "requirements.assess"][-1]["messages"][1]["content"]
+    assert "How many students may a group have? → 5" in second, "the answer goes into the assessment"
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "C2")
+def test_a_fundamental_change_rebuilds_the_affected_views_and_keeps_ids(tmp_path):
+    fundamental = {**GROUPS_3H, "fundamental": True, "reason": "single bookings become group bookings"}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [fundamental]})
+    root = view.values["project_root"]
+    before = ArtefactStore(root).load()
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    with using(WORKING_SERVICE):
+        m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+        to_gate(m, run, "P1")
+        calls = len(t.calls)
+        m.resume(run, {"action": "approve"})
+        view = to_gate(m, run, "P2")
+    rebuilt = {c["prompt"] for c in t.calls[calls:] if c["prompt"].startswith("design.")}
+    assert {"design.use_cases", "design.classes"} <= rebuilt, "the affected views were rebuilt"
+    after = ArtefactStore(root).load()
+    assert set(before.classes) <= set(after.classes), "every class that survives keeps its ID"
+    ticket = after.changes["CR-001"]
+    assert ticket.fundamental and "untouched" in ticket.impact_summary
+    assert view.gate["ticket"]["fundamental"] and view.gate["ticket"]["impact_summary"] == ticket.impact_summary
+    assert any(i["note"].startswith("CR-001 · rebuilt") for i in view.gate["items"])
+    assert any(e["kind"] == "impact" and "fundamental" in e["msg"] for e in m.events(run))

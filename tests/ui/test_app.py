@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from env.orchestrator.runner import RunManager
 from env.ui.app import create_app
 from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
+from tests.orchestrator.test_p1_flow import to_gate
 
 
 @pytest.fixture
@@ -213,6 +214,6 @@ def test_tickets_are_opened_and_shown_after_deployment(tmp_path):
     url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
     c.post(url, data={"action": "open_ticket", "kind": "bug", "target": "REQ-002",
                       "feedback": "A booking of 3 h is accepted"})
-    m.wait(run)
+    to_gate(m, run, "P7")
     panel = c.get(f"/runs/{run}/panel").text
     assert "CR-001" in panel and "A booking of 3 h is accepted" in panel and "Work on CR-001" in panel

@@ -18,8 +18,13 @@ def manager(tmp_path, script, transport=None):
 
 
 def to_gate(m, run_id, gate):
-    m.wait(run_id)
-    view = m.view(run_id)
+    import time
+    deadline = time.monotonic() + 120  # a slow CI machine: wait for the run, not a fixed 30 s
+    while True:
+        m.wait(run_id)
+        view = m.view(run_id)
+        if view.status != "running" or time.monotonic() > deadline:
+            break
     assert view.status == "waiting", view
     assert view.gate["gate"] == gate, view.gate
     return view
