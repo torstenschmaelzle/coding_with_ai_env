@@ -145,7 +145,10 @@ def test_p6_gate_shows_checks_and_the_traced_files(tmp_path):
     m, run, _ = at_p6_gate(tmp_path)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "Deployment — review and approve" in html and "✓ CLI answers --help" in html
-    assert "Try the app" in html and "command-line app" in html and "python -m app.main --help" in html
+    assert "Try the app" in html and "command-line app" in html and "python3 -m app.main --help" in html
+    import re as _re
+    cd = _re.search(r'cd "([^"]+)"', html).group(1)
+    assert cd.startswith("/") and cd.endswith("/03-code"), "an absolute path: works from any folder (Number Guess run)"
     assert "05-deploy/Dockerfile" in html and "# trace: ART-001, NOD-002" in html
 
 
