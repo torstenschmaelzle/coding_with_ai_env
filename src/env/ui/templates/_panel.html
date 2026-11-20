@@ -135,6 +135,13 @@
         <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}</header>
         <h3 class="card-title">{{ i.title }}</h3>
         {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        {% for f in i.findings or [] %}<div class="notice err"><strong>Consistency {{ f.rule }}:</strong> {{ f.message }}
+          <form class="inline" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+            <input type="hidden" name="item" value="{{ i.key }}"><input type="hidden" name="finding" value="{{ f.key }}">
+            <div class="row"><input type="text" name="feedback" placeholder="Why this is fine (kept as an accepted deviation)" required>
+              <button name="action" value="accept_finding">Accept with this note</button></div>
+            <div class="muted">Or fix it: ask for a change to this diagram, or to the view the finding points at.</div>
+          </form></div>{% endfor %}
         {% set cs = (gate.conflicts or {}).get(i.key, []) %}
         {% if cs %}<div class="notice err"><strong>This change does not fit the approved requirements:</strong>
           <ul>{% for c in cs %}<li>{{ c.kind }} {% if c.requirement %}<span class="id">{{ c.requirement }}</span>{% else %}the requirements{% endif %} — {{ c.reason }}</li>{% endfor %}</ul>
@@ -145,6 +152,10 @@
               <button name="action" value="accept_conflict" class="quiet">Keep it anyway</button></div>
             <div class="muted">A requirement change goes back to P1 as a ticket: the RequirementsAgent proposes which requirements change, and everything that depends on them is marked. Or ask for a narrower change below.</div>
           </form></div>{% endif %}
+        {% if not cs and i.key in (gate.revertable or []) %}<form class="inline notice" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          You changed this diagram{% if gate.ticket %}; {{ gate.ticket.id }} updated the other views it reached ({{ gate.ticket.impact_summary }}){% endif %}.
+          <button name="action" value="revert" class="quiet">Revert the whole change</button></form>{% endif %}
         <div class="diagram-slot"><p class="muted"><span class="spinner"></span>Rendering…</p></div>
         <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
           <input type="hidden" name="item" value="{{ i.key }}">
