@@ -146,6 +146,12 @@ def _or_error(route):
     return lambda s: "llm_error" if s.get("llm_error") else route(s)
 
 
+def _entry(e) -> dict:
+    """The CodeAgent's entry point as the run state keeps it (P6 renders and checks from it)."""
+    return {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health,
+            "smoke_input": list(getattr(e, "smoke_input", []) or [])}
+
+
 def _drop_conflicts(conflicts: dict, rid: str) -> dict:
     """Forget every conflict that involves `rid` (it changed, or the developer accepted it)."""
     return {k: [c for c in cs if c.get("other") != rid] for k, cs in conflicts.items() if k != rid
@@ -664,7 +670,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         e = result.entry
         summary = {"warnings": result.warnings, "tokens": result.tokens,
                    "provenance": "REPLAY" if result.cached else "LIVE",
-                   "entry": {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health} if e else None}
+                   "entry": _entry(e) if e else None}
         return {"phase": "P4", "code_summary": _code_checks(state, summary), "code_approvals": {},
                 "code_suspect": {}, "review_notes": {}}
 
@@ -791,7 +797,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                     (root / rel).parent.mkdir(parents=True, exist_ok=True)
                     (root / rel).write_text(content, encoding="utf-8")
                 warnings, e = out.warnings, out.entry
-                summary["entry"] = {"kind": e.kind, "run": e.run, "port": e.port, "health": e.health}
+                summary["entry"] = _entry(e)
             else:
                 log.log("orchestrator", "P4", f"{key} has nothing to generate — edit it instead", level="warning")
                 return {"review_action": None}
@@ -1021,8 +1027,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"phase": "P6", "deploy_summary": {
             "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
             "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail, "blocking": c.blocking} for c in smoke.checks],
-            "log": smoke.log, "entry": {"kind": entry.kind, "run": entry.run, "port": entry.port,
-                                        "health": entry.health}}}
+            "log": smoke.log, "entry": entry.as_dict()}}
 
     def deploy_gate(state: EnvState) -> EnvState:
         ok = (state.get("deploy_summary") or {}).get("ok")
