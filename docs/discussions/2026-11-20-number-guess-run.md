@@ -36,6 +36,17 @@ run's files are on her machine).
 - ADR [0016](../decisions/0016-change-sets.md) proposed (amends 0014 §2–3 and 0015 §2); Q25.
 - Fixes 3–7 on `fix/change-sets`, each with a regression test; failure log rows.
 
+## Built (same day)
+
+ADR 0016 and the fixes are on `fix/change-sets`. The run itself needs DeepSeek and could not be repeated in the
+cloud session, so it is a scripted scenario (`tests/orchestrator/test_number_guess_scenario.py`): the
+single-player game is deployed (with the new scripted-session check), the ticket with no target is assessed
+into 2 modified and 2 new requirements (fundamental), and the impact is "8 element(s), 2 code file(s), 1 test
+module(s) affected; 6 untouched". The marked items reviewed are 4 requirements; the use case, domain and class
+diagrams (rebuilt, Player added, IDs kept) and the sequence diagram (suspect); `game.py`, `player.py` (new),
+`game_service.py`; 4 test modules. Then P6 passes and the deployment closes the ticket. The scenario found one
+more gap: a file regenerated with the same text kept its approval — fixed.
+
 ## Open questions
 
 - Q25 in [open questions](../open-questions.md).
