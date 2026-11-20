@@ -616,3 +616,28 @@ class DesignAgent:
                           prompt_tokens=sum(r.prompt_tokens for r in results),
                           completion_tokens=sum(r.completion_tokens for r in results))
         return self._finish("sequences", total, model)
+
+
+class DesignConflicts(BaseModel):
+    conflicts: list[dict] = []
+
+
+def check_against_requirements(agent: "DesignAgent", model: ProjectModel, view: str, request: str,
+                               scope: set[str] | None = None) -> tuple[list[dict], LLMResult]:
+    """ADR 0016 §5: does a changed view contradict or go beyond an approved requirement? Unknown requirement IDs
+    are kept as null (the conflict itself still counts)."""
+    from env.agents.requirements import requirement_text
+    reqs = "\n".join(requirement_text(model, rid) for rid, r in model.requirements.items() if r.status == "approved")
+    r = agent.llm.call(agent.name, load_prompt("design.check"), {
+        "requirements": reqs or "(none approved)", "request": request,
+        "diagram": "\n".join(render(k, model) for k in view_diagrams(view, model, scope))}, DesignConflicts,
+        phase=agent.phase)
+    out = []
+    for c in r.value.conflicts:
+        kind = c.get("kind")
+        if kind not in ("contradicts", "beyond"):
+            continue
+        rid = c.get("requirement")
+        out.append({"requirement": rid if rid in model.requirements else None, "kind": kind,
+                    "reason": str(c.get("reason", ""))[:300], "request": request[:500]})
+    return out, r
