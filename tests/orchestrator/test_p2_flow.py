@@ -22,11 +22,15 @@ def approve_design(m, run):
     """Approve P2 view by view (ADR 0014): every gate shows the diagrams of one more view."""
     seen = []
     m.wait(run)
-    while (v := m.view(run)).status == "waiting" and v.gate["gate"] == "P2":
+    for _ in range(20):  # bounded: a diagram blocked by a finding or a conflict must fail the test, not hang it
+        v = m.view(run)
+        if v.status != "waiting" or v.gate["gate"] != "P2":
+            return seen
         seen.append([i["key"] for i in v.gate["items"] if i["status"] != "approved"])
         m.resume(run, {"action": "approve"})
         m.wait(run)
-    return seen
+    blocked = [(i["key"], i["status"], i.get("findings")) for i in m.view(run).gate["items"] if i["status"] != "approved"]
+    raise AssertionError(f"P2 never completed; still open: {blocked}")
 
 
 @pytest.mark.req("ENV-02", "ENV-20")

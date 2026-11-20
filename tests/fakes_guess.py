@@ -32,7 +32,7 @@ USE_CASES = {"actors": [{"key": "A1", "name": "Player", "kind": "human"}], "use_
 USE_CASES_MULTI = {"actors": [{"key": "A1", "name": "Player", "kind": "human"}], "use_cases": [
     *USE_CASES["use_cases"],
     {"key": "U3", "name": "Take turn", "primary_actor": "A1", "main_flow": ["Current player guesses", "Turn passes"],
-     "requirement_ids": ["REQ-003", "REQ-004"]}]}
+     "requirement_ids": ["REQ-003", "REQ-004", "REQ-005"]}]}
 DOMAIN = {"concepts": [{"key": "D1", "name": "Game", "attributes": ["secret", "attempts"],
                         "requirement_ids": ["REQ-001", "REQ-003"]}], "associations": []}
 DOMAIN_MULTI = {"concepts": [*DOMAIN["concepts"],
@@ -57,8 +57,24 @@ CLASSES_MULTI = {**CLASSES, "classes": [*CLASSES["classes"],
 SEQUENCES = {"sequences": [{"use_case_id": "UC-001", "name": "Guess", "participants": [
     {"key": "p", "ref": "ACT-001"}, {"key": "s", "ref": "CLS-002"}],
     "messages": [{"source": "p", "target": "s", "operation": "guess", "args": "number"}]}]}
+AGAIN = {"sequences": [{"use_case_id": "UC-002", "name": "Play again", "participants": [
+    {"key": "p", "ref": "ACT-001"}, {"key": "s", "ref": "CLS-002"}],
+    "messages": [{"source": "p", "target": "s", "operation": "play_again", "args": "answer"}]}]}
+TURN = {"sequences": [{"use_case_id": "UC-003", "name": "Take turn", "participants": [
+    {"key": "p", "ref": "ACT-001"}, {"key": "s", "ref": "CLS-002"}],
+    "messages": [{"source": "p", "target": "s", "operation": "guess", "args": "number of the current player"}]}]}
+
+
+def sequences(messages):
+    """One scenario per use case (they are generated in parallel), so every use case has a sequence."""
+    focus = messages[1]["content"].split("\n", 1)[0]
+    return next((seq for uc, seq in (("UC-001", SEQUENCES), ("UC-002", AGAIN), ("UC-003", TURN)) if uc in focus),
+                {"sequences": []})
 DEPLOYMENT = {"components": [{"key": "K1", "name": "Game core", "class_ids": ["CLS-001", "CLS-002"]}],
-              "nodes": [{"key": "N1", "name": "Terminal", "kind": "device"}], "artifacts": [], "comm_paths": []}
+              "nodes": [{"key": "N1", "name": "Terminal", "kind": "device"}],
+              "artifacts": [{"key": "F1", "name": "number-guess", "node": "N1", "components": ["K1"]}], "comm_paths": []}
+DEPLOYMENT_MULTI = {**DEPLOYMENT, "components": [{"key": "K1", "name": "Game core",
+                                                  "class_ids": ["CLS-001", "CLS-002", "CLS-003"]}]}
 
 
 def _views(single, multi):
@@ -68,7 +84,8 @@ def _views(single, multi):
 
 DESIGN = {"design.use_cases": _views(USE_CASES, USE_CASES_MULTI), "design.domain": _views(DOMAIN, DOMAIN_MULTI),
           "design.classes": _views(CLASSES, CLASSES_MULTI), "design.states": [{"machines": []}],
-          "design.deployment": [DEPLOYMENT], "design.check": [{"conflicts": []}]}
+          "design.deployment": _views(DEPLOYMENT, DEPLOYMENT_MULTI), "design.check": [{"conflicts": []}],
+          "design.assess": [{"views": [], "reason": "nothing else must change"}]}
 
 # ---------------------------------------------------------------- P4 / P5
 SERVICE = {"imports": [], "methods": [
@@ -145,20 +162,87 @@ CHANGE_SET = {"fundamental": True, "reason": "single player becomes multiplayer:
 class GuessTransport:
     """Answers by prompt; class code by class name, tests by requirement (they run in parallel)."""
 
-    def __init__(self):
+    def __init__(self, **overrides):
         from tests.fakes import ScriptedTransport
-        self.scripted = ScriptedTransport({
+        self.scripted = ScriptedTransport({**self._base(), **overrides})
+        self.calls = self.scripted.calls
+
+    @staticmethod
+    def _base():
+        return {
             "requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], "requirements.assess": [CHANGE_SET],
             "requirements.check": [{"conflicts": []}], **DESIGN,
-            "design.sequences": [lambda msgs: SEQUENCES if "UC-001" in msgs[1]["content"].split("\n", 1)[0]
-                                 else {"sequences": []}]})
-        self.calls = self.scripted.calls
+            "design.sequences": [sequences]}
 
     def complete(self, model, messages, temperature, json_mode, reasoning=None):
         system, user = messages[0]["content"], messages[1]["content"]
         for marker, answer in (("code.class", lambda: SERVICE), ("code.entrypoint", lambda: ENTRY),
                                ("test.cases", lambda: TESTS.get(user.split("\n", 2)[1].split(" ")[0], TESTS_NEW))):
+            if f"[prompt:{marker}]" in system and marker in self.scripted.script:
+                break  # a scenario overrides this answer
             if f"[prompt:{marker}]" in system:
                 self.calls.append({"prompt": marker, "messages": messages})
                 return Completion(json.dumps(answer()), 50, 10)
         return self.scripted.complete(model, messages, temperature, json_mode)
+
+
+# ---------------------------------------------------------------- ADR 0017 acceptance scenarios
+BEYOND = {"conflicts": [{"requirement": None, "kind": "beyond",
+                         "reason": "no requirement mentions a best score"}]}
+NONE = {"conflicts": []}
+SCOREBOARD = {**CLASSES, "classes": [*CLASSES["classes"], {
+    "key": "C3", "name": "Scoreboard", "stereotype": "service", "requirement_ids": [],
+    "attributes": [{"name": "best", "type": "int"}],
+    "operations": [{"name": "record", "params": [{"name": "guesses", "type": "int"}], "returns": {"type": "int"}}]}]}
+SCOREBOARD_TRACED = {**SCOREBOARD, "classes": [*CLASSES["classes"], {
+    **SCOREBOARD["classes"][2], "requirement_ids": ["REQ-004"],
+    "operations": [{**SCOREBOARD["classes"][2]["operations"][0], "requirement_ids": ["REQ-004"]}]}]}
+SCORE_CHANGE_SET = {"fundamental": False, "reason": "", "questions": [], "changes": [
+    {"action": "add", "reason": "the best score the developer asked for", "requirement": {
+        "name": "Keep the best guess count of the session", "description": "", "kind": "functional",
+        "priority": "should", "nfr_category": None, "flags": [],
+        "acceptance": [{"ref": None, "given": "two rounds took 7 and 5 guesses", "when": "the session shows the "
+                        "best score", "then": "it shows 5"}]}}]}
+USE_CASES_SCORE = {**USE_CASES, "use_cases": [
+    {**USE_CASES["use_cases"][0], "requirement_ids": ["REQ-001", "REQ-003", "REQ-004"]}, USE_CASES["use_cases"][1]]}
+SEQ_SCORE = {"sequences": [{**SEQUENCES["sequences"][0], "participants": [
+    *SEQUENCES["sequences"][0]["participants"], {"key": "b", "ref": "CLS-003"}],
+    "messages": [*SEQUENCES["sequences"][0]["messages"],
+                 {"source": "s", "target": "b", "operation": "record", "args": "guesses"}]}]}
+DEPLOY_3 = {**DEPLOYMENT, "components": [{"key": "K1", "name": "Game core",
+                                          "class_ids": ["CLS-001", "CLS-002", "CLS-003"]}]}
+SPLIT = {**CLASSES, "classes": [CLASSES["classes"][0],
+    {**CLASSES["classes"][1], "operations": [CLASSES["classes"][1]["operations"][0]]},
+    {"key": "C3", "name": "TurnLoop", "stereotype": "service", "requirement_ids": ["REQ-002"],
+     "operations": [CLASSES["classes"][1]["operations"][1]]}],
+    "associations": [*CLASSES["associations"], {"source": "C3", "target": "C2", "kind": "dependency", "label": "asks"}]}
+SPLIT_ASSESS = {"reason": "play_again moved to TurnLoop", "views": [
+    {"view": "sequences", "request": "Play again is handled by TurnLoop, not GameService"},
+    {"view": "deployment", "request": "Game core also contains TurnLoop"},
+    {"view": "domain", "request": "check that no new concept is needed"}]}
+AGAIN_TL = {"sequences": [{**AGAIN["sequences"][0], "participants": [
+    {"key": "p", "ref": "ACT-001"}, {"key": "t", "ref": "CLS-003"}],
+    "messages": [{"source": "p", "target": "t", "operation": "play_again", "args": "answer"}]}]}
+
+
+def sequences_after(change: str, uc: str, variant: dict):
+    """The sequences view answers `variant` for use case `uc` once a request mentions `change`."""
+    def answer(messages):
+        user = messages[1]["content"]
+        if change in user and uc in user.split("\n", 1)[0]:
+            return variant
+        return sequences(messages)
+    return answer
+
+
+MAIN_SPLIT = MAIN.replace("from app.game_service import GameService\n",
+                          "from app.game_service import GameService\nfrom app.turn_loop import TurnLoop\n") \
+    .replace("svc.play_again(again)", "TurnLoop().play_again(again)")
+ENTRY_SPLIT = {**ENTRY, "files": [{"path": "app/main.py", "content": MAIN_SPLIT}]}
+TESTS_SPLIT = {**TESTS, "REQ-002": {"imports": ["from app.turn_loop import TurnLoop"], "tests": [
+    {"case": 0, "name": "no ends the game", "body": "assert TurnLoop().play_again('no') is False"}]}}
+
+
+def cases_split(messages):
+    """Test cases per requirement once play_again lives in TurnLoop."""
+    return TESTS_SPLIT.get(messages[1]["content"].split("\n", 2)[1].split(" ")[0], TESTS_NEW)
