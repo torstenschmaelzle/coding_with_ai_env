@@ -28,7 +28,8 @@ REGISTRY: dict[str, AgentSpec] = {
         responsibility="Description → requirements with acceptance criteria; asks clarifying questions instead of guessing",
         reads=("description", "clarifications", "previous draft", "developer feedback"),
         writes="ModelPatch (REQ, AC, CLR, BR, TRM) + questions",
-        prompts=("requirements.clarify", "requirements.draft", "requirements.revise", "requirements.check"),
+        prompts=("requirements.clarify", "requirements.draft", "requirements.revise", "requirements.check",
+                 "requirements.assess"),
         tools=(),  # read_element via MCP arrives with the MCP server (W2)
         loop_cap="≤ 2 question rounds",
     ),
