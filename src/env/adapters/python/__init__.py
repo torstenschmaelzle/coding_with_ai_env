@@ -31,6 +31,13 @@ DATETIME = {"date", "datetime", "time", "timedelta"}
 RESERVED_MODULES = {"main", "web", "templates", "static"}  # the entry point's glue paths (CodeAgent)
 
 
+def docstring(text: str, indent: str = "") -> str:
+    """`text` as a triple-quoted Python docstring that always parses: backslashes and double quotes are escaped,
+    so LLM text ending in a quote (`... shows "too high"`) cannot close the string early (Number Guess run)."""
+    safe = str(text).replace("\\", "\\\\").replace('"', '\\"')
+    return indent + '"' * 3 + safe + '"' * 3
+
+
 def snake(name: str) -> str:
     s = re.sub(r"(?<=[a-z0-9])(?=[A-Z])", "_", name.strip()).lower()
     s = re.sub(r"[^a-z0-9_]+", "_", s).strip("_") or "x"
@@ -104,7 +111,7 @@ class PythonAdapter:
         deco = ["    @staticmethod"] if o.static else []
         rules = f" (rules: {', '.join(o.rule_refs)})" if o.rule_refs else ""
         return [*deco, f"    def {ident(o.name)}({', '.join(params)}) -> {ret}:  # trace: {o.id}",
-                f'        """{o.name}{rules}."""',
+                docstring(f"{o.name}{rules}.", "        "),
                 "        raise NotImplementedError"]
 
     def _class(self, model: ProjectModel, cid: str, c: DesignClass) -> str:
@@ -143,18 +150,18 @@ class PythonAdapter:
         runtime = [f"from {self.import_of(model, b)} import {pascal(model.classes[b].name)}"
                    for b in [*c.generalises, *c.implements] if b in model.classes]
         doc = c.description or f"{c.name} (design class {cid})."
-        src = [f'"""{name}: {doc}"""', "", *head, *runtime, "", "",
+        src = [docstring(f"{name}: {doc}"), "", *head, *runtime, "", "",
                *(["@dataclass"] if entity else []),
-               f"class {name}{bases_src}:  # trace: {cid}", f'    """{doc}"""', "", *body]
+               f"class {name}{bases_src}:  # trace: {cid}", docstring(doc, "    "), "", *body]
         return "\n".join(src).replace('"""\n\n\n', '"""\n\n') + "\n"
 
     def _enum(self, eid: str, e) -> str:
         members = [f'    {re.sub(r"[^A-Z0-9_]", "_", lit.upper()) or "X"} = "{lit}"' for lit in e.literals] or ["    pass"]
-        return "\n".join([f'"""{e.name} (status values)."""', "", "from enum import Enum", "", "",
+        return "\n".join([docstring(f"{e.name} (status values)."), "", "from enum import Enum", "", "",
                           f"class {pascal(e.name)}(str, Enum):  # trace: {eid}", *members]) + "\n"
 
     def scaffold(self, model: ProjectModel) -> dict[str, str]:
-        files = {f"{self.package}/__init__.py": f'"""{model.meta.name} — generated from the design model."""\n'}
+        files = {f"{self.package}/__init__.py": docstring(f"{model.meta.name} — generated from the design model.") + "\n"}
         for eid, e in sorted(model.enums.items()):
             files[self.module_of(model, eid)] = self._enum(eid, e)
         for cid, c in sorted(model.classes.items()):
