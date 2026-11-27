@@ -244,3 +244,22 @@ def test_a_diagram_conflict_offers_requirement_change_revert_and_keep(tmp_path):
     assert "does not fit the approved requirements" in panel and "REQ-001" in panel
     for action in ("to_requirement", "revert", "accept_conflict"):
         assert f'value="{action}"' in panel
+
+
+@pytest.mark.req("ENV-24", "ENV-03")
+def test_a_consistency_finding_is_shown_on_its_diagram_with_accept(tmp_path):
+    from tests.fakes_design import ALL
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL,
+                                     "design.sequences": [{"sequences": []}]})  # no sequence at all
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
+    run = m.start("rb", "rooms")
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve"})
+    for _ in range(4):  # use cases, domain, classes → sequences (empty)
+        to_gate(m, run, "P2")
+        m.resume(run, {"action": "approve"})
+    view = to_gate(m, run, "P2")
+    uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
+    assert uc["status"] == "finding" and {f["rule"] for f in uc["findings"]} >= {"COV-UC", "L5"}
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Consistency COV-UC:" in panel and 'value="accept_finding"' in panel

@@ -32,7 +32,8 @@ def design(tmp_path):
 def test_every_view_is_listed_in_4_plus_1_order(design):
     assert [(k, v) for k, v, _ in diagrams(design)] == [
         ("use_case", "Scenarios"), ("domain", "Logical"), ("class", "Logical"), ("state:SM-001", "Logical"),
-        ("sequence:SEQ-001", "Process"), ("component", "Development"), ("deployment", "Physical")]
+        ("sequence:SEQ-001", "Process"), ("sequence:SEQ-002", "Process"), ("component", "Development"),
+        ("deployment", "Physical")]
 
 
 @pytest.mark.req("ENV-20")

@@ -74,6 +74,16 @@ def test_a_requirement_ticket_is_assessed_into_a_change_set_and_closes_when_depl
         m.resume(run, {"action": "work_ticket", "item": "CR-001"})
         view = to_gate(m, run, "P1")
         _change_set_checks(view)
+        m.resume(run, {"action": "approve"})
+        view = to_gate(m, run, "P2")
+        # the scripted design does not realise the new group requirement: the consistency pass says so (ADR 0017)
+        uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
+        [f] = [f for f in uc["findings"] if f["rule"] == "COV-REQ"]
+        assert uc["status"] == "finding" and "Groups book rooms together" in f["message"]
+        m.resume(run, {"action": "accept_finding", "item": "use_case", "fields": {"finding": f["key"]},
+                       "feedback": "groups are designed in the next iteration"})
+        view = to_gate(m, run, "P2")
+        assert next(i for i in view.gate["items"] if i["key"] == "use_case")["status"] != "finding"
         view = forward(m, run)
     root = view.values["project_root"]
     ticket = ArtefactStore(root).load().changes["CR-001"]

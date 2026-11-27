@@ -67,3 +67,17 @@ def test_a_removed_class_takes_its_associations_and_references_with_it(design):
     assert all(room.id not in (a.source, a.target) for a in after.associations.values())
     assert [f.message for f in validate(after)] == [], "the model stays consistent"
     assert all(t.source != room.id and t.target != room.id for t in after.traces)
+
+
+@pytest.mark.req("ENV-22", "ENV-24")
+def test_an_operation_moved_to_another_class_leaves_no_message_calling_the_old_one(design):
+    m = design.model_copy(deep=True)
+    booking = next(c for c in m.classes.values() if c.name == "Booking")
+    cancel = next(o.id for o in booking.operations if o.name == "cancel")
+    assert any(msg.op_ref == cancel for s in m.sequences.values() for msg in s.messages), "the fixture calls it"
+    draft = copy.deepcopy(CLASSES)
+    draft["classes"][2]["operations"].append(draft["classes"][1]["operations"].pop(0))  # Booking → BookingService
+    after = apply_patch(m, reconcile(m, regenerate(m, draft), KINDS)).model
+    assert cancel not in {o.id for c in after.classes.values() for o in c.operations}
+    assert all(msg.op_ref != cancel for s in after.sequences.values() for msg in s.messages)
+    assert [f.message for f in validate(after) if f.severity == "error"] == [], "the model stays consistent"

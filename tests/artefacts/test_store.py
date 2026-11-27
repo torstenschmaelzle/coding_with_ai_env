@@ -125,3 +125,25 @@ def test_one_review_item_is_approved_without_a_commit(store):
     m = store.load()
     assert (m.requirements[a].status, m.requirements[b].status) == ("approved", "draft")
     assert git(store.root, "log", "--format=%s").splitlines() == ["init: project room-booking"]
+
+
+@pytest.mark.req("ENV-02")
+def test_the_model_is_replaced_atomically_so_a_reader_never_sees_half_a_file(tmp_path):
+    import threading as th
+    s = ArtefactStore(tmp_path / "p")
+    s.init("x")
+    stop, bad = th.Event(), []
+
+    def read():
+        while not stop.is_set():
+            try:
+                s.load()
+            except ValueError as e:
+                bad.append(e)
+    reader = th.Thread(target=read)
+    reader.start()
+    for _ in range(200):
+        s.save(s.load())
+    stop.set()
+    reader.join()
+    assert not bad and not list(s.model_path.parent.glob(".*.tmp")), "no torn reads, no leftovers"

@@ -11,6 +11,8 @@ developer approves them one review item at a time (ADR 0014) and the phase commi
 
 # implements: ENV-02, ENV-05, ENV-11, ENV-12
 
+import json
+import re
 import shutil
 from dataclasses import dataclass, replace
 from pathlib import Path
@@ -22,9 +24,11 @@ from langgraph.types import interrupt
 from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent, CodeResult
 from env.agents.failure import FailureAnalyst
-from env.agents.design import VIEW_TITLES, VIEWS, DesignAgent, check_against_requirements, view_diagrams
+from env.agents.design import (FIXED_IN, VIEW_TITLES, VIEWS, DesignAgent, assess_design_change,
+                               check_against_requirements, view_diagrams)
 from env.consistency.drift import detect_drift
 from env.consistency.impact import impact_closure
+from env.consistency.rules import accepted_keys, check as consistency_check
 from env.consistency.impact import owners as owners_of
 from env.agents.requirements import (Clarification, RequirementsAgent, assess_change, change_set_patch,
                                      current_draft, form_to_revision, requirement_patch, requirement_text)
@@ -100,6 +104,7 @@ class EnvState(TypedDict, total=False):
     ticket_stage: str  # ADR 0016: "" | requirements (change set in P1) | design (marked, P2 onwards)
     ticket_answers: list[dict]  # answers to the change set's questions
     ticket_next: str  # where ticket_assess goes: ticket_ask | gate | p7_gate
+    design_origin: dict | None  # a diagram change that became a requirement change: {key, view, request} (ADR 0017)
     ticket_seeds: list[str]  # IDs the approved change set touched: where the impact closure starts
     ticket_origin: str  # the gate a change set came from (p7_gate | design_gate): where a no-op goes back
     fix_rounds: int  # P7: fix attempts for the current bug
@@ -401,11 +406,29 @@ def build_p1_graph(deps: Deps, checkpointer):
         for rid, why in imp.test_modules.items():
             if (root / TEST_DIR / requirement_module(rid)).exists():
                 test_suspect[requirement_module(rid)] = f"suspect: {why} ({cause})"
+        # a test module that uses a changed class by name must be re-derived too — tests trace to requirements,
+        # not to classes, so the graph alone does not reach them (ADR 0017: split GameService → TurnLoop)
+        names = {c.name for eid, c in model.classes.items() if eid in changed}  # changed, not merely suspect
+        tests_root = root / TEST_DIR
+        for rel in [r for r in project_files(tests_root) if r.endswith(".py") and r != "conftest.py"] if names else []:
+            text = (tests_root / rel).read_text(encoding="utf-8", errors="replace")
+            hit = next((n for n in sorted(names) if re.search(rf"\b{re.escape(n)}\b", text)), None)
+            if hit and rel not in test_suspect:
+                test_suspect[rel] = f"suspect: uses {hit}, which changed ({cause})"
+        if names and deps.code and code_root.exists():  # the same for glue code (the entry point) — no class owns it
+            owned = {deps.code.adapter.module_of(model, eid) for eid in [*model.classes, *model.enums]}
+            for rel in [r for r in project_files(code_root) if r.endswith(".py") and r not in owned
+                        and not r.endswith("__init__.py")]:
+                text = (code_root / rel).read_text(encoding="utf-8", errors="replace")
+                hit = next((n for n in sorted(names) if re.search(rf"\b{re.escape(n)}\b", text)), None)
+                if hit and rel not in code_suspect:
+                    code_suspect[rel] = f"suspect: uses {hit}, which changed ({cause})"
         cid = state.get("ticket")
         if cid:  # what the ticket being worked on touched (ADR 0016)
             tickets.add_marks(store, cid, {**{e: "suspect" for e in marked},
-                                           **{f"{CODE_DIR}/{r}": "suspect" for r in imp.code_files},
-                                           **{f"{TEST_DIR}/{requirement_module(r)}": "suspect" for r in imp.test_modules}})
+                                           **{f"{CODE_DIR}/{r}": "suspect" for r in code_suspect},
+                                           **{f"{TEST_DIR}/{requirement_module(r)}": "suspect" for r in imp.test_modules},
+                                           **{f"{TEST_DIR}/{r}": "suspect" for r in test_suspect}})
         deps.events(state["run_id"]).log("orchestrator", state.get("phase", ""), f"Impact of {cause}: "
                                          f"{len(marked)} approved element(s), {len(imp.code_files)} file(s), "
                                          f"{len(imp.test_modules)} test module(s) to re-check; {imp.untouched} unchanged",
@@ -421,6 +444,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                     for i in p2_items(model, state.get("design_generated") or [])]
         return out
 
+    def _findings(model, generated: list[str]) -> list:
+        """The consistency pass over the views generated so far, minus what the developer accepted (ADR 0017)."""
+        return consistency_check(model, generated, accepted_keys(model))
+
     def _marks(state: EnvState) -> dict:
         return tickets.active_marks(ArtefactStore(state["project_root"]), state.get("ticket"))
 
@@ -435,6 +462,15 @@ def build_p1_graph(deps: Deps, checkpointer):
     def _snapshot(state: EnvState, key: str) -> Path:
         """The model as it was before the last change to diagram `key` — what "revert" restores."""
         return Path(state["project_root"]) / ".env-run" / "before" / (key.replace(":", "_") + ".json")
+
+    def _save_snapshot(state: EnvState, key: str, before: str) -> None:
+        snap = _snapshot(state, key)
+        snap.parent.mkdir(parents=True, exist_ok=True)
+        snap.write_text(before, encoding="utf-8")
+        snap.with_suffix(".state.json").write_text(json.dumps({  # what "revert" restores besides the model
+            "ticket": state.get("ticket"), "ticket_stage": state.get("ticket_stage"),
+            "code_suspect": state.get("code_suspect") or {}, "test_suspect": state.get("test_suspect") or {}}),
+            encoding="utf-8")
 
     def _changed_ids(applied) -> set[str]:
         return {c.id for c in applied.changes if c.kind != "trace"}
@@ -470,6 +506,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             exclude, back, phase = set(item["ids"]), "design", "P2"
         for w in warnings:
             log.log("orchestrator", phase, w, level="warning")
+        before = store.model_path.read_text(encoding="utf-8")
         try:
             applied = store.apply(patch)
         except PatchError as e:
@@ -477,10 +514,28 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": None, "back_to": origin}
         store.set_status(sorted(exclude), "draft")
         notes[target] = f"change request: {request}"
+        design_upd: dict = {}
+        if target not in model.requirements and applied.changes:  # a diagram: requirements check + change set
+            _save_snapshot(state, target, before)
+            conflicts = dict(state.get("design_conflicts") or {})
+            try:
+                found, _ = check_against_requirements(deps.design, store.load(), item["view"], request, scope)
+                if found:
+                    conflicts[target] = found
+            except LLMError as e:
+                log.log(deps.design.name, "P2", f"Requirement check of {target} failed: {e}", level="warning")
+            design_upd = {"design_conflicts": conflicts}
+            if target not in conflicts:
+                design_upd.update(_design_change_set({**state, "review_notes": notes, "design_conflicts": conflicts},
+                                                     store, item["view"], request, applied.changes, item["title"]))
         log.log("orchestrator", phase, f"{target} changed ({len(applied.changes)} change(s)); going back to {phase}",
                 tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="item_changed")
-        upd = _propagate({**state, "review_notes": notes, "phase": phase}, store, _changed_ids(applied),
+        if design_upd.get("ticket"):  # the change set re-checked every view: only code and tests can still be suspect
+            notes = design_upd.pop("review_notes", notes)
+            exclude = {x for i in p2_items(store.load(), state.get("design_generated") or []) for x in i["ids"]}
+        upd = _propagate({**state, **design_upd, "review_notes": notes, "phase": phase}, store, _changed_ids(applied),
                          f"change request on {target}", exclude)
+        upd.setdefault("review_notes", notes)
         if target in model.requirements:  # like an edit in P1: is it still compatible with the others?
             conflicts = _drop_conflicts(dict(state.get("conflicts") or {}), target)
             try:
@@ -490,7 +545,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             except LLMError as e:
                 log.log(agent.name, "P1", f"Conflict check for {target} failed: {e}", level="warning")
             upd["conflicts"] = conflicts
-        return {"review_notes": notes, **upd, "review_action": None, "back_to": back, "phase": phase, "outcome": ""}
+        return {"review_notes": notes, **design_upd, **upd, "review_action": None, "back_to": back, "phase": phase,
+                "outcome": ""}
 
     def llm_error(state: EnvState) -> EnvState:
         """Error gate for a failed LLM step. Pure interrupt node; "retry" re-runs the node that failed."""
@@ -519,6 +575,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         cid = state.get("ticket")
         if cid and state.get("ticket_stage") == "design" and store.load().changes[cid].fundamental:
             upd = _rebuild_views({**state, "design_generated": generated}, store)  # ADR 0016: redesign, IDs survive
+            for view, applied in _repair({**state, **upd, "design_generated": generated}, store, cid):
+                tickets.add_marks(store, cid, {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
+                                               for c in applied.changes if c.kind != "trace"})
             upd["ticket_stage"] = "review"
         suspects = [i for i in p2_items(store.load(), generated, {**(state.get("review_notes") or {}),
                                                                    **(upd.get("review_notes") or {})})
@@ -545,6 +604,26 @@ def build_p1_graph(deps: Deps, checkpointer):
                                       set(i["ids"])))
             log.log(deps.design.name, "P2", r.patch.summary, tokens=r.llm.prompt_tokens + r.llm.completion_tokens,
                     cached=r.llm.cached)
+        origin = state.get("design_origin")
+        if cid and origin and state.get("ticket_stage") == "design":
+            # the diagram change that went beyond the requirements now has its requirement: trace the change to it,
+            # then keep the rest of the design consistent with it (ADR 0017)
+            reqs = sorted(k for k, mk in store.load().changes[cid].marks.items()
+                          if k in store.load().requirements and mk in ("new", "changed"))
+            request = (f"{origin['request']}. This is now covered by {', '.join(reqs) or 'the changed requirements'}"
+                       ": trace what was added for it to them.")
+            applied = _revise_view({**state, **upd, "design_generated": generated}, store, origin["view"], request,
+                                   cid)
+            if applied is not None:
+                tickets.add_marks(store, cid, {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
+                                               for c in applied.changes if c.kind != "trace"})
+                upd.update(_design_change_set({**state, **upd, "design_generated": generated}, store, origin["view"],
+                                              request, applied.changes, cid))
+            upd["design_origin"] = None
+        if cid and state.get("ticket_stage") in ("design", "review"):
+            for view, applied in _repair({**state, **upd, "design_generated": generated}, store, cid):
+                tickets.add_marks(store, cid, {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
+                                               for c in applied.changes if c.kind != "trace"})
         for view in [v for v in VIEWS if v not in generated]:
             title = VIEW_TITLES[view]
             log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""), kind="phase_started")
@@ -596,15 +675,20 @@ def build_p1_graph(deps: Deps, checkpointer):
         """P2 review gate: one item per diagram of the views generated so far. Pure interrupt node."""
         model = ArtefactStore(state["project_root"]).load()
         generated = state.get("design_generated") or []
+        items = p2_items(model, generated, state.get("review_notes"), _marks(state), state.get("design_conflicts"),
+                         _findings(model, generated))
         reply = interrupt({"gate": "P2", "phase": "P2", "views": state.get("design_views", []),
-                           "items": p2_items(model, generated, state.get("review_notes"), _marks(state),
-                                             state.get("design_conflicts")),
+                           "items": items,
+                           # a diagram change not yet approved can be undone with everything it changed (ADR 0017)
+                           "revertable": [i["key"] for i in items if i["status"] != "approved"
+                                          and _snapshot(state, i["key"]).exists()],
                            "ticket": _ticket_card(state),
                            "upcoming": [VIEW_TITLES[v] for v in VIEWS if v not in generated],
                            "earlier": _earlier(state, False),
                            "conflicts": state.get("design_conflicts") or {},
                            "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item",
-                                       "change_earlier", "accept_conflict", "revert", "to_requirement"]})
+                                       "change_earlier", "accept_conflict", "revert", "to_requirement",
+                                       "accept_finding"]})
         action = reply.get("action")
         if action == "change_earlier":
             return {"review_action": {**reply, "origin": "design_gate"}, "outcome": ""}
@@ -623,11 +707,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         generated, notes = state.get("design_generated") or [], dict(state.get("review_notes") or {})
         action, key, propagated = act.get("action"), act.get("item"), {}
         conflicts = dict(state.get("design_conflicts") or {})
-        items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts)}
+        items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts,
+                                               findings=_findings(store.load(), generated))}
         item = items.get(key)
         if action == "approve":
             for i in items.values():
-                if i["status"] != "conflict":  # a conflict is decided first (ADR 0016 §5)
+                if i["status"] not in ("conflict", "finding"):  # decided first (ADR 0016 §5, ADR 0017)
                     store.set_status(i["ids"], "approved")
             log.log("developer", "P2", "Approved every diagram shown so far" + (
                 " (except those in conflict)" if conflicts else ""), kind="item_approved")
@@ -636,6 +721,24 @@ def build_p1_graph(deps: Deps, checkpointer):
         elif action == "approve_item" and item["status"] == "conflict":
             log.log("orchestrator", "P2", f"{item['title']} contradicts or goes beyond a requirement — decide first",
                     level="warning")
+        elif action == "approve_item" and item["status"] == "finding":
+            log.log("orchestrator", "P2", f"{item['title']} has open consistency findings — fix or accept them first",
+                    level="warning")
+        elif action == "accept_finding":
+            fields = act.get("fields") or {}
+            fkey, note = fields.get("finding", ""), (act.get("feedback") or fields.get("note") or "").strip()
+            f = next((x for x in item.get("findings", []) if x["key"] == fkey), None)
+            if f is None or not note:
+                log.log("orchestrator", "P2", "Accepting a finding needs the finding and a note", level="warning")
+            else:
+                refs = [i for i in fkey.split(":", 1)[1].split("+") if i in store.load().model_dump()["requirements"]
+                        or any(i in getattr(store.load(), c) for c in ("classes", "use_cases", "actors", "components",
+                                                                         "state_machines", "enums", "rules"))]
+                store.apply(ModelPatch(agent="developer", phase="P2", summary=f"accept {fkey}", ops=[ModelOp(
+                    op="add", kind="accepted_deviation", id="$dev", reason=note, fields={
+                        "name": f["message"][:80], "finding": fkey, "refs": refs, "description": note})]))
+                notes[key] = f"accepted: {f['message']} — {note}"
+                log.log("developer", "P2", f"Accepted {fkey}: {note}", kind="conflict")
         elif action == "approve_item":
             store.set_status(item["ids"], "approved")
             log.log("developer", "P2", f"Approved {item['title']}", kind="item_approved")
@@ -643,13 +746,25 @@ def build_p1_graph(deps: Deps, checkpointer):
             conflicts.pop(key)
             notes[key] = "kept although it goes beyond / against a requirement (developer)"
             log.log("developer", "P2", f"Kept {item['title']} despite the conflict", kind="conflict")
-        elif action == "revert" and key in conflicts:
-            before = _snapshot(state, key)
+        elif action == "revert" and (key in conflicts or (_snapshot(state, key).exists()
+                                                          and item["status"] != "approved")):
+            # the diagram change AND its design change set (ADR 0017): the model, the ticket it opened and the
+            # suspects it left go back to how they were before the change
+            before, was_conflict = _snapshot(state, key), key in conflicts
             if before.exists():
-                store.model_path.write_text(before.read_text(encoding="utf-8"), encoding="utf-8")
-            conflicts.pop(key)
-            notes[key] = "the change was reverted (it contradicted / went beyond a requirement)"
-            log.log("developer", "P2", f"Reverted the change to {item['title']}", kind="item_changed")
+                store.write_model(before.read_text(encoding="utf-8"))
+                saved = before.with_suffix(".state.json")
+                if saved.exists():
+                    propagated = json.loads(saved.read_text(encoding="utf-8"))
+                    before.with_suffix(".state.json").unlink()
+                before.unlink()
+            conflicts.pop(key, None)
+            for k in [k for k, n in notes.items() if " · updated for: " in n]:
+                notes.pop(k)  # the other views of the change set are back too
+            notes[key] = "the change was reverted" + (" (it contradicted / went beyond a requirement)"
+                                                      if was_conflict else ", with its design change set")
+            log.log("developer", "P2", f"Reverted the change to {item['title']}"
+                    + ("" if was_conflict else " and its design change set"), kind="item_changed")
         elif action == "to_requirement" and key in conflicts:
             # (a) the diagram change is really a requirement change: assess it like a requirement ticket
             cs = conflicts.pop(key)
@@ -660,7 +775,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("developer", "P2", f"{item['title']}: the change becomes requirement change {cid}",
                     kind="ticket_opened")
             return {"review_notes": notes, "review_action": None, "design_conflicts": conflicts, "ticket": cid,
-                    "ticket_answers": [], "design_next": "ticket_assess", "ticket_origin": "design_gate"}
+                    "ticket_answers": [], "design_next": "ticket_assess", "ticket_origin": "design_gate",
+                    "design_origin": {"key": key, "view": item["view"], "request": cs[0]["request"]}}
         elif action in ("change_item", "edit_item"):
             if action == "edit_item":
                 source = ((act.get("fields") or {}).get("source") or "").strip()
@@ -686,9 +802,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             store.set_status(item["ids"], "draft")  # the developer looks at it again
             notes[key] = how if applied.changes else "re-checked: nothing needed to change"
             if applied.changes:  # ADR 0016 §5: does the change still fit the approved requirements?
-                snap = _snapshot(state, key)
-                snap.parent.mkdir(parents=True, exist_ok=True)
-                snap.write_text(before, encoding="utf-8")
+                _save_snapshot(state, key, before)
                 try:
                     found, cr = check_against_requirements(deps.design, store.load(), item["view"], request, scope)
                     conflicts.pop(key, None)
@@ -699,16 +813,25 @@ def build_p1_graph(deps: Deps, checkpointer):
                             level="warning", kind="conflict", tokens=cr.prompt_tokens + cr.completion_tokens)
                 except LLMError as e:
                     log.log(deps.design.name, "P2", f"Requirement check of {item['title']} failed: {e}", level="warning")
+                if key not in conflicts:  # it fits the requirements: now keep the whole design consistent (ADR 0017)
+                    cs = _design_change_set({**state, "review_notes": notes, "design_conflicts": conflicts}, store,
+                                            item["view"], request, applied.changes, item["title"])
+                    conflicts = cs.pop("design_conflicts", conflicts)
+                    notes = cs.pop("review_notes", notes)
+                    propagated = {**propagated, **cs}
             if applied.changes:
-                propagated = _propagate({**state, "review_notes": notes}, store, _changed_ids(applied),
-                                        f"change to {item['title']}", set(item["ids"]))
+                assessed = key not in conflicts  # the design change set re-checked every view already (ADR 0017)
+                exclude = {x for i in items.values() for x in i["ids"]} if assessed else set(item["ids"])
+                propagated = {**propagated, **_propagate({**state, **propagated, "review_notes": notes}, store,
+                                                         _changed_ids(applied), f"change to {item['title']}",
+                                                         exclude)}
                 notes = propagated.get("review_notes", notes)
             log.log(deps.design.name, "P2", r.patch.summary, tokens=r.llm.prompt_tokens + r.llm.completion_tokens,
                     cached=r.llm.cached)
         else:
             log.log("orchestrator", "P2", f"Cannot {action} {key}", level="warning")
         model = store.load()
-        done = complete(p2_items(model, generated, conflicts=conflicts))
+        done = complete(p2_items(model, generated, conflicts=conflicts, findings=_findings(model, generated)))
         nxt = "gate" if not done else "design" if any(v not in generated for v in VIEWS) else "commit"
         return {**propagated, "review_notes": notes, "review_action": None, "design_conflicts": conflicts,
                 "design_next": nxt, "outcome": "approved" if nxt == "commit" else ""}
@@ -790,6 +913,25 @@ def build_p1_graph(deps: Deps, checkpointer):
             notes[rel], _ = f"regenerated: {why}", suspect.pop(rel, None)
             tickets.add_marks(store, state.get("ticket"), {f"{CODE_DIR}/{rel}": "changed" if rel in approvals else "new"})
             approvals.pop(rel, None)  # regenerated for a change: reviewed again, even if the text came out the same
+        glue = sorted(r for r in suspect if r not in scaffold and (root / r).exists())
+        if glue:  # the entry point uses what changed: regenerate the glue from the changed design
+            why = "; ".join(suspect[r].removeprefix("suspect: ") for r in glue)
+            out = CodeResult(files={})
+            r = _with_retry(state, deps, "regenerate the entry point", lambda: deps.code.entrypoint(
+                model, out, f"The design changed ({why}). Call the operations where the design now has them."),
+                agent=deps.code.name, phase="P4")
+            tokens += r.prompt_tokens + r.completion_tokens
+            for rel, content in out.files.items():
+                (root / rel).parent.mkdir(parents=True, exist_ok=True)
+                (root / rel).write_text(content, encoding="utf-8")
+                notes[rel], _ = f"regenerated: {why}"[:200], suspect.pop(rel, None)
+                approvals.pop(rel, None)
+                tickets.add_marks(store, state.get("ticket"), {f"{CODE_DIR}/{rel}": "changed"})
+            for rel in glue:
+                suspect.pop(rel, None)
+            if out.entry:
+                summary["entry"] = _entry(out.entry)
+            redo = [*redo, *glue]
         log.log("orchestrator", "P4", f"Updated {len(redo)} file(s) after the change; the others keep their approval")
         summary["tokens"] = summary.get("tokens", 0) + tokens
         return {"phase": "P4", "code_summary": _code_checks(state, summary), "code_approvals": approvals,
@@ -1231,10 +1373,12 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": None, "p7_next": "p7_gate"}
         if t.kind == "bug":
             return {"review_action": None, "ticket": cid, "p7_next": "bug_reproduce"}
-        if t.kind == "requirement" or (t.kind == "design" and not t.target):
+        if t.kind == "requirement":
             # ADR 0016: the RequirementsAgent finds what the change touches — no target needed
             return {"review_action": None, "ticket": cid, "ticket_answers": [], "p7_next": "ticket_assess",
                     "ticket_origin": "p7_gate"}
+        if t.kind == "design" and not t.target:
+            return {"review_action": None, "ticket": cid, "p7_next": "design_ticket"}  # ADR 0017
         if t.kind == "design":
             tickets.set_state(store, cid, "fixing", f"change request on {t.target}")
             log.log("orchestrator", "P7", f"Working on {cid}: change request on {t.target}", kind="ticket_status")
@@ -1325,6 +1469,124 @@ def build_p1_graph(deps: Deps, checkpointer):
                 "answer": ((answers[i] if i < len(answers) else None) or "").strip() or None}
                for i, q in enumerate(state["questions"])]
         return {"ticket_answers": new, "questions": []}
+
+    # ------------------------------------------------------------------ design change sets (ADR 0017)
+    def _view_items(store: ArtefactStore, generated: list[str], view: str, applied=None) -> list[dict]:
+        """The diagrams of `view`; with `applied`, only those the applied change touched (one sequence of many)."""
+        items = [i for i in p2_items(store.load(), generated) if i["view"] == view]
+        if applied is None:
+            return items
+        touched = {c.id for c in applied.changes} | {(c.after or {}).get("component") for c in applied.changes}
+        return [i for i in items if touched & set(i["ids"])]
+
+    def _revise_view(state: EnvState, store: ArtefactStore, view: str, request: str, label: str):
+        """Revise ONE view as a delta (IDs kept); its diagrams need review again. Returns the applied patch."""
+        log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
+        log.log(deps.design.name, "P2", f"Updating {VIEW_TITLES[view]}: {request[:140]}", kind="item_changed")
+        r = _with_retry(state, deps, f"update {view}", lambda: deps.design.revise(
+            view, store.load(), state["description"], request, None), agent=deps.design.name, phase="P2")
+        try:
+            applied = store.apply(r.patch)
+        except PatchError as e:
+            log.log("orchestrator", "P2", f"{VIEW_TITLES[view]}: the update could not be applied: {e}", level="error")
+            return None
+        if applied.changes:
+            ids = [x for i in _view_items(store, generated, view, applied) for x in i["ids"]]
+            store.set_status(ids + [c.id for c in applied.changes if c.op == "add" and c.kind != "trace"], "draft")
+        log.log(deps.design.name, "P2", f"{label}: {r.patch.summary}", tokens=r.llm.prompt_tokens + r.llm.completion_tokens,
+                cached=r.llm.cached)
+        return applied
+
+    def _repair(state: EnvState, store: ArtefactStore, label: str) -> list[tuple[str, object]]:
+        """Each open consistency finding goes to the view where it is fixed; that view is revised once."""
+        generated = state.get("design_generated") or []
+        by_view: dict[str, list[str]] = {}
+        for f in _findings(store.load(), generated):
+            if FIXED_IN.get(f.rule) in generated:
+                by_view.setdefault(FIXED_IN[f.rule], []).append(f.message)
+        out = []
+        for view in [v for v in VIEWS if v in by_view]:
+            applied = _revise_view(state, store, view, "Make this view consistent with the rest of the design: "
+                                   + "; ".join(by_view[view]), f"{label} — consistency")
+            if applied and applied.changes:
+                out.append((view, applied))
+        return out
+
+    def _design_change_set(state: EnvState, store: ArtefactStore, view: str | None, request: str,
+                           origin_changes: list, label: str) -> dict:
+        """After a design change (or for a design ticket): which other views must change? Revise them in order,
+        repair what the consistency pass still finds, check the result against the requirements, and record it
+        as a design ticket with marks and an impact summary (ADR 0017). Requirements are never edited here."""
+        log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
+        model = store.load()
+        changes_text = "\n".join(f"- {c.op} {c.kind} {c.id}" + (f" ({(c.after or c.before or {}).get('name', '')})"
+                                                                 if (c.after or c.before) else "")
+                                  for c in origin_changes if c.kind != "trace") or "(see the request)"
+        findings = [f"{f.rule}: {f.message}" for f in _findings(model, generated)]
+        proposals, reason, r = _with_retry(state, deps, "assess the design change", lambda: assess_design_change(
+            deps.design, model, view, request, changes_text, findings), agent=deps.design.name, phase="P2")
+        proposals = [p_ for p_ in proposals if p_.view in generated]
+        log.log(deps.design.name, "P2", f"Design change set: {len(proposals)} other view(s) to update"
+                + (f" ({', '.join(VIEW_TITLES[p_.view] for p_ in proposals)})" if proposals else "")
+                + (f" — {reason}" if reason else ""), tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached,
+                kind="impact")
+        revised = []
+        for p_ in proposals:
+            applied = _revise_view(state, store, p_.view, p_.request, label)
+            if applied and applied.changes:
+                revised.append((p_.view, applied))
+        revised += _repair(state, store, label)
+        marks = {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
+                 for c in origin_changes if c.kind != "trace"}
+        placed: dict[str, str] = {}
+        for _, applied in revised:  # a later view updating a new element (its component) keeps it "new"
+            for c in applied.changes:
+                if c.kind != "trace" and marks.get(c.id) not in ("new", "removed"):
+                    marks[c.id] = {"add": "new", "remove": "removed"}.get(c.op, "changed")
+                moved = {(x or {}).get("component") for x in (c.before, c.after)} if c.kind == "design_class" else set()
+                for k in moved - {None} if len(moved) > 1 else ():  # a class placed in a component: the component
+                    placed.setdefault(k, "changed")  # diagram changed, but not the component's other classes
+        upd: dict = {}
+        if not revised and not state.get("ticket"):
+            return upd  # a change that stays inside its own view: no change set to record
+        cid = state.get("ticket") or tickets.open_ticket(store, "design", request, target=view, source="developer")
+        if not state.get("ticket"):
+            tickets.set_state(store, cid, "fixing", f"design change set from {VIEW_TITLES.get(view, 'a ticket')}")
+        tickets.add_marks(store, cid, {**{k: v for k, v in placed.items() if k not in marks}, **marks})
+        notes, conflicts = dict(state.get("review_notes") or {}), dict(state.get("design_conflicts") or {})
+        for v, applied in revised:  # the requirements check over the whole change set (ADR 0016 §5)
+            for i in _view_items(store, generated, v, applied):
+                notes[i["key"]] = f"{cid} · updated for: {request[:100]}"
+            try:
+                found, _ = check_against_requirements(deps.design, store.load(), v, request)
+                for i in _view_items(store, generated, v, applied):
+                    if found:
+                        conflicts[i["key"]] = found
+            except LLMError as e:
+                log.log(deps.design.name, "P2", f"Requirement check of {VIEW_TITLES[v]} failed: {e}", level="warning")
+        changed_ids = {k for k in marks if k in owners_of(store.load())}
+        # the assessment has just looked at every view: within the design nothing more is suspect; the closure
+        # still reaches the code files and test modules
+        design_ids = {x for i in p2_items(store.load(), generated) for x in i["ids"]}
+        prop = _propagate({**state, "ticket": cid, "review_notes": notes}, store, changed_ids, f"{cid}", design_ids)
+        total = len(set(owners_of(store.load()).values()))
+        views = {v for v, _ in revised} | ({view} if view else set())
+        summary = (f"{len(marks)} element(s) in {len(views)} view(s) changed; "
+                   f"{len((prop.get('code_suspect') or {}))} code file(s) and {len((prop.get('test_suspect') or {}))} "
+                   f"test module(s) marked; {max(total - len(marks), 0)} untouched")
+        tickets.add_marks(store, cid, {}, impact_summary=summary, impact=sorted(marks))
+        log.log("orchestrator", "P2", f"Impact of {cid}: {summary}", kind="impact")
+        return {**prop, "review_notes": {**notes, **(prop.get("review_notes") or {})}, "design_conflicts": conflicts,
+                "ticket": cid, "ticket_stage": state.get("ticket_stage") or "review"}
+
+    def design_ticket(state: EnvState) -> EnvState:
+        """A P7 design ticket without a target (ADR 0017): the DesignAgent decides which views change, as a design
+        change set over the whole design; the developer reviews the marked diagrams in P2 and goes forward."""
+        store, cid = ArtefactStore(state["project_root"]), state["ticket"]
+        t = store.load().changes[cid]
+        tickets.set_state(store, cid, "fixing", "design change set over the whole design")
+        upd = _design_change_set(state, store, None, t.text, [], cid)
+        return {**upd, "ticket": cid, "phase": "P2", "ticket_stage": "review"}
 
     def _ticket_impact(state: EnvState, store: ArtefactStore) -> dict:
         """After the change set is approved: the FULL impact of the changed requirements (ADR 0016), recorded on
@@ -1518,7 +1780,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     if deps.code and deps.tests:
         guarded += ["tests", "test_apply"]
     if deps.code and deps.tests and deps.deploy_mode:
-        guarded += ["deploy_repair", "p7_apply", "bug_reproduce", "bug_fix"]
+        guarded += ["deploy_repair", "p7_apply", "bug_reproduce", "bug_fix", "design_ticket"]
     for name, fn in nodes:
         g.add_node(name, _guarded(name, fn) if name in guarded else fn)
     g.add_conditional_edges("llm_error", lambda s: s["retry_node"], guarded)
@@ -1607,7 +1869,10 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_edge("commit_p6", "p7_gate")
     g.add_edge("p7_gate", "p7_apply")
     g.add_conditional_edges("p7_apply", _or_error(lambda s: s.get("p7_next") or "p7_gate"),
-                            ["p7_gate", "change_request", "code_gate", "bug_reproduce", "ticket_assess", "llm_error"])
+                            ["p7_gate", "change_request", "code_gate", "bug_reproduce", "ticket_assess",
+                             "design_ticket", "llm_error"])
+    g.add_node("design_ticket", _guarded("design_ticket", design_ticket))
+    g.add_conditional_edges("design_ticket", _or_error(lambda s: "design_gate"), ["design_gate", "llm_error"])
     g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
                                                        or "p7_gate"), ["ticket_ask", "gate", "p7_gate", "design_gate",
                                                                        "llm_error"])

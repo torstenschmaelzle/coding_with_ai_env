@@ -102,7 +102,9 @@ def element_status(model: ProjectModel, ids: list[str]) -> list[str]:
 
 
 def p2_items(model: ProjectModel, generated: list[str], notes: dict | None = None, marks: dict | None = None,
-             conflicts: dict | None = None) -> list[dict]:
+             conflicts: dict | None = None, findings: list | None = None) -> list[dict]:
+    """One item per diagram. `findings` (consistency pass, ADR 0017) attach to every diagram that shows one of
+    their elements — a requirement without design goes to the use case diagram — and block it like a conflict."""
     from env.agents.design import VIEWS, view_diagrams
     from env.render import diagrams
     notes, titles = notes or {}, {k: t for k, _, t in diagrams(model)}
@@ -111,10 +113,14 @@ def p2_items(model: ProjectModel, generated: list[str], notes: dict | None = Non
         for key in view_diagrams(view, model):
             ids = diagram_ids(key, model)
             if ids:
-                status = "conflict" if (conflicts or {}).get(key) else status_of(element_status(model, ids))
+                mine = [f for f in findings or [] if set(f.ids) & set(ids)
+                        or (key == "use_case" and any(i in model.requirements for i in f.ids))]
+                status = "conflict" if (conflicts or {}).get(key) else "finding" if mine else \
+                    status_of(element_status(model, ids))
                 item = _item(key, "diagram", P2_GROUP[view], titles.get(key, key), ids, status, notes.get(key, ""),
                              mark_of(marks, ids))
-                items.append({**item, "view": view})
+                items.append({**item, "view": view,
+                              "findings": [{"key": f.key, "rule": f.rule, "message": f.message} for f in mine]})
     return items
 
 

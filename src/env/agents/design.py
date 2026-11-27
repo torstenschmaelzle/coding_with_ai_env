@@ -641,3 +641,36 @@ def check_against_requirements(agent: "DesignAgent", model: ProjectModel, view: 
         out.append({"requirement": rid if rid in model.requirements else None, "kind": kind,
                     "reason": str(c.get("reason", ""))[:300], "request": request[:500]})
     return out, r
+
+
+class ViewRequest(BaseModel):
+    view: str
+    request: str
+
+
+class DesignAssessment(BaseModel):
+    views: list[ViewRequest] = []
+    reason: str = ""
+
+
+def assess_design_change(agent: "DesignAgent", model: ProjectModel, view: str | None, request: str, changes: str,
+                         findings: list[str]) -> tuple[list[ViewRequest], str, LLMResult]:
+    """ADR 0017: which OTHER views must change, and how, for a design change to stay consistent? `view` None = a
+    design ticket without a target (every view may change). Unknown views and the changed view are dropped."""
+    from env.render import diagrams
+    design = "\n".join(render(k, model) for k, _, _ in diagrams(model))
+    r = agent.llm.call(agent.name, load_prompt("design.assess"), {
+        "view": VIEW_TITLES.get(view, "(none — a design ticket)") if view else "(none — a design ticket)",
+        "request": request, "changes": changes or "(nothing yet)", "findings": "\n".join(findings) or "(none)",
+        "design": design}, DesignAssessment, phase=agent.phase)
+    seen, out = set(), []
+    for v in r.value.views:
+        if v.view in VIEWS and v.view != view and v.view not in seen and v.request.strip():
+            seen.add(v.view)
+            out.append(v)
+    return sorted(out, key=lambda x: VIEWS.index(x.view)), r.value.reason, r
+
+
+# where a consistency finding is fixed (ADR 0017): the view whose revision closes the gap
+FIXED_IN = {"L1": "classes", "L2": "deployment", "L4": "states", "L5": "sequences", "COV-SEQ": "sequences",
+            "COV-UC": "sequences", "COV-CMP": "deployment", "COV-REQ": "use_cases"}
