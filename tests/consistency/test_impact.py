@@ -41,3 +41,14 @@ def test_one_step_only(design):
     imp = compute_impact(design, {"ENM-001"})
     assert "SM-001" in imp.elements, "the state machine's status enum changed"
     assert not {"SEQ-001"} & set(imp.elements), "nothing two steps away"
+
+
+@pytest.mark.req("ENV-61", "ENV-62")
+def test_the_closure_reaches_everything_downstream_with_the_chain_as_reason(design, tmp_path):
+    """ADR 0016: a requirement change shows its FULL impact, not only the first step."""
+    from env.consistency.impact import impact_closure, owners
+    code = _code(design, tmp_path)
+    one, full = compute_impact(design, {"REQ-002"}, code), impact_closure(design, {"REQ-002"}, code)
+    assert set(one.elements) < set(full.elements), "more than one step"
+    assert full.code_files, "down to the code"
+    assert full.untouched == len(set(owners(design).values())) - 1 - len(full.elements)

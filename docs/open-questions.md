@@ -14,6 +14,7 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q22 | Which P2 diagrams do we keep? The assignment needs use case, class, sequence/activity, component/deployment; we also generate a domain model and state machines | Review time per run vs. Lakeside L4 and the lecture's analysis/design class levels | (a) keep all, grouped (ADR 0014 order); (b) drop the domain model (fold into classes); (c) state machines only for classes with a status enum. Proposal: (a)+(c) | both | open |
 | Q23 | Accept ADR 0014 (review one artefact at a time, change propagation via impact analysis)? | Changes the graph shape of every phase; C2, C3 | accept / amend; stage order | both | open |
 | Q24 | Accept ADR 0015 (only a working app is deployed, P6 repair loop, tickets for P7, reproduce-first bug fixes, typed events)? | Changes the end of the pipeline and all of P7; C1, C2, C7 | accept / amend; order of work | both | open |
+| Q25 | Accept ADR 0016 (change sets: assess, transitive impact, fundamental → redesign of affected views, marks, diagram changes checked against requirements)? | Amends how ADR 0014 marks changes; C2 | accept / amend | both | open |
 
 ## Resolved
 

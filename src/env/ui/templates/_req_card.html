@@ -7,6 +7,7 @@
     <span class="chip">{{ r.kind|replace("_", "-") }}</span> <span class="chip">{{ r.priority }}</span>
     {% for f in r.flags %}<span class="chip flag">{{ f }}</span>{% endfor %}
     <span class="chip st-{{ item.status }}">{{ item.status }}</span>
+    {% if item.mark %}<span class="chip mark mark-{{ item.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ item.mark }}</span>{% endif %}
   </header>
   <h3 class="card-title">{{ r.name }}</h3>
   {% if r.description %}<p>{{ r.description }}</p>{% endif %}

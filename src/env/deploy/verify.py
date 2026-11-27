@@ -206,6 +206,23 @@ def _crashed(output: str) -> str | None:
     return "\n".join([*frames[-1:], exc[0]])
 
 
+def _session(cmd: list[str], code: Path, env: dict, stdin: str, name: str, res: SmokeResult,
+             timeout: float = 15) -> Check:
+    """Run the CLI with `stdin` and then end of input: it must end on its own, without a traceback."""
+    try:
+        r = subprocess.run(cmd, cwd=code, env=env, input=stdin, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as e:
+        out = (e.stdout or b"").decode(errors="replace") if isinstance(e.stdout, bytes) else (e.stdout or "")
+        res.log += f"\n--- {name} ---\n" + out[-1500:]
+        words = [l.strip(" >:$") for l in out.replace(">", "\n").splitlines() if sum(ch.isalpha() for ch in l) >= 3]
+        return Check(name, False, f"still running {timeout:.0f} s after its input ended — it does not end at EOF"
+                     + (f" (it keeps printing: {words[-1][:120]!r})" if words else ""))
+    out = r.stdout + r.stderr
+    res.log += f"\n--- {name} ---\n" + out[-1500:]
+    crash = _crashed(out)
+    return Check(name, crash is None, crash or f"ended with exit code {r.returncode}")
+
+
 def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
     res = SmokeResult("local")
     code = root / "03-code"
@@ -253,15 +270,12 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             res.log = (r.stdout + r.stderr)[-3000:]
         except subprocess.TimeoutExpired:
             res.checks.append(Check("CLI answers --help", False, f"no answer within {timeout:.0f} s"))
-        try:  # really start it: no arguments, no input — a traceback is a crash, waiting for input is fine
-            r = subprocess.run(cmd, cwd=code, env=env, capture_output=True, text=True, timeout=10,
-                               stdin=subprocess.DEVNULL)
-            out = r.stdout + r.stderr
-            crash = _crashed(out)
-            res.checks.append(Check("CLI starts without crashing", crash is None, crash or f"exit code {r.returncode}"))
-            res.log += "\n" + out[-2000:]
-        except subprocess.TimeoutExpired:
-            res.checks.append(Check("CLI starts without crashing", True, "still running after 10 s (waits for input)"))
+        # really start it, with its input already at the end: a traceback is a crash, and a program that is
+        # still running then can never end — the Number Guess app printed "Invalid input" forever on EOF
+        res.checks.append(_session(cmd, code, env, "", "CLI starts and ends at the end of its input", res))
+        if entry.smoke_input:  # one scripted session (from the CodeAgent), then the input ends
+            res.checks.append(_session(cmd, code, env, "\n".join(entry.smoke_input) + "\n",
+                                       f"CLI plays one scripted session ({len(entry.smoke_input)} input line(s))", res))
     return res
 
 

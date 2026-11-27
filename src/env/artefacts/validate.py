@@ -58,6 +58,8 @@ def validate(model: ProjectModel) -> list[Finding]:
     refs: list[tuple[str, str]] = []
     for coll, _ in KINDS.values():
         for eid, element in data[coll].items():
+            if coll == "changes":  # a ticket's seeds and impact record what was touched then — history, not links
+                element = {k: v for k, v in element.items() if k not in ("seeds", "impact", "regression_test")}
             _references(eid, element, refs)
     for t in data["traces"]:
         refs += [(t["source"], t["target"]), (t["target"], t["source"])]

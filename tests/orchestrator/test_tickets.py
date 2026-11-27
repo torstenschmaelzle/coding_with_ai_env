@@ -10,21 +10,22 @@ from env.llm.client import LLMClient
 from env.llm.config import LLMConfig
 from env.orchestrator.runner import RunManager
 from tests.fakes import DRAFT, NO_QUESTIONS
-from tests.fakes_code import CodeAwareTransport
+from tests.fakes_code import WORKING_SERVICE, CodeAwareTransport, using
 from tests.fakes_design import ALL
 from tests.orchestrator.test_p1_flow import to_gate
 from tests.orchestrator.test_p1_review import REVISED_R2
 from tests.orchestrator.test_p2_flow import approve_design, approve_through
 
 
-def deployed(tmp_path, **script):
+def deployed(tmp_path, service=None, **script):
     t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
                             "requirements.revise": [REVISED_R2], "requirements.check": [{"conflicts": []}], **ALL,
                             **script})
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5", "P6"))
+    with using(service or WORKING_SERVICE):  # generated tests pass, so P6 can be approved
+        approve_through(m, run, ("P1", "P2", "P4", "P5", "P6"))
     return m, run, to_gate(m, run, "P7"), t
 
 
@@ -48,24 +49,49 @@ def to_gate_any(m, run):
     return v
 
 
-@pytest.mark.req("ENV-60", "ENV-62", "C2")
-def test_a_requirement_ticket_goes_back_through_the_phases_and_closes_when_deployed(tmp_path):
-    m, run, view, _ = deployed(tmp_path)
-    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement", "target": "REQ-002"},
-                   "feedback": "Bookings may last 3 h"})
-    view = to_gate(m, run, "P7")
-    [t] = view.gate["tickets"]
-    assert (t["id"], t["state"], t["kind"], t["source"]) == ("CR-001", "open", "requirement", "developer")
-    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
-    view = to_gate(m, run, "P1")
-    assert ArtefactStore(view.values["project_root"]).load().requirements["REQ-002"].name == "Booking lasts at most 3 h"
-    view = forward(m, run)
-    [t] = view.gate["tickets"]
-    assert t["state"] == "closed" and t["commit"], "closed by the deployment that contains the fix"
-    assert [h["state"] for h in t["history"]] == ["open", "fixing", "closed"]
+GROUPS_3H = {"changes": [
+    {"action": "modify", "ref": "REQ-002", "reason": "groups may book longer",
+     "requirement": {**{k: v for k, v in REVISED_R2.items() if k != "acceptance"},
+                     "acceptance": [{"ref": "AC-002", "given": "a free room", "when": "a group books 4 h",
+                                     "then": "the booking is rejected"}]}},
+    {"action": "add", "reason": "the new group rule",
+     "requirement": {"name": "Groups book rooms together", "description": "A group of students books one room.",
+                     "kind": "functional", "priority": "must", "nfr_category": None, "flags": [],
+                     "acceptance": [{"ref": None, "given": "a group of 3", "when": "it books a room",
+                                     "then": "the booking lists all 3"}]}},
+    {"action": "remove", "ref": "REQ-003", "reason": "replaced by the group rule"}],
+    "questions": [], "fundamental": False, "reason": ""}
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-62", "C2")
+def test_a_requirement_ticket_is_assessed_into_a_change_set_and_closes_when_deployed(tmp_path):
+    """Number Guess run: a requirement ticket without "About" did nothing. ADR 0016: it is assessed."""
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"},
+                   "feedback": "Groups book rooms together, up to 3 h"})  # no target: the agent finds it
+    to_gate(m, run, "P7")
+    with using(WORKING_SERVICE):  # code regenerated for the change works, so P6 can pass
+        m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+        view = to_gate(m, run, "P1")
+        _change_set_checks(view)
+        view = forward(m, run)
     root = view.values["project_root"]
-    log = subprocess.run(["git", "-C", root, "log", "--format=%s"], capture_output=True, text=True).stdout
-    assert log.splitlines()[0].startswith("P7: approve") and "close CR-001" in log.splitlines()[0]
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    assert ticket.state == "closed" and ticket.commit and ticket.impact_summary.endswith("untouched")
+    assert ticket.impact, "the impact is recorded on the ticket"
+
+
+def _change_set_checks(view):
+    root = view.values["project_root"]
+    model = ArtefactStore(root).load()
+    assert model.requirements["REQ-002"].name == "Booking lasts at most 3 h", "modified, same ID"
+    assert "REQ-003" not in model.requirements, "removed"
+    new = next(r for r in model.requirements if model.requirements[r].name == "Groups book rooms together")
+    ticket = model.changes["CR-001"]
+    assert ticket.marks == {"REQ-002": "changed", new: "new", "REQ-003": "removed"}
+    assert ticket.state == "fixing" and "1 changed, 1 new, 1 removed" in ticket.history[-1].note
+    items = {i["key"]: i for i in view.gate["items"]}
+    assert items["REQ-002"]["mark"] == "changed" and items[new]["mark"] == "new" and items["REQ-001"]["mark"] is None
 
 
 @pytest.mark.req("ENV-60", "ENV-62")
@@ -97,26 +123,24 @@ def test_a_rejected_ticket_stays_on_record(tmp_path):
 
 
 # ---------------------------------------------------------------- reproduce first (ADR 0015)
-REPRODUCE_3H = {"name": "rejects a 3 h booking",
+REPRODUCE_3H = {"name": "rejects a 2 h 20 min booking",
                 "imports": ["from datetime import datetime", "from app.booking_service import BookingService",
                             "from app.room import Room"],
                 "body": "svc = BookingService()\nwith pytest.raises(ValueError):\n"
-                        "    svc.book(Room(name='A', capacity=2), datetime(2026, 1, 5, 10), datetime(2026, 1, 5, 13))"}
+                        "    svc.book(Room(name='A', capacity=2), datetime(2026, 1, 5, 10), datetime(2026, 1, 5, 12, 20))"}
 FIX = {"classification": "CODE_BUG", "explanation": "book() never checks the duration",
        "file": "app/booking_service.py", "fix": "Raise ValueError when end - start is longer than 2 h"}
 
 
 def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H):
-    """A project whose BookingService accepts any duration: the 2 h rule (REQ-002) is broken."""
+    """A project whose BookingService allows 2 h 30 min instead of 2 h: the generated test (a 3 h booking) still
+    passes, so it is deployed — the bug only shows when a developer books 2 h 20 min."""
     import copy
     import tests.fakes_code as fc
-    good = fc.SERVICE
-    buggy = copy.deepcopy(good)
-    buggy["methods"][0]["body"] = ("b = Booking(start=start, end=end, status=BookingStatus.ACTIVE, room=room)\n"
-                                   "self._bookings = getattr(self, '_bookings', []) + [b]\nreturn b")
-    monkeypatch.setattr(fc, "SERVICE", buggy)
-    m, run, view, t = deployed(tmp_path, **{"test.regression": [regression], "failure.analyse": [FIX]})
-    monkeypatch.setattr(fc, "SERVICE", good)  # what the CodeAgent writes when it is asked to fix the class
+    buggy = copy.deepcopy(fc.WORKING_SERVICE)
+    buggy["methods"][0]["body"] = buggy["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=30)")
+    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "failure.analyse": [FIX]})
+    monkeypatch.setattr(fc, "SERVICE", fc.WORKING_SERVICE)  # what the CodeAgent writes when asked to fix the class
     return m, run, view, t
 
 
@@ -124,9 +148,9 @@ def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H):
 def test_a_bug_is_reproduced_by_a_failing_test_then_fixed_and_the_test_stays(tmp_path, monkeypatch):
     m, run, view, t = buggy_deployed(tmp_path, monkeypatch)
     root = Path(view.values["project_root"])
-    assert "timedelta(hours=2)" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "the bug"
+    assert "minutes=30" in (root / "03-code" / "app" / "booking_service.py").read_text(), "the bug"
     m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug", "target": "REQ-002"},
-                   "feedback": "A booking of 3 h is accepted; it must be rejected"})
+                   "feedback": "A booking of 2 h 20 min is accepted; it must be rejected"})
     to_gate(m, run, "P7")
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
 
@@ -140,7 +164,7 @@ def test_a_bug_is_reproduced_by_a_failing_test_then_fixed_and_the_test_stays(tmp
     assert tc.level == "regression" and tc.verifies == ["REQ-002"] and "CR-001" in tc.technique
     reg = root / "04-tests" / "regression" / "test_cr_001.py"
     assert f'@pytest.mark.trace("{tid}")' in reg.read_text()
-    assert "timedelta(hours=2)" in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
+    assert "minutes=30" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
     analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
     assert tid in analyse and "DID NOT RAISE" in analyse, "the analyst got the failing test"
     item = next(i for i in view.gate["items"] if i["key"] == "app/booking_service.py")
@@ -170,3 +194,72 @@ def test_a_bug_that_cannot_be_reproduced_goes_back_without_a_fix(tmp_path, monke
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == code
     assert not (root / "04-tests" / "regression" / "test_cr_001.py").exists()
     assert not [x for x in ArtefactStore(root).load().tests.values() if x.level == "regression"]
+
+
+@pytest.mark.req("ENV-42", "ENV-41")
+def test_a_regression_test_runs_even_when_another_test_module_is_broken(tmp_path, monkeypatch):
+    """Number Guess run: "could not be reproduced: the regression test did not run" — a broken generated module
+    aborted the whole-folder pytest run before the regression test was collected."""
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch)
+    root = Path(view.values["project_root"])
+    (root / "04-tests" / "test_req_001.py").write_text("def broken(:\n")  # a module that does not import
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug", "target": "REQ-002"},
+                   "feedback": "A booking of 3 h is accepted; it must be rejected"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    m.wait(run)
+    states = [h.state for h in ArtefactStore(root).load().changes["CR-001"].history]
+    assert states[1] == "reproduced", "the regression test ran on its own and failed"
+
+
+@pytest.mark.req("ENV-42")
+def test_when_a_regression_test_cannot_run_its_error_is_shown(tmp_path, monkeypatch):
+    broken = dict(REPRODUCE_3H, imports=["from app.nowhere import Nothing"])
+    m, run, view, _ = buggy_deployed(tmp_path, monkeypatch, regression=broken)
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug"}, "feedback": "Bookings are wrong"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P7")
+    note = view.gate["tickets"][0]["history"][-1]["note"]
+    assert "did not run" in note and "app.nowhere" in note, "the developer sees why"
+
+
+@pytest.mark.req("ENV-60", "ENV-11")
+def test_a_change_set_asks_its_open_questions_first(tmp_path):
+    asking = {**GROUPS_3H, "questions": [{"question": "How many students may a group have?", "why": "a limit",
+                                          "options": ["3", "5"], "assumption_if_unanswered": "3"}]}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [asking, GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P1.questions")
+    assert view.gate["questions"][0]["question"] == "How many students may a group have?"
+    m.resume(run, {"action": "answer", "answers": ["5"]})
+    to_gate(m, run, "P1")
+    second = [c for c in t.calls if c["prompt"] == "requirements.assess"][-1]["messages"][1]["content"]
+    assert "How many students may a group have? → 5" in second, "the answer goes into the assessment"
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "C2")
+def test_a_fundamental_change_rebuilds_the_affected_views_and_keeps_ids(tmp_path):
+    fundamental = {**GROUPS_3H, "fundamental": True, "reason": "single bookings become group bookings"}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [fundamental]})
+    root = view.values["project_root"]
+    before = ArtefactStore(root).load()
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    with using(WORKING_SERVICE):
+        m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+        to_gate(m, run, "P1")
+        calls = len(t.calls)
+        m.resume(run, {"action": "approve"})
+        view = to_gate(m, run, "P2")
+    rebuilt = {c["prompt"] for c in t.calls[calls:] if c["prompt"].startswith("design.")}
+    assert {"design.use_cases", "design.classes"} <= rebuilt, "the affected views were rebuilt"
+    after = ArtefactStore(root).load()
+    assert set(before.classes) <= set(after.classes), "every class that survives keeps its ID"
+    ticket = after.changes["CR-001"]
+    assert ticket.fundamental and "untouched" in ticket.impact_summary
+    assert view.gate["ticket"]["fundamental"] and view.gate["ticket"]["impact_summary"] == ticket.impact_summary
+    assert any(i["note"].startswith("CR-001 · rebuilt") for i in view.gate["items"])
+    assert any(e["kind"] == "impact" and "fundamental" in e["msg"] for e in m.events(run))

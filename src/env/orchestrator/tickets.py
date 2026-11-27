@@ -49,5 +49,29 @@ def rows(store: ArtefactStore) -> list[dict]:
         out.append({"id": cid, "kind": t.kind, "state": t.state, "source": t.source, "title": t.name,
                     "text": t.text, "target": t.target, "evidence": t.evidence, "regression_test": t.regression_test,
                     "commit": t.commit, "history": [h.model_dump() for h in t.history],
-                    "open": t.state in OPEN_STATES})
+                    "open": t.state in OPEN_STATES, "fundamental": t.fundamental, "impact_summary": t.impact_summary,
+                    "marks": dict(t.marks)})
     return sorted(out, key=lambda r: (not r["open"], r["id"]), reverse=False)
+
+
+def add_marks(store: ArtefactStore, cid: str | None, marks: dict[str, str], **fields) -> None:
+    """Record what a ticket touched (ADR 0016): ID or file -> new / changed / removed / suspect. A stronger mark
+    is never weakened (new and changed stay, suspect does not overwrite them)."""
+    if not cid or (not marks and not fields):
+        return
+    t = store.load().changes.get(cid)
+    if t is None:
+        return
+    rank = {"suspect": 0, "changed": 1, "removed": 2, "new": 3}
+    merged = dict(t.marks)
+    for key, kind in marks.items():
+        if rank.get(kind, 0) >= rank.get(merged.get(key, ""), -1):
+            merged[key] = kind
+    store.apply(ModelPatch(agent="orchestrator", phase="P7", summary=f"{cid}: marks", ops=[ModelOp(
+        op="update", kind="change_request", id=cid, reason="what the ticket touched",
+        fields={"marks": merged, **fields})]))
+
+
+def active_marks(store: ArtefactStore, cid: str | None) -> dict[str, str]:
+    t = store.load().changes.get(cid or "")
+    return dict(t.marks) if t and t.state in OPEN_STATES else {}

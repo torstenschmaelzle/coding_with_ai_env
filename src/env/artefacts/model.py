@@ -298,6 +298,10 @@ class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
     evidence: str = ""  # error output, failed checks, the failing regression test
     regression_test: str | None = None  # TST-… that reproduces a bug and stays (reproduce-first)
     history: list[TicketEvent] = []
+    # change sets (ADR 0016): what the ticket touched, how big it is, and whether it is a redesign
+    marks: dict[str, str] = {}  # element ID or "03-code/…" / "04-tests/…" -> new | changed | removed | suspect
+    fundamental: bool = False
+    impact_summary: str = ""
 
 
 class AcceptedDeviation(Element):  # DEV- — a drift finding the developer chose to keep

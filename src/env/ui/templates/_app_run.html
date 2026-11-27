@@ -18,8 +18,9 @@
     {% if app.log %}<details><summary>App output</summary><pre>{{ app.log }}</pre></details>{% endif %}
   {% else %}
     <p class="muted">This is a command-line app — there is nothing to open in a browser. Run it in a terminal:</p>
-    <pre class="code">cd {{ view.values.project_root }}/03-code
-{{ entry.run }} --help</pre>
+    <pre class="code">cd "{{ code_abs }}"
+{{ command }} --help
+{{ command }}</pre>
   {% endif %}
-  <p class="muted">Or with the generated files: <code>sh 05-deploy/run.sh</code> · <code>docker compose -f 05-deploy/compose.yaml up --build</code> (in <code>{{ view.values.project_root }}</code>).</p>
+  <p class="muted">Or with the generated files: <code>cd "{{ project_abs }}" && sh 05-deploy/run.sh</code> · <code>docker compose -f 05-deploy/compose.yaml up --build</code></p>
 </div>

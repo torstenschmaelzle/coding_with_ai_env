@@ -152,3 +152,19 @@ def test_a_change_request_rewrites_only_that_requirements_tests(tmp_path):
     assert (root / "04-tests" / "test_req_001.py").read_text() == other
     item = next(i for i in view.gate["items"] if i["key"] == "test_req_002.py")
     assert item["note"] == "rewritten as asked: Also test exactly 2 h" and view.gate["counts"], "tests ran again"
+
+
+@pytest.mark.req("ENV-41", "ENV-02")
+def test_tests_that_did_not_run_can_never_be_approved(tmp_path):
+    """Number Guess run: P5 let 29 tests be approved while pytest had aborted collection and 0 had run."""
+    m, run, view, t = at_p5_gate(tmp_path)
+    root = Path(view.values["project_root"])
+    m.resume(run, {"action": "edit_item", "item": "test_req_002.py",
+                   "fields": {"content": 'def test_x():\n    """ends in a quote "too high""""\n'}})
+    view = to_gate(m, run, "P5")
+    assert view.gate["blocked"] and "could not collect" in view.gate["blocked"]
+    m.resume(run, {"action": "approve"})
+    view = to_gate(m, run, "P5")
+    assert all(i["status"] == "approved" for i in view.gate["items"]), "items can be approved …"
+    assert view.values["phase"] == "P5", "… but the phase does not close while the tests did not run"
+    assert any(e["kind"] == "check_failed" for e in m.events(run))

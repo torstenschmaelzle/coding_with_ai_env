@@ -9,6 +9,27 @@ SERVICE = {"imports": ["from app.booking import Booking", "from app.booking_stat
     {"name": "book", "body": "if end - start > timedelta(hours=2):\n    raise ValueError('a booking lasts at most 2 h')\nb = Booking(start=start, end=end, status=BookingStatus.ACTIVE, room=room)\nself._bookings = getattr(self, '_bookings', []) + [b]\nreturn b"},
     {"name": "list_bookings", "body": "return list(getattr(self, '_bookings', [])"}]}
 
+# The same service with a working list_bookings: an app whose generated tests all pass, for the flows that must
+# reach a deployment (P6 blocks on a failing generated test, ADR 0015). The default above keeps the broken
+# method on purpose: P4 shows it as a stub and P5's test catches it.
+WORKING_SERVICE = {**SERVICE, "methods": [SERVICE["methods"][0],
+                                          {"name": "list_bookings", "body": "return list(getattr(self, '_bookings', []))"}]}
+
+
+class using:
+    """`with using(service):` — the CodeAgent writes `service` for BookingService while the block runs."""
+
+    def __init__(self, service):
+        self.service = service
+
+    def __enter__(self):
+        global SERVICE
+        self.saved, SERVICE = SERVICE, self.service
+
+    def __exit__(self, *exc):
+        global SERVICE
+        SERVICE = self.saved
+
 ENTRY = {"kind": "cli", "files": [
     {"path": "app/main.py", "content": "# trace: CMP-001\nimport argparse\n\n\ndef main():\n    ap = argparse.ArgumentParser(prog='rooms')\n    ap.parse_args()\n\n\nif __name__ == '__main__':\n    main()\n"},
     {"path": "app/booking.py", "content": "evil = 1\n"},

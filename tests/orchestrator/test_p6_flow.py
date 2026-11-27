@@ -13,7 +13,7 @@ from env.llm.client import LLMClient
 from env.llm.config import LLMConfig
 from env.orchestrator.runner import RunManager
 from tests.fakes import DRAFT, NO_QUESTIONS
-from tests.fakes_code import CodeAwareTransport
+from tests.fakes_code import WORKING_SERVICE, CodeAwareTransport, using
 from tests.fakes_design import ALL
 from tests.orchestrator.test_p1_flow import to_gate
 from tests.orchestrator.test_p2_flow import approve_through
@@ -24,7 +24,8 @@ def at_p6_gate(tmp_path):
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5"))
+    with using(WORKING_SERVICE):  # every generated test passes: the deployment can be approved
+        approve_through(m, run, ("P1", "P2", "P4", "P5"))
     return m, run, to_gate(m, run, "P6")
 
 
@@ -33,11 +34,11 @@ def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
     m, run, view = at_p6_gate(tmp_path)
     g = view.gate
     assert g["ok"] and g["mode"] == "local"
-    assert [c["name"] for c in g["checks"]] == ["CLI answers --help", "CLI starts without crashing",
+    assert [c["name"] for c in g["checks"]] == ["CLI answers --help", "CLI starts and ends at the end of its input",
                                                 "generated tests pass"]
     assert g["options"][0] == "approve", "every blocking check passed"
     tests = g["checks"][-1]
-    assert not tests["blocking"] and tests["detail"] == "1 of 2 passed", "P5's decision, reported again"
+    assert tests["blocking"] and tests["ok"] and tests["detail"] == "2 of 2 passed", "a failing test blocks (ADR 0015)"
     docker = g["files"]["05-deploy/Dockerfile"]
     assert docker.startswith("# trace: ART-001, NOD-002"), "every deploy file names the design elements it realises"
     assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
@@ -254,11 +255,11 @@ def test_a_cli_that_crashes_on_start_is_not_deployed_but_one_that_waits_for_inpu
     (app / "main.py").write_text("import sys\nif '--help' in sys.argv:\n    print('usage')\n    sys.exit(0)\n"
                                  "import json\njson.load(open('tasks.json'))\n")
     res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local")
-    crash = next(c for c in res.checks if c.name == "CLI starts without crashing")
+    crash = next(c for c in res.checks if c.name.startswith("CLI starts"))
     assert not crash.ok and "FileNotFoundError" in crash.detail and not res.ok, "--help alone hid the crash"
     (app / "main.py").write_text("name = input('Task: ')\nprint(name)\n")  # EOF on empty input is not a crash
     assert next(c for c in verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local").checks
-                if c.name == "CLI starts without crashing").ok
+                if c.name.startswith("CLI starts")).ok
 
 
 @pytest.mark.req("ENV-51", "ENV-02")
@@ -286,7 +287,8 @@ def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS):
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5"))
+    with using(WORKING_SERVICE):
+        approve_through(m, run, ("P1", "P2", "P4", "P5"))
     view = to_gate(m, run, "P6")
     monkeypatch.setattr(fc, "ENTRY", good)  # what the CodeAgent writes when asked to repair the entry point
     return m, run, view, t
@@ -356,3 +358,63 @@ def test_an_ambiguous_requirement_found_while_repairing_becomes_a_ticket(tmp_pat
     assert rep["ticket"] == "CR-001"
     t = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
     assert (t.kind, t.source, t.text) == ("requirement", "failure_analyst", "REQ-002 does not say what happens at 2 h")
+
+
+@pytest.mark.req("ENV-51", "ENV-41")
+def test_a_failing_generated_test_blocks_the_deployment(tmp_path):
+    """Number Guess run: P6 could be approved while "generated tests pass" was ✗. ADR 0015: it blocks."""
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local")
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4", "P5"))  # the default fake: list_bookings is broken, a test fails
+    view = to_gate(m, run, "P6")
+    tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
+    assert not tests["ok"] and tests["blocking"] and not view.gate["ok"]
+    assert "approve" not in view.gate["options"] and "ship_anyway" in view.gate["options"]
+    assert "--- generated tests ---" in view.gate["log"], "the failing test is what a repair round reads"
+
+
+GUESS = """import random, sys
+secret = 42
+print("Guess a number between 1 and 100")
+while True:
+    try:
+        line = input("> ")
+    except EOFError:
+        {on_eof}
+    if not line.strip().isdigit():
+        print("Invalid input")
+        continue
+    if int(line) == secret:
+        print("Correct!")
+        again = input("Play again? ") if sys.stdin else "no"
+        if again.strip().lower() != "yes":
+            print("Goodbye"); sys.exit(0)
+    print("too high" if int(line) > secret else "too low")
+"""
+
+
+def _cli(tmp_path, main):
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True, exist_ok=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text("import sys\nif '--help' in sys.argv:\n    print('usage')\n    sys.exit(0)\n" + main)
+
+
+@pytest.mark.req("ENV-51")
+def test_a_cli_that_loops_forever_at_the_end_of_its_input_is_not_deployed(tmp_path):
+    """Number Guess run: on EOF the game printed "Invalid input" forever; the check called that "waits for input"."""
+    _cli(tmp_path, GUESS.replace("{on_eof}", "line = ''"))
+    res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local")
+    eof = next(c for c in res.checks if c.name == "CLI starts and ends at the end of its input")
+    assert not eof.ok and "does not end at EOF" in eof.detail and "Invalid input" in eof.detail and not res.ok
+
+
+@pytest.mark.req("ENV-51")
+def test_a_cli_plays_one_scripted_session_and_ends(tmp_path):
+    _cli(tmp_path, GUESS.replace("{on_eof}", "print('Goodbye'); sys.exit(0)"))
+    res = verify_deploy(tmp_path, Entry("cli", "python -m app.main", smoke_input=("50", "42", "no")), mode="local")
+    session = next(c for c in res.checks if c.name.startswith("CLI plays one scripted session"))
+    assert session.ok and "exit code 0" in session.detail and res.ok
+    assert "too high" in res.log and "Goodbye" in res.log, "the session really ran"

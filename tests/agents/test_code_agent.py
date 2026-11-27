@@ -162,3 +162,30 @@ def test_every_design_element_gets_its_own_module(design, tmp_path):
     llm._transport = ByClass()
     source, warnings, _ = CodeAgent(llm).fill_class(m, booking.id, files[a.module_of(m, booking.id)])
     assert "timedelta(hours=24)" in source and not any("body not usable" in w for w in warnings)
+
+
+@pytest.mark.req("ENV-30", "ENV-40")
+@pytest.mark.parametrize("text", ['the game displays "too high"', 'paths like C:\\games\\', 'ends in a backslash \\',
+                                  'three quotes """ inside', "it's single"])
+def test_generated_docstrings_always_parse(text):
+    """Number Guess run 2026-11-19: an acceptance criterion ending in a quote made test_req_004.py a SyntaxError,
+    pytest aborted collection and no generated test ever ran."""
+    import ast
+    from env.adapters.python import docstring
+    from env.agents.requirements import RequirementsAgent, RequirementsDraft
+    from env.agents.test import TestBuild, write_test_files
+    from env.artefacts.model import ProjectModel, TestCase
+    from env.artefacts.ops import ModelOp, ModelPatch, apply_patch
+    from tests.fakes import DRAFT
+    assert eval(docstring(text)) == text
+    patch, _ = RequirementsAgent(None).to_patch(RequirementsDraft(**DRAFT), [])
+    m = apply_patch(ProjectModel.empty(f"Guess {text}"), patch).model
+    m = apply_patch(m, ModelPatch(agent="t", phase="P2", ops=[ModelOp(op="add", kind="design_class", id="$c", reason="t",
+        fields={"name": "Game", "description": text, "operations": [{"id": "$o", "name": "guess"}]})])).model
+    for src in PythonAdapter().scaffold(m).values():  # class descriptions come from the LLM too
+        ast.parse(src)
+    m.tests["TST-001"] = TestCase(id="TST-001", name="t", verifies=["REQ-001"], oracle_quote=text)
+    b = TestBuild(ModelPatch(agent="t", phase="P5", ops=[]))
+    b.functions["$t"], b.module_of["$t"] = ("x", "    assert True"), "REQ-001"
+    for src in write_test_files(b, {"$t": "TST-001"}, m).values():
+        ast.parse(src)

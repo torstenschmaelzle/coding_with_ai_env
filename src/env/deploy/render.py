@@ -26,11 +26,17 @@ class Entry:
     run: str
     port: int | None = None
     health: str | None = None
+    smoke_input: tuple[str, ...] = ()  # CLI: the lines of one scripted session (P6 types them, then EOF)
 
     @classmethod
     def from_summary(cls, e: dict | None) -> "Entry":
         e = e or {}
-        return cls(e.get("kind") or "cli", e.get("run") or "python -m app.main", e.get("port"), e.get("health"))
+        return cls(e.get("kind") or "cli", e.get("run") or "python -m app.main", e.get("port"), e.get("health"),
+                   tuple(e.get("smoke_input") or ()))
+
+    def as_dict(self) -> dict:
+        return {"kind": self.kind, "run": self.run, "port": self.port, "health": self.health,
+                "smoke_input": list(self.smoke_input)}
 
 
 _PY = ("python", "python3")

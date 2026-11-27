@@ -131,3 +131,67 @@ def test_editing_the_plantuml_source_goes_through_the_agent(tmp_path):
     assert "edited the PlantUML source" in request and "actor Staff" in request
     item = next(i for i in view.gate["items"] if i["key"] == "use_case")
     assert item["note"] == "re-checked: nothing needed to change", "the scripted agent kept the view as it was"
+
+
+MULTI = {"conflicts": [{"requirement": "REQ-001", "kind": "contradicts", "reason": "REQ-001: one student books"},
+                       {"requirement": None, "kind": "beyond", "reason": "groups are not in any requirement"}]}
+
+
+def _conflicted(tmp_path, **script):
+    import copy
+    revised = copy.deepcopy(CLASSES)
+    revised["classes"].append({"key": "C9", "name": "Group", "stereotype": "entity",
+                               "attributes": [{"name": "members", "type": "str", "collection": "list"}]})
+    m, run, view, t = at_p2_gate(tmp_path, {**SCRIPT, "design.classes": [CLASSES, revised], "design.check": [MULTI],
+                                            **script})
+    view = _to_view(m, run, "class")
+    root = view.values["project_root"]
+    before = ArtefactStore(root).model_path.read_text()
+    m.resume(run, {"action": "change_item", "item": "class", "feedback": "make it multiplayer"})
+    return m, run, to_gate(m, run, "P2"), root, before
+
+
+@pytest.mark.req("ENV-24", "ENV-12", "ENV-60")
+def test_a_diagram_change_that_contradicts_a_requirement_is_a_conflict(tmp_path):
+    """Number Guess run: "make it multiplayer" on a diagram added use cases while REQ-013 stayed single-player,
+    and nothing noticed. ADR 0016 §5: the change is checked against the approved requirements."""
+    m, run, view, root, _ = _conflicted(tmp_path)
+    item = next(i for i in view.gate["items"] if i["key"] == "class")
+    assert item["status"] == "conflict" and view.gate["conflicts"]["class"][0]["requirement"] == "REQ-001"
+    assert {"revert", "to_requirement", "accept_conflict"} <= set(view.gate["options"])
+    m.resume(run, {"action": "approve_item", "item": "class"})
+    view = to_gate(m, run, "P2")
+    assert next(i for i in view.gate["items"] if i["key"] == "class")["status"] == "conflict", "decide first"
+    assert any(e["kind"] == "conflict" for e in m.events(run))
+
+
+@pytest.mark.req("ENV-12", "ENV-22")
+def test_a_conflicting_diagram_change_can_be_reverted(tmp_path):
+    m, run, view, root, before = _conflicted(tmp_path)
+    assert "Group" in {c.name for c in ArtefactStore(root).load().classes.values()}
+    m.resume(run, {"action": "revert", "item": "class"})
+    view = to_gate(m, run, "P2")
+    assert ArtefactStore(root).model_path.read_text() == before, "the model is as it was before the change"
+    item = next(i for i in view.gate["items"] if i["key"] == "class")
+    assert item["status"] != "conflict" and "reverted" in item["note"]
+
+
+@pytest.mark.req("ENV-60", "ENV-12")
+def test_a_conflicting_diagram_change_becomes_a_requirement_change(tmp_path):
+    from tests.orchestrator.test_tickets import GROUPS_3H
+    m, run, view, root, _ = _conflicted(tmp_path, **{"requirements.assess": [GROUPS_3H],
+                                                     "requirements.check": [{"conflicts": []}]})
+    m.resume(run, {"action": "to_requirement", "item": "class"})
+    view = to_gate(m, run, "P1")
+    t = ArtefactStore(root).load().changes["CR-001"]
+    assert t.kind == "requirement" and "make it multiplayer" in t.text and "contradicts REQ-001" in t.text
+    assert view.gate["ticket"]["id"] == "CR-001" and any(i["mark"] == "new" for i in view.gate["items"])
+
+
+@pytest.mark.req("ENV-24")
+def test_a_conflicting_diagram_change_can_be_kept_on_purpose(tmp_path):
+    m, run, view, root, _ = _conflicted(tmp_path)
+    m.resume(run, {"action": "accept_conflict", "item": "class"})
+    view = to_gate(m, run, "P2")
+    item = next(i for i in view.gate["items"] if i["key"] == "class")
+    assert item["status"] == "pending" and "kept although" in item["note"]

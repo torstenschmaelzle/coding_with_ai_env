@@ -90,4 +90,7 @@ def test_a_design_change_from_the_code_gate_regenerates_only_affected_files(tmp_
     assert (root / "app" / "booking_service.py").read_text() == service, "unaffected files are untouched"
     by = {i["key"]: i for i in view.gate["items"]}
     assert by["app/room.py"]["status"] == "pending" and by["app/room.py"]["note"].startswith("regenerated")
-    assert by["app/booking_service.py"]["status"] == "approved", "and keep their approval"
+    # ADR 0016: the impact is transitive — Booking has a room: Room, BookingService works on Booking — so those
+    # are reviewed again; the status enum depends on nothing that changed and keeps its approval
+    assert by["app/booking_service.py"]["status"] == "pending"
+    assert by["app/booking_status.py"]["status"] == "approved", "untouched files keep their approval"

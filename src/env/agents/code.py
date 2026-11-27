@@ -51,6 +51,7 @@ class EntrypointCode(BaseModel):
     run: str
     port: int | None = None
     health: str | None = None
+    smoke_input: list[str] = []  # one scripted CLI session, typed in by the P6 check before the input ends
 
 
 @dataclass

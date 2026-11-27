@@ -31,3 +31,4 @@ what C4 graders look for.
 | [0013](0013-agent-output-contract.md) | Agent output contract: domain-shaped drafts, code builds the patch, revisions are deltas | Proposed | 2026-11-15 |
 | [0014](0014-review-queue-and-change-propagation.md) | Review one artefact at a time; changes propagate through the trace graph | Proposed | 2026-11-19 |
 | [0015](0015-working-deployment-tickets-and-reproduce-first.md) | Only a working app is deployed; maintenance runs on tickets; bugs are reproduced first | Proposed | 2026-11-19 |
+| [0016](0016-change-sets.md) | Change sets: assess a change, mark its full impact, review only what it touched (amends 0014, 0015) | Proposed | 2026-11-20 |

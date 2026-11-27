@@ -4,6 +4,7 @@ from fastapi.testclient import TestClient
 from env.orchestrator.runner import RunManager
 from env.ui.app import create_app
 from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
+from tests.orchestrator.test_p1_flow import to_gate
 
 
 @pytest.fixture
@@ -145,7 +146,10 @@ def test_p6_gate_shows_checks_and_the_traced_files(tmp_path):
     m, run, _ = at_p6_gate(tmp_path)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "Deployment — review and approve" in html and "✓ CLI answers --help" in html
-    assert "Try the app" in html and "command-line app" in html and "python -m app.main --help" in html
+    assert "Try the app" in html and "command-line app" in html and "python3 -m app.main --help" in html
+    import re as _re
+    cd = _re.search(r'cd "([^"]+)"', html).group(1)
+    assert cd.startswith("/") and cd.endswith("/03-code"), "an absolute path: works from any folder (Number Guess run)"
     assert "05-deploy/Dockerfile" in html and "# trace: ART-001, NOD-002" in html
 
 
@@ -210,6 +214,33 @@ def test_tickets_are_opened_and_shown_after_deployment(tmp_path):
     url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
     c.post(url, data={"action": "open_ticket", "kind": "bug", "target": "REQ-002",
                       "feedback": "A booking of 3 h is accepted"})
-    m.wait(run)
+    to_gate(m, run, "P7")
     panel = c.get(f"/runs/{run}/panel").text
     assert "CR-001" in panel and "A booking of 3 h is accepted" in panel and "Work on CR-001" in panel
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-03")
+def test_a_change_set_shows_its_ticket_and_only_the_marked_items(tmp_path):
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P1")
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Working on <span class=\"id\">CR-001</span>" in panel and "Groups book rooms" in panel
+    assert "mark-changed" in panel and "mark-new" in panel and "CR-001 · changed" in panel
+    start = panel.index('class="review-nav"')
+    nav = panel[start:panel.index("</nav>", start)]
+    assert "unchanged</summary>" in nav, "approved, unmarked requirements are collapsed"
+    assert nav.index("Booking lasts at most 3 h") < nav.index("unchanged</summary>") < nav.index("Book a room")
+
+
+@pytest.mark.req("ENV-24", "ENV-60")
+def test_a_diagram_conflict_offers_requirement_change_revert_and_keep(tmp_path):
+    from tests.orchestrator.test_p2_flow import _conflicted
+    m, run, _, _, _ = _conflicted(tmp_path)
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "does not fit the approved requirements" in panel and "REQ-001" in panel
+    for action in ("to_requirement", "revert", "accept_conflict"):
+        assert f'value="{action}"' in panel

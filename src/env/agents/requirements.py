@@ -283,3 +283,62 @@ def current_draft(draft: dict | None, resolved: dict, model) -> dict | None:
                   "flags": list(cur.flags),
                   "acceptance": [{"given": a.given, "when": a.when, "then": a.then} for a in cur.acceptance]})
     return out
+
+
+# ---------------------------------------------------------------- change sets (ADR 0016)
+class ChangeItem(BaseModel):
+    action: Literal["modify", "add", "remove"]
+    ref: str | None = None
+    reason: str = ""
+    requirement: RevisedRequirement | None = None
+
+
+class ChangeSet(BaseModel):
+    changes: list[ChangeItem] = []
+    questions: list[ClarifyingQuestion] = []
+    fundamental: bool = False
+    reason: str = ""
+
+
+def assess_change(agent: "RequirementsAgent", model, description: str, request: str,
+                  answered: list[Clarification]) -> LLMResult[ChangeSet]:
+    """The change set a requirement change needs: modified, new and removed requirements, open questions, and
+    whether it is fundamental (ADR 0016). Nothing is applied here."""
+    reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
+    return agent.llm.call(agent.name, load_prompt("requirements.assess"), {
+        "description": description, "requirements": reqs, "request": request,
+        "answered": _answered(answered)}, ChangeSet, phase="P7")
+
+
+def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dict[str, str], list[str]]:
+    """One ModelPatch for the whole change set, the marks it leaves (handle or ID -> new / changed / removed),
+    and warnings for references the agent got wrong. Removed requirements take their traces with them."""
+    from env.artefacts.reconcile import removal_ops
+    ops: list[ModelOp] = []
+    marks: dict[str, str] = {}
+    warnings: list[str] = []
+    for n, c in enumerate(cs.changes):
+        why = f"{ticket}: {c.reason}".strip(": ") or ticket
+        if c.action in ("modify", "remove") and c.ref not in model.requirements:
+            warnings.append(f"{c.action} {c.ref!r}: no such requirement — ignored")
+            continue
+        if c.action == "remove":
+            ops += removal_ops(model, "requirement", [c.ref], why)
+            marks[c.ref] = "removed"
+        elif c.requirement is None:
+            warnings.append(f"{c.action} {c.ref or ''}: no requirement given — ignored")
+        elif c.action == "modify":
+            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent")
+            ops += patch.ops
+            warnings += w
+            marks[c.ref] = "changed"
+        else:
+            r = c.requirement
+            ops.append(ModelOp(op="add", kind="requirement", id=f"$new{n}", reason=why, fields={
+                "name": r.name, "description": r.description, "kind": r.kind, "priority": r.priority,
+                "nfr_category": r.nfr_category, "flags": list(r.flags),
+                "acceptance": [{"id": f"$newac{n}_{j}", "given": a.given, "when": a.when, "then": a.then}
+                               for j, a in enumerate(r.acceptance)]}))
+            marks[f"$new{n}"] = "new"
+    return ModelPatch(agent="RequirementsAgent", phase="P1", summary=f"{ticket}: change set", ops=ops,
+                      provenance="LIVE"), marks, warnings

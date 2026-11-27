@@ -73,6 +73,16 @@ def create_app(manager: RunManager) -> FastAPI:
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["tracelinks"] = tracelinks
 
+    def _app_context(view) -> dict:
+        """What "Try the app" needs: the app's state and how to start it by hand from ANY folder — an absolute
+        path (`--home` may be relative) and python3 (macOS has no `python`; Number Guess run)."""
+        entry = (view.values.get("deploy_summary") or {}).get("entry") or {}
+        root = Path(view.values["project_root"]).resolve()
+        run = entry.get("run") or "python -m app.main"
+        command = "python3" + run[len("python"):] if run.split(" ", 1)[0] == "python" else run
+        return {"app": manager.app_status(view.run_id), "entry": entry, "project_abs": str(root),
+                "code_abs": str(root / "03-code"), "command": command}
+
     def run_or_404(run_id: str):
         if not manager.exists(run_id):
             raise HTTPException(404, "unknown run")
@@ -114,8 +124,7 @@ def create_app(manager: RunManager) -> FastAPI:
                 ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
                                            if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
         if view.values.get("deploy_summary"):
-            ctx["app"] = manager.app_status(view.run_id)
-            ctx["entry"] = view.values["deploy_summary"].get("entry") or {}
+            ctx.update(_app_context(view))
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
@@ -198,8 +207,7 @@ def create_app(manager: RunManager) -> FastAPI:
         else:
             raise HTTPException(404, "unknown action")
         return templates.TemplateResponse(request, "_app_run.html", {
-            "view": view, "rid": run_id, "app": manager.app_status(run_id), "error": error,
-            "entry": (view.values.get("deploy_summary") or {}).get("entry") or {}})
+            "view": view, "rid": run_id, "error": error, **_app_context(view)})
 
     @app.get("/runs/{run_id}/diagram", response_class=HTMLResponse)
     def diagram(request: Request, run_id: str, key: str):

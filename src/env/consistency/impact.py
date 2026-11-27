@@ -69,9 +69,11 @@ def dependents(model: ProjectModel) -> dict[str, set[str]]:
         members.setdefault(o, set()).add(i)
     data = model.model_dump(mode="json")
     for coll, _ in KINDS.values():
+        if coll == "changes":  # tickets are not artefacts that depend on what they changed
+            continue
         for eid, el in data[coll].items():
             found: set[str] = set()
-            _refs({k: v for k, v in el.items() if k != "id"}, found)
+            _refs({k: v for k, v in el.items() if k not in ("id", "marks")}, found)
             for ref in found - members.get(eid, {eid}):
                 out.setdefault(ref, set()).add(eid)
     for t in model.traces:
@@ -79,6 +81,27 @@ def dependents(model: ProjectModel) -> dict[str, set[str]]:
         if src != own.get(t.target, t.target):
             out.setdefault(t.target, set()).add(src)
     return out
+
+
+def impact_closure(model: ProjectModel, changed: set[str], code: CodeStructure | None = None) -> Impact:
+    """The FULL downstream impact (ADR 0016): `compute_impact` repeated until nothing new is reached. Each
+    element keeps the reason of the step that reached it, so the developer sees the chain
+    (REQ-013 → UC-002 → CLS-003 → app/game.py)."""
+    total, frontier, seen = Impact(), set(changed), set(changed)
+    while frontier:
+        step = compute_impact(model, frontier, code)
+        new = {e: why for e, why in step.elements.items() if e not in seen}
+        for e, why in new.items():
+            total.elements.setdefault(e, why)
+        for rel, why in step.code_files.items():
+            total.code_files.setdefault(rel, why)
+        for rid, why in step.test_modules.items():
+            total.test_modules.setdefault(rid, why)
+        seen |= set(new)
+        frontier = set(new)
+    own = owners(model)
+    total.untouched = len(set(own.values()) - {own.get(c, c) for c in changed} - set(total.elements))
+    return total
 
 
 def compute_impact(model: ProjectModel, changed: set[str], code: CodeStructure | None = None) -> Impact:

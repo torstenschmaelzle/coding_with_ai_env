@@ -216,3 +216,22 @@ def _cleanup(kind: str, eid: str, el: dict, gone: set[str]) -> list[ModelOp]:
         if fields else []
 
 
+
+
+def removal_ops(model: ProjectModel, kind: str, ids: list[str], reason: str) -> list[ModelOp]:
+    """Remove top-level elements of `kind` together with their traces, and clean every reference to them (or
+    to their members) elsewhere — the same rules `reconcile` uses for an element a revised view dropped."""
+    data = model.model_dump(mode="json")
+    coll = KINDS[kind][0]
+    gone = set(ids) | {n for eid in ids if eid in data[coll] for n in _nested_ids(data[coll][eid])}
+    ops = [ModelOp(op="unlink", kind="trace", id=t["source"], reason=reason,
+                   fields={"target": t["target"], "type": t["type"]})
+           for t in data["traces"] if t["source"] in gone or t["target"] in gone]
+    ops += [ModelOp(op="remove", kind=kind, id=eid, reason=reason) for eid in ids if eid in data[coll]]
+    trial = apply_patch(model, ModelPatch(agent="reconcile", phase="", ops=ops)).model
+    tdata = trial.model_dump(mode="json")
+    owners_ = {f.ids[0] for f in validate(trial) if f.code == "dangling_ref" and f.ids[1] in gone}
+    for k, (c, _) in KINDS.items():
+        for eid in sorted(owners_ & set(tdata[c])):
+            ops += _cleanup(k, eid, tdata[c][eid], gone)
+    return ops
