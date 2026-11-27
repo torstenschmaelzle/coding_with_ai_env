@@ -1,0 +1,93 @@
+"""ADR 0014 / P7 path: a change to an earlier phase reaches exactly what depends on it."""
+
+from pathlib import Path
+
+import pytest
+
+from env.artefacts.store import ArtefactStore
+from env.llm.client import LLMClient
+from env.llm.config import LLMConfig
+from env.orchestrator.runner import RunManager
+from tests.fakes import DRAFT, NO_QUESTIONS
+from tests.fakes_code import CodeAwareTransport
+from tests.fakes_design import ALL
+from tests.orchestrator.test_p1_flow import to_gate
+from tests.orchestrator.test_p1_review import REVISED_R2
+from tests.orchestrator.test_p2_flow import approve_design, approve_through
+
+
+def at(tmp_path, gates, phases=("P1", "P2", "P4", "P5"), **script):
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                            "requirements.revise": [REVISED_R2], "requirements.check": [{"conflicts": []}], **ALL,
+                            **script})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, phases=phases)
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, gates)
+    return m, run, t
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-62", "C2")
+def test_a_requirement_change_from_the_test_gate_goes_back_and_forward_again(tmp_path):
+    m, run, t = at(tmp_path, ("P1", "P2", "P4"))
+    to_gate(m, run, "P5")
+    m.resume(run, {"action": "approve_item", "item": "test_req_001.py"})
+    view = to_gate(m, run, "P5")
+    root = Path(view.values["project_root"])
+    assert {e["key"] for e in view.gate["earlier"]} >= {"REQ-002", "class", "sequence:SEQ-001"}
+    code_before = {p: (root / "03-code" / p).read_text() for p in ("app/room.py", "app/booking.py")}
+    calls_before = len(t.calls)
+    m.resume(run, {"action": "change_earlier", "fields": {"target": "REQ-002"}, "feedback": "The limit is 3 h"})
+
+    view = to_gate(m, run, "P1")
+    model = ArtefactStore(root).load()
+    assert model.requirements["REQ-002"].name == "Booking lasts at most 3 h"
+    assert {i["key"]: i["status"] for i in view.gate["items"]}["REQ-002"] == "pending"
+    assert model.requirements["REQ-001"].status == "approved", "the other requirements keep their approval"
+    suspects = {eid for c in (model.use_cases, model.classes) for eid, el in c.items() if el.status == "suspect"}
+    assert suspects, "what realises REQ-002 is suspect"
+    assert all(el.status == "approved" for eid, el in model.classes.items() if eid not in suspects)
+
+    m.resume(run, {"action": "approve_item", "item": "REQ-002"})
+    view = to_gate(m, run, "P2")
+    rechecked = [i for i in view.gate["items"] if i["note"].startswith("re-checked")]
+    assert rechecked and all("still fits" in i["note"] for i in rechecked), "the agent re-checked each suspect"
+    asked_again = {c["prompt"].split(".")[1] for c in t.calls[calls_before:] if c["prompt"].startswith("design.")}
+    assert asked_again == {i["view"] for i in rechecked}, "exactly the suspect views were asked again"
+    approve_design(m, run)
+
+    view = to_gate(m, run, "P4")
+    assert {p: (root / "03-code" / p).read_text() for p in code_before} == code_before, \
+        "the design still fits, so the code is not regenerated"
+    m.resume(run, {"action": "approve"})
+    view = to_gate(m, run, "P5")
+    item = next(i for i in view.gate["items"] if i["key"] == "test_req_002.py")
+    assert item["note"].startswith("rewritten:"), "the tests of the changed requirement were rewritten"
+    assert next(i for i in view.gate["items"] if i["key"] == "test_req_001.py")["status"] == "approved"
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "C2")
+def test_a_design_change_from_the_code_gate_regenerates_only_affected_files(tmp_path):
+    import copy
+    from tests.fakes_design import CLASSES
+    revised = copy.deepcopy(CLASSES)
+    revised["classes"][0]["attributes"].append({"name": "floor", "type": "int"})  # Room gets a floor
+    m, run, t = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"), **{"design.classes": [CLASSES, revised]})
+    view = to_gate(m, run, "P4")
+    root = Path(view.values["project_root"]) / "03-code"
+    for i in view.gate["items"][:-1]:  # everything approved except the last file
+        m.resume(run, {"action": "approve_item", "item": i["key"]})
+        view = to_gate(m, run, "P4")
+    service = (root / "app" / "booking_service.py").read_text()
+    m.resume(run, {"action": "change_earlier", "fields": {"target": "class"}, "feedback": "Rooms have a floor"})
+
+    view = to_gate(m, run, "P2")
+    item = next(i for i in view.gate["items"] if i["key"] == "class")
+    assert item["status"] == "pending" and item["note"] == "change request: Rooms have a floor"
+    approve_design(m, run)
+    view = to_gate(m, run, "P4")
+    assert "floor" in (root / "app" / "room.py").read_text(), "the changed class is regenerated"
+    assert (root / "app" / "booking_service.py").read_text() == service, "unaffected files are untouched"
+    by = {i["key"]: i for i in view.gate["items"]}
+    assert by["app/room.py"]["status"] == "pending" and by["app/room.py"]["note"].startswith("regenerated")
+    assert by["app/booking_service.py"]["status"] == "approved", "and keep their approval"

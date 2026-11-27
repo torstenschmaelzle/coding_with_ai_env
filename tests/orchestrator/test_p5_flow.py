@@ -12,6 +12,7 @@ from tests.fakes import DRAFT, NO_QUESTIONS
 from tests.fakes_code import CodeAwareTransport
 from tests.fakes_design import ALL
 from tests.orchestrator.test_p1_flow import to_gate
+from tests.orchestrator.test_p2_flow import approve_through
 
 
 def at_p5_gate(tmp_path):
@@ -19,9 +20,7 @@ def at_p5_gate(tmp_path):
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, phases=("P1", "P2", "P4", "P5"))
     run = m.start("Room booking", "Students book rooms.")
-    for gate in ("P1", "P2", "P4"):
-        to_gate(m, run, gate)
-        m.resume(run, {"action": "approve"})
+    approve_through(m, run, ("P1", "P2", "P4"))
     return m, run, to_gate(m, run, "P5"), t
 
 
@@ -121,3 +120,35 @@ def test_fixtures_used_in_a_body_become_parameters():
     assert "def test_tst001_saves(tmp_path):" in src
     assert ALLOWED_IMPORT.match("import os") and ALLOWED_IMPORT.match("from io import StringIO")
     assert not ALLOWED_IMPORT.match("import requests") and not ALLOWED_IMPORT.match("from socket import socket")
+
+
+@pytest.mark.req("ENV-02", "ENV-40")
+def test_test_modules_are_reviewed_one_per_requirement(tmp_path):
+    m, run, view, _ = at_p5_gate(tmp_path)
+    items = view.gate["items"]
+    assert [(i["key"], i["requirement"]) for i in items] == [
+        ("test_req_001.py", "REQ-001"), ("test_req_002.py", "REQ-002"), ("conftest.py", None)]
+    for i in items:
+        m.resume(run, {"action": "approve_item", "item": i["key"]})
+        m.wait(run)
+    assert m.view(run).values["phase"] == "P6", "the last module closes the phase"
+
+
+@pytest.mark.req("ENV-40", "ENV-41", "ENV-12")
+def test_a_change_request_rewrites_only_that_requirements_tests(tmp_path):
+    m, run, view, t = at_p5_gate(tmp_path)
+    root = Path(view.values["project_root"])
+    other = (root / "04-tests" / "test_req_001.py").read_text()
+    before = ArtefactStore(root).load().tests
+    m.resume(run, {"action": "change_item", "item": "test_req_002.py", "feedback": "Also test exactly 2 h"})
+    view = to_gate(m, run, "P5")
+    prompt = [c for c in t.calls if c["prompt"] == "test.cases"][-1]["messages"][1]["content"]
+    assert "Also test exactly 2 h" in prompt and "REQ-002" in prompt
+    after = ArtefactStore(root).load().tests
+    old2 = {tid for tid, tc in before.items() if "REQ-002" in tc.verifies}
+    assert old2 and not old2 & set(after), "the old TST elements of REQ-002 are replaced"
+    assert {tid for tid, tc in after.items() if "REQ-001" in tc.verifies} == \
+        {tid for tid, tc in before.items() if "REQ-001" in tc.verifies}, "REQ-001's tests keep their IDs"
+    assert (root / "04-tests" / "test_req_001.py").read_text() == other
+    item = next(i for i in view.gate["items"] if i["key"] == "test_req_002.py")
+    assert item["note"] == "rewritten as asked: Also test exactly 2 h" and view.gate["counts"], "tests ran again"

@@ -26,70 +26,153 @@
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><div class="actions"><button class="primary" name="action" value="retry">Retry {{ gate.step }}</button></div></form>
 
 {% elif view.status == "waiting" and gate.gate == "P1.questions" %}
+  {% set n = gate.questions|length %}
   <h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>
-  <p class="muted">The RequirementsAgent found gaps in the description. Answer what you can — empty answers use the stated assumption.</p>
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+  <p class="muted">The RequirementsAgent found gaps in the description. One question at a time — leave an answer empty to use the stated assumption.</p>
+  <form class="wizard" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+    <div class="wizard-progress" aria-hidden="true">{% for q in gate.questions %}<span data-dot="{{ loop.index0 }}"></span>{% endfor %}</div>
     {% for q in gate.questions %}{% set i = loop.index0 %}
-    <div class="question">
-      <strong>{{ q.question }}</strong>
+    <fieldset class="qcard" data-step="{{ i }}"{% if not loop.first %} hidden{% endif %}>
+      <div class="qcount">Question {{ i + 1 }} of {{ n }}</div>
+      <label class="qtext" for="answer_{{ i }}">{{ q.question }}</label>
       {% if q.why %}<div class="why">Why it matters: {{ q.why }}</div>{% endif %}
-      {% if q.options %}<div class="options">{% for o in q.options %}<button type="button" onclick="this.closest('.question').querySelector('input').value=this.textContent">{{ o }}</button>{% endfor %}</div>{% endif %}
-      <input type="text" name="answer_{{ i }}" placeholder="Assumption if empty: {{ q.assumption_if_unanswered }}">
-    </div>
+      {% if q.options %}<div class="options">{% for o in q.options %}<button type="button" class="opt">{{ o }}</button>{% endfor %}</div>{% endif %}
+      <input type="text" id="answer_{{ i }}" name="answer_{{ i }}" autocomplete="off" placeholder="Your answer">
+      <div class="assume">If you leave it empty: <em>{{ q.assumption_if_unanswered }}</em></div>
+      <div class="actions">
+        {% if not loop.first %}<button type="button" data-go="-1">Back</button>{% endif %}
+        {% if loop.last %}<button class="primary" name="action" value="answer">Send {{ n }} answer{{ "s" if n != 1 }}</button>
+        {% else %}<button type="button" class="primary" data-go="1">Next question</button>{% endif %}
+        <button name="action" value="skip" class="quiet">Skip all — use the assumptions</button>
+      </div>
+    </fieldset>
     {% endfor %}
-    <div class="actions">
-      <button class="primary" name="action" value="answer">Send answers</button>
-      <button name="action" value="skip">Skip — use the assumptions</button>
-    </div>
   </form>
+  <script>
+  (function () {
+    const form = document.currentScript.previousElementSibling;
+    const steps = [...form.querySelectorAll(".qcard")], dots = [...form.querySelectorAll("[data-dot]")];
+    let at = 0;
+    function show(i) {
+      at = Math.max(0, Math.min(steps.length - 1, i));
+      steps.forEach((s, k) => s.hidden = k !== at);
+      dots.forEach((d, k) => { d.className = k < at ? "done" : k === at ? "now" : ""; });
+      steps[at].querySelector("input").focus();
+    }
+    form.addEventListener("click", ev => {
+      const go = ev.target.closest("[data-go]");
+      if (go) { show(at + Number(go.dataset.go)); return; }
+      const opt = ev.target.closest(".opt");
+      if (opt) {
+        const card = opt.closest(".qcard");
+        card.querySelector("input").value = opt.textContent;
+        card.querySelectorAll(".opt").forEach(b => b.classList.toggle("picked", b === opt));
+      }
+    });
+    form.addEventListener("keydown", ev => {  // Enter moves on; only the last question sends
+      if (ev.key === "Enter" && ev.target.tagName === "INPUT" && at < steps.length - 1) { ev.preventDefault(); show(at + 1); }
+    });
+    show(0);
+  })();
+  </script>
 
 {% elif view.status == "waiting" and gate.gate == "P1" %}
-  <h2>Requirements — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
-  <p class="muted">{{ gate.summary }}. Nothing is written until you approve.</p>
+  {% set items = gate["items"] %}
+  <h2>Requirements — review one at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">{{ gate.summary }}. Approve each requirement, edit it in place, or ask the agent to change it; every change is checked against the other requirements. The phase is done when every item is approved.</p>
   {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
-  <table>
-    <tr><th>ID</th><th>Requirement and acceptance criteria</th><th>Kind</th><th>Priority</th></tr>
-    {% for r in gate.requirements %}
-    <tr>
-      <td><span class="id">{{ r.id }}</span></td>
-      <td><strong>{{ r.name }}</strong>{% for f in r.flags %} <span class="chip flag">{{ f }}</span>{% endfor %}
-        {% if r.description %}<div class="muted">{{ r.description }}</div>{% endif %}
-        {% if r.acceptance %}<ul class="ac">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span> Given {{ a.given }}, when {{ a.when }}, then {{ a.then }}</li>{% endfor %}</ul>
-        {% else %}<div class="notice">No acceptance criteria — this cannot be tested yet.</div>{% endif %}</td>
-      <td>{{ r.kind|replace("_", "-") }}</td><td>{{ r.priority }}</td>
-    </tr>
-    {% endfor %}
-  </table>
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Split REQ-001 into booking and cancelling; the limit is 3 h, not 2 h."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve requirements</button>
-      <button name="action" value="revise">Revise with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
-    </div>
-  </form>
+  <div class="review">
+    {% include "_review_nav.html" %}
+    <section class="review-detail">
+      {% for r in gate.requirements %}{% include "_req_card.html" %}{% endfor %}
+      {% for key, title, rows in [("rules", "Business rules", gate.rules or []), ("glossary", "Glossary", gate.glossary or [])] if rows %}
+        {% set item = items|selectattr("key", "equalto", key)|first %}
+        <article class="review-card" data-item="{{ key }}"{% if key != focus %} hidden{% endif %}>
+          <header><span class="chip st-{{ item.status }}">{{ item.status }}</span></header>
+          <h3 class="card-title">{{ title }}</h3>
+          <dl class="terms">{% for t in rows %}<dt><span class="id">{{ t.id }}</span> {{ t.name }}</dt><dd>{{ t.text }}</dd>{% endfor %}</dl>
+          <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+            <input type="hidden" name="item" value="{{ key }}">
+            <div class="actions"><button class="primary" name="action" value="approve_item"{% if item.status == "approved" %} disabled{% endif %}>{{ "Approved" if item.status == "approved" else "Approve " ~ title|lower }}</button></div>
+          </form>
+        </article>
+      {% endfor %}
+    </section>
+  </div>
+  <details class="phase-actions">
+    <summary>All requirements at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on the whole draft, e.g. “Add a requirement for cancelling.” Redrafting keeps your edits as the starting point but clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve"{% if gate.conflicts %} disabled title="resolve the conflicts first"{% endif %}>Approve all remaining</button>
+        <button name="action" value="revise">Redraft everything with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
 
 {% elif view.status == "waiting" and gate.gate == "P2" %}
-  <h2>Design — review and approve</h2>
-  <p class="muted">The DesignAgent built every view from the approved requirements, one view per call. Click any element to see what it is traced to. Nothing is approved until you approve.</p>
-  {% include "_design.html" %}
+  {% set items = gate["items"] %}
+  <h2>Design — review one diagram at a time</h2>
+  <p class="muted">The DesignAgent builds the design view by view, each from the approved ones before it. Approve a diagram, ask for a change, or edit its PlantUML source — a change keeps the IDs of everything it does not touch. Click any element to see what it is traced to.</p>
   {% set warn = gate.views|map(attribute="warnings")|sum(start=[]) %}
   {% if warn %}<details class="notice"><summary>{{ warn|length }} reference(s) the agent got wrong were dropped — check them</summary>
     <ul>{% for v in gate.views %}{% for w in v.warnings %}<li><strong>{{ v.title }}:</strong> {{ w }}</li>{% endfor %}{% endfor %}</ul></details>{% endif %}
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Add a RoomAdmin class for staff; cancellation must check the 24 h rule in Booking, not in the service."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve design</button>
-      <button name="action" value="revise">Redesign with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
+  <div class="review design" data-rid="{{ rid }}">
+    <div>
+      {% include "_review_nav.html" %}
+      {% if gate.upcoming %}<div class="review-group">Next</div>
+        {% for u in gate.upcoming %}<div class="review-item upcoming"><span class="dot"></span><span class="rt">{{ u }}</span></div>{% endfor %}{% endif %}
     </div>
-  </form>
+    <section class="review-detail">
+      {% for i in items %}
+      <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
+               hx-get="/runs/{{ rid }}/diagram?key={{ i.key|urlencode }}" hx-target="find .diagram-slot"
+               hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span></header>
+        <h3 class="card-title">{{ i.title }}</h3>
+        {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        <div class="diagram-slot"><p class="muted"><span class="spinner"></span>Rendering…</p></div>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <div class="actions">
+            <button class="primary" name="action" value="approve_item"{% if i.status == "approved" %} disabled{% endif %}>{{ "Approved" if i.status == "approved" else "Approve this diagram" }}</button>
+            <button type="button" data-toggle="ask-{{ loop.index }}">Ask for a change</button>
+            <button type="button" data-toggle="src-{{ loop.index }}">Edit PlantUML source</button>
+          </div>
+          <div class="drawer" id="ask-{{ loop.index }}" hidden>
+            <textarea name="feedback" rows="3" placeholder="What should change in {{ i.title }}? e.g. “Cancellation checks the 24 h rule in Booking, not in the service.”"></textarea>
+            <div class="actions"><button class="primary" name="action" value="change_item">Ask the DesignAgent</button></div>
+          </div>
+        </form>
+        <form class="drawer" id="src-{{ loop.index }}" hidden hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <textarea name="source" class="source" rows="16" spellcheck="false">{{ sources.get(i.key, "") }}</textarea>
+          <div class="actions"><button class="primary" name="action" value="edit_item">Apply my source</button>
+            <span class="muted">The model is updated to match it; IDs in <code>[[#ID]]</code> links tie elements to what exists.</span></div>
+        </form>
+      </article>
+      {% endfor %}
+      <aside id="element" class="element"><p class="muted">Click an element in a diagram to see its traces.</p></aside>
+    </section>
+  </div>
+  <details class="phase-actions">
+    <summary>All diagrams at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on the whole design, e.g. “Add a RoomAdmin class for staff.” Redesigning starts again from the use cases and clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve">Approve all diagrams shown</button>
+        <button name="action" value="revise">Redesign everything with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "waiting" and gate.gate == "P4" %}
-  <h2>Code — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
-  <p class="muted">The skeleton was generated from the approved class diagram (signatures and trace comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point.</p>
+  {% set items = gate["items"] %}
+  <h2>Code — review one file at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The skeleton comes from the approved class diagram (signatures and <code># trace:</code> comments are fixed); the CodeAgent wrote the method bodies, one class per call, plus the entry point. Read the files in this order, approve each, ask for a change (only that class is regenerated) or edit it yourself — the checks run again after every change.</p>
   <ul class="checks">
     <li class="{{ 'ok' if gate.check_ok else 'bad' }}">{{ "✓ every module compiles and imports" if gate.check_ok else "✗ import check failed" }}</li>
     <li class="{{ 'ok' if not gate.drift else 'bad' }}">{{ "✓ code matches the design (drift 0)" if not gate.drift else "✗ " ~ gate.drift|length ~ " difference(s) from the design" }}</li>
@@ -97,44 +180,121 @@
     {% if gate.entry %}<li>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}</li>{% endif %}
   </ul>
   {% if not gate.check_ok %}<pre class="notice err">{{ gate.check_output }}</pre>{% endif %}
-  {% for d in gate.drift %}<div class="notice err">{{ d }}</div>{% endfor %}
   {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
-  {% include "_codeview.html" %}
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Store bookings in SQLite; list_bookings must sort by start time."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve code</button>
-      <button name="action" value="revise">Regenerate with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
-    </div>
-  </form>
+  <div class="review design" data-rid="{{ rid }}">
+    {% include "_review_nav.html" %}
+    <section class="review-detail">
+      {% for i in items %}
+      <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
+               hx-get="/runs/{{ rid }}/code?path={{ i.key|urlencode }}" hx-target="find .code-slot"
+               hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>
+          {% if i.element %}<a class="id" href="#{{ i.element }}">{{ i.element }}</a>{% endif %}</header>
+        <h3 class="card-title"><code>{{ i.key }}</code></h3>
+        {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        {% for d in (gate.drift_by_file or {}).get(i.key, []) %}<div class="notice err">{{ d }}</div>{% endfor %}
+        <div class="code-slot"><p class="muted"><span class="spinner"></span>Loading…</p></div>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <div class="actions">
+            <button class="primary" name="action" value="approve_item"{% if i.status == "approved" %} disabled{% endif %}>{{ "Approved" if i.status == "approved" else "Approve this file" }}</button>
+            {% if i.group not in ("Package",) %}<button type="button" data-toggle="ask-{{ loop.index }}">Ask for a change</button>{% endif %}
+            <button type="button" data-toggle="src-{{ loop.index }}">Edit</button>
+          </div>
+          <div class="drawer" id="ask-{{ loop.index }}" hidden>
+            <textarea name="feedback" rows="3" placeholder="What should change in {{ i.title }}? e.g. “list_bookings must sort by start time.”"></textarea>
+            <div class="actions"><button class="primary" name="action" value="change_item">Ask the CodeAgent</button></div>
+          </div>
+        </form>
+        <form class="drawer" id="src-{{ loop.index }}" hidden hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <textarea name="content" class="source" rows="20" spellcheck="false">{{ file_sources.get(i.key, "") }}</textarea>
+          <div class="actions"><button class="primary" name="action" value="edit_item">Save {{ i.title }}</button>
+            <span class="muted">Changing a signature is a design change: the drift check will show it.</span></div>
+        </form>
+      </article>
+      {% endfor %}
+      <aside id="element" class="element"><p class="muted">Click a <span class="id">trace</span> ID in the code to jump to the design element and its requirements.</p></aside>
+    </section>
+  </div>
+  <details class="phase-actions">
+    <summary>All files at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on all of the code, e.g. “Store bookings in SQLite.” Regenerating clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve">Approve all files</button>
+        <button name="action" value="revise">Regenerate all code with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "waiting" and gate.gate == "P5" %}
-  {% set c = gate.counts or {} %}
-  <h2>Tests — review and approve <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
-  <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement.</p>
+  {% set c = gate.counts or {} %}{% set items = gate["items"] %}{% set test_files = [] %}
+  <h2>Tests — review one requirement at a time <span class="chip {{ gate.provenance|lower }}">{{ gate.provenance }}</span></h2>
+  <p class="muted">The test plan comes from the acceptance criteria (one case each). The TestAgent wrote the tests seeing only the interface designed in P2 — never the code — so a failing test points at the code or at an unclear requirement. Approve each requirement's tests, ask for a change (only that requirement's tests are rewritten) or edit them; all tests run again after every change.</p>
   <ul class="checks">
     <li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ gate.tests }} test(s)</li>
     {% if gate.timed_out %}<li class="bad">⏱ the test run hit its time limit</li>{% endif %}
   </ul>
   {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
-  {% set rows = gate.rows %}{% include "_tests.html" %}
+  <div class="review design" data-rid="{{ rid }}">
+    {% include "_review_nav.html" %}
+    <section class="review-detail">
+      {% for i in items %}
+      <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
+               hx-get="/runs/{{ rid }}/code?area=tests&path={{ i.key|urlencode }}" hx-target="find .code-slot"
+               hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
+        <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span></header>
+        <h3 class="card-title">{% if i.requirement %}<span class="id">{{ i.requirement }}</span> {% endif %}<code>{{ i.key }}</code></h3>
+        {% if i.note %}<div class="notice">{{ i.note }}</div>{% endif %}
+        {% set rows = gate.rows|selectattr("id", "equalto", i.requirement)|list %}
+        {% if rows %}{% include "_tests.html" %}{% endif %}
+        <div class="code-slot"><p class="muted"><span class="spinner"></span>Loading…</p></div>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <div class="actions">
+            <button class="primary" name="action" value="approve_item"{% if i.status == "approved" %} disabled{% endif %}>{{ "Approved" if i.status == "approved" else "Approve these tests" }}</button>
+            {% if i.requirement %}<button type="button" data-toggle="ask-{{ loop.index }}">Ask for a change</button>{% endif %}
+            <button type="button" data-toggle="src-{{ loop.index }}">Edit</button>
+          </div>
+          <div class="drawer" id="ask-{{ loop.index }}" hidden>
+            <textarea name="feedback" rows="3" placeholder="What should the tests of {{ i.requirement }} do differently? e.g. “Also test a booking of exactly 2 h.”"></textarea>
+            <div class="actions"><button class="primary" name="action" value="change_item">Ask the TestAgent</button></div>
+          </div>
+        </form>
+        <form class="drawer" id="src-{{ loop.index }}" hidden hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+          <input type="hidden" name="item" value="{{ i.key }}">
+          <textarea name="content" class="source" rows="20" spellcheck="false">{{ file_sources.get(i.key, "") }}</textarea>
+          <div class="actions"><button class="primary" name="action" value="edit_item">Save {{ i.key }}</button></div>
+        </form>
+      </article>
+      {% endfor %}
+      <aside id="element" class="element"></aside>
+    </section>
+  </div>
+  {% set untested = gate.rows|selectattr("status", "equalto", "untested")|list %}
+  {% if untested %}<div class="notice">Untested (no acceptance criteria): {% for r in untested %}<span class="id">{{ r.id }}</span> {{ r.name }}{% if not loop.last %}, {% endif %}{% endfor %}</div>{% endif %}
   <details><summary>pytest output</summary><pre>{{ gate.output }}</pre></details>
-  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <h3>Ask for changes</h3>
-    <textarea name="feedback" placeholder="e.g. Also test a booking of exactly 2 h; TST-004 expects the wrong error."></textarea>
-    <div class="actions">
-      <button class="primary" name="action" value="approve">Approve tests</button>
-      <button name="action" value="revise">Regenerate tests with my feedback</button>
-      <button class="danger" name="action" value="reject">Reject</button>
-    </div>
-  </form>
+  <details class="phase-actions">
+    <summary>All tests at once</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <textarea name="feedback" rows="3" placeholder="Feedback on all tests, e.g. “Test the boundaries of every limit.” Regenerating clears the approvals."></textarea>
+      <div class="actions">
+        <button class="primary" name="action" value="approve">Approve all tests</button>
+        <button name="action" value="revise">Regenerate all tests with this feedback</button>
+        <button class="danger" name="action" value="reject">Reject</button>
+      </div>
+    </form>
+  </details>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "waiting" and gate.gate == "P6" %}
   <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>
   <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
   <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  {% include "_app_run.html" %}
   {% include "_deploy.html" %}
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <div class="actions">
@@ -143,6 +303,7 @@
       <button class="danger" name="action" value="reject">Reject</button>
     </div>
   </form>
+  {% include "_change_earlier.html" %}
 
 {% elif view.status == "done" and view.values.deploy_commit %}
   <h2>Project complete</h2>
@@ -150,6 +311,7 @@
   {% set gate = view.values.deploy_summary %}
   <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
   {% include "_deploy.html" %}
+  {% include "_app_run.html" %}
   {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}
 
 {% elif view.status == "done" and view.values.test_commit %}

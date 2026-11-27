@@ -1,0 +1,65 @@
+{# One requirement as a review card: read, then approve, edit in place, or ask the agent for a change. #}
+{% set item = items|selectattr("key", "equalto", r.id)|first %}
+{% set cs = (gate.conflicts or {}).get(r.id, []) %}
+<article class="review-card" data-item="{{ r.id }}"{% if r.id != focus %} hidden{% endif %}>
+  <header>
+    <span class="id">{{ r.id }}</span>
+    <span class="chip">{{ r.kind|replace("_", "-") }}</span> <span class="chip">{{ r.priority }}</span>
+    {% for f in r.flags %}<span class="chip flag">{{ f }}</span>{% endfor %}
+    <span class="chip st-{{ item.status }}">{{ item.status }}</span>
+  </header>
+  <h3 class="card-title">{{ r.name }}</h3>
+  {% if r.description %}<p>{{ r.description }}</p>{% endif %}
+  {% if item.note %}<div class="notice">{{ item.note }}</div>{% endif %}
+  {% for c in cs %}
+    <div class="notice err"><strong>{{ c.kind|capitalize }} with <span class="id">{{ c.other }}</span>:</strong> {{ c.reason }}
+      <form class="inline" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+        <input type="hidden" name="item" value="{{ r.id }}">
+        <input type="hidden" name="feedback" value="Resolve the {{ c.kind }} with {{ c.other }}: {{ c.reason }}">
+        <button name="action" value="change_item">Let the agent reconcile {{ r.id }}</button>
+        <button name="action" value="accept_conflict" class="quiet">Keep both</button>
+      </form>
+    </div>
+  {% endfor %}
+  <h4>Acceptance criteria</h4>
+  {% if r.acceptance %}
+    <ol class="gwt">{% for a in r.acceptance %}<li><span class="id">{{ a.id }}</span>
+      <span class="kw">Given</span> {{ a.given }} <span class="kw">when</span> {{ a.when }} <span class="kw">then</span> {{ a.then }}</li>{% endfor %}</ol>
+  {% else %}<div class="notice">No acceptance criteria — this cannot be tested yet.</div>{% endif %}
+
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+    <input type="hidden" name="item" value="{{ r.id }}">
+    <div class="actions">
+      <button class="primary" name="action" value="approve_item"{% if item.status in ("approved", "conflict") %} disabled{% endif %}>
+        {{ "Approved" if item.status == "approved" else "Approve " ~ r.id }}</button>
+      <button type="button" data-toggle="edit-{{ r.id }}">Edit</button>
+      <button type="button" data-toggle="ask-{{ r.id }}">Ask for a change</button>
+    </div>
+    <div class="drawer" id="ask-{{ r.id }}" hidden>
+      <textarea name="feedback" rows="3" placeholder="What should change in {{ r.id }}? e.g. “The limit is 3 h, and add a criterion for exactly 3 h.”"></textarea>
+      <div class="actions"><button class="primary" name="action" value="change_item">Ask the RequirementsAgent</button></div>
+    </div>
+  </form>
+
+  <form class="drawer edit" id="edit-{{ r.id }}" hidden hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+    <input type="hidden" name="item" value="{{ r.id }}">
+    <label>Name <input type="text" name="name" value="{{ r.name }}"></label>
+    <label>Description <textarea name="description" rows="2">{{ r.description }}</textarea></label>
+    <div class="row">
+      <label>Kind <select name="kind">{% for k in ("functional", "non_functional") %}<option value="{{ k }}"{% if r.kind == k %} selected{% endif %}>{{ k|replace("_", "-") }}</option>{% endfor %}</select></label>
+      <label>Priority <select name="priority">{% for k in ("must", "should", "could") %}<option{% if r.priority == k %} selected{% endif %}>{{ k }}</option>{% endfor %}</select></label>
+    </div>
+    <h4>Acceptance criteria <span class="muted">— empty rows are dropped</span></h4>
+    {% for a in r.acceptance + [none] %}{% set j = loop.index0 %}
+      <div class="gwt-row">
+        <input type="hidden" name="ac_{{ j }}" value="{{ a.id if a else '' }}">
+        <span class="id">{{ a.id if a else "new" }}</span>
+        <input type="text" name="given_{{ j }}" placeholder="Given …" value="{{ a.given if a else '' }}">
+        <input type="text" name="when_{{ j }}" placeholder="when …" value="{{ a.when if a else '' }}">
+        <input type="text" name="then_{{ j }}" placeholder="then …" value="{{ a.then if a else '' }}">
+      </div>
+    {% endfor %}
+    <div class="actions"><button class="primary" name="action" value="edit_item">Save {{ r.id }}</button>
+      <button type="button" data-toggle="edit-{{ r.id }}" class="quiet">Cancel</button></div>
+  </form>
+</article>

@@ -7,6 +7,8 @@ reference the LLM got wrong is dropped and reported instead of corrupting the mo
 
 # implements: ENV-10, ENV-11, ENV-13
 
+from __future__ import annotations
+
 import json
 from dataclasses import dataclass, field
 from typing import Literal
@@ -121,6 +123,31 @@ class RequirementsAgent:
         patch, warnings = self.to_patch(result.value, clarifications, result.provenance)
         return DraftResult(result.value, patch, warnings, result)
 
+    def revise_one(self, model, description: str, rid: str, feedback: str):
+        """Change ONE requirement as the developer asks; criteria that stay keep their AC- IDs."""
+        result = self.llm.call(self.name, load_prompt("requirements.revise"), {
+            "description": description, "requirement": requirement_text(model, rid), "others": _others(model, rid),
+            "feedback": feedback}, RevisedRequirement, phase=self.phase)
+        patch, warnings = requirement_patch(model, rid, result.value, f"developer asked: {feedback}"[:200],
+                                            provenance=result.provenance, agent=self.name)
+        return patch, warnings, result
+
+    def check(self, model, rid: str) -> tuple[list[Conflict], LLMResult]:
+        """Does `rid` contradict or duplicate another requirement? Unknown partners are ignored."""
+        if len(model.requirements) < 2:
+            return [], LLMResult(ConflictList(), cached=True, repairs=0, prompt_tokens=0, completion_tokens=0)
+        result = self.llm.call(self.name, load_prompt("requirements.check"), {
+            "requirement": requirement_text(model, rid), "others": _others(model, rid)}, ConflictList, phase=self.phase)
+        found = []
+        for raw in result.value.conflicts:
+            try:
+                c = Conflict(other=str(raw.get("with", "")), kind=raw.get("kind"), reason=str(raw.get("reason", "")))
+            except ValueError:
+                continue
+            if c.other in model.requirements and c.other != rid:
+                found.append(c)
+        return found, result
+
     def to_patch(self, draft: RequirementsDraft, clarifications: list[Clarification],
                  provenance: str = "LIVE") -> tuple[ModelPatch, list[str]]:
         ops: list[ModelOp] = []
@@ -166,3 +193,93 @@ class RequirementsAgent:
                    f"{len(draft.glossary)} glossary term(s), {len(used_q)} clarification(s)")
         return ModelPatch(agent=self.name, phase=self.phase, ops=ops, summary=summary,
                           provenance=provenance), warnings
+
+
+# ---------------------------------------------------------------- one requirement at a time (ADR 0014)
+class RevisedCriterion(BaseModel):
+    ref: str | None = None  # AC-… of a criterion that is kept
+    given: str
+    when: str
+    then: str
+
+
+class RevisedRequirement(BaseModel):
+    name: str
+    description: str = ""
+    kind: Literal["functional", "non_functional"]
+    priority: Literal["must", "should", "could"] = "must"
+    nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
+    acceptance: list[RevisedCriterion] = []
+    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []
+
+
+class Conflict(BaseModel):
+    other: str  # REQ-… it conflicts with
+    kind: Literal["contradiction", "duplicate"]
+    reason: str
+
+
+class ConflictList(BaseModel):
+    conflicts: list[dict] = []
+
+
+def requirement_text(model, rid: str) -> str:
+    r = model.requirements[rid]
+    lines = [f"{rid} [{r.kind}, {r.priority}] {r.name}" + (f": {r.description}" if r.description else "")]
+    lines += [f"  {a.id}: given {a.given}; when {a.when}; then {a.then}" for a in r.acceptance]
+    return "\n".join(lines)
+
+
+def _others(model, rid: str) -> str:
+    return "\n".join(requirement_text(model, o) for o in model.requirements if o != rid) or "(none)"
+
+
+def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, provenance: str = "EDITED",
+                      agent: str = "developer") -> tuple[ModelPatch, list[str]]:
+    """One `update` of a requirement: kept criteria keep their AC- IDs, new ones get handles, the rest go."""
+    old = model.requirements[rid]
+    existing = {a.id for a in old.acceptance}
+    warnings, acceptance = [], []
+    for j, a in enumerate(rev.acceptance):
+        if a.ref and a.ref not in existing:
+            warnings.append(f"{rid}: criterion {a.ref} does not exist, added as a new one")
+        keep = a.ref if a.ref in existing else f"$ac_{j}"
+        acceptance.append({"id": keep, "given": a.given, "when": a.when, "then": a.then})
+    fields = {"name": rev.name, "description": rev.description, "kind": rev.kind, "priority": rev.priority,
+              "nfr_category": rev.nfr_category, "flags": list(rev.flags), "acceptance": acceptance}
+    return ModelPatch(agent=agent, phase="P1", provenance=provenance, summary=f"{rid} {rev.name}",
+                      ops=[ModelOp(op="update", kind="requirement", id=rid, fields=fields, reason=reason)]), warnings
+
+
+def form_to_revision(model, rid: str, form: dict) -> RevisedRequirement:
+    """The edit form of one requirement card → the same shape the agent returns."""
+    old = model.requirements[rid]
+    rows, i = [], 0
+    while f"given_{i}" in form or f"ac_{i}" in form:
+        given, when, then = (str(form.get(f"{k}_{i}", "")).strip() for k in ("given", "when", "then"))
+        if given or when or then:
+            rows.append(RevisedCriterion(ref=str(form.get(f"ac_{i}", "")) or None, given=given, when=when, then=then))
+        i += 1
+    return RevisedRequirement(
+        name=str(form.get("name", old.name)).strip() or old.name, description=str(form.get("description", "")).strip(),
+        kind=form.get("kind") or old.kind, priority=form.get("priority") or old.priority,
+        nfr_category=old.nfr_category, acceptance=rows, flags=[f for f in old.flags if f != "conflict"])
+
+
+
+
+def current_draft(draft: dict | None, resolved: dict, model) -> dict | None:
+    """The last draft as the agent wrote it, with each requirement replaced by its current text in the model,
+    so "revise everything" builds on the developer's edits instead of on the original answer."""
+    if not draft:
+        return None
+    out = json.loads(json.dumps(draft))
+    for n, r in enumerate(out.get("requirements", [])):
+        rid = resolved.get(f"$r{n}")
+        cur = model.requirements.get(rid) if rid else None
+        if cur is None:
+            continue
+        r.update({"name": cur.name, "description": cur.description, "kind": cur.kind, "priority": cur.priority,
+                  "flags": list(cur.flags),
+                  "acceptance": [{"given": a.given, "when": a.when, "then": a.then} for a in cur.acceptance]})
+    return out

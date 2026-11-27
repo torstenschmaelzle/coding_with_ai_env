@@ -1,0 +1,19 @@
+{# ADR 0014 / P7: change a requirement or a diagram from a later phase. Everything that depends on it is marked
+   suspect and re-checked; the run goes back to the earliest phase that changed. #}
+{% if gate.earlier %}
+<details class="phase-actions change-earlier">
+  <summary>Change something earlier (requirement or diagram)</summary>
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+    <p class="muted">The change is applied to that one artefact. Whatever depends on it is marked <span class="chip st-suspect">suspect</span> with the reason and re-checked by its agent; the run goes back to the earliest phase that changed, and everything else keeps its approval.</p>
+    <label class="muted">What to change
+      <select name="target">
+        {% for phase, label in [("P1", "Requirements"), ("P2", "Design diagrams")] %}
+          {% set group = gate.earlier|selectattr("phase", "equalto", phase)|list %}
+          {% if group %}<optgroup label="{{ label }}">{% for e in group %}<option value="{{ e.key }}">{{ e.title }}</option>{% endfor %}</optgroup>{% endif %}
+        {% endfor %}
+      </select></label>
+    <textarea name="feedback" rows="3" placeholder="e.g. “REQ-002: the limit is 3 h, not 2 h.” or “Rooms have a floor.”"></textarea>
+    <div class="actions"><button class="primary" name="action" value="change_earlier">Send the change request</button></div>
+  </form>
+</details>
+{% endif %}

@@ -17,12 +17,29 @@ from typing import Callable, Literal
 from pydantic import BaseModel
 
 from env.artefacts.model import ProjectModel
+from env.artefacts.reconcile import reconcile
+from env.render import render
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
 
 from .prompts import load_prompt
 
 VIEWS = ["use_cases", "domain", "classes", "sequences", "states", "deployment"]
+# the model kinds each view creates: a revision of the view is reconciled against exactly these (ADR 0014)
+VIEW_KINDS = {"use_cases": ["actor", "use_case"], "domain": ["domain_concept", "domain_association"],
+              "classes": ["design_class", "association", "enumeration"], "sequences": ["sequence"],
+              "states": ["state_machine"], "deployment": ["component", "node", "deploy_artifact", "comm_path"]}
+def view_diagrams(view: str, model: ProjectModel, scope: set[str] | None = None) -> list[str]:
+    """The diagram keys (as `env.render.render` takes them) that show one view, or the `scope` of it."""
+    pick = lambda ids, prefix: [f"{prefix}:{i}" for i in sorted(ids) if scope is None or i in scope]
+    return {"use_cases": ["use_case"], "domain": ["domain"], "classes": ["class"],
+            "sequences": pick(model.sequences, "sequence"), "states": pick(model.state_machines, "state"),
+            "deployment": ["component", "deployment"]}[view]
+
+
+REVISE = ("The developer asks for a change to the EXISTING view below (see the context: current elements with their "
+          "IDs). Return the COMPLETE view — unchanged elements too, with exactly the same names — changed only as "
+          "asked; anything you leave out is removed.\nChange request: ")
 VIEW_TITLES = {"use_cases": "Use cases", "domain": "Domain model", "classes": "Design classes",
                "sequences": "Sequence diagrams", "states": "State machines", "deployment": "Components & deployment"}
 
@@ -548,6 +565,33 @@ class DesignAgent:
             "description": description, "context": context(model), "feedback": feedback or "(none)",
             "focus": "every use case"}, schema, phase=self.phase)
         return self._finish(view, result, model)
+
+    def revise(self, view: str, model: ProjectModel, description: str, request: str,
+               scope: set[str] | None = None) -> ViewResult:
+        """Change an existing view as asked, as a delta that keeps IDs (`reconcile`). With `scope`, only those
+        elements may change (one sequence diagram, one state machine); a sequence is regenerated for its use
+        case only."""
+        feedback = REVISE + request + "\n\nThe view as it is now (PlantUML):\n" + "\n".join(
+            render(k, model) for k in view_diagrams(view, model, scope))
+        if view == "sequences" and scope:
+            uids = sorted({model.sequences[s].use_case for s in scope if s in model.sequences})
+            prompt, ctx = load_prompt("design.sequences"), context(model)
+            results = [self.llm.call(self.name, prompt, {
+                "description": description, "context": ctx, "feedback": feedback,
+                "focus": f"ONLY use case {u} ({model.use_cases[u].name})"}, SequenceDraft, phase=self.phase)
+                for u in uids if u in model.use_cases]
+            merged = SequenceDraft(sequences=[q for r in results for q in r.value.sequences])
+            total = LLMResult(merged, cached=all(r.cached for r in results), repairs=sum(r.repairs for r in results),
+                              prompt_tokens=sum(r.prompt_tokens for r in results),
+                              completion_tokens=sum(r.completion_tokens for r in results))
+            r = self._finish("sequences", total, model)
+        else:
+            r = self.generate(view, model, description, feedback)
+        delta = reconcile(model, r.patch, VIEW_KINDS[view], scope)
+        changed = sum(1 for o in delta.ops if o.op in ("add", "update", "remove"))
+        delta.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
+            f"{VIEW_TITLES[view]}: nothing needed to change"
+        return ViewResult(view, r.draft, delta, r.warnings, r.llm)
 
     def _finish(self, view: str, result: LLMResult, model: ProjectModel) -> ViewResult:
         b = BUILDERS[view](result.value, model)

@@ -110,6 +110,19 @@ class ArtefactStore:
         applied.patch_file.unlink()
 
     # ---------- approval
+    def set_status(self, ids: list[str], status: str) -> list[str]:
+        """Set the review status of top-level elements in the working model (no git commit): one review item
+        approved, or marked suspect by a change upstream (ADR 0014). Returns the IDs that changed."""
+        model, changed = self.load(), []
+        for coll, _ in KINDS.values():
+            for eid, element in getattr(model, coll).items():
+                if eid in ids and element.status != status:
+                    element.status = status
+                    changed.append(eid)
+        if changed:
+            self.save(model)
+        return changed
+
     def commit(self, gate: str, ids: list[str], message: str = "") -> str:
         model = self.load()
         approved = []

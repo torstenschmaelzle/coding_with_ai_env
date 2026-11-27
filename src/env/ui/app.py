@@ -13,9 +13,13 @@ from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
+from pygments.lexers import TextLexer, get_lexer_for_filename
+from pygments.token import STANDARD_TYPES
+from pygments.util import ClassNotFound
 
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
+from env.orchestrator.review import first_open
 from env.orchestrator.runner import RunManager
 from env.render import RenderError, diagrams, render, to_svg
 
@@ -36,6 +40,33 @@ def tracelinks(line: str) -> Markup:
     return Markup(head + "trace:" + TRACE_ID.sub(r'<a href="#\1" class="id">\1</a>', tail))
 
 
+def highlight(path: str, text: str) -> list[Markup]:
+    """Syntax-coloured lines (Pygments tokens → `<span class="t-…">`), split by line so line numbers and the
+    `# trace:` links keep working; a token that spans lines (a docstring) is split, never left open."""
+    try:
+        lexer = get_lexer_for_filename(path, stripnl=False, stripall=False)
+    except ClassNotFound:
+        lexer = TextLexer(stripnl=False)
+    lines, cur = [], []
+    for ttype, value in lexer.get_tokens(text):
+        css = STANDARD_TYPES.get(ttype) or STANDARD_TYPES.get(ttype.parent, "")
+        for k, part in enumerate(value.split("\n")):
+            if k:
+                lines.append("".join(cur))
+                cur = []
+            if part:
+                cur.append(f'<span class="t-{css}">{escape(part)}</span>' if css else str(escape(part)))
+    if cur:
+        lines.append("".join(cur))
+    if lines and lines[-1] == "" and text.endswith("\n"):
+        lines.pop()
+    out = []
+    for line in lines:
+        head, sep, tail = line.partition("trace:")
+        out.append(Markup(head + sep + TRACE_ID.sub(r'<a href="#\1" class="id">\1</a>', tail) if sep else line))
+    return out
+
+
 def create_app(manager: RunManager) -> FastAPI:
     app = FastAPI(title="AI-assisted SE environment")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -52,11 +83,20 @@ def create_app(manager: RunManager) -> FastAPI:
         return {"model": cfg.model, "mode": cfg.mode, "tokens_today": manager.llm.ledger.tokens_today(),
                 "limit": cfg.daily_token_limit}
 
-    def panel_context(view) -> dict:
+    def panel_context(view, focus: str | None = None) -> dict:
         ctx = {"view": view, "gate": view.gate or {}}
+        items = ctx["gate"].get("items") or []
+        keys = {i["key"] for i in items}
+        ctx["focus"] = focus if focus in keys else first_open(items)  # the item shown (ADR 0014)
         root = view.values.get("project_root")
         if root and (ctx["gate"].get("gate") in ("P2", "P4") or view.values.get("design_commit")):
-            ctx["diagrams"] = diagrams(ArtefactStore(root).load())
+            model = ArtefactStore(root).load()
+            ctx["diagrams"] = diagrams(model)
+            ctx["sources"] = {i["key"]: render(i["key"], model) for i in items if ctx["gate"].get("gate") == "P2"}
+        if root and ctx["gate"].get("gate") in ("P4", "P5"):
+            base = Path(root) / ("03-code" if ctx["gate"]["gate"] == "P4" else "04-tests")
+            ctx["file_sources"] = {i["key"]: (base / i["key"]).read_text(encoding="utf-8", errors="replace")
+                                   for i in items if (base / i["key"]).is_file()}
         if root and (ctx["gate"].get("gate") == "P4" or view.values.get("code_commit")):
             code_root = Path(root) / "03-code"
             ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
@@ -69,6 +109,9 @@ def create_app(manager: RunManager) -> FastAPI:
                 code_root = Path(root) / "03-code"
                 ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
                                            if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
+        if view.values.get("deploy_summary"):
+            ctx["app"] = manager.app_status(view.run_id)
+            ctx["entry"] = view.values["deploy_summary"].get("entry") or {}
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
@@ -96,8 +139,8 @@ def create_app(manager: RunManager) -> FastAPI:
             "description": view.values.get("description", "")})
 
     @app.get("/runs/{run_id}/panel", response_class=HTMLResponse)
-    def panel(request: Request, run_id: str):
-        return templates.TemplateResponse(request, "_panel.html", panel_context(run_or_404(run_id)))
+    def panel(request: Request, run_id: str, focus: str | None = None):
+        return templates.TemplateResponse(request, "_panel.html", panel_context(run_or_404(run_id), focus))
 
     @app.post("/runs/{run_id}/resume", response_class=HTMLResponse)
     async def resume(request: Request, run_id: str):
@@ -113,8 +156,12 @@ def create_app(manager: RunManager) -> FastAPI:
         if action == "answer":
             n = len(view.gate.get("questions", []))
             message["answers"] = [str(form.get(f"answer_{i}", "")).strip() or None for i in range(n)]
-        if action == "revise":
+        if action in ("revise", "change_item", "change_earlier"):
             message["feedback"] = str(form.get("feedback", ""))
+        if form.get("item"):  # a decision about one review item (ADR 0014)
+            message["item"] = str(form.get("item"))
+        if action in ("edit_item", "change_earlier"):
+            message["fields"] = {k: str(v) for k, v in form.items() if k not in ("action", "item", "feedback")}
         try:
             manager.resume(run_id, message)
         except RuntimeError as e:  # the run started working in between (two clicks at once)
@@ -131,6 +178,24 @@ def create_app(manager: RunManager) -> FastAPI:
         except RuntimeError as e:
             raise HTTPException(409, str(e)) from None
         return templates.TemplateResponse(request, "_panel.html", panel_context(manager.view(run_id)))
+
+    @app.post("/runs/{run_id}/app/{verb}", response_class=HTMLResponse)
+    def app_control(request: Request, run_id: str, verb: str):
+        """Start or stop the generated web app after P6, so the developer can open it."""
+        view = run_or_404(run_id)
+        error = None
+        if verb == "start":
+            try:
+                manager.start_app(run_id)
+            except (ValueError, RuntimeError, OSError) as e:
+                error = str(e)
+        elif verb == "stop":
+            manager.stop_app(run_id)
+        else:
+            raise HTTPException(404, "unknown action")
+        return templates.TemplateResponse(request, "_app_run.html", {
+            "view": view, "rid": run_id, "app": manager.app_status(run_id), "error": error,
+            "entry": (view.values.get("deploy_summary") or {}).get("entry") or {}})
 
     @app.get("/runs/{run_id}/diagram", response_class=HTMLResponse)
     def diagram(request: Request, run_id: str, key: str):
@@ -149,14 +214,15 @@ def create_app(manager: RunManager) -> FastAPI:
                                                                        "error": error, "rid": run_id})
 
     @app.get("/runs/{run_id}/code", response_class=HTMLResponse)
-    def code_file(request: Request, run_id: str, path: str):
-        """One generated file, with every `# trace: ID` turned into a link back into the design (C5)."""
+    def code_file(request: Request, run_id: str, path: str, area: str = "code"):
+        """One generated file, with every `# trace: ID` turned into a link back into the design (C5).
+        `area=tests` shows a generated test module instead of the code."""
         view = run_or_404(run_id)
-        code_root = (Path(view.values["project_root"]) / "03-code").resolve()
+        code_root = (Path(view.values["project_root"]) / ("04-tests" if area == "tests" else "03-code")).resolve()
         file = (code_root / path).resolve()
         if code_root not in file.parents or not file.is_file():
             raise HTTPException(404, "no such file")
-        lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
+        lines = highlight(path, file.read_text(encoding="utf-8", errors="replace"))
         return templates.TemplateResponse(request, "_code.html", {"path": path, "lines": lines, "rid": run_id})
 
     @app.get("/runs/{run_id}/element/{eid}", response_class=HTMLResponse)

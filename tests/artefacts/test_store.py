@@ -113,3 +113,15 @@ def test_committed_ids_are_never_reused_discarded_draft_ids_are(store):
     store.reset()
     again = store.apply(req_patch("Cancel ≥ 24 h before")).resolved["$r1"]
     assert (first, draft, again) == ("REQ-001", "REQ-002", "REQ-002")
+
+
+@pytest.mark.req("ENV-02", "ENV-12")
+def test_one_review_item_is_approved_without_a_commit(store):
+    """ADR 0014: an item's approval lives in the working model; the phase gate commits."""
+    a = store.apply(req_patch()).resolved["$r1"]
+    b = store.apply(req_patch("Cancel ≥ 24 h before")).resolved["$r1"]
+    assert store.set_status([a], "approved") == [a]
+    assert store.set_status([a], "approved") == [], "nothing to change twice"
+    m = store.load()
+    assert (m.requirements[a].status, m.requirements[b].status) == ("approved", "draft")
+    assert git(store.root, "log", "--format=%s").splitlines() == ["init: project room-booking"]

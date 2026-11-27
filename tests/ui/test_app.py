@@ -27,6 +27,8 @@ def test_p1_end_to_end_through_the_web_ui(ui):
 
     panel = c.get(f"/runs/{run}/panel").text
     assert "How long may a single booking last?" in panel and 'name="answer_0"' in panel
+    assert panel.count('class="qcard"') == 2 and panel.count(" hidden>") == 1, "one question at a time"
+    assert "Question 1 of 2" in panel and "Next question" in panel
 
     c.post(f"/runs/{run}/resume", data={"action": "answer", "answer_0": "2 h", "answer_1": ""})
     m.wait(run)
@@ -87,10 +89,17 @@ def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
     m.wait(run)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Design — review and approve" in panel
+    assert "Design — review one diagram at a time" in panel and "REQ-777" in panel, "dropped references are shown"
+    assert 'data-item="use_case"' in panel and "Edit PlantUML source" in panel and "@startuml" in panel
+    assert panel.index("Domain model") > panel.index(">Next<"), "later views are listed as upcoming"
+    for _ in range(5):  # domain, classes, sequences, states, deployment
+        m.resume(run, {"action": "approve"})
+        m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
     for title in ["Use cases", "Domain model", "Design classes", "Booking lifecycle", "Book room", "Deployment"]:
         assert title in panel, title
-    assert "REQ-777" in panel, "dropped references are shown"
+    for group in ["Scenarios", "Structure", "Behaviour", "Architecture"]:
+        assert f'review-group">{group}' in panel, group
     d = c.get(f"/runs/{run}/diagram", params={"key": "sequence:SEQ-001"}).text
     assert "MSG-001" in d  # SVG link, or the PlantUML source when no jar is installed
     el = c.get(f"/runs/{run}/element/UC-001").text
@@ -106,10 +115,13 @@ def test_code_gate_shows_checks_and_trace_ids_link_back_to_the_design(tmp_path):
     m, run, view, _ = at_p4_gate(tmp_path)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Code — review and approve" in panel and "drift 0" in panel and "BookingService.list_bookings" in panel
-    assert "app/booking_service.py" in panel
+    assert "Code — review one file at a time" in panel and "drift 0" in panel and "BookingService.list_bookings" in panel
+    assert 'data-item="app/booking_service.py"' in panel and "Approve this file" in panel
+    assert panel.index('data-show="app/booking_status.py"') < panel.index('data-show="app/booking.py"') \
+        < panel.index('data-show="app/booking_service.py"') < panel.index('data-show="app/main.py"'), "reading order"
     code = c.get(f"/runs/{run}/code", params={"path": "app/booking_service.py"}).text
     assert '<a href="#OP-002" class="id">OP-002</a>' in code, "trace IDs in code are links into the design"
+    assert '<span class="t-k">def</span>' in code and 'class="t-nf"' in code, "syntax colours"
     assert "&lt;" not in code or "<script" not in code
     assert c.get(f"/runs/{run}/code", params={"path": "../../model/model.json"}).status_code == 404
 
@@ -119,10 +131,12 @@ def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
     from tests.orchestrator.test_p5_flow import at_p5_gate
     m, run, _, _ = at_p5_gate(tmp_path)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
-    assert "Tests — review and approve" in html and "1 passed · 1 failed · 0 error(s) of 2 test(s)" in html
+    assert "Tests — review one requirement at a time" in html and "1 passed · 1 failed · 0 error(s) of 2 test(s)" in html
     assert "st-fail" in html and "NotImplementedError" in html, "the failure reason is one click away"
     assert "Given a free room, when a student books 3 h" in html, "every test shows its oracle"
-    assert "no acceptance criteria — nothing to test" in html and "test_req_002.py" in html
+    assert "Untested (no acceptance criteria)" in html and 'data-item="test_req_002.py"' in html
+    c = TestClient(create_app(m)).get(f"/runs/{run}/code", params={"area": "tests", "path": "test_req_002.py"}).text
+    assert "TST-002" in c and 'class="t-k"' in c, "the test module, highlighted"
 
 
 @pytest.mark.req("ENV-51", "ENV-04")
@@ -131,6 +145,7 @@ def test_p6_gate_shows_checks_and_the_traced_files(tmp_path):
     m, run, _ = at_p6_gate(tmp_path)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "Deployment — review and approve" in html and "✓ CLI answers --help" in html
+    assert "Try the app" in html and "command-line app" in html and "python -m app.main --help" in html
     assert "05-deploy/Dockerfile" in html and "# trace: ART-001, NOD-002" in html
 
 
@@ -163,3 +178,21 @@ def test_a_second_click_never_answers_the_next_gate(ui):
     second = c.post(url, data={"action": "approve"})  # the same button again, now that P1 is open
     assert second.status_code == 409 and "already answered" in second.text
     assert m.view(run).status == "waiting" and m.view(run).gate["gate"] == "P1", "P1 was not approved unseen"
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "ENV-62")
+def test_a_change_request_from_the_code_gate_shows_what_became_suspect(tmp_path):
+    import re
+    from tests.orchestrator.test_change_request import at
+    m, run, _ = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"))
+    m.wait(run)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Change something earlier" in panel and '<option value="REQ-002">' in panel and '<option value="class">' in panel
+    url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
+    r = c.post(url, data={"action": "change_earlier", "target": "REQ-002", "feedback": "The limit is 3 h"})
+    assert r.status_code == 200
+    m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Requirements — review one at a time" in panel, "back to the earliest phase that changed"
+    assert "change request: The limit is 3 h" in panel and "Booking lasts at most 3 h" in panel

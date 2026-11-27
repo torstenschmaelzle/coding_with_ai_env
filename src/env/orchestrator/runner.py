@@ -6,6 +6,7 @@ from the SqliteSaver checkpoint and `resume()` continues it (Spike A, plan §5 W
 
 # implements: ENV-01, ENV-02
 
+import atexit
 import json
 import re
 import sqlite3
@@ -22,6 +23,8 @@ from env.agents.design import DesignAgent
 from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
+from env.deploy.render import Entry
+from env.deploy.verify import RunningApp, start_app
 from env.llm.client import LLMClient
 
 from .events import EventLog
@@ -64,6 +67,8 @@ class RunManager:
                     deploy_mode=deploy_mode if "P6" in phases else None)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
+        self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run
+        atexit.register(self.stop_all_apps)
         self._errors: dict[str, str] = {}
         self._lock = threading.Lock()
 
@@ -146,3 +151,41 @@ class RunManager:
 
     def continue_run(self, run_id: str) -> None:
         self._launch(run_id, None)
+
+    # ---------- the generated app (after P6)
+    def _entry(self, run_id: str) -> tuple[Path, Entry]:
+        values = self.view(run_id).values
+        summary = values.get("deploy_summary") or {}
+        return Path(values["project_root"]), Entry.from_summary(summary.get("entry")
+                                                                or (values.get("code_summary") or {}).get("entry"))
+
+    def start_app(self, run_id: str) -> RunningApp:
+        """Start the generated web app and keep it running (stopping an earlier instance first)."""
+        self.stop_app(run_id)
+        root, entry = self._entry(run_id)
+        app = start_app(root, entry)
+        self._apps[run_id] = app
+        self._events(run_id).log("orchestrator", "P6", f"Started the app: {app.url} (log: {app.log.name})")
+        return app
+
+    def stop_app(self, run_id: str) -> None:
+        app = self._apps.pop(run_id, None)
+        if app and app.alive():
+            app.process.terminate()
+            try:
+                app.process.wait(5)
+            except Exception:  # noqa: BLE001 — never leave it running
+                app.process.kill()
+            self._events(run_id).log("orchestrator", "P6", "Stopped the app")
+
+    def stop_all_apps(self) -> None:
+        for run_id in list(self._apps):
+            self.stop_app(run_id)
+
+    def app_status(self, run_id: str) -> dict:
+        app = self._apps.get(run_id)
+        if not app:
+            return {"running": False}
+        log = app.log.read_text(encoding="utf-8", errors="replace")[-2000:] if app.log.exists() else ""
+        return {"running": app.alive(), "url": app.url, "log": log,
+                "exit_code": None if app.alive() else app.process.returncode}

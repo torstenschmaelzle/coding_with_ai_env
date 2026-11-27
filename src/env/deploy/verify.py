@@ -100,16 +100,65 @@ IN_USE = ("port {port} is already in use (the environment's own web UI runs on 8
           "stop what is using it, or give the app another port in the deployment view")
 
 
-def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
-    res = SmokeResult("local")
-    code = root / "03-code"
+def _command(entry: Entry) -> list[str]:
+    """The start command with this interpreter: `python` and `uvicorn` run from the environment's Python."""
     cmd = shlex.split(entry.run)
     if cmd and cmd[0] in ("python", "python3"):
         cmd[0] = sys.executable
     elif cmd and cmd[0] == "uvicorn":
         cmd = [sys.executable, "-m", "uvicorn", *cmd[1:]]
-    env = _env({"PYTHONPATH": str(code), "HOME": str(root / ".env-run" / "home")})
+    return cmd
+
+
+def _app_env(root: Path) -> dict:
+    env = _env({"PYTHONPATH": str(root / "03-code"), "HOME": str(root / ".env-run" / "home")})
     Path(env["HOME"]).mkdir(parents=True, exist_ok=True)
+    return env
+
+
+@dataclass
+class RunningApp:
+    process: subprocess.Popen
+    port: int | None
+    log: Path
+
+    @property
+    def url(self) -> str | None:
+        return f"http://127.0.0.1:{self.port}/" if self.port else None
+
+    def alive(self) -> bool:
+        return self.process.poll() is None
+
+
+def start_app(project_root: Path | str, entry: Entry) -> RunningApp:
+    """Start a generated web app and keep it running, so the developer can open it after P6. It runs locally
+    the way the container would, without secrets, on its port — or on a free one if that port is taken (the
+    environment's own UI uses 8000). Output goes to `.env-run/app.log`."""
+    root = Path(project_root)
+    problem = command_problem(entry.run)
+    if problem:
+        raise ValueError(problem)
+    if entry.kind != "web":
+        raise ValueError("a command-line app has nothing to open; run it in a terminal")
+    cmd, port = _command(entry), entry.port or DEFAULT_PORT
+    if not _port_free(port):
+        if "uvicorn" not in cmd[:3]:
+            raise RuntimeError(IN_USE.format(port=port))
+        port = _free_port()
+    if "uvicorn" in cmd[:3]:
+        cmd = _with_port(cmd, port)
+    log = root / ".env-run" / "app.log"
+    log.parent.mkdir(parents=True, exist_ok=True)
+    with open(log, "w", encoding="utf-8") as out:  # the child keeps its own handle
+        p = subprocess.Popen(cmd, cwd=root / "03-code", env=_app_env(root), stdout=out, stderr=subprocess.STDOUT)
+    return RunningApp(p, port, log)
+
+
+def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
+    res = SmokeResult("local")
+    code = root / "03-code"
+    cmd = _command(entry)
+    env = _app_env(root)
     if entry.kind == "web":
         port = entry.port or DEFAULT_PORT
         if "uvicorn" in cmd[:3]:

@@ -1,0 +1,25 @@
+{# After P6: keep the generated app running and link to it (Valeria, 2026-11-19: "where can I open it?"). #}
+<div id="app-run" class="app-run">
+  <h3>Try the app</h3>
+  {% if entry.kind == "web" %}
+    {% if app.running %}
+      <p>Running at <a href="{{ app.url }}" target="_blank" rel="noopener"><strong>{{ app.url }}</strong></a>
+        {% if entry.health %}· health <a href="{{ app.url.rstrip('/') ~ entry.health }}" target="_blank" rel="noopener"><code>{{ entry.health }}</code></a>{% endif %}</p>
+      <form hx-post="/runs/{{ rid }}/app/stop" hx-target="#app-run" hx-swap="outerHTML"><div class="actions">
+        <a class="button primary" href="{{ app.url }}" target="_blank" rel="noopener">Open the app</a>
+        <button>Stop it</button></div></form>
+    {% else %}
+      {% if app.exit_code is not none %}<div class="notice err">The app stopped (exit code {{ app.exit_code }}).</div>{% endif %}
+      <p class="muted">Starts the generated app locally, the way its container would run it, without secrets.</p>
+      <form hx-post="/runs/{{ rid }}/app/start" hx-target="#app-run" hx-swap="outerHTML"><div class="actions">
+        <button class="primary">Start the app</button></div></form>
+    {% endif %}
+    {% if error %}<div class="notice err">{{ error }}</div>{% endif %}
+    {% if app.log %}<details><summary>App output</summary><pre>{{ app.log }}</pre></details>{% endif %}
+  {% else %}
+    <p class="muted">This is a command-line app — there is nothing to open in a browser. Run it in a terminal:</p>
+    <pre class="code">cd {{ view.values.project_root }}/03-code
+{{ entry.run }} --help</pre>
+  {% endif %}
+  <p class="muted">Or with the generated files: <code>sh 05-deploy/run.sh</code> · <code>docker compose -f 05-deploy/compose.yaml up --build</code> (in <code>{{ view.values.project_root }}</code>).</p>
+</div>
