@@ -16,6 +16,7 @@ import re
 import subprocess
 import sys
 import textwrap
+from collections import Counter
 from pathlib import Path
 
 from env.adapters.base import CheckResult, CodeStructure, CodeSymbol
@@ -27,6 +28,7 @@ PRIMITIVES = {"str": "str", "string": "str", "int": "int", "integer": "int", "fl
               "time": "time", "timedelta": "timedelta", "none": "None", "void": "None", "dict": "dict",
               "uuid": "str", "any": "object", "object": "object", "bytes": "bytes"}
 DATETIME = {"date", "datetime", "time", "timedelta"}
+RESERVED_MODULES = {"main", "web", "templates", "static"}  # the entry point's glue paths (CodeAgent)
 
 
 def snake(name: str) -> str:
@@ -51,9 +53,20 @@ class PythonAdapter:
     package = "app"
 
     # ------------------------------------------------------------------ names
+    def _stems(self, model: ProjectModel) -> dict[str, str]:
+        """Element ID → module name. Two elements whose names give the same module, or a name that is one of
+        the entry point's paths (`main`, `web`, …), get their ID appended, so no file overwrites another."""
+        names = {eid: snake(el.name) for eid, el in [*model.enums.items(), *model.classes.items()]}
+        counts = Counter(names.values())
+        return {eid: f"{stem}_{snake(eid)}" if counts[stem] > 1 or stem in RESERVED_MODULES else stem
+                for eid, stem in names.items()}
+
     def module_of(self, model: ProjectModel, eid: str) -> str:
-        el = model.classes.get(eid) or model.enums.get(eid)
-        return f"{self.package}/{snake(el.name)}.py"
+        return f"{self.package}/{self._stems(model)[eid]}.py"
+
+    def import_of(self, model: ProjectModel, eid: str) -> str:
+        """`from <this> import <ClassName>` for a design class or enumeration."""
+        return f"{self.package}.{self._stems(model)[eid]}"
 
     def _type(self, model: ProjectModel, t: TypeRef | None, needs: set[str]) -> str:
         if t is None:
@@ -80,7 +93,7 @@ class PythonAdapter:
             lines += ["", "if TYPE_CHECKING:"]
             for r in refs:
                 el = model.classes.get(r) or model.enums[r]
-                lines.append(f"    from {self.package}.{snake(el.name)} import {pascal(el.name)}")
+                lines.append(f"    from {self.import_of(model, r)} import {pascal(el.name)}")
         return lines
 
     def _operation(self, model: ProjectModel, o: Operation, needs: set[str], abstract: bool) -> list[str]:
@@ -127,7 +140,7 @@ class PythonAdapter:
             head.insert(2, "from dataclasses import dataclass, field")
         bases_src = f"({', '.join(bases)})" if bases else ""
         # base classes are needed at runtime, not only for type checking
-        runtime = [f"from {self.package}.{snake(model.classes[b].name)} import {pascal(model.classes[b].name)}"
+        runtime = [f"from {self.import_of(model, b)} import {pascal(model.classes[b].name)}"
                    for b in [*c.generalises, *c.implements] if b in model.classes]
         doc = c.description or f"{c.name} (design class {cid})."
         src = [f'"""{name}: {doc}"""', "", *head, *runtime, "", "",

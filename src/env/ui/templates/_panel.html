@@ -13,7 +13,7 @@
   <h2>The draft is not consistent</h2>
   <p class="muted">The agent's draft could not be applied to the model, even after one automatic repair. Nothing was written.</p>
   <ul class="notice err">{% for p in gate.problems %}<li>{{ p }}</li>{% endfor %}</ul>
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <textarea name="feedback" rows="3" placeholder="Optional guidance for the agent, e.g. “Do not put IDs into descriptions”"></textarea>
     <div class="actions"><button class="primary" name="action" value="revise">Draft again</button>
       <button name="action" value="reject">Reject</button></div>
@@ -23,12 +23,12 @@
   <h2>{% if gate.reason == "budget_exhausted" %}LLM budget used up{% else %}An agent call failed{% endif %}</h2>
   <div class="notice err">{{ gate.message }}</div>
   <p class="muted">Nothing was lost — the run is saved at this point.{% if gate.reason == "budget_exhausted" %} Retry tomorrow, or switch to replay mode.{% endif %}</p>
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel"><div class="actions"><button class="primary" name="action" value="retry">Retry {{ gate.step }}</button></div></form>
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><div class="actions"><button class="primary" name="action" value="retry">Retry {{ gate.step }}</button></div></form>
 
 {% elif view.status == "waiting" and gate.gate == "P1.questions" %}
   <h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>
   <p class="muted">The RequirementsAgent found gaps in the description. Answer what you can — empty answers use the stated assumption.</p>
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     {% for q in gate.questions %}{% set i = loop.index0 %}
     <div class="question">
       <strong>{{ q.question }}</strong>
@@ -60,7 +60,7 @@
     </tr>
     {% endfor %}
   </table>
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <h3>Ask for changes</h3>
     <textarea name="feedback" placeholder="e.g. Split REQ-001 into booking and cancelling; the limit is 3 h, not 2 h."></textarea>
     <div class="actions">
@@ -77,7 +77,7 @@
   {% set warn = gate.views|map(attribute="warnings")|sum(start=[]) %}
   {% if warn %}<details class="notice"><summary>{{ warn|length }} reference(s) the agent got wrong were dropped — check them</summary>
     <ul>{% for v in gate.views %}{% for w in v.warnings %}<li><strong>{{ v.title }}:</strong> {{ w }}</li>{% endfor %}{% endfor %}</ul></details>{% endif %}
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <h3>Ask for changes</h3>
     <textarea name="feedback" placeholder="e.g. Add a RoomAdmin class for staff; cancellation must check the 24 h rule in Booking, not in the service."></textarea>
     <div class="actions">
@@ -100,7 +100,7 @@
   {% for d in gate.drift %}<div class="notice err">{{ d }}</div>{% endfor %}
   {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
   {% include "_codeview.html" %}
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <h3>Ask for changes</h3>
     <textarea name="feedback" placeholder="e.g. Store bookings in SQLite; list_bookings must sort by start time."></textarea>
     <div class="actions">
@@ -121,7 +121,7 @@
   {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
   {% set rows = gate.rows %}{% include "_tests.html" %}
   <details><summary>pytest output</summary><pre>{{ gate.output }}</pre></details>
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <h3>Ask for changes</h3>
     <textarea name="feedback" placeholder="e.g. Also test a booking of exactly 2 h; TST-004 expects the wrong error."></textarea>
     <div class="actions">
@@ -136,7 +136,7 @@
   <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
   <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
   {% include "_deploy.html" %}
-  <form hx-post="/runs/{{ rid }}/resume" hx-target="#panel">
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <div class="actions">
       <button class="primary" name="action" value="approve">Approve deployment</button>
       <button name="action" value="retry">Verify again</button>

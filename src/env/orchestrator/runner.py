@@ -36,6 +36,7 @@ class RunView:
     gate: dict | None = None
     values: dict = field(default_factory=dict)
     error: str | None = None
+    checkpoint: str | None = None  # identifies the open gate: a decision for an older gate is refused
 
 
 @dataclass
@@ -137,7 +138,8 @@ class RunManager:
         if run_id in self._errors:
             return RunView(run_id, info.name, "error", values=values, error=self._errors[run_id])
         if state.interrupts:
-            return RunView(run_id, info.name, "waiting", gate=state.interrupts[0].value, values=values)
+            return RunView(run_id, info.name, "waiting", gate=state.interrupts[0].value, values=values,
+                           checkpoint=(state.config or {}).get("configurable", {}).get("checkpoint_id"))
         if state.next:
             return RunView(run_id, info.name, "stopped", values=values)  # crashed mid-node: can be continued
         return RunView(run_id, info.name, "done", values=values)

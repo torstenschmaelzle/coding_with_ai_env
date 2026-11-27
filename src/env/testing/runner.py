@@ -1,7 +1,8 @@
 """Run the generated tests with pytest in a subprocess and map the results back to requirements.
 
-Sandboxing (plan §2.4): a separate process, working directory confined to the project, a timeout, and an
-environment without the OpenRouter key or any other secret — generated code never sees credentials.
+Isolation (plan §2.4): a separate process, working directory in the project, a timeout, and an environment
+without the OpenRouter key or any other secret — generated code never sees credentials. This is not a
+security sandbox: the code runs with the developer's file and network access (NFR-02).
 """
 
 # implements: ENV-41, NFR-02

@@ -110,3 +110,15 @@ def test_unlink(empty):
 def test_operations_on_missing_ids_fail(empty):
     with pytest.raises(PatchError, match="REQ-009"):
         apply_patch(empty, patch(ModelOp(op="update", kind="requirement", id="REQ-009", fields={"name": "x"}, reason="x")))
+
+
+@pytest.mark.req("ENV-02", "ENV-12")
+def test_a_patch_cannot_approve_an_element(empty):
+    """Review 2026-11-19: an `update` could set status "approved" and skip the developer's gate."""
+    m = apply_patch(empty, patch(add_req())).model
+    with pytest.raises(PatchError, match="approval happens at a gate"):
+        apply_patch(m, patch(ModelOp(op="update", kind="requirement", id="REQ-001", fields={"status": "approved"},
+                                     reason="looks good")))
+    r = apply_patch(m, patch(ModelOp(op="update", kind="requirement", id="REQ-001", fields={"status": "suspect"},
+                                     reason="upstream changed")))
+    assert r.model.requirements["REQ-001"].status == "suspect", "other status changes stay possible"

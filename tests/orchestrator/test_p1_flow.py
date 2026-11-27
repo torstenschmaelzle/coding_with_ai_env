@@ -165,3 +165,32 @@ def test_draft_that_stays_invalid_stops_at_an_error_gate_not_a_crash(tmp_path):
     view = to_gate(m, run, "P1")
     assert len(t.calls) == calls + 1, "resuming the error gate re-runs nothing that was already paid for"
     assert "Do not put IDs into descriptions" in t.calls[-1]["messages"][1]["content"]
+
+
+class FailingTransport:
+    """Fails the first `n` calls, then answers from the script."""
+
+    def __init__(self, good, n):
+        self.good, self.n, self.calls = good, n, 0
+
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
+        self.calls += 1
+        if self.calls <= self.n:
+            raise LLMError("LLM provider error 503: overloaded")
+        return self.good.complete(model, messages, temperature, json_mode)
+
+
+@pytest.mark.req("ENV-05", "NFR-06")
+def test_every_failed_retry_stops_at_the_gate_again(tmp_path):
+    """Review 2026-11-19: the gate was an interrupt inside the work node, so after one "retry" the next
+    failure replayed the earlier answer and retried once more without asking."""
+    from tests.fakes import ScriptedTransport
+    t = FailingTransport(ScriptedTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT]}), 3)
+    m, _ = manager(tmp_path, {}, transport=t)
+    run = m.start("rb", DESC)
+    for attempt in (1, 2, 3):
+        view = to_gate(m, run, "error")
+        assert t.calls == attempt, "one LLM call per developer decision, never a silent extra one"
+        assert "node" not in view.gate
+        m.resume(run, {"action": "retry"})
+    to_gate(m, run, "P1")

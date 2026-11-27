@@ -74,4 +74,5 @@ def test_every_diagram_renders_with_clickable_ids(design, tmp_path):
         assert linked <= expected and expected - linked <= created, (key, expected - linked)
         assert not re.search(r">#[A-Z]+-\d+</text>", svg), f"{key}: an ID leaked into the visible text"
     seq = to_svg(render("sequence:SEQ-001", design), cache_dir=tmp_path)
-    assert "&#8804; 2 h" in seq, "the alt guard is visible, not swallowed as a link"
+    # PlantUML writes ≤ as an entity or as UTF-8, depending on the JVM's default charset
+    assert "&#8804; 2 h" in seq or "≤ 2 h" in seq, "the alt guard is visible, not swallowed as a link"

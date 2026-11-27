@@ -61,7 +61,7 @@ def test_web_app_listens_on_all_interfaces_in_the_container():
     d, c = files["05-deploy/Dockerfile"], files["05-deploy/compose.yaml"]
     assert 'CMD ["uvicorn", "app.main:app", "--port", "8000", "--host", "0.0.0.0"]' in d
     assert "EXPOSE 8000" in d and "HEALTHCHECK" in d and "/health" in d
-    assert '- "8000:8000"' in c and "APP_ENV: 'prod'" in c
+    assert '- "8000:8000"' in c and "\"APP_ENV\": \"prod\"" in c
     assert "http://localhost:8000/" in files["05-deploy/README.md"]
 
 
@@ -102,3 +102,100 @@ def test_without_docker_auto_mode_falls_back_to_local(tmp_path, monkeypatch):
     (app / "main.py").write_text("import argparse\nargparse.ArgumentParser().parse_args()\n")
     res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"))
     assert res.mode == "local" and res.ok
+
+
+@pytest.mark.req("ENV-50", "ENV-51")
+def test_deploy_files_and_smoke_test_agree_on_one_port():
+    """Review 2026-11-19: the files fell back to the node's port, the smoke test to 8000."""
+    from env.deploy.render import resolve_port
+    m = _web_model()
+    m.nodes[next(iter(m.nodes))].ports = ["5000:5000"]
+    assert resolve_port(m, Entry("web", "python -m app.main")) == 5000, "the node's port when nothing else says"
+    assert resolve_port(m, Entry("web", "uvicorn app.main:app --port 8081", 9000)) == 8081, "the command wins"
+    assert resolve_port(m, Entry("web", "uvicorn app.main:app --port=8082")) == 8082
+    assert resolve_port(ProjectModel.empty("x"), Entry("web", "python -m app.main")) == 8000
+    assert resolve_port(ProjectModel.empty("x"), Entry("cli", "python -m app.main")) is None
+    assert "EXPOSE 5000" in render_deploy(m, Entry("web", "python -m app.main"))["05-deploy/Dockerfile"]
+
+
+class _ForeignServer:
+    """Stands in for the environment's own UI: answers 200 on every path of a port."""
+
+    def __enter__(self):
+        import http.server
+        import threading
+
+        class Ok(http.server.BaseHTTPRequestHandler):
+            def do_GET(self):
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(b"not the app")
+
+            def log_message(self, *a):
+                pass
+
+        self.server = http.server.HTTPServer(("127.0.0.1", 0), Ok)
+        self.port = self.server.server_address[1]
+        threading.Thread(target=self.server.serve_forever, daemon=True).start()
+        return self
+
+    def __exit__(self, *exc):
+        self.server.shutdown()
+        self.server.server_close()
+
+
+def _web_app(tmp_path, main: str):
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True, exist_ok=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text(main)
+
+
+@pytest.mark.req("ENV-51")
+def test_smoke_test_never_probes_another_program_on_the_app_port(tmp_path):
+    """Review 2026-11-19: the UI runs on 8000 and generated web apps default to 8000 — the smoke test then
+    reached the environment's own UI instead of the app."""
+    with _ForeignServer() as ui:
+        _web_app(tmp_path, "from fastapi import FastAPI\napp = FastAPI()\n\n"
+                           "@app.get('/')\ndef home():\n    return {'app': True}\n")
+        ok = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {ui.port}", ui.port, "/"),
+                           mode="local")
+        assert ok.ok and str(ui.port) not in ok.checks[0].detail, "uvicorn apps are checked on a free port"
+
+        _web_app(tmp_path, "raise SystemExit('boom')\n")
+        broken = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {ui.port}", ui.port, "/"),
+                               mode="local", timeout=3)
+        assert not broken.ok, "the foreign server's 200 never counts for a crashed app"
+
+        own = verify_deploy(tmp_path, Entry("web", "python -m app.main", ui.port, "/"), mode="local")
+        assert not own.ok and "already in use" in own.checks[0].detail
+
+
+@pytest.mark.req("NFR-02", "ENV-51")
+@pytest.mark.parametrize("run, allowed", [
+    ("python -m app.main", True), ("python3 app/main.py --help", True),
+    ("uvicorn app.main:app --host 0.0.0.0 --port 8000", True), ("python -m uvicorn app.main:app --port=8001", True),
+    ("bash -c 'rm -rf ~'", False), ("python -c \"import os; os.system('x')\"", False),
+    ("python -m http.server", False), ("uvicorn evil:app", False), ("python -m app.main; rm -rf /", False),
+    ("python -m app.main $(whoami)", False), ("sh 05-deploy/run.sh", False)])
+def test_only_commands_that_start_the_generated_app_are_run(run, allowed, tmp_path):
+    """Review 2026-11-19: the LLM's start command was executed as given in local P6 mode and in run.sh."""
+    from env.deploy.render import command_problem
+    assert (command_problem(run) is None) == allowed
+    if not allowed:
+        res = verify_deploy(tmp_path, Entry("cli", run), mode="local")
+        assert not res.ok and res.checks[0].name == "start command is allowed"
+
+
+@pytest.mark.req("ENV-50")
+def test_deploy_files_quote_values_correctly():
+    """Review 2026-11-19: env values were written as Python repr (not YAML) and CMD items were not escaped."""
+    import json
+    m = _web_model()
+    m.nodes[next(iter(m.nodes))].env = {"GREETING": "it's \"fine\"", "PATH_HINT": "C:\\srv"}
+    files = render_deploy(m, Entry("web", "uvicorn app.main:app --port 8000", 8000, "/health"))
+    env_lines = [l.strip() for l in files["05-deploy/compose.yaml"].splitlines() if l.strip().startswith('"')]
+    parsed = {k: v for l in env_lines for k, v in json.loads("{" + l + "}").items()}  # JSON ⊂ YAML
+    assert parsed == {"GREETING": "it's \"fine\"", "PATH_HINT": "C:\\srv"}
+    cmd = next(l for l in files["05-deploy/Dockerfile"].splitlines() if l.startswith("CMD "))
+    assert json.loads(cmd[4:]) == ["uvicorn", "app.main:app", "--port", "8000", "--host", "0.0.0.0"]

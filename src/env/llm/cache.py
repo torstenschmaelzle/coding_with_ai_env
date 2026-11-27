@@ -39,6 +39,10 @@ class ResponseCache:
             con.execute("insert or replace into responses values (?,?,?,?,?,?)",
                         (key, text, prompt_tokens, completion_tokens, model, _now()))
 
+    def delete(self, keys: list[str]) -> None:
+        with _db(self.path) as con:
+            con.executemany("delete from responses where key=?", [(k,) for k in keys])
+
 
 class Ledger:
     """Every call, cached or not — feeds the small/medium/large cost table (C6, report)."""

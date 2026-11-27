@@ -145,3 +145,21 @@ def test_phase_bar_follows_the_run_on_every_panel_refresh(tmp_path):
     assert bar, "the panel response re-sends the phase bar out-of-band"
     assert 'aria-current="step">P5 Tests' in bar.group(0)
     assert "✓ P1 Requirements" in bar.group(0) and "✓ P4 Code" in bar.group(0)
+
+
+@pytest.mark.req("ENV-02", "ENV-05")
+def test_a_second_click_never_answers_the_next_gate(ui):
+    """Review 2026-11-19: a double click on "approve" could approve the *next* gate unseen (or hit a 500 when
+    the run was already working)."""
+    import re
+    m, c = ui
+    run = c.post("/runs", data={"name": "rb", "description": "Students book rooms."},
+                 follow_redirects=False).headers["location"].rsplit("/", 1)[-1]
+    m.wait(run)
+    url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', c.get(f"/runs/{run}/panel").text).group(1)
+    assert c.post(url, data={"action": "skip"}).status_code == 200
+    m.wait(run)
+    assert m.view(run).gate["gate"] == "P1"
+    second = c.post(url, data={"action": "approve"})  # the same button again, now that P1 is open
+    assert second.status_code == 409 and "already answered" in second.text
+    assert m.view(run).status == "waiting" and m.view(run).gate["gate"] == "P1", "P1 was not approved unseen"

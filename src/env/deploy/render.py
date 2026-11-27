@@ -8,6 +8,8 @@ from the node; the start command and port come from the entry point P4 recorded.
 
 # implements: ENV-50
 
+import json
+import re
 import shlex
 from dataclasses import dataclass
 
@@ -15,6 +17,7 @@ from env.artefacts.model import ProjectModel
 
 DEPLOY_DIR = "05-deploy"
 DEFAULT_IMAGE = "python:3.12-slim"
+DEFAULT_PORT = 8000
 
 
 @dataclass(frozen=True)
@@ -28,6 +31,42 @@ class Entry:
     def from_summary(cls, e: dict | None) -> "Entry":
         e = e or {}
         return cls(e.get("kind") or "cli", e.get("run") or "python -m app.main", e.get("port"), e.get("health"))
+
+
+_PY = ("python", "python3")
+_APP_MODULE = re.compile(r"^app(\.[a-z_][a-z0-9_]*)*$")
+_APP_FILE = re.compile(r"^app(/[a-z_][a-z0-9_]*)*\.py$")
+_ASGI = re.compile(r"^app(\.[a-z_][a-z0-9_]*)*:[A-Za-z_][A-Za-z0-9_]*$")
+_ARG = re.compile(r"^[A-Za-z0-9_.:/=,@+-]+$")  # plain options and values, nothing a shell would interpret
+
+
+def command_problem(run: str) -> str | None:
+    """Why the start command is not allowed, or None. The LLM proposes it and the smoke test (and `run.sh`)
+    execute it, so it may only start the generated app: `python -m app…`, `python app/….py` or
+    `uvicorn app…:app` (also as `python -m uvicorn`), followed by plain arguments."""
+    try:
+        cmd = shlex.split(run)
+    except ValueError as e:
+        return f"cannot parse the start command ({e})"
+    if cmd[:1] == ["uvicorn"] or (cmd[:1] and cmd[0] in _PY and cmd[1:3] == ["-m", "uvicorn"]):
+        rest = cmd[1:] if cmd[0] == "uvicorn" else cmd[3:]
+        ok = bool(rest) and bool(_ASGI.match(rest[0]))
+    elif cmd[:1] and cmd[0] in _PY and cmd[1:2] == ["-m"]:
+        rest = cmd[3:]
+        ok = len(cmd) > 2 and bool(_APP_MODULE.match(cmd[2]))
+    elif cmd[:1] and cmd[0] in _PY:
+        rest = cmd[2:]
+        ok = len(cmd) > 1 and bool(_APP_FILE.match(cmd[1]))
+    else:
+        return f"start command must run the generated app with python or uvicorn, got {run!r}"
+    if not ok:
+        return f"start command must start the generated `app` package, got {run!r}"
+    bad = [a for a in rest if not _ARG.match(a)]
+    return f"start command has arguments that are not allowed: {bad}" if bad else None
+
+
+def default_command(kind: str, port: int | None = None) -> str:
+    return f"uvicorn app.main:app --port {port or DEFAULT_PORT}" if kind == "web" else "python -m app.main"
 
 
 def _container_target(model: ProjectModel) -> tuple[str | None, str | None]:
@@ -47,12 +86,32 @@ def container_command(entry: Entry) -> list[str]:
     return cmd
 
 
+def command_port(run: str) -> int | None:
+    """The `--port N` / `--port=N` of a start command, if it names one."""
+    cmd = shlex.split(run)
+    for i, arg in enumerate(cmd):
+        value = cmd[i + 1] if arg == "--port" and i + 1 < len(cmd) else arg[7:] if arg.startswith("--port=") else ""
+        if value.isdigit():
+            return int(value)
+    return None
+
+
+def resolve_port(model: ProjectModel, entry: Entry) -> int | None:
+    """The one port the deployment files and the smoke test both use. The start command wins (it is what
+    really runs), then the entry point's port, then the container node's; a web app defaults to 8000."""
+    nid, _ = _container_target(model)
+    node = model.nodes.get(nid) if nid else None
+    node_port = next((int(p.split(":")[-1]) for p in (node.ports if node else []) if p.split(":")[-1].isdigit()), None)
+    port = command_port(entry.run) or entry.port or node_port
+    return port or (DEFAULT_PORT if entry.kind == "web" else None)
+
+
 def render_deploy(model: ProjectModel, entry: Entry) -> dict[str, str]:
     nid, aid = _container_target(model)
     node = model.nodes.get(nid) if nid else None
     trace = ", ".join(x for x in (aid, nid) if x) or "no deployment element"
     image = (node.image if node and node.image and node.image.startswith("python") else None) or DEFAULT_IMAGE
-    port = entry.port or next((int(p.split(":")[-1]) for p in (node.ports if node else []) if p.split(":")[-1].isdigit()), None)
+    port = resolve_port(model, entry)
     health = entry.health or (node.healthcheck if node else None)
     cmd = container_command(entry)
     service = (node.name if node else "app").lower().replace(" ", "-") or "app"
@@ -66,14 +125,15 @@ def render_deploy(model: ProjectModel, entry: Entry) -> dict[str, str]:
         if health and health.startswith("/"):
             docker.append(f'HEALTHCHECK --interval=10s --timeout=3s CMD python -c "import urllib.request; '
                           f"urllib.request.urlopen('http://localhost:{port}{health}')\"")
-    docker.append("CMD [" + ", ".join(f'"{c}"' for c in cmd) + "]")
+    docker.append("CMD " + json.dumps(cmd))  # exec form is a JSON array: quotes and backslashes escaped
 
     compose = [f"# trace: {trace}", "services:", f"  {service}:",
                "    build:", "      context: ..", "      dockerfile: 05-deploy/Dockerfile"]
     if entry.kind == "web" and port:
         compose += ["    ports:", f'      - "{port}:{port}"']
     if node and node.env:
-        compose += ["    environment:"] + [f"      {k}: {v!r}" for k, v in sorted(node.env.items())]
+        # a JSON string is a valid YAML double-quoted scalar; Python's repr is not (e.g. "it's")
+        compose += ["    environment:"] + [f"      {json.dumps(k)}: {json.dumps(v)}" for k, v in sorted(node.env.items())]
     if entry.kind == "cli":
         compose += ["    stdin_open: true", "    tty: true"]
 
