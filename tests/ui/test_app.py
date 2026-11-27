@@ -196,3 +196,20 @@ def test_a_change_request_from_the_code_gate_shows_what_became_suspect(tmp_path)
     panel = c.get(f"/runs/{run}/panel").text
     assert "Requirements — review one at a time" in panel, "back to the earliest phase that changed"
     assert "change request: The limit is 3 h" in panel and "Booking lasts at most 3 h" in panel
+
+
+@pytest.mark.req("ENV-60", "ENV-03")
+def test_tickets_are_opened_and_shown_after_deployment(tmp_path):
+    import re
+    from tests.orchestrator.test_tickets import deployed
+    m, run, _, _ = deployed(tmp_path)
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Deployed and running" in panel and "Open a ticket" in panel and "No tickets yet." in panel
+    assert '<option value="app/booking.py">' in panel and '<option value="REQ-002">' in panel
+    url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
+    c.post(url, data={"action": "open_ticket", "kind": "bug", "target": "REQ-002",
+                      "feedback": "A booking of 3 h is accepted"})
+    m.wait(run)
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "CR-001" in panel and "A booking of 3 h is accepted" in panel and "Work on CR-001" in panel

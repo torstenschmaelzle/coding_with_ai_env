@@ -156,9 +156,11 @@ def p5_items(root: Path, approvals: dict, notes: dict | None = None, suspect: di
     for rel in project_files(root):
         if not rel.endswith(".py"):
             continue
-        group = "Shared" if rel.endswith("conftest.py") else "Tests per requirement"
+        group = "Shared" if rel.endswith("conftest.py") else \
+            "Regression tests" if rel.startswith("regression/") else "Tests per requirement"
         rid = names.get(rel)
         items.append({**_item(rel, "test_module", group, rid or rel.rsplit("/", 1)[-1], [rid] if rid else [],
                               file_status(root / rel, rel, approvals, suspect), suspect.get(rel) or notes.get(rel, "")),
                       "requirement": rid})
-    return sorted(items, key=lambda i: (i["group"] == "Shared", i["key"]))
+    order = ["Tests per requirement", "Regression tests", "Shared"]
+    return sorted(items, key=lambda i: (order.index(i["group"]), i["key"]))

@@ -293,23 +293,72 @@
 {% elif view.status == "waiting" and gate.gate == "P6" %}
   <h2>Deployment — review and approve <span class="chip">{{ gate.mode }}</span></h2>
   <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
-  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}{% if c.blocking == false %} (reported, not blocking){% endif %}</span></li>{% endfor %}</ul>
+  {% for r in gate.repairs %}
+    <div class="notice{{ '' if r.changed else ' err' }}"><strong>Repair round {{ r.round }} · {{ r.classification }}</strong> — {{ r.explanation }}
+      {% if r.frames %}<div class="muted">Located: {% for f in r.frames %}<code>{{ f }}</code>{% if not loop.last %} ← {% endif %}{% endfor %}</div>{% endif %}
+      <div>{% if r.changed %}Changed <code>{{ r.changed }}</code>: {{ r.fix }}{% else %}No code was changed{% if r.classification == "SPEC_AMBIGUITY" %} — the requirement must be clarified first{% if r.ticket %} (ticket <span class="id">{{ r.ticket }}</span> opened){% endif %}{% endif %}.{% endif %}</div></div>
+  {% endfor %}
   {% include "_app_run.html" %}
   {% include "_deploy.html" %}
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
     <div class="actions">
-      <button class="primary" name="action" value="approve">Approve deployment</button>
+      {% if "approve" in gate.options %}<button class="primary" name="action" value="approve">Approve deployment</button>
+      {% else %}{% if "repair" in gate.options %}<button class="primary" name="action" value="repair">Let the FailureAnalyst repair it (round {{ gate.repair_rounds + 1 }} of {{ gate.max_repair_rounds }})</button>{% endif %}
+        {% if "ship_anyway" in gate.options %}<button name="action" value="ship_anyway">Ship anyway — opens a bug ticket</button>{% endif %}
+        <span class="notice err">The app does not run yet, so it cannot be approved as deployed.{% if "repair" not in gate.options and gate.repair_rounds %} The automatic repairs are used up — change something earlier, ship it with a ticket, or reject.{% endif %}</span>{% endif %}
       <button name="action" value="retry">Verify again</button>
       <button class="danger" name="action" value="reject">Reject</button>
     </div>
   </form>
   {% include "_change_earlier.html" %}
 
+{% elif view.status == "waiting" and gate.gate == "P7" %}
+  {% set d = gate.deploy %}
+  <h2>Deployed and running <span class="chip st-approved">P7 maintenance</span></h2>
+  <p class="muted">Deployment committed as <span class="id">{{ (view.values.deploy_commit or "")[:7] }}</span>. From here on every change is a ticket: a requirement or design ticket goes back through the phases with impact analysis, a code ticket changes its file and goes through review, a bug ticket is first reproduced by a failing test. A ticket closes when the deployment with its fix runs.</p>
+  <ul class="checks">{% for c in d.checks or [] %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  {% include "_app_run.html" %}
+  <h3>Tickets</h3>
+  {% if not gate.tickets %}<p class="muted">No tickets yet.</p>{% endif %}
+  {% for t in gate.tickets %}
+    <article class="ticket {{ 'open' if t.open else 'done' }}">
+      <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|replace("_", " ") }}</span>
+        <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}</span></header>
+      <p>{{ t.text }}</p>
+      {% if t.evidence %}<details><summary>Evidence</summary><pre>{{ t.evidence }}</pre></details>{% endif %}
+      <details><summary>History</summary><ul class="ac">{% for h in t.history %}<li>{{ h.ts }} · <strong>{{ h.state|replace("_", " ") }}</strong>{% if h.note %} — {{ h.note }}{% endif %}</li>{% endfor %}</ul></details>
+      {% if t.open %}
+      <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><input type="hidden" name="item" value="{{ t.id }}">
+        <div class="actions"><button class="primary" name="action" value="work_ticket">Work on {{ t.id }}</button>
+          <button name="action" value="reject_ticket" class="quiet">Reject</button></div></form>
+      {% endif %}
+    </article>
+  {% endfor %}
+  <details class="phase-actions" open>
+    <summary>Open a ticket</summary>
+    <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+      <div class="row">
+        <label class="muted">Kind <select name="kind">
+          <option value="bug">Bug — something does not work</option>
+          <option value="requirement">Requirement — what the app must do changes</option>
+          <option value="design">Design — a diagram should change</option>
+          <option value="code">Code — one file should change</option></select></label>
+        <label class="muted">About <select name="target"><option value="">(the agent finds it)</option>
+          <optgroup label="Requirements">{% for e in gate.earlier if e.phase == "P1" %}<option value="{{ e.key }}">{{ e.title }}</option>{% endfor %}</optgroup>
+          <optgroup label="Diagrams">{% for e in gate.earlier if e.phase == "P2" %}<option value="{{ e.key }}">{{ e.title }}</option>{% endfor %}</optgroup>
+          <optgroup label="Files">{% for f in ticket_files or [] %}<option value="{{ f }}">{{ f }}</option>{% endfor %}</optgroup></select></label>
+      </div>
+      <textarea name="feedback" rows="3" placeholder="What is wrong or should change? For a bug: what you did, what happened, what you expected."></textarea>
+      <div class="actions"><button class="primary" name="action" value="open_ticket">Open the ticket</button></div>
+    </form>
+  </details>
+
 {% elif view.status == "done" and view.values.deploy_commit %}
   <h2>Project complete</h2>
   <p class="muted">Deployment committed as <span class="id">{{ view.values.deploy_commit[:7] }}</span>. Requirements, design, code, tests and deployment are approved and traced; change requests and drift checks are P7.</p>
   {% set gate = view.values.deploy_summary %}
-  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else 'bad' }}">{{ "✓" if c.ok else "✗" }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
+  <ul class="checks">{% for c in gate.checks %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}{% if c.blocking == false %} (reported, not blocking){% endif %}</span></li>{% endfor %}</ul>
   {% include "_deploy.html" %}
   {% include "_app_run.html" %}
   {% set rows = view.values.test_summary.rows %}{% include "_tests.html" %}

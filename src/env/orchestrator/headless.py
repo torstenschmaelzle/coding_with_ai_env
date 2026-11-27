@@ -49,6 +49,10 @@ def drive(manager: RunManager, run_id: str, script: dict | None = None, timeout:
             return out
         gate = view.gate or {}
         name = gate.get("gate")
+        if name == "P7":  # deployed and running: the run waits for tickets — for a script that is the end
+            out.steps.append("P7: deployed, waiting for tickets")
+            out.status, out.final = "done", view
+            return out
         if name == "P1.questions":
             answers = rounds.pop(0) if rounds else None
             msg = {"action": "answer", "answers": answers} if answers else {"action": "skip"}

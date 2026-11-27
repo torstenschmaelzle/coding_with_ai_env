@@ -5,6 +5,7 @@ from pathlib import Path
 import pytest
 
 from env.artefacts.model import ProjectModel
+from env.artefacts.store import ArtefactStore
 from env.artefacts.ops import ModelOp, ModelPatch, apply_patch
 from env.deploy.render import Entry, render_deploy
 from env.deploy.verify import verify_deploy
@@ -32,15 +33,18 @@ def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
     m, run, view = at_p6_gate(tmp_path)
     g = view.gate
     assert g["ok"] and g["mode"] == "local"
-    assert [c["name"] for c in g["checks"]] == ["CLI answers --help"]
+    assert [c["name"] for c in g["checks"]] == ["CLI answers --help", "CLI starts without crashing",
+                                                "generated tests pass"]
+    assert g["options"][0] == "approve", "every blocking check passed"
+    tests = g["checks"][-1]
+    assert not tests["blocking"] and tests["detail"] == "1 of 2 passed", "P5's decision, reported again"
     docker = g["files"]["05-deploy/Dockerfile"]
     assert docker.startswith("# trace: ART-001, NOD-002"), "every deploy file names the design elements it realises"
     assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
     assert "dockerfile: 05-deploy/Dockerfile" in g["files"]["05-deploy/compose.yaml"]
     m.resume(run, {"action": "approve"})
-    m.wait(run)
-    v = m.view(run)
-    assert v.status == "done" and v.values["phase"] == "P7"
+    v = to_gate(m, run, "P7")
+    assert v.values["phase"] == "P7" and v.gate["tickets"] == [], "deployed: the run waits for tickets"
     files = subprocess.run(["git", "-C", v.values["project_root"], "ls-files", "05-deploy"],
                            capture_output=True, text=True).stdout.split()
     assert set(files) == {"05-deploy/Dockerfile", "05-deploy/compose.yaml", "05-deploy/run.sh", "05-deploy/README.md"}
@@ -225,3 +229,130 @@ def test_the_generated_web_app_can_be_started_and_opened(tmp_path):
         start_app(tmp_path, Entry("web", "bash -c evil"))
     with pytest.raises(ValueError, match="command-line app"):
         start_app(tmp_path, Entry("cli", "python -m app.main"))
+
+
+@pytest.mark.req("ENV-51")
+def test_a_page_that_fails_makes_the_deployment_fail(tmp_path):
+    """ADR 0015: an app that answers its health check but crashes on a real page is not deployed."""
+    _web_app(tmp_path, "from fastapi import FastAPI\napp = FastAPI()\n\n@app.get('/health')\ndef health():\n"
+                       "    return {'ok': True}\n\n@app.get('/')\ndef home():\n    return {'home': 1}\n\n"
+                       "@app.get('/rooms')\ndef rooms():\n    return 1 / 0\n")
+    port = _free_port()
+    res = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
+    by = {c.name: c for c in res.checks}
+    assert by["app answers its health check"].ok and by["home page loads"].ok
+    assert not by["GET /rooms"].ok and by["GET /rooms"].detail == "HTTP 500"
+    assert not by["no error in the app's output"].ok and "ZeroDivisionError" in by["no error in the app's output"].detail
+    assert not res.ok
+
+
+@pytest.mark.req("ENV-51")
+def test_a_cli_that_crashes_on_start_is_not_deployed_but_one_that_waits_for_input_is(tmp_path):
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "main.py").write_text("import sys\nif '--help' in sys.argv:\n    print('usage')\n    sys.exit(0)\n"
+                                 "import json\njson.load(open('tasks.json'))\n")
+    res = verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local")
+    crash = next(c for c in res.checks if c.name == "CLI starts without crashing")
+    assert not crash.ok and "FileNotFoundError" in crash.detail and not res.ok, "--help alone hid the crash"
+    (app / "main.py").write_text("name = input('Task: ')\nprint(name)\n")  # EOF on empty input is not a crash
+    assert next(c for c in verify_deploy(tmp_path, Entry("cli", "python -m app.main"), mode="local").checks
+                if c.name == "CLI starts without crashing").ok
+
+
+@pytest.mark.req("ENV-51", "ENV-02")
+def test_the_deployment_gate_offers_no_approval_while_the_app_does_not_run(tmp_path, monkeypatch):
+    import tests.fakes_code as fc
+    crashing = dict(fc.ENTRY, files=[{"path": "app/main.py", "content": "raise RuntimeError('boom on start')\n"}])
+    monkeypatch.setattr(fc, "ENTRY", crashing)
+    m, run, view = at_p6_gate(tmp_path)
+    assert not view.gate["ok"] and "approve" not in view.gate["options"]
+    m.resume(run, {"action": "approve"})  # refused: the gate does not offer it
+    m.wait(run)
+    assert m.view(run).status == "waiting" and m.view(run).gate["gate"] == "P6"
+
+
+ANALYSIS = {"classification": "CODE_BUG", "explanation": "main.py raises on start", "file": "app/main.py",
+            "fix": "Start the argument parser instead of raising"}
+
+
+def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS):
+    import tests.fakes_code as fc
+    good = fc.ENTRY
+    monkeypatch.setattr(fc, "ENTRY", dict(good, files=[{"path": "app/main.py", "content": "raise RuntimeError('boom')\n"}]))
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                            "failure.analyse": [analysis], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local")
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4", "P5"))
+    view = to_gate(m, run, "P6")
+    monkeypatch.setattr(fc, "ENTRY", good)  # what the CodeAgent writes when asked to repair the entry point
+    return m, run, view, t
+
+
+@pytest.mark.req("ENV-42", "ENV-51", "NFR-06")
+def test_a_failing_deployment_is_repaired_inside_p6(tmp_path, monkeypatch):
+    m, run, view, t = at_failing_p6(tmp_path, monkeypatch)
+    assert view.gate["options"][0] == "repair" and "approve" not in view.gate["options"]
+    m.resume(run, {"action": "repair"})
+    view = to_gate(m, run, "P6")
+    analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
+    assert "app/main.py:1" in analyse and "RuntimeError: boom" in analyse, "the traceback was located"
+    rep = view.gate["repairs"][0]
+    assert (rep["round"], rep["classification"], rep["changed"]) == (1, "CODE_BUG", "app/main.py, requirements.txt")
+    assert view.gate["ok"] and view.gate["options"][0] == "approve", "the repaired app runs"
+    kinds = [e["kind"] for e in m.events(run)]
+    assert "repair_round" in kinds and "check_failed" in kinds
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_repairs_are_bounded_and_an_ambiguous_spec_changes_no_code(tmp_path, monkeypatch):
+    unclear = dict(ANALYSIS, classification="SPEC_AMBIGUITY", explanation="REQ-002 does not say what happens at 2 h")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, unclear)
+    main = Path(view.values["project_root"]) / "03-code" / "app" / "main.py"
+    for rnd in (1, 2):
+        m.resume(run, {"action": "repair"})
+        view = to_gate(m, run, "P6")
+        assert view.gate["repairs"][-1]["changed"] is None and "boom" in main.read_text()
+    assert "repair" not in view.gate["options"], "after two rounds the developer decides"
+
+
+@pytest.mark.req("ENV-42")
+def test_a_traceback_is_located_down_to_the_design_element(tmp_path):
+    from env.adapters.python import PythonAdapter
+    from env.agents.failure import locate
+    from tests.render.test_views import design as _design  # noqa: F401
+    code = tmp_path / "03-code"
+    (code / "app").mkdir(parents=True)
+    (code / "app" / "booking.py").write_text("class Booking:  # trace: CLS-002\n    def cancel(self, now):  # trace: OP-001\n"
+                                             "        x = 1\n        return 1 / 0\n")
+    out = (f'Traceback (most recent call last):\n  File "/usr/lib/python3.12/runpy.py", line 9, in run\n'
+           f'  File "{code / "app" / "booking.py"}", line 4, in cancel\nZeroDivisionError: division by zero\n')
+    frames = locate(out, tmp_path, PythonAdapter())
+    assert [(f.file, f.line, f.symbol, f.trace_id) for f in frames] == [("app/booking.py", 4, "Booking.cancel", "OP-001")]
+
+
+@pytest.mark.req("ENV-51", "ENV-60")
+def test_shipping_an_app_that_does_not_run_opens_a_ticket(tmp_path, monkeypatch):
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch)
+    assert "ship_anyway" in view.gate["options"]
+    m.resume(run, {"action": "ship_anyway"})
+    view = to_gate(m, run, "P7")
+    [t] = view.gate["tickets"]
+    assert (t["kind"], t["source"], t["state"]) == ("bug", "smoke_test", "open")
+    assert "does not pass its checks" in t["text"] and "boom" in t["evidence"], "the failure is the evidence"
+    assert any(e["kind"] == "deployed" and "WITHOUT" in e["msg"] for e in m.events(run))
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_an_ambiguous_requirement_found_while_repairing_becomes_a_ticket(tmp_path, monkeypatch):
+    unclear = dict(ANALYSIS, classification="SPEC_AMBIGUITY", explanation="REQ-002 does not say what happens at 2 h")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, unclear)
+    m.resume(run, {"action": "repair"})
+    view = to_gate(m, run, "P6")
+    rep = view.gate["repairs"][0]
+    assert rep["ticket"] == "CR-001"
+    t = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
+    assert (t.kind, t.source, t.text) == ("requirement", "failure_analyst", "REQ-002 does not say what happens at 2 h")

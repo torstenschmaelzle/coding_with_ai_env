@@ -10,11 +10,14 @@ with exit code 0. Secrets are never passed to the started process.
 
 import os
 import shlex
+import json
+import re
 import shutil
 import socket
 import subprocess
 import sys
 import time
+import urllib.error
 import urllib.request
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -29,6 +32,10 @@ class Check:
     name: str
     ok: bool
     detail: str = ""
+    blocking: bool = True  # a failed blocking check means: not deployed (ADR 0015); others are reported
+
+
+TRACEBACK = "Traceback (most recent call last)"
 
 
 @dataclass
@@ -39,7 +46,7 @@ class SmokeResult:
 
     @property
     def ok(self) -> bool:
-        return bool(self.checks) and all(c.ok for c in self.checks)
+        return bool(self.checks) and all(c.ok for c in self.checks if c.blocking)
 
 
 def docker_available() -> bool:
@@ -154,6 +161,51 @@ def start_app(project_root: Path | str, entry: Entry) -> RunningApp:
     return RunningApp(p, port, log)
 
 
+def _get(url: str, timeout: float = 5) -> tuple[int | None, str]:
+    """One GET: (status, body or error). A 4xx/5xx is an answer, not an exception."""
+    try:
+        with urllib.request.urlopen(url, timeout=timeout) as r:
+            return r.status, r.read(2000).decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(2000).decode(errors="replace")
+    except Exception as e:  # noqa: BLE001 — connection refused, reset, timeout
+        return None, f"{type(e).__name__}: {e}"
+
+
+ROUTES = """import importlib, json, sys
+mod, _, attr = sys.argv[1].partition(":")
+app = getattr(importlib.import_module(mod), attr or "app")
+paths = {r.path for r in getattr(app, "routes", []) if "GET" in (getattr(r, "methods", None) or set())}
+print(json.dumps(sorted(p for p in paths if "{" not in p and p not in ("/docs", "/redoc", "/openapi.json",
+                                                                    "/docs/oauth2-redirect"))))
+"""
+
+
+def _routes(root: Path, entry: Entry) -> list[str]:
+    """The GET pages of a web app that need no parameters — every one of them must load (ADR 0015)."""
+    target = next((a for a in shlex.split(entry.run) if re.match(r"^app(\.\w+)*:\w+$", a)), "app.main:app")
+    try:
+        r = subprocess.run([sys.executable, "-c", ROUTES, target], cwd=root / "03-code", env=_app_env(root),
+                           capture_output=True, text=True, timeout=30)
+        return json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 and r.stdout.strip() else []
+    except (subprocess.TimeoutExpired, ValueError, IndexError):
+        return []
+
+
+def _crashed(output: str) -> str | None:
+    """Where a Python traceback in `output` ended — the exception and the last frame — unless the program only
+    hit the end of its (empty) input. Server log lines after the traceback are ignored."""
+    if TRACEBACK not in output:
+        return None
+    tail = output[output.rindex(TRACEBACK):].splitlines()
+    noise = (" ", "\t", "Traceback", "INFO:", "WARNING:", "During handling", "The above exception")
+    exc = [l for l in tail if l.strip() and not l.startswith(noise)]
+    if not exc or exc[0].startswith(("EOFError", "KeyboardInterrupt")):
+        return None
+    frames = [l.strip() for l in tail if l.strip().startswith("File ")]
+    return "\n".join([*frames[-1:], exc[0]])
+
+
 def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
     res = SmokeResult("local")
     code = root / "03-code"
@@ -177,12 +229,23 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             if ok:
                 ok2, detail2 = _probe_http(f"http://127.0.0.1:{port}/", 5)
                 res.checks.append(Check("home page loads", ok2, detail2))
+                for path in [r for r in _routes(root, entry) if r not in ("/", entry.health)][:20]:
+                    status, body = _get(f"http://127.0.0.1:{port}{path}")
+                    res.checks.append(Check(f"GET {path}", status is not None and status < 500,
+                                            f"HTTP {status}" if status else body[:200]))
+                if p.poll() is not None:
+                    res.checks.append(Check("app keeps running", False, f"it exited with code {p.returncode}"))
         finally:
             p.terminate()
             try:
-                res.log = (p.communicate(timeout=5)[0] or "")[-3000:]
+                full = p.communicate(timeout=5)[0] or ""
             except subprocess.TimeoutExpired:
                 p.kill()
+                full = ""
+        res.log = full[-3000:]
+        crash = _crashed(full)
+        if crash:  # a page that failed with 500 leaves its traceback in the server output
+            res.checks.append(Check("no error in the app's output", False, crash))
     else:
         try:
             r = subprocess.run([*cmd, "--help"], cwd=code, env=env, capture_output=True, text=True, timeout=timeout)
@@ -190,6 +253,15 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             res.log = (r.stdout + r.stderr)[-3000:]
         except subprocess.TimeoutExpired:
             res.checks.append(Check("CLI answers --help", False, f"no answer within {timeout:.0f} s"))
+        try:  # really start it: no arguments, no input — a traceback is a crash, waiting for input is fine
+            r = subprocess.run(cmd, cwd=code, env=env, capture_output=True, text=True, timeout=10,
+                               stdin=subprocess.DEVNULL)
+            out = r.stdout + r.stderr
+            crash = _crashed(out)
+            res.checks.append(Check("CLI starts without crashing", crash is None, crash or f"exit code {r.returncode}"))
+            res.log += "\n" + out[-2000:]
+        except subprocess.TimeoutExpired:
+            res.checks.append(Check("CLI starts without crashing", True, "still running after 10 s (waits for input)"))
     return res
 
 

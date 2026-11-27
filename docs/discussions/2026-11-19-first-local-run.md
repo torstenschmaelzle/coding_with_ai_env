@@ -75,7 +75,55 @@ Not built from ADR 0014: the deterministic PlantUML parser for use case / class 
 edits of every diagram go through the DesignAgent as a delta request instead; an impact *preview* before
 a change is applied (the impact is shown right after, in the activity feed and as suspect items).
 
+## Maintenance: a crashed app, tickets, reproduce-first
+
+Valeria ran an app produced with `fix/review-findings`: it crashed although it had passed P6. The P6 gate
+offers "Approve" even when a check failed, and the check is shallow (`--help` for a CLI, health + `/` for a
+web app). Questions: should a non-working app count as deployed, with the fix being maintenance? How would a
+ticketing system work — who writes tickets, to whom? The lecturer's rule for bugs: reproduce first, add a
+test that would catch it again, then fix. Can we build that without being able to inject bugs?
+
+- **Agreed direction:** a deployment that does not run is not done — P6 gets a stronger check, no approval
+  while it fails, and its own bounded repair loop (FailureAnalyst + CodeAgent). Maintenance starts after the
+  first deployment that passes, and runs on tickets (`ChangeRequest` in the project model, not an external
+  system), written by the developer or by the environment (failed check, FailureAnalyst), worked off with
+  the ADR 0014 machinery. Bug tickets: regression test first, it must fail, then fix, then it must pass and
+  stays.
+- **No "inject bug" button** (Valeria): the demo shows real behaviour; the workflow is proven by automated
+  tests of the environment with scripted buggy projects. Editing a file in the P4 review already lets a
+  developer introduce a bug (ENV-43).
+- **Logging:** activity feed, LLM ledger, patch log and one git commit per approved phase exist. Missing:
+  typed turning-point events, the run's history inside the project folder (today only in the git-ignored
+  `.env-home/`), a server log for the environment's own errors.
+- → ADR [0015](../decisions/0015-working-deployment-tickets-and-reproduce-first.md) proposed; Q24.
+
+## Implementation of ADR 0015 (branch `feat/working-deployment-tickets`)
+
+Valeria reviewed ADRs 0013–0015 ("all of the ADRs are good") and asked for 0015 to be built. Torsten still
+has to confirm them (Q19, Q23, Q24), so they stay *Proposed*. Built:
+
+- **P6:** every GET page without parameters must load, a CLI is really started (traceback = crash), the
+  generated tests run against the deployed code (reported, not blocking — P5 decided on them). No approval
+  while a blocking check fails — enforced in the graph, not only in the UI. Repair rounds (≤ 2):
+  FailureAnalyst locates the failure through the traceback and `# trace:`, the CodeAgent fixes one file.
+  "Ship anyway" opens a bug ticket; a `SPEC_AMBIGUITY` opens a requirement ticket.
+- **P7:** after a running deployment the run waits at the ticket queue. Requirement/design tickets →
+  change request (ADR 0014); code tickets → that file, then P4 review; bug tickets → regression test must
+  fail (else `cannot_reproduce`, no fix) → fix → regression green and no other test broken → P4 review →
+  forward; the deployment that contains the fix closes the ticket with its commit. Regression tests stay in
+  `04-tests/regression/`.
+- **Logging:** typed events, `history/events.jsonl` committed with every phase, `server.log` with
+  tracebacks.
+- Proven by automated tests with a scripted project that breaks the 2 h rule (red → fix → green, test
+  kept) and one whose "regression test" passes (no fix attempted).
+
+Different from the ADR text: the P6 checks are named by page or command, not by use case (there is no
+deterministic mapping from a use case to a route yet); a P6 repair is accepted by approving the deployment,
+not file by file in P4 (bug fixes in P7 do go through P4); no `gate_opened` event (gates are pure interrupt
+nodes and would log twice on resume); tickets from a later test run (source `test_run`) are not opened
+automatically yet.
+
 ## Open questions
 
-- Q22, Q23 in [open questions](../open-questions.md).
+- Q22, Q23, Q24 in [open questions](../open-questions.md).
 - ADR 0013 (deltas) is a prerequisite for ADR 0014 stage 2 and is still *Proposed* (Q19).
