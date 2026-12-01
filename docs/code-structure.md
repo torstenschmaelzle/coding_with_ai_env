@@ -19,7 +19,7 @@ src/env/
   consistency/    rules, drift detection, repair, impact analysis, sync baseline
   adapters/       LanguageAdapter interface; python/ (ast), llm_fallback/
   testing/        test-plan derivation, runner, results, demo mutants
-  deploy/         Jinja templates, rendering, verification
+  deploy/         Jinja templates, rendering, run check
   mcp/            MCP server env-tools
   ui/             FastAPI app, templates, static
   cli.py          env run | demo check | demo reset | metrics

@@ -63,7 +63,7 @@ PDF section or ADR the requirement comes from.
 | ID | Requirement | Prio | Source |
 |---|---|---|---|
 | ENV-50 | The environment generates deployment artefacts (e.g. Dockerfile + compose, or start script + config) consistent with the deployment diagram. | M | P6 |
-| ENV-51 | The environment verifies the deployment runs (build + smoke test) and reports the result. | M | P6 |
+| ENV-51 | The environment checks that the deployment runs (build + smoke test) and reports the result. | M | P6 |
 
 ### P7 — Maintenance and consistency
 
@@ -101,3 +101,4 @@ PDF section or ADR the requirement comes from.
 | 2026-11-09 | v0.1 drafted from the assignment and ADR 0001–0003 | Torsten (with Claude) |
 | 2026-11-12 | v0.2: NFR-02 sandbox aligned with plan §2.4 (subprocess, not container); NFR-03 rewritten — the instructors allow only the lab key, so robustness comes from replay cache + fallback video, not a second provider ([discussion](../discussions/2026-11-12-documentation-workflow.md)) | Torsten (with Claude Code) |
 | 2026-11-19 | v0.3: NFR-02 says what the isolation is and is not (no security sandbox) and that P6 only starts the generated app — found in the code review of 19 Nov | Valeria (with Claude Code) |
+| 2026-12-01 | v0.4: ENV-51 says *checks* instead of *verifies*: a build and smoke test are checks, not a proof (lecture remark 30 Nov, [glossary](../glossary.md)) | Torsten (with Claude Code) |
