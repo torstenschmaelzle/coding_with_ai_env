@@ -38,3 +38,4 @@ what C4 graders look for.
 | [0020](0020-p3-design-critique.md) | P3 design critique: findings the developer ticks become a design change set | Proposed | 2026-12-01 |
 | [0021](0021-cost-per-phase-and-ticket.md) | Cost per phase and per ticket: the ledger books every call to its run and ticket | Proposed | 2026-12-01 |
 | [0022](0022-test-strength-by-seeded-faults.md) | Test strength per requirement: faults seeded automatically into the code a requirement traces to | Proposed | 2026-12-01 |
+| [0023](0023-undo-a-change-set.md) | Undo a change set: back to the commit before the ticket, as a new commit | Proposed | 2026-12-02 |

@@ -381,6 +381,7 @@
   <p class="muted">Deployment committed as <span class="id">{{ (view.values.deploy_commit or "")[:7] }}</span>. From here on every change is a ticket: a requirement or design ticket goes back through the phases with impact analysis, a code ticket changes its file and goes through review, a bug ticket is first reproduced by a failing test. A ticket closes when the deployment with its fix runs.</p>
   <ul class="checks">{% for c in d.checks or [] %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}</span></li>{% endfor %}</ul>
   {% include "_app_run.html" %}
+  {% if gate.notice %}<p class="notice">{{ gate.notice }}</p>{% endif %}
   <h3>Tickets</h3>
   {% if not gate.tickets %}<p class="muted">No tickets yet.</p>{% endif %}
   {% for t in gate.tickets %}
@@ -395,6 +396,10 @@
       <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><input type="hidden" name="item" value="{{ t.id }}">
         <div class="actions"><button class="primary" name="action" value="work_ticket">Work on {{ t.id }}</button>
           <button name="action" value="reject_ticket" class="quiet">Reject</button></div></form>
+      {% elif t.state == "closed" %}
+      <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"
+            hx-confirm="Undo {{ t.id }}? The project goes back to where it was before this change set (a new commit; the history is kept), then the deployment is checked again."><input type="hidden" name="item" value="{{ t.id }}">
+        <div class="actions"><button name="action" value="undo_ticket" class="quiet">Undo {{ t.id }}</button></div></form>
       {% endif %}
     </article>
   {% endfor %}
