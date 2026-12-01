@@ -386,7 +386,7 @@
   {% for t in gate.tickets %}
     <article class="ticket {{ 'open' if t.open else 'done' }}">
       <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|ticket_state }}</span>
-        <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}</span></header>
+        <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}{% set c = cost.tickets.get(t.id) %}{% if c %} · <span class="cost" title="{{ c.title }}">{{ c.label }}</span>{% endif %}</span></header>
       <p>{{ t.text }}</p>
       {% if t.impact_summary %}<div class="muted">Impact: {{ t.impact_summary }}{% if t.fundamental %} · fundamental change{% endif %} · {{ t.marks|length }} item(s) marked</div>{% endif %}
       {% if t.evidence %}<details><summary>Evidence</summary><pre>{{ t.evidence }}</pre></details>{% endif %}
