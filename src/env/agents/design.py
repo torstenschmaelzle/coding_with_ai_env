@@ -16,6 +16,7 @@ from typing import Callable, Literal
 
 from pydantic import BaseModel
 
+from env.artefacts.ids import is_id
 from env.artefacts.model import ProjectModel
 from env.artefacts.reconcile import reconcile
 from env.render import render
@@ -425,6 +426,12 @@ def _op_by_name(m: ProjectModel, class_id: str, name: str | None) -> str | None:
     return next((o.id for o in m.classes[class_id].operations if _norm(o.name) == wanted), None)
 
 
+def _group_label(group: str | None) -> str | None:
+    """An alt group is a label, not an element: a label shaped like an ID ("ALT-001", live run 1 Dec) would be taken
+    for a reference to a missing element and refuse the whole sequence. Same grouping, neutral spelling."""
+    return group.lower().replace("-", "_") if group and is_id(group) else group
+
+
 def build_sequences(d: SequenceDraft, m: ProjectModel) -> Build:
     b = Build()
     for i, s in enumerate(d.sequences):
@@ -452,7 +459,7 @@ def build_sequences(d: SequenceDraft, m: ProjectModel) -> Build:
             msgs.append({"id": _handle("msg", f"{i}_{j}"), "source": refs[msg.source][0],
                          "target": refs[msg.target][0], "op_ref": op, "kind": msg.kind,
                          "args": msg.args if op else (msg.operation or msg.args), "rule_ref": rule,
-                         "alt_group": msg.alt_group, "alt_guard": msg.alt_guard})
+                         "alt_group": _group_label(msg.alt_group), "alt_guard": msg.alt_guard})
         h = _handle("seq", str(i))
         b.add("sequence", h, {"name": s.name, "use_case": s.use_case_id, "scenario": s.scenario,
                               "participants": parts, "messages": msgs}, f"scenario of {s.use_case_id}")
