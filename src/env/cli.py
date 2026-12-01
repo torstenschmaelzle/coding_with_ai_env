@@ -14,12 +14,15 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--home", default=".env-home", help="where projects, checkpoints and logs are kept")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
+    serve.add_argument("--seeded-faults", type=int, default=4, help="faults seeded per passing requirement to check "
+                       "test strength in P5 (0 = off)")
     sub.add_parser("ping", help="one live call to check the OpenRouter key")
     run = sub.add_parser("run", help="run a project headless, answering gates from a script")
     run.add_argument("description", help="file with the project description (e.g. showcases/x/00-input/description.md)")
     run.add_argument("--name", help="project name (default: the file's parent folder)")
     run.add_argument("--script", help="JSON gate script (see env/orchestrator/headless.py); default: approve all")
     run.add_argument("--home", default=".env-home")
+    run.add_argument("--seeded-faults", type=int, default=4, help="test strength check in P5 (0 = off)")
     mcp = sub.add_parser("mcp", help="serve a project's read-only env-tools over MCP (stdio), e.g. for Claude Code")
     mcp.add_argument("--project", required=True, help="project folder, e.g. .env-home/projects/<run-id>")
     mcp.add_argument("--tools", default="", help="comma-separated tool names (default: all eleven)")
@@ -44,7 +47,8 @@ def main(argv: list[str] | None = None) -> int:
 
     config = LLMConfig.from_env()
     print(f"LLM: {config}")  # never prints the key
-    app = create_app(RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto")))
+    app = create_app(RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
+                     seeded_faults=args.seeded_faults))
     uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
@@ -63,7 +67,8 @@ def _run(args) -> int:
     script = json.loads(Path(args.script).read_text(encoding="utf-8")) if args.script else {}
     config = LLMConfig.from_env()
     print(f"LLM: {config}")
-    manager = RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"))
+    manager = RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
+                     seeded_faults=args.seeded_faults)
     run_id = manager.start(name, desc.read_text(encoding="utf-8"))
     t = drive(manager, run_id, script)
     for step in t.steps:

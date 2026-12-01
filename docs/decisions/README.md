@@ -37,3 +37,4 @@ what C4 graders look for.
 | [0019](0019-agents-use-env-tools-over-mcp.md) | Agents reach env-tools over MCP: one server per agent step, serving only its tools, without the API key | Proposed | 2026-12-01 |
 | [0020](0020-p3-design-critique.md) | P3 design critique: findings the developer ticks become a design change set | Proposed | 2026-12-01 |
 | [0021](0021-cost-per-phase-and-ticket.md) | Cost per phase and per ticket: the ledger books every call to its run and ticket | Proposed | 2026-12-01 |
+| [0022](0022-test-strength-by-seeded-faults.md) | Test strength per requirement: faults seeded automatically into the code a requirement traces to | Proposed | 2026-12-01 |

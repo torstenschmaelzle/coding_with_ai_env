@@ -4,7 +4,13 @@
   {% for r in rows %}
   <tr class="req-{{ r.status }}">
     <td><a class="id" href="#{{ r.id }}">{{ r.id }}</a> {{ r.name }}</td>
-    <td><span class="chip st-{{ r.status }}">{{ r.status }}</span></td>
+    <td><span class="chip st-{{ r.status }}">{{ r.status }}</span>
+      {% if r.strength %}{% set s = r.strength %}
+      <div class="strength" title="Small faults seeded into the code this requirement traces to; only its own tests run">
+        {% if s.total %}<span class="chip st-{{ 'pass' if s.caught == s.total else 'partial' if s.caught else 'fail' }}">{{ s.caught }} of {{ s.total }} seeded faults caught</span>
+        {% if s.caught < s.total %}<details><summary>survived</summary><ul class="ac">{% for f in s.faults if not f.caught %}<li><code>{{ f.label }}</code></li>{% endfor %}</ul></details>{% endif %}
+        {% else %}<span class="muted">no fault could be seeded (no traced code with a condition or constant)</span>{% endif %}
+      </div>{% endif %}</td>
     <td>{% if not r.tests %}<span class="muted">no acceptance criteria — nothing to test</span>{% endif %}
       <ul class="ac">{% for t in r.tests %}
         <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>

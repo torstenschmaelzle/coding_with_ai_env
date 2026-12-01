@@ -42,6 +42,7 @@ from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import derive_test_plan
+from env.testing.mutants import check_strength
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
 from .events import EventLog
@@ -130,6 +131,7 @@ class Deps:
     deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
     failure: FailureAnalyst | None = None  # P6 repair loop and P7 bug fixes (ADR 0015)
     critic: DesignCritic | None = None  # P3 design critique (ADR 0020); None: P2 goes straight to P4
+    seeded_faults: int = 0  # test strength (W4 #3): faults seeded per passing requirement after each test run; 0 = off
 
 
 class StepFailed(Exception):
@@ -1175,6 +1177,19 @@ def build_p1_graph(deps: Deps, checkpointer):
                    if broken else "no generated test ran" if n and not ran else None)
         if blocked:  # never approvable: a run that did not happen is not a result (Number Guess run)
             log.log("orchestrator", "P5", blocked.splitlines()[0], level="error", kind="check_failed")
+        passing = {r["id"]: r["module"] for r in rows if r["status"] == "pass"}
+        if passing and deps.seeded_faults and not blocked:
+            # green tests alone proved nothing in the Number Guess run: do they catch a bug in their own code?
+            log.log("orchestrator", "P5", f"Checking test strength: seeding up to {deps.seeded_faults} fault(s) into "
+                    f"the code of each of {len(passing)} passing requirement(s)")
+            strength = check_strength(root, model, passing, deps.seeded_faults)
+            for r in rows:
+                if r["id"] in strength:
+                    r["strength"] = strength[r["id"]]
+            caught, total = (sum(s[k] for s in strength.values()) for k in ("caught", "total"))
+            weak = [rid for rid, s in strength.items() if s["caught"] < s["total"]]
+            log.log("orchestrator", "P5", f"Test strength: {caught} of {total} seeded fault(s) caught" +
+                    (f"; faults survived in {', '.join(weak)}" if weak else ""), level="warning" if weak else "info")
         return {**summary, "rows": rows, "counts": c, "output": run.output[-4000:], "timed_out": run.timed_out,
                 "tests": n, "blocked": blocked}
 
