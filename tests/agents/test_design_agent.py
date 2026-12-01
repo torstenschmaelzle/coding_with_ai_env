@@ -102,3 +102,26 @@ def test_an_alt_group_label_that_looks_like_an_id_is_not_a_reference(store, tmp_
     groups = {x.alt_group for x in m.sequences["SEQ-001"].messages if x.alt_group}
     assert len(groups) == 1 and not any(g.startswith("ALT-") for g in groups), "one group, not an ID"
     assert not [f for f in validate(m) if "ALT-001" in f.message]
+
+
+def _every_use_case(messages):
+    """Live run 2026-12-01: asked for ONLY one use case, with the whole view in the revise prompt, DeepSeek answered
+    with the sequences of every use case."""
+    from tests.fakes_design import CANCEL, SEQUENCES
+    return {"sequences": SEQUENCES["sequences"] + CANCEL["sequences"]}
+
+
+@pytest.mark.req("ENV-20", "ENV-22")
+@pytest.mark.parametrize("scoped", [False, True])
+def test_a_revision_keeps_only_the_focused_use_case_per_call(store, tmp_path, scoped):
+    run_all_views(store, tmp_path)
+    before = store.load()
+    assert len(before.sequences) == 2
+    llm, _ = scripted_llm(tmp_path / "revise", {**ALL, "design.sequences": [_every_use_case]})
+    scope = set(before.sequences) if scoped else None
+    r = DesignAgent(llm).revise("sequences", before, "Students book rooms.", "add a log line", scope)
+    store.apply(r.patch)
+    after = store.load()
+    assert sorted((s.use_case, s.name) for s in after.sequences.values()) == \
+        [("UC-001", "Book room"), ("UC-002", "Cancel booking")], "no near-duplicate sequences"
+    assert any("other use case" in w for w in r.warnings)

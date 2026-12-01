@@ -582,16 +582,7 @@ class DesignAgent:
             render(k, model) for k in view_diagrams(view, model, scope))
         if view == "sequences" and scope:
             uids = sorted({model.sequences[s].use_case for s in scope if s in model.sequences})
-            prompt, ctx = load_prompt("design.sequences"), context(model)
-            results = [self.llm.call(self.name, prompt, {
-                "description": description, "context": ctx, "feedback": feedback,
-                "focus": f"ONLY use case {u} ({model.use_cases[u].name})"}, SequenceDraft, phase=self.phase)
-                for u in uids if u in model.use_cases]
-            merged = SequenceDraft(sequences=[q for r in results for q in r.value.sequences])
-            total = LLMResult(merged, cached=all(r.cached for r in results), repairs=sum(r.repairs for r in results),
-                              prompt_tokens=sum(r.prompt_tokens for r in results),
-                              completion_tokens=sum(r.completion_tokens for r in results))
-            r = self._finish("sequences", total, model)
+            r = self._sequences_per_use_case(model, description, feedback, uids)
         else:
             r = self.generate(view, model, description, feedback)
         delta = reconcile(model, r.patch, VIEW_KINDS[view], scope)
@@ -606,10 +597,16 @@ class DesignAgent:
                            summary=f"{VIEW_TITLES[view]}: {sum(1 for o in b.ops if o.op == 'add')} element(s)")
         return ViewResult(view, result.value, patch, b.warnings, result)
 
-    def _sequences_per_use_case(self, model: ProjectModel, description: str, feedback: str) -> ViewResult:
+    def _sequences_per_use_case(self, model: ProjectModel, description: str, feedback: str,
+                                uids: list[str] | None = None) -> ViewResult:
         """One call per use case, in parallel: a single call for all of them produced a huge answer that
-        took ~5 minutes (live run 2026-11-15); small answers are faster and fail independently."""
+        took ~5 minutes (live run 2026-11-15); small answers are faster and fail independently.
+
+        Each call keeps only the sequences of its own use case. Live run 2026-12-01: asked to revise ONLY one use
+        case with the whole view in the prompt, the model answered with every use case's sequences; reconcile
+        matched one per name and added the rest as near-duplicates."""
         prompt, ctx = load_prompt("design.sequences"), context(model)
+        uids = [u for u in (sorted(model.use_cases) if uids is None else uids) if u in model.use_cases]
 
         def one(uid: str) -> LLMResult:
             return self.llm.call(self.name, prompt, {
@@ -617,12 +614,20 @@ class DesignAgent:
                 "focus": f"ONLY use case {uid} ({model.use_cases[uid].name})"}, SequenceDraft, phase=self.phase)
 
         with ThreadPoolExecutor(max_workers=self.workers) as pool:
-            results = list(pool.map(one, sorted(model.use_cases)))
-        merged = SequenceDraft(sequences=[s for r in results for s in r.value.sequences])
+            results = list(pool.map(one, uids))
+        kept, off = [], []
+        for uid, r in zip(uids, results):
+            for q in r.value.sequences:
+                (kept if q.use_case_id == uid else off).append(q)
+        merged = SequenceDraft(sequences=kept)
         total = LLMResult(merged, cached=all(r.cached for r in results), repairs=sum(r.repairs for r in results),
                           prompt_tokens=sum(r.prompt_tokens for r in results),
                           completion_tokens=sum(r.completion_tokens for r in results))
-        return self._finish("sequences", total, model)
+        out = self._finish("sequences", total, model)
+        if off:
+            out.warnings.append(f"dropped {len(off)} sequence(s) the model wrote for another use case than the "
+                                f"one asked: {', '.join(sorted({f'{q.use_case_id} {q.name}' for q in off}))}")
+        return out
 
 
 class DesignConflicts(BaseModel):
