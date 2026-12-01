@@ -8,6 +8,7 @@ context the orchestrator already knows gets a curated slice (cheaper, reproducib
 
 # implements: NFR-01, NFR-02
 
+import os
 from dataclasses import dataclass
 
 from env.tools import ToolContext, Toolbox
@@ -104,8 +105,11 @@ def tool_step(agent: str, step: str) -> ToolStep | None:
 
 
 def toolbox(agent: str, step: str, ctx: ToolContext | None) -> tuple[Toolbox | None, int]:
-    """The tools one agent step may call and its round cap, or (None, 0) for a step without tools."""
+    """The tools one agent step may call and its round cap, or (None, 0) for a step without tools.
+
+    The box reaches the tools over MCP (ADR 0019): it starts an env-tools server with exactly these tools when
+    the tool loop first needs them. `ENV_TOOLS=inprocess` calls the same functions directly instead."""
     spec = tool_step(agent, step)
     if spec is None or ctx is None:
         return None, 0
-    return Toolbox(ctx, spec.tools), spec.max_rounds
+    return Toolbox(ctx, spec.tools, backend=os.environ.get("ENV_TOOLS", "mcp")), spec.max_rounds

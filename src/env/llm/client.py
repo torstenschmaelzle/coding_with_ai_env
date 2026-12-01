@@ -186,8 +186,11 @@ class LLMClient:
         keys: list[str] = []  # the call, its tool rounds and its repairs: replayed together, or forgotten together
         extra: dict = {}
         if tools is not None and tools.allowed and max_rounds > 0 and self._supports_tools():
-            messages, answer, rounds, tpt, tct, tcached, stop = self._tool_rounds(
-                agent, phase, prompt, prompt.messages(slices), schema, tools, max_rounds, keys)
+            try:
+                messages, answer, rounds, tpt, tct, tcached, stop = self._tool_rounds(
+                    agent, phase, prompt, prompt.messages(slices), schema, tools, max_rounds, keys)
+            finally:
+                tools.close()  # the final answer needs no tools: stop the env-tools server now
             extra = {"rounds": rounds, "tool_calls": list(tools.calls), "stop": stop}
             if answer is not None:
                 return LLMResult(answer, tcached, 0, tpt, tct, **extra)
