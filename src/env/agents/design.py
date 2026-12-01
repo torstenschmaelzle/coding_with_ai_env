@@ -10,7 +10,6 @@ never writes patch syntax.
 # implements: ENV-20, ENV-24, NFR-01
 
 import re
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Callable, Literal
 
@@ -22,6 +21,7 @@ from env.artefacts.reconcile import reconcile
 from env.render import render
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
+from env.llm.usage import ScopedPool
 
 from .prompts import load_prompt
 
@@ -613,7 +613,7 @@ class DesignAgent:
                 "description": description, "context": ctx, "feedback": feedback or "(none)",
                 "focus": f"ONLY use case {uid} ({model.use_cases[uid].name})"}, SequenceDraft, phase=self.phase)
 
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+        with ScopedPool(max_workers=self.workers) as pool:
             results = list(pool.map(one, uids))
         kept, off = [], []
         for uid, r in zip(uids, results):

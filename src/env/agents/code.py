@@ -12,7 +12,6 @@ restricted to an allowlist of paths and traced to the components.
 import ast
 import re
 import sys
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
@@ -21,6 +20,7 @@ from env.adapters.python import PythonAdapter, pascal, snake
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
+from env.llm.usage import ScopedPool
 
 from .prompts import load_prompt
 
@@ -205,7 +205,7 @@ class CodeAgent:
             path = self.adapter.module_of(model, cid)
             return cid, path, self.fill_class(model, cid, files[path], feedback)
 
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+        with ScopedPool(max_workers=self.workers) as pool:
             for cid, path, (source, warnings, r) in pool.map(one, todo):
                 out.files[path] = source
                 out.warnings += warnings

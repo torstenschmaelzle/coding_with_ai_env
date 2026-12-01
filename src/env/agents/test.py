@@ -11,7 +11,6 @@ Domain-shaped output (ADR 0013): per planned case a function body; code adds nam
 
 import ast
 import re
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
@@ -20,6 +19,7 @@ from env.adapters.python import PythonAdapter, docstring
 from env.artefacts.model import ProjectModel
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
+from env.llm.usage import ScopedPool
 from env.testing.derive import PlannedCase
 
 from .prompts import load_prompt
@@ -92,7 +92,7 @@ class TestAgent:
     def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
                  progress=None) -> TestBuild:
         iface = interface(model)
-        with ThreadPoolExecutor(max_workers=self.workers) as pool:
+        with ScopedPool(max_workers=self.workers) as pool:
             futures = {rid: pool.submit(self._one, model, rid, cases, iface, feedback) for rid, cases in plan.items()}
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))

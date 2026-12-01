@@ -51,6 +51,10 @@ class LLMConfig:
     # Hidden reasoning tokens were ~95 % of DeepSeek's completion tokens (live run 2026-11-15): a 700-token
     # answer cost 11.8k tokens and minutes. "off" disables reasoning, "default" sends nothing.
     reasoning: Reasoning = "low"
+    # USD per million tokens, for the cost shown per phase and ticket (ADR 0021). Default: OpenRouter's list
+    # price of deepseek-v4.1-flash-1017 on 2026-12-01; set LLM_PRICE_IN / LLM_PRICE_OUT for another model.
+    price_in: float = 0.02
+    price_out: float = 0.20
 
     def __post_init__(self) -> None:
         if self.reasoning not in get_args(Reasoning):
@@ -79,6 +83,8 @@ class LLMConfig:
             cache_path=Path(get("LLM_CACHE_PATH", ".env-cache/llm.sqlite")),
             daily_token_limit=int(limit) if limit else None,
             reasoning=get("LLM_REASONING", "low"),
+            price_in=float(get("LLM_PRICE_IN", "0.02")),
+            price_out=float(get("LLM_PRICE_OUT", "0.20")),
         )
 
     def require_key(self) -> str:

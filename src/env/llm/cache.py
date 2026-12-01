@@ -6,18 +6,25 @@ import datetime as dt
 import sqlite3
 from pathlib import Path
 
+from . import usage
+
 SCHEMA = """
 create table if not exists responses (key text primary key, text text, prompt_tokens int, completion_tokens int,
                                       model text, created text);
 create table if not exists calls (ts text, agent text, phase text, prompt text, cached int,
-                                  prompt_tokens int, completion_tokens int);
+                                  prompt_tokens int, completion_tokens int, run text, ticket text);
 """
+CALL_COLUMNS = {"run": "text", "ticket": "text"}  # added by ADR 0021; older cache files get them on open
 
 
 def _db(path: Path) -> sqlite3.Connection:
     path.parent.mkdir(parents=True, exist_ok=True)
     con = sqlite3.connect(path)
     con.executescript(SCHEMA)
+    have = {r[1] for r in con.execute("pragma table_info(calls)")}
+    for col, typ in CALL_COLUMNS.items():
+        if col not in have:
+            con.execute(f"alter table calls add column {col} {typ}")  # names from the constant above, not input
     return con
 
 
@@ -51,9 +58,11 @@ class Ledger:
         self.path = path
 
     def record(self, agent: str, phase: str, prompt: str, cached: bool, prompt_tokens: int, completion_tokens: int) -> None:
+        s = usage.current()  # the run and ticket this call is made for (ADR 0021)
         with _db(self.path) as con:
-            con.execute("insert into calls values (?,?,?,?,?,?,?)",
-                        (_now(), agent, phase, prompt, int(cached), prompt_tokens, completion_tokens))
+            con.execute("insert into calls (ts, agent, phase, prompt, cached, prompt_tokens, completion_tokens, run, "
+                        "ticket) values (?,?,?,?,?,?,?,?,?)",
+                        (_now(), agent, phase, prompt, int(cached), prompt_tokens, completion_tokens, s.run, s.ticket))
 
     def tokens_today(self) -> int:
         today = dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -72,3 +81,23 @@ class Ledger:
                 "from calls group by agent, phase order by agent, phase").fetchall()
         keys = ("agent", "phase", "calls", "cached", "prompt_tokens", "completion_tokens")
         return [dict(zip(keys, r)) for r in rows]
+
+    def run_usage(self, run: str) -> dict:
+        """Tokens of one run by phase (the phase of the agent that made the call) and by ticket. Replayed calls
+        count with the tokens they cost when they were recorded; `cached` says how many were replayed."""
+        with _db(self.path) as con:
+            rows = con.execute("select phase, ticket, count(*), sum(cached), sum(prompt_tokens), "
+                               "sum(completion_tokens) from calls where run = ? group by phase, ticket",
+                               (run,)).fetchall()
+        out: dict = {"phases": {}, "tickets": {}, "total": _zero()}
+        for phase, ticket, n, cached, pt, ct in rows:
+            row = {"calls": n, "cached": cached or 0, "prompt_tokens": pt or 0, "completion_tokens": ct or 0}
+            for bucket in [out["phases"].setdefault(phase or "", _zero()), out["total"]] + \
+                    ([out["tickets"].setdefault(ticket, _zero())] if ticket else []):
+                for k, v in row.items():
+                    bucket[k] += v
+        return out
+
+
+def _zero() -> dict:
+    return {"calls": 0, "cached": 0, "prompt_tokens": 0, "completion_tokens": 0}

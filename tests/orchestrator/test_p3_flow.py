@@ -129,3 +129,19 @@ def test_a_finding_that_changes_nothing_returns_to_p3_with_a_notice(tmp_path):
     assert "changed nothing" in v.gate["notice"] and v.gate["round"] == 1
     t = next(iter(ArtefactStore(view.values["project_root"]).load().changes.values()))
     assert t.state == "rejected", "the attempt is recorded, not left open"
+
+
+@pytest.mark.req("ENV-05", "ENV-23")
+def test_every_call_of_a_run_is_booked_to_it_and_a_finding_to_its_ticket(tmp_path):
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
+                                       "design.classes": [CLASSES, WITH_CANCEL]})
+    m.resume(run, {"action": "apply", "items": ["F1"]})
+    to_gate(m, run, "P2")
+    approve_design(m, run, stop_at_p3=True)
+    to_gate(m, run, "P3")
+    u = m.llm.ledger.run_usage(run)
+    assert u["total"]["calls"] == len(t.calls), "no call of the run is missing (sequences run in a pool)"
+    assert {"P1", "P2", "P3"} <= set(u["phases"])
+    cid = next(iter(ArtefactStore(view.values["project_root"]).load().changes))
+    assert list(u["tickets"]) == [cid]
+    assert u["tickets"][cid]["calls"] >= 2, "the change-set assessment and the class revision fix the ticket"
