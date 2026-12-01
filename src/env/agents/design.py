@@ -654,15 +654,17 @@ class DesignAssessment(BaseModel):
 
 
 def assess_design_change(agent: "DesignAgent", model: ProjectModel, view: str | None, request: str, changes: str,
-                         findings: list[str]) -> tuple[list[ViewRequest], str, LLMResult]:
+                         findings: list[str], tools=None) -> tuple[list[ViewRequest], str, LLMResult]:
     """ADR 0017: which OTHER views must change, and how, for a design change to stay consistent? `view` None = a
     design ticket without a target (every view may change). Unknown views and the changed view are dropped."""
     from env.render import diagrams
+    from env.agents.registry import toolbox
+    box, rounds = toolbox(agent.name, "assess", tools)  # tools: an env.tools.ToolContext (ADR 0018)
     design = "\n".join(render(k, model) for k, _, _ in diagrams(model))
     r = agent.llm.call(agent.name, load_prompt("design.assess"), {
         "view": VIEW_TITLES.get(view, "(none — a design ticket)") if view else "(none — a design ticket)",
         "request": request, "changes": changes or "(nothing yet)", "findings": "\n".join(findings) or "(none)",
-        "design": design}, DesignAssessment, phase=agent.phase)
+        "design": design}, DesignAssessment, phase=agent.phase, tools=box, max_rounds=rounds)
     seen, out = set(), []
     for v in r.value.views:
         if v.view in VIEWS and v.view != view and v.view not in seen and v.request.strip():

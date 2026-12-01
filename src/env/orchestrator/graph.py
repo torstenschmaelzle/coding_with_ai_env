@@ -38,6 +38,7 @@ from env.artefacts.store import ArtefactStore
 from env.llm.transport import BudgetExhausted, LLMError
 from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
+from env.tools import ToolContext
 from env.testing.derive import derive_test_plan
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -141,6 +142,15 @@ def _with_retry(state: EnvState, deps: Deps, what: str, fn, agent: str = "Requir
         deps.events(state["run_id"]).log(agent, phase, f"{what} failed: {e}", level="error", kind="error")
         raise StepFailed({"gate": "error", "phase": phase, "reason": reason, "message": str(e), "step": what,
                           "options": ["retry"]}) from None
+
+
+def _log_tools(log, agent: str, phase: str, r) -> None:
+    """Which tools an agent step called and why its loop ended (ADR 0018): what the report measures."""
+    if getattr(r, "rounds", 0):
+        calls = ", ".join(r.tool_calls[:8]) + (" …" if len(r.tool_calls) > 8 else "")
+        log.log(agent, phase, f"{len(r.tool_calls)} tool call(s) in {r.rounds} round(s), ended: {r.stop}"
+                + (f" — {calls}" if calls else ""), kind="tool_calls", rounds=r.rounds, stop=r.stop,
+                tool_calls=r.tool_calls, cached=r.cached)
 
 
 def _guarded(name: str, fn):
@@ -1291,9 +1301,11 @@ def build_p1_graph(deps: Deps, checkpointer):
         failed = [f"✗ {c['name']}: {c['detail']}" for c in summary.get("checks", []) if not c["ok"] and c.get("blocking", True)]
         log.log(deps.failure.name, "P6", f"Repair round {rnd} of {MAX_REPAIR_ROUNDS}: analysing "
                 f"{len(failed)} failed check(s)", kind="repair_round")
+        out = "\n".join(failed) + "\n" + summary.get("log", "")
         analysis, frames, r = _with_retry(state, deps, "analyse the failure", lambda: deps.failure.analyse(
-            model, root, "\n".join(failed), "P6", output="\n".join(failed) + "\n" + summary.get("log", "")),
+            model, root, "\n".join(failed), "P6", output=out, tools=ToolContext(root, run_output={"p6": out})),
             agent=deps.failure.name, phase="P6")
+        _log_tools(log, deps.failure.name, "P6", r)
         log.log(deps.failure.name, "P6", f"{analysis.classification}: {analysis.explanation}"
                 + (f" → {analysis.file}: {analysis.fix}" if analysis.file else ""),
                 tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
@@ -1422,7 +1434,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         request = t.text + (f"\n(The developer points at {t.target}.)" if t.target else "")
         log.log(agent.name, "P7", f"Assessing {cid}: which requirements does it change?", kind="ticket_status")
         res = _with_retry(state, deps, f"assess {cid}", lambda: assess_change(
-            agent, model, state["description"], request, answered), agent=agent.name, phase="P7")
+            agent, model, state["description"], request, answered, tools=ToolContext(state["project_root"])),
+            agent=agent.name, phase="P7")
+        _log_tools(log, agent.name, "P7", res)
         cs = res.value
         log.log(agent.name, "P7", f"{cid}: {len(cs.changes)} change(s), {len(cs.questions)} question(s)"
                 + (" — FUNDAMENTAL: " + cs.reason if cs.fundamental else ""),
@@ -1524,7 +1538,9 @@ def build_p1_graph(deps: Deps, checkpointer):
                                   for c in origin_changes if c.kind != "trace") or "(see the request)"
         findings = [f"{f.rule}: {f.message}" for f in _findings(model, generated)]
         proposals, reason, r = _with_retry(state, deps, "assess the design change", lambda: assess_design_change(
-            deps.design, model, view, request, changes_text, findings), agent=deps.design.name, phase="P2")
+            deps.design, model, view, request, changes_text, findings, tools=ToolContext(state["project_root"])),
+            agent=deps.design.name, phase="P2")
+        _log_tools(deps.events(state["run_id"]), deps.design.name, "P2", r)
         proposals = [p_ for p_ in proposals if p_.view in generated]
         log.log(deps.design.name, "P2", f"Design change set: {len(proposals)} other view(s) to update"
                 + (f" ({', '.join(VIEW_TITLES[p_.view] for p_ in proposals)})" if proposals else "")
@@ -1698,8 +1714,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         tid = t.regression_test
         tickets.set_state(store, cid, "fixing", f"fix attempt {rnd} of {MAX_FIX_ROUNDS}")
         analysis, frames, r = _with_retry(state, deps, f"analyse {cid}", lambda: deps.failure.analyse(
-            model, root, f"{cid}: {t.text}\nThe regression test {tid} fails:\n{t.evidence}", "P7", output=t.evidence),
-            agent=deps.failure.name, phase="P7")
+            model, root, f"{cid}: {t.text}\nThe regression test {tid} fails:\n{t.evidence}", "P7", output=t.evidence,
+            tools=ToolContext(root, run_output={"tests": t.evidence or ""})), agent=deps.failure.name, phase="P7")
+        _log_tools(log, deps.failure.name, "P7", r)
         log.log(deps.failure.name, "P7", f"{analysis.classification}: {analysis.explanation}"
                 + (f" → {analysis.file}: {analysis.fix}" if analysis.file else ""),
                 tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached, kind="repair_round")
