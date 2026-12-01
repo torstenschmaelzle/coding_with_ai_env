@@ -85,7 +85,7 @@ logs its tool calls, rounds and stop reason (`kind = tool_calls`).
   until the cap (8 rounds) — the cap is what ends a hopeless search.
 - Prompt-level change: the model is told its round budget; cache keys of the three steps change, so demo caches
   must be recorded again (W4 #7).
-- Still open: serving the same tools over MCP for Claude Code (`env mcp`, next PR); the P3 critique as the next
+- The agents' calls go over MCP since [ADR 0019](0019-agents-use-env-tools-over-mcp.md); the P3 critique is the next
   user of `read_view`, `run_checks`, `what_if`.
 - We would revisit this if steps regularly end on the cap or the token budget (the log shows it), or if a stronger
   model makes curated slices unnecessary for the analysis steps.

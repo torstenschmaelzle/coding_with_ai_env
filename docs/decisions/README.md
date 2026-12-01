@@ -34,3 +34,4 @@ what C4 graders look for.
 | [0016](0016-change-sets.md) | Change sets: assess a change, mark its full impact, review only what it touched (amends 0014, 0015) | Accepted | 2026-11-20 |
 | [0017](0017-design-change-sets-and-consistency-pass.md) | A design change keeps the whole design consistent; the consistency pass reviews every view | Accepted | 2026-11-20 |
 | [0018](0018-env-tools-and-tool-loop.md) | env-tools: read-only tools by ID, granted per agent step, layered stop for the tool loop (implements 0008's tools) | Proposed | 2026-12-01 |
+| [0019](0019-agents-use-env-tools-over-mcp.md) | Agents reach env-tools over MCP: one server per agent step, serving only its tools, without the API key | Proposed | 2026-12-01 |
