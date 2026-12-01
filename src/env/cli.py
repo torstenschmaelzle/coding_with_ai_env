@@ -1,4 +1,5 @@
-"""Command line: `env serve` (web UI), `env run` (headless run with scripted gates), `env ping` (key check)."""
+"""Command line: `env serve` (web UI), `env run` (headless run with scripted gates), `env ping` (key check),
+`env mcp` (serve a project's env-tools over MCP, ADR 0019)."""
 
 import argparse
 import os
@@ -19,7 +20,14 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--name", help="project name (default: the file's parent folder)")
     run.add_argument("--script", help="JSON gate script (see env/orchestrator/headless.py); default: approve all")
     run.add_argument("--home", default=".env-home")
+    mcp = sub.add_parser("mcp", help="serve a project's read-only env-tools over MCP (stdio), e.g. for Claude Code")
+    mcp.add_argument("--project", required=True, help="project folder, e.g. .env-home/projects/<run-id>")
+    mcp.add_argument("--tools", default="", help="comma-separated tool names (default: all eleven)")
     args = ap.parse_args(argv)
+    if args.cmd == "mcp":
+        from env.mcp.server import main as serve_mcp
+        serve_mcp(args.project, args.tools)
+        return 0
     if args.cmd == "run":
         return _run(args)
 
