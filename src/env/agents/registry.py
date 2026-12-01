@@ -65,6 +65,19 @@ REGISTRY: dict[str, AgentSpec] = {
         steps=(("assess", ToolStep(("read_view", "read_element", "query_trace", "what_if", "run_checks", "tickets"))),),
         loop_cap="sequences in parallel per use case; assess: tool rounds ≤ 8",
     ),
+    "DesignCritic": AgentSpec(
+        name="DesignCritic",
+        phase="P3",
+        responsibility="Reviews the approved design before code exists: missing elements, unclear responsibilities, "
+                       "uncovered requirements, inconsistencies between views, misleading names; only proposes "
+                       "(ADR 0020)",
+        reads=("approved requirements", "all design views (PlantUML with IDs)", "open consistency findings"),
+        writes="findings (kind, view, element and requirement IDs, why, suggestion) — never the model",
+        prompts=("design.critique",),
+        steps=(("critique", ToolStep(("read_view", "read_element", "search_model", "query_trace", "run_checks",
+                                      "what_if"))),),
+        loop_cap="one critique per P3 round; tool rounds ≤ 8",
+    ),
     "CodeAgent": AgentSpec(
         name="CodeAgent",
         phase="P4",
