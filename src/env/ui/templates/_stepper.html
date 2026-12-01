@@ -1,11 +1,23 @@
-{# Phase bar. Rendered on page load and re-sent out-of-band with every panel refresh, so it follows the run. #}
-{% set current = current or "P1" %}
-{% set finished = view is defined and view.status == "done" and view.values.deploy_commit %}
-<nav id="stepper" class="stepper" aria-label="Phases"{% if oob %} hx-swap-oob="true"{% endif %}>
-  {% for code, label in [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"), ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")] %}
-    {% set state = "done" if (finished and code != "P7") or code < current else ("active" if code == current else "") %}
-    {% set c = cost.phases.get(code) if cost is defined else none %}
-    <span class="step {{ state }}"{% if state == "active" %} aria-current="step"{% endif %}>{% if state == "done" %}✓ {% endif %}{{ code }} {{ label }}{% if c %} <small class="cost" title="{{ c.title }}">{{ c.label }}</small>{% endif %}</span>
+{# Phase sidebar. Rendered on page load and re-sent out-of-band with every panel refresh, so it follows the run.
+   The current phase returns to the live gate; a done phase opens its artefacts read-only (GET /runs/{id}/phase/{code});
+   a phase not reached yet is disabled. #}
+<nav id="stepper" class="phases" aria-label="Phases" data-rid="{{ view.run_id }}"{% if oob %} hx-swap-oob="true"{% endif %}>
+  <ol>
+  {% for p in phase_nav %}
+    {% set c = cost.phases.get(p.code) if cost is defined else none %}
+    <li>
+      <button type="button" class="phase{{ ' current' if p.current }}{{ ' done' if p.done }}{{ ' locked' if not p.browsable }}" data-phase="{{ p.code }}"
+        {%- if p.current %} data-live aria-current="step" title="Back to the live {{ p.code }} view"
+        {%- elif p.browsable %} hx-get="/runs/{{ view.run_id }}/phase/{{ p.code }}" hx-target="#browse" title="Look at what {{ p.code }} {{ p.label }} produced (read-only)"
+        {%- else %} disabled title="Not reached yet"{% endif %}>
+        <span class="marker" aria-hidden="true">{% if p.done %}✓{% else %}{{ p.code[1:] }}{% endif %}</span>
+        <span class="pbody">
+          <span class="pname">{{ p.code }} {{ p.label }}</span>
+          <span class="pstate">{% if p.current %}{{ "waiting for you" if view.status == "waiting" else "agents working" if view.status == "running" else "current" }}{% elif p.done %}done{% elif p.browsable %}tickets{% else %}not reached{% endif %}{% if c %} · <small class="cost" title="{{ c.title }}">{{ c.label }}</small>{% endif %}</span>
+        </span>
+      </button>
+    </li>
   {% endfor %}
-  {% if cost is defined and cost.total.calls %}<span class="step total" title="{{ cost.total.title }}">Run: {{ cost.total.label }}</span>{% endif %}
+  </ol>
+  {% if cost is defined and cost.total.calls %}<div class="run-total" title="{{ cost.total.title }}">Run: {{ cost.total.label }}</div>{% endif %}
 </nav>

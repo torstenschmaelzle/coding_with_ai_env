@@ -162,8 +162,9 @@ def test_phase_bar_follows_the_run_on_every_panel_refresh(tmp_path):
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     bar = re.search(r'<nav id="stepper"[^>]*hx-swap-oob="true".*?</nav>', html, re.S)
     assert bar, "the panel response re-sends the phase bar out-of-band"
-    assert 'aria-current="step">P5 Tests' in bar.group(0)
-    assert "✓ P1 Requirements" in bar.group(0) and "✓ P4 Code" in bar.group(0)
+    assert re.search(r'class="phase current"[^>]*data-phase="P5"[^>]*aria-current="step"', bar.group(0)), "P5 is current"
+    for done in ("P1", "P2", "P4"):
+        assert re.search(rf'class="phase done"[^>]*data-phase="{done}"', bar.group(0)), f"{done} is marked done"
 
 
 @pytest.mark.req("ENV-02", "ENV-05")
@@ -287,7 +288,7 @@ def test_p3_gate_lists_the_findings_to_tick_and_applies_the_ticked_ones(tmp_path
     assert "Design review" in panel and "round 1" in panel
     assert 'name="finding" value="F1"' in panel and 'name="finding" value="F2"' in panel
     assert "unclear responsibility" in panel and 'href="#CLS-003"' in panel and "cancel_booking" in panel
-    assert 'aria-current="step">P3' in panel, "the phase bar shows P3"
+    assert re.search(r'data-phase="P3"[^>]*aria-current="step"', panel), "the phase bar shows P3"
     url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
     c.post(url, data={"action": "apply", "finding": ["F1"], "feedback": "small"})
     v = to_gate(m, run, "P2")
@@ -305,8 +306,8 @@ def test_cost_is_shown_per_phase_for_the_run_and_for_the_ticket_being_worked_on(
     to_gate(m, run, "P1")
     panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     stepper = panel[:panel.index("</nav>")]
-    assert re.search(r"P1 Requirements <small class=\"cost\" title=\"\d+ LLM call\(s\)[^\"]*\">[\d.]+k? tok · \$[\d.]+",
-                     stepper), "every phase that called the LLM shows its cost"
+    assert re.search(r"P1 Requirements</span>\s*<span class=\"pstate\">[^<]*<small class=\"cost\" title=\"\d+ LLM call\(s\)"
+                     r"[^\"]*\">[\d.]+k? tok · \$[\d.]+", stepper), "every phase that called the LLM shows its cost"
     assert "Run: " in stepper
     banner = panel[panel.index("Working on"):]
     assert re.search(r"so far [\d.]+k? tok · \$[\d.]+", banner[:600]), "the ticket's own cost"
@@ -324,3 +325,93 @@ def test_cost_labels_round_small_amounts_without_hiding_them():
     assert big["label"] == "2.51M tok · $2.52"
     replay = cost_view({**u, "phases": {"P5": {**u["total"], "cached": 3}}}, 0.02, 0.20)["phases"]["P5"]
     assert replay["label"].endswith(" · replayed"), "a replayed demo says so instead of showing $0"
+
+
+@pytest.mark.req("ENV-02", "ENV-04")
+def test_sidebar_shows_the_current_phase_done_phases_and_locks_the_rest(tmp_path):
+    import re
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    page = TestClient(create_app(m)).get(f"/runs/{run}").text
+    nav = page[page.index('<nav id="stepper"'):page.index("</nav>")]
+    current = re.search(r'<button[^>]*data-phase="P5"[^>]*>', nav).group(0)
+    assert "current" in current and "data-live" in current and "hx-get" not in current, "P5 returns to the live gate"
+    assert "waiting for you" in nav
+    p2 = re.search(r'<button[^>]*data-phase="P2"[^>]*>', nav).group(0)
+    assert "done" in p2 and f'hx-get="/runs/{run}/phase/P2"' in p2 and 'hx-target="#browse"' in p2
+    for locked in ("P6", "P7"):
+        b = re.search(rf'<button[^>]*data-phase="{locked}"[^>]*>', nav).group(0)
+        assert "disabled" in b and "hx-get" not in b, f"{locked} is not reached yet"
+
+
+@pytest.mark.req("ENV-02")
+def test_action_bar_buttons_submit_the_form_of_their_item(tmp_path):
+    """The bar sits outside the viewer; each button names its form with form="…", and that form carries the
+    item key, so approving in the bar approves exactly the item shown."""
+    import re
+    from tests.orchestrator.test_p4_flow import at_p4_gate
+    m, run, view, _ = at_p4_gate(tmp_path)
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    bar = panel[panel.index('<footer class="actionbar">'):]
+    groups = re.findall(r'<div class="bar-group" data-bar="([^"]+)"([^>]*)>(.*?)</div>', bar, re.S)
+    assert {g[0] for g in groups} == {i["key"] for i in view.gate["items"]}
+    assert sum(" hidden" not in attrs for _, attrs, _ in groups) == 1, "only the shown item's buttons are visible"
+    for key, _, body in groups:
+        fid = re.search(r'type="submit" form="([^"]+)"[^>]*value="approve_item"', body).group(1)
+        form = re.search(rf'<form id="{fid}" hx-post="/runs/{run}/resume\?checkpoint=[^"]+"[^>]*>(.*?)</form>', panel, re.S)
+        assert form, f"the form of {key} exists"
+        assert f'name="item" value="{key}"' in form.group(1)
+        assert re.fullmatch(r"[A-Za-z0-9_-]+", fid), "a valid CSS id (htmx looks it up with #id)"
+    assert 'form="phase-form" class="secondary" name="action" value="approve"' in bar
+    assert re.search(r'<form id="phase-form" hx-post="[^"]+"[^>]*>\s*<textarea name="feedback"', panel)
+
+
+@pytest.mark.req("ENV-02")
+def test_p3_and_p6_keep_every_field_in_one_form_with_the_bar(tmp_path):
+    from tests.orchestrator.test_p6_flow import at_p6_gate
+    m, run, _ = at_p6_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    bar = html[html.index('<footer class="actionbar">'):]
+    assert '<form class="bar-form" hx-post="/runs/' in bar and 'value="approve"' in bar and 'value="reject"' in bar
+
+
+@pytest.mark.req("ENV-06", "ENV-21", "ENV-02")
+def test_an_earlier_phase_can_be_browsed_read_only(tmp_path):
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    c = TestClient(create_app(m))
+    p1 = c.get(f"/runs/{run}/phase/P1").text
+    assert "Viewing P1 Requirements · read-only" in p1 and "Back to the live P5 gate" in p1
+    assert "REQ-001" in p1 and "Booking lasts at most 2 h" in p1 and "Given" in p1
+    assert "hx-post" not in p1 and 'value="approve' not in p1, "nothing in a browsed phase changes the run"
+    p2 = c.get(f"/runs/{run}/phase/P2").text
+    assert 'id="diagram-browse"' in p2 and 'hx-target="#diagram-browse"' in p2, "own ids next to the live panel"
+    assert f"/runs/{run}/diagram?key=" in p2 and 'class="design" data-rid' in p2 and 'id="element"' in p2
+    p4 = c.get(f"/runs/{run}/phase/P4").text
+    assert "app/booking_service.py" in p4 and 'id="codefile-browse"' in p4 and "hx-post" not in p4
+    assert c.get(f"/runs/{run}/phase/P5").status_code == 200, "the current phase can be looked at too"
+    assert c.get(f"/runs/{run}/phase/P6").status_code == 409, "a phase not reached yet is refused"
+    assert c.get(f"/runs/{run}/phase/P9").status_code == 404
+    assert c.get("/runs/nope/phase/P1").status_code == 404
+
+
+@pytest.mark.req("ENV-06", "ENV-04")
+def test_tests_deployment_and_tickets_can_be_browsed_after_deployment(tmp_path):
+    from tests.orchestrator.test_tickets import deployed
+    m, run, _, _ = deployed(tmp_path)
+    c = TestClient(create_app(m))
+    p5 = c.get(f"/runs/{run}/phase/P5").text
+    assert "passed" in p5 and "REQ-001" in p5 and "chip st-" in p5, "results per requirement"
+    p6 = c.get(f"/runs/{run}/phase/P6").text
+    assert "05-deploy/Dockerfile" in p6 and "# trace:" in p6 and 'class="checks"' in p6
+    p7 = c.get(f"/runs/{run}/phase/P7").text
+    assert "No tickets yet." in p7 and "Back to the live P7 gate" in p7
+
+
+@pytest.mark.req("ENV-23", "ENV-06")
+def test_p3_findings_can_be_browsed_without_checkboxes(tmp_path):
+    from tests.orchestrator.test_p3_flow import FINDINGS, NONE, at_p3
+    m, run, _, _ = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE]})
+    html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P3").text
+    assert "F1" in html and "unclear responsibility" in html and 'href="#CLS-003"' in html
+    assert 'type="checkbox"' not in html
