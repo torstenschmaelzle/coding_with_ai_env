@@ -1,7 +1,7 @@
 """Web UI (ADR 0010). Every developer decision is a POST to /runs/{id}/resume; the activity feed and the
 gate panel update over one SSE stream. The UI holds no state of its own — it renders the RunManager."""
 
-# implements: ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-12
+# implements: ENV-01, ENV-02, ENV-03, ENV-04, ENV-05, ENV-06, ENV-12
 
 import asyncio
 import json
@@ -20,6 +20,7 @@ from pygments.util import ClassNotFound
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
 from env.llm import usage
+from env.orchestrator import tickets
 from env.orchestrator.review import first_open
 from env.orchestrator.runner import RunManager
 from env.render import RenderError, diagrams, render, to_svg
@@ -49,6 +50,43 @@ def cost_view(u: dict, price_in: float, price_out: float) -> dict:
 
 PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"),
           ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")]
+
+# The run-state value each phase's commit leaves behind: a phase that has one is done, even when a ticket later
+# sends the run back to an earlier phase (P7, ADR 0016) — its artefacts can still be looked at.
+PHASE_DONE = {"P1": "commit", "P2": "design_commit", "P3": "p3_done", "P4": "code_commit", "P5": "test_commit",
+              "P6": "deploy_commit"}
+
+
+def phase_nav(view) -> list[dict]:
+    """The phase sidebar: per phase whether it is the current one, done, and whether its artefacts can be browsed.
+    A run that finished with a deployment and has no P7 gate open has no current phase."""
+    values = view.values
+    current = values.get("phase") or "P1"
+    finished = view.status == "done" and bool(values.get("deploy_commit"))
+    out = []
+    for code, label in PHASES:
+        is_current = code == current and not (finished and code != "P7")
+        done = bool((finished and code != "P7") or code < current or values.get(PHASE_DONE.get(code, "")))
+        out.append({"code": code, "label": label, "current": is_current, "done": done and not is_current,
+                    "browsable": is_current or done or (code == "P7" and bool(values.get("deploy_commit")))})
+    return out
+
+
+def _files(root: Path, pattern: str = "*") -> list[str]:
+    """Generated files under `root` as relative POSIX paths, without bytecode caches."""
+    return sorted(p.relative_to(root).as_posix() for p in root.rglob(pattern)
+                  if p.is_file() and "__pycache__" not in p.parts) if root.exists() else []
+
+
+def _test_files(root: Path) -> list[tuple[str, str]]:
+    return [(p.relative_to(root).as_posix(), p.read_text(encoding="utf-8"))
+            for p in sorted(root.glob("*.py"))] if root.exists() else []
+
+
+def domid(key: str) -> str:
+    """A review item key (`app/main.py`, `sequence:SEQ-001`) as an HTML id that is also a valid CSS selector —
+    htmx finds a button's `form="…"` with `#id`."""
+    return "i-" + re.sub(r"[^A-Za-z0-9_-]", "_", key)
 
 
 # What a ticket state means for the developer; `verified` stays the stored value (saved projects), but a passing
@@ -105,6 +143,7 @@ def create_app(manager: RunManager) -> FastAPI:
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["tracelinks"] = tracelinks
     templates.env.filters["ticket_state"] = ticket_state
+    templates.env.filters["domid"] = domid
 
     def _app_context(view) -> dict:
         """What "Try the app" needs: the app's state and how to start it by hand from ANY folder — an absolute
@@ -131,7 +170,7 @@ def create_app(manager: RunManager) -> FastAPI:
         return cost_view(manager.llm.ledger.run_usage(run_id), cfg.price_in, cfg.price_out)
 
     def panel_context(view, focus: str | None = None) -> dict:
-        ctx = {"view": view, "gate": view.gate or {}, "cost": run_cost(view.run_id)}
+        ctx = {"view": view, "gate": view.gate or {}, "cost": run_cost(view.run_id), "phase_nav": phase_nav(view)}
         items = ctx["gate"].get("items") or []
         keys = {i["key"] for i in items}
         ctx["focus"] = focus if focus in keys else first_open(items)  # the item shown (ADR 0014)
@@ -141,31 +180,55 @@ def create_app(manager: RunManager) -> FastAPI:
             ctx["diagrams"] = diagrams(model)
             ctx["sources"] = {i["key"]: render(i["key"], model) for i in items if ctx["gate"].get("gate") == "P2"}
         if root and ctx["gate"].get("gate") == "P7":  # what a ticket can be about: elements, diagrams, files
-            code_root = Path(root) / "03-code"
-            ctx["ticket_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*.py")
-                                         if "__pycache__" not in p.parts) if code_root.exists() else []
+            ctx["ticket_files"] = _files(Path(root) / "03-code", "*.py")
         if root and ctx["gate"].get("gate") in ("P4", "P5"):
             base = Path(root) / ("03-code" if ctx["gate"]["gate"] == "P4" else "04-tests")
             ctx["file_sources"] = {i["key"]: (base / i["key"]).read_text(encoding="utf-8", errors="replace")
                                    for i in items if (base / i["key"]).is_file()}
-        if root and (ctx["gate"].get("gate") == "P4" or view.values.get("code_commit")):
-            code_root = Path(root) / "03-code"
-            ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
-                                       if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
+        if root and (ctx["gate"].get("gate") in ("P4", "P5") or view.values.get("code_commit")):
+            ctx["code_files"] = _files(Path(root) / "03-code")
         if root and (ctx["gate"].get("gate") == "P5" or view.values.get("test_commit")):
-            test_root = Path(root) / "04-tests"
-            ctx["test_files"] = [(p.relative_to(test_root).as_posix(), p.read_text(encoding="utf-8"))
-                                 for p in sorted(test_root.glob("*.py"))] if test_root.exists() else []
-            if view.values.get("test_commit"):
-                code_root = Path(root) / "03-code"
-                ctx["code_files"] = sorted(p.relative_to(code_root).as_posix() for p in code_root.rglob("*")
-                                           if p.is_file() and "__pycache__" not in p.parts) if code_root.exists() else []
+            ctx["test_files"] = _test_files(Path(root) / "04-tests")
         if view.values.get("deploy_summary"):
             ctx.update(_app_context(view))
         if view.status == "done" and view.values.get("outcome") == "approved":
             model = ArtefactStore(view.values["project_root"]).load()
             ctx["approved"] = [r for r in model.requirements.values()]
             ctx["clarifications"] = model.clarifications
+        return ctx
+
+    def browse_context(view, code: str) -> dict:
+        """What one phase produced in this run, read-only (the phase sidebar): built from the project's files
+        and the run state, never from the open gate — so it also works while an agent is working."""
+        values, nav = view.values, phase_nav(view)
+        live = next((p for p in nav if p["current"]), None)
+        ctx = {"view": view, "code": code, "label": dict(PHASES)[code], "cost": run_cost(view.run_id),
+               "live": live, "waiting": view.status == "waiting", "readonly": True, "uid": "-browse",
+               "commit": values.get(PHASE_DONE.get(code, ""))}
+        root = values.get("project_root")
+        if not root:
+            return ctx
+        root = Path(root)
+        if code in ("P1", "P2"):
+            model = ArtefactStore(root).load()
+            if code == "P1":
+                ctx["requirements"] = list(model.requirements.values())
+                ctx["terms"] = [("Business rules", [(i, b.name, b.condition) for i, b in model.rules.items()]),
+                                ("Glossary", [(i, t.name, t.description) for i, t in model.glossary.items()])]
+            else:
+                ctx["diagrams"] = diagrams(model)
+        elif code == "P3":
+            ctx["findings"], ctx["round"] = values.get("p3_findings") or [], values.get("p3_round") or 0
+        elif code == "P4":
+            ctx["code_files"] = _files(root / "03-code")
+        elif code == "P5":
+            summary = values.get("test_summary") or {}
+            ctx.update(rows=summary.get("rows") or [], counts=summary.get("counts") or {},
+                       tests=summary.get("tests"), test_files=_test_files(root / "04-tests"))
+        elif code == "P6":
+            ctx["deploy"] = values.get("deploy_summary") or {}
+        else:
+            ctx["tickets"] = tickets.rows(ArtefactStore(root))
         return ctx
 
     @app.get("/", response_class=HTMLResponse)
@@ -185,12 +248,23 @@ def create_app(manager: RunManager) -> FastAPI:
     def run_page(request: Request, run_id: str):
         view = run_or_404(run_id)
         return templates.TemplateResponse(request, "run.html", {
-            "view": view, "phases": PHASES, "current": view.values.get("phase", "P1"), "budget": budget(), "cost": run_cost(run_id),
+            "view": view, "phase_nav": phase_nav(view), "budget": budget(), "cost": run_cost(run_id),
             "description": view.values.get("description", "")})
 
     @app.get("/runs/{run_id}/panel", response_class=HTMLResponse)
     def panel(request: Request, run_id: str, focus: str | None = None):
         return templates.TemplateResponse(request, "_panel.html", panel_context(run_or_404(run_id), focus))
+
+    @app.get("/runs/{run_id}/phase/{code}", response_class=HTMLResponse)
+    def phase_view(request: Request, run_id: str, code: str):
+        """Browse what an earlier phase produced in this run (read-only); a phase not reached yet is refused."""
+        view = run_or_404(run_id)
+        state = next((p for p in phase_nav(view) if p["code"] == code), None)
+        if state is None:
+            raise HTTPException(404, f"unknown phase {code}")
+        if not state["browsable"]:
+            raise HTTPException(409, f"{code} has not been reached in this run")
+        return templates.TemplateResponse(request, "_phase_view.html", browse_context(view, code))
 
     @app.post("/runs/{run_id}/resume", response_class=HTMLResponse)
     async def resume(request: Request, run_id: str):

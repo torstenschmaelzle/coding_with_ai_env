@@ -1,0 +1,13 @@
+{# One P3 critique finding (ADR 0020); at the gate it can be ticked (`selectable`), when browsed it is only shown. #}
+<li class="finding">
+  <label>
+    {% if selectable %}<input type="checkbox" name="finding" value="{{ f.key }}">{% endif %}
+    <span class="id">{{ f.key }}</span>
+    <span class="chip">{{ f.kind|replace("_", " ") }}</span>
+    {% if f.view %}<span class="chip">{{ f.view|replace("_", " ") }}</span>{% endif %}
+    <span class="chip">{{ "rule" if f.source == "rules" else "critic" }}</span>
+  </label>
+  <p>{{ f.why }}</p>
+  {% if f.suggestion %}<p class="muted">Suggestion: {{ f.suggestion }}</p>{% endif %}
+  {% if f.elements or f.requirements %}<p class="muted">About {% for i in (f.elements or []) + (f.requirements or []) %}<a href="#{{ i }}" class="id">{{ i }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+</li>
