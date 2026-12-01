@@ -134,3 +134,14 @@ def test_a_transport_without_tools_gets_a_plain_structured_call(tmp_path, box):
     t = Plain()
     r = ask(client(tmp_path, t), box)
     assert r.value.summary and t.calls == [True] and r.rounds == 0
+
+
+@pytest.mark.req("NFR-03")
+def test_replay_strict_serves_a_call_recorded_without_tools(tmp_path, box):
+    """Recorded by a transport without tool support (or before the step had tools): replay must not miss."""
+    class Plain:
+        def complete(self, model, messages, temperature, json_mode, reasoning=None):
+            return Completion(ANSWER, 10, 10)
+    recorded = ask(client(tmp_path, Plain(), mode="record"), box)
+    replayed = ask(LLMClient(LLMConfig(api_key="", mode="replay-strict", cache_path=tmp_path / "llm.sqlite")), box)
+    assert replayed.value == recorded.value and replayed.cached and replayed.rounds == 0
