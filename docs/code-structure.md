@@ -21,7 +21,7 @@ src/env/
   testing/        test-plan derivation, runner, results, demo mutants
   deploy/         Jinja templates, rendering, run check
   tools/          env-tools: read-only lookups by ID for the agents' tool loops (ADR 0018)
-  mcp/            MCP server env-tools (planned: serves env/tools over MCP)
+  mcp/            MCP server env-tools: serves env/tools over stdio; the agents' tool calls go through it (ADR 0019)
   ui/             FastAPI app, templates, static
   cli.py          env run | demo check | demo reset | metrics
 tests/            tests of the environment itself, each marked @pytest.mark.req("ENV-xx")
@@ -76,12 +76,21 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 
 ### `src/env/tools`
 - **Purpose:** the env-tools (ADR 0018): eleven read-only lookups an agent step may call in its tool loop — by stable ID, never by browsing files, never writing.
-- **Main types / functions:** `catalog.py` `ToolContext(project_root, run_output)` (model and code structure loaded once), `ToolSpec.run(ctx, args) -> str` (validates arguments, clips to 3000 characters, errors as text), `TOOLS`: `read_element`, `read_view`, `search_model`, `query_trace` (why / affects), `what_if`, `locate_symbol` (ID → source, file → symbols, `file:line` → design), `run_checks`, `test_results`, `run_output`, `history` (gate commits), `tickets` · `box.py` `Toolbox(ctx, allowed)` (permission check, `calls`, repeated call named, `stuck` on the third).
+- **Main types / functions:** `catalog.py` `ToolContext(project_root, run_output)` (model and code structure loaded once), `ToolSpec.run(ctx, args) -> str` (validates arguments, clips to 3000 characters, errors as text), `TOOLS`: `read_element`, `read_view`, `search_model`, `query_trace` (why / affects), `what_if`, `locate_symbol` (ID → source, file → symbols, `file:line` → design), `run_checks`, `test_results`, `run_output`, `history` (gate commits), `tickets` · `box.py` `Toolbox(ctx, allowed, backend)` — `mcp` (default for agent steps: starts an env-tools server with exactly `allowed`, lazily, without the API key in its environment; `close()` stops it) or `inprocess` (`ENV_TOOLS=inprocess`, tests); permission check, `calls`, repeated call named, `stuck` on the third — in front of either backend.
 - **Depends on:** `env.artefacts`, `env.consistency`, `env.adapters.python`, `env.testing` (junit), `env.agents.design.VIEW_KINDS` (lazily).
-- **Used by:** `env.agents.registry.toolbox(agent, step, ctx)` → `LLMClient.call(..., tools, max_rounds)`.
+- **Used by:** `env.agents.registry.toolbox(agent, step, ctx)` → `LLMClient.call(..., tools, max_rounds)`; `env.mcp.server`.
 - **Requirements:** NFR-01, NFR-02, ENV-06, ENV-62, ENV-63
 - **Owner:** Torsten
-- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md), [0018](decisions/0018-env-tools-and-tool-loop.md)
+- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md), [0018](decisions/0018-env-tools-and-tool-loop.md), [0019](decisions/0019-agents-use-env-tools-over-mcp.md)
+
+### `src/env/mcp`
+- **Purpose:** the `env-tools` MCP server (ADR 0019): one project, a fixed list of tools, read-only, over stdio. Agent steps reach their tools through it; any MCP client (Claude Code) can use it too.
+- **Main types / functions:** `server.py` `build_server(ctx, allowed) -> Server` (`list_tools` = exactly `allowed`; `call_tool` refuses anything else; input validation off so tools answer bad arguments in words), `serve(ctx, allowed)`, `main(project, tools, run_output)` · `__main__.py` `python -m env.mcp --project P --tools a,b --run-output file.json` (how the Toolbox starts it) · CLI `env mcp --project P [--tools …]`.
+- **Depends on:** `mcp` (official SDK, `>=1.30,<2`), `anyio`, `env.tools`.
+- **Used by:** `env.tools.box._MCPConnection` (agent steps, default backend), external MCP clients.
+- **Requirements:** NFR-01, NFR-02
+- **Owner:** Torsten
+- **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md), [0019](decisions/0019-agents-use-env-tools-over-mcp.md)
 
 ### `src/env/orchestrator`
 - **Purpose:** LangGraph phase state machine with approval gates (interrupts), checkpointed in SQLite; runs in background threads.
