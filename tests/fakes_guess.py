@@ -84,7 +84,7 @@ def _views(single, multi):
 
 DESIGN = {"design.use_cases": _views(USE_CASES, USE_CASES_MULTI), "design.domain": _views(DOMAIN, DOMAIN_MULTI),
           "design.classes": _views(CLASSES, CLASSES_MULTI), "design.states": [{"machines": []}],
-          "design.deployment": _views(DEPLOYMENT, DEPLOYMENT_MULTI), "design.check": [{"conflicts": []}],
+          "design.deployment": _views(DEPLOYMENT, DEPLOYMENT_MULTI), "design.check": [{"conflicts": []}], "design.critique": [{"findings": []}],
           "design.assess": [{"views": [], "reason": "nothing else must change"}]}
 
 # ---------------------------------------------------------------- P4 / P5

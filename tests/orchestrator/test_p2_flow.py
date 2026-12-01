@@ -18,12 +18,17 @@ def at_p2_gate(tmp_path, script=SCRIPT):
     return m, run, to_gate(m, run, "P2"), t
 
 
-def approve_design(m, run):
-    """Approve P2 view by view (ADR 0014): every gate shows the diagrams of one more view."""
+def approve_design(m, run, stop_at_p3=False):
+    """Approve P2 view by view (ADR 0014): every gate shows the diagrams of one more view. P3 (ADR 0020) follows
+    P2 when the run has a critic: approved too, unless `stop_at_p3` (the P3 tests look at it)."""
     seen = []
     m.wait(run)
     for _ in range(20):  # bounded: a diagram blocked by a finding or a conflict must fail the test, not hang it
         v = m.view(run)
+        if v.status == "waiting" and v.gate["gate"] == "P3" and not stop_at_p3:
+            m.resume(run, {"action": "approve"})
+            m.wait(run)
+            continue
         if v.status != "waiting" or v.gate["gate"] != "P2":
             return seen
         seen.append([i["key"] for i in v.gate["items"] if i["status"] != "approved"])
