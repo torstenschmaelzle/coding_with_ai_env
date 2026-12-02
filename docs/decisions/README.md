@@ -40,3 +40,4 @@ what C4 graders look for.
 | [0022](0022-test-strength-by-seeded-faults.md) | Test strength per requirement: faults seeded automatically into the code a requirement traces to | Proposed | 2026-12-01 |
 | [0023](0023-undo-a-change-set.md) | Undo a change set: back to the commit before the ticket, as a new commit | Proposed | 2026-12-02 |
 | [0024](0024-any-provider-switchable-models.md) | Any API key: OpenRouter, Anthropic or OpenAI, models switchable at run time | Proposed | 2026-12-02 |
+| [0025](0025-repair-until-green.md) | Repair until green: P5 and P6 repair on their own, several files per round, with stopping conditions (amends 0015) | Proposed | 2026-12-02 |

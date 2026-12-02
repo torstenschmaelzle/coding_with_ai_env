@@ -1,0 +1,78 @@
+# 0025 — Repair until green: P5 and P6 repair on their own, with stopping conditions
+
+- **Status:** Proposed
+- **Amends:** [ADR 0015](0015-working-deployment-tickets-and-reproduce-first.md) §1 (repair loop inside P6)
+- **Date:** 2026-12-02
+- **Deciders:** Torsten, Valeria (to confirm)
+- **Discussion:** to-do run of 2026-12-01 (7 of 17 generated tests red; see the `ai-tool-log` rows of 2026-12-02)
+- **Affects criteria:** C1, C4, C7; ENV-41, ENV-42, ENV-51, ENV-60, NFR-06
+
+## Context
+
+In the to-do run 7 of 17 generated tests failed. P5 only ran the tests and showed the result: it had no repair
+at all. P6 blocked the approval (ADR 0015) but repaired only when the developer clicked, at most two rounds, and
+each round changed **one** file — seven failures in four files could never be fixed that way, so the run ended
+in "ship anyway". The developer's requirement: *the system should not stop until the tests pass* — fixing code
+or tests on its own, and handing control back only when it really cannot, with a clear explanation. The agents
+lecture and NFR-06 still require stopping conditions and a hand-back.
+
+A second defect showed up on the same path: a ticket being fixed closes only in `commit_p6` when the deployment
+passes. After "ship anyway" a ticket whose change *was* deployed (e.g. a design rename) stayed `fixing` forever.
+
+## Options considered
+
+1. **Raise the P6 cap only.** Two lines, but P5 still shows red tests without trying, one file per round stays
+   the bottleneck, and every round still needs a click.
+2. **One autonomous loop for everything in P6** (P5 unchanged). The developer approves P5 test modules that are
+   red, and P6 then rewrites them — the review of P5 would be about tests that are about to change.
+3. **Repair where the failure shows up (P5 and P6), automatically, several files per round, bounded by explicit
+   stopping conditions; then the gate with an explanation per failure.**
+
+## Decision
+
+Option 3.
+
+- **Groups, not one file.** Failing generated tests are grouped per requirement's test module (a regression
+  test on its own; the app's own checks — start, use-case calls — are one group in P6). The FailureAnalyst
+  analyses each group (its traceback is located down to the design element, now also in pytest's
+  `path:line:` form). Then all fixes of the round are applied together: one CodeAgent call per code file
+  (fixes of several groups merged), one call for the glue, one test rewrite per requirement.
+- **Remedy per classification.** `CODE_BUG` / `ENV_OR_DRIFT` → `CodeAgent.fill_class` for the class, or the
+  entry point for glue (ADR 0015; a method the design lacks becomes a design ticket, as before). `TEST_BUG` →
+  that requirement's tests are rewritten with the analysis as feedback (the TestAgent still sees only the
+  interface). `SPEC_AMBIGUITY` → a requirement ticket (one per ambiguity, not per round), and the group is not
+  tried again in this series. A wrong regression test is never rewritten.
+- **P5.** After every test run of the `tests` node (first generation, regeneration, update after a change) the
+  `tests_repair` node runs rounds before `test_gate`; each round runs all tests again.
+- **P6.** `deploy` starts `deploy_repair` on its own while blocking checks fail; each round checks again. The
+  gate offers "repair again" (one more bounded series, the developer's decision), "ship anyway" and "reject";
+  "approve" stays impossible while a blocking check fails (ADR 0015).
+- **Stopping conditions (NFR-06),** checked after every round: all green · `MAX_TEST_REPAIR_ROUNDS` /
+  `MAX_REPAIR_ROUNDS` (4 each) · no progress (the same failures per group as before the round) · only groups
+  left that need the developer (ambiguity, wrong regression test) · the LLM budget is exhausted (the round
+  stops; no error gate, the developer gets the phase's gate with the reason). Every round is a `repair_round`
+  event; the stop is one too, with `stopped`.
+- **Explanation.** P5 shows the rounds, what changed, the stop reason, and for each requirement what was
+  tried (classification, cause, action); P6 lists every round with its groups.
+- **Code changed in P5 stays reviewable.** The changed files lose their P4 approval and appear at the P5 gate
+  as items "Code repaired in P5" — the same file item, approved by content hash into `code_approvals`. P5
+  cannot close while one is unapproved. This keeps the run in P5 (no detour back to P4 and a second test
+  generation) and still never lets unreviewed code pass. Code changed in P6 is listed at the P6 gate per
+  round; approving the deployment accepts it (as before).
+- **Ship anyway and tickets in work.** `commit_p6` after "ship anyway" closes a `fixing` / `verified` ticket
+  whose change is in the deployment when the failures do not concern it: no failing test of a requirement in
+  its seeds / impact / target, its regression test passes, and no located frame is in a file it changed or an
+  element it touches. A failure that cannot be located (the app does not start, no frame) concerns every
+  ticket. A concerned ticket stays in its state with a history note naming the bug ticket whose fixed
+  deployment closes it; the P7 gate tells the developer both.
+
+## Consequences
+
+- A run reaches green without clicks when the agents can fix it; when not, the gate says why per failure.
+- More LLM calls per failing run: at most (groups + files + rewrites) × 4 per series. The budget stop and the
+  no-progress stop keep a hopeless series short.
+- The no-progress signature counts failures per group, not test IDs (a rewrite gives new TST IDs): a round
+  that swaps one failure for another in the same group counts as no progress.
+- P5 test modules a repair rewrote, and repaired code files, need approval again.
+- Wrong if: repairs flip-flop (fix A breaks B) until the cap in many runs — then a round must also be rejected
+  when it breaks a test that passed before (as P7's `bug_fix` does).

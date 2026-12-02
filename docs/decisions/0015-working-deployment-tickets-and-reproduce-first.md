@@ -2,6 +2,7 @@
 
 - **Status:** Accepted
 - **Amended by:** [ADR 0016](0016-change-sets.md) (change sets: transitive impact, requirement tickets)
+- **Amended by:** [ADR 0025](0025-repair-until-green.md) (repair until green in P5 and P6, several files per round)
 - **Date:** 2026-11-19
 - **Deciders:** Torsten, Valeria (to confirm)
 - **Discussion:** [2026-11-19 first local run](../discussions/2026-11-19-first-local-run.md) (section "Maintenance")

@@ -23,7 +23,9 @@ from env.llm.client import LLMClient, LLMResult
 from .code import class_context
 from .prompts import load_prompt
 
-FRAME = re.compile(r'File "(?P<path>[^"]+)", line (?P<line>\d+), in (?P<fn>\S+)')
+# a Python traceback frame, or a pytest one (`/abs/path.py:29: NotImplementedError` — what a failing test reports)
+FRAME = re.compile(r'File "(?P<path>[^"]+)", line (?P<line>\d+), in (?P<fn>\S+)'
+                   r'|^(?P<ppath>\S+\.py):(?P<pline>\d+): ', re.MULTILINE)
 if TYPE_CHECKING:
     from env.tools import ToolContext
 
@@ -52,14 +54,15 @@ def locate(output: str, project_root: Path | str, adapter: PythonAdapter | None 
     structure = (adapter or PythonAdapter()).extract_structure(root) if root.exists() else None
     frames = []
     for m in FRAME.finditer(output):
-        path = Path(m["path"])
+        path = Path(m["path"] or m["ppath"])
         try:
-            rel = path.resolve().relative_to(root).as_posix() if path.is_absolute() else path.as_posix()
+            rel = path.resolve().relative_to(root).as_posix() if path.is_absolute() else \
+                path.as_posix().removeprefix(f"{CODE_DIR}/")  # pytest prints paths relative to the project
         except ValueError:
             continue  # a frame of the standard library, a package or a test file
         if not (root / rel).exists():
             continue
-        line = int(m["line"])
+        line = int(m["line"] or m["pline"])
         sym = None
         if structure:
             around = [s for s in structure.symbols if s.file == rel and s.line <= line <= s.end_line]
@@ -68,7 +71,8 @@ def locate(output: str, project_root: Path | str, adapter: PythonAdapter | None 
         if sym and not owner and "." in sym.qualname:  # a method without its own trace: its class's
             cls = next((s for s in structure.symbols if s.qualname == sym.qualname.split(".")[0]), None)
             owner = cls.trace_id if cls else None
-        frames.append(Frame(rel, line, m["fn"], sym.qualname if sym else None, owner))
+        fn = m["fn"] or (sym.qualname.split(".")[-1] if sym else "?")
+        frames.append(Frame(rel, line, fn, sym.qualname if sym else None, owner))
     return frames
 
 

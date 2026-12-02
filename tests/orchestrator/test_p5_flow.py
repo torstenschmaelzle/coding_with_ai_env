@@ -184,3 +184,135 @@ def test_p5_shows_how_many_seeded_faults_the_tests_of_a_passing_requirement_catc
     assert "strength" not in rows["REQ-001"], "a failing requirement is not checked: its tests are red already"
     msgs = [e["msg"] for e in m.events(run)]
     assert any(x.startswith("Test strength: ") and "seeded fault(s) caught" in x for x in msgs)
+
+
+# ---------------------------------------------------------------- repair until green (ADR 0025)
+CODE_FIX = {"classification": "CODE_BUG", "explanation": "list_bookings is not implemented",
+            "file": "app/booking_service.py", "fix": "Return the stored bookings"}
+TEST_FIX = {"classification": "TEST_BUG", "explanation": "the test expects the wrong exception",
+            "file": "app/booking_service.py", "fix": "Expect a ValueError for a 3 h booking"}
+
+
+def _no_limit(list_body: str) -> dict:
+    """A BookingService that accepts any duration (REQ-002 fails) with the given list_bookings body."""
+    from tests.fakes_code import SERVICE
+    return {**SERVICE, "methods": [
+        {"name": "book", "body": "b = Booking(start=start, end=end, status=BookingStatus.ACTIVE, room=room)\n"
+                                 "self._bookings = getattr(self, '_bookings', []) + [b]\nreturn b"},
+        {"name": "list_bookings", "body": list_body}]}
+
+
+def by_requirement(answers: dict):
+    """failure.analyse answered per failing requirement: each analysis of a round names it in "What failed"."""
+    def answer(messages):
+        failure = messages[1]["content"].split("Where it happened")[0]
+        r = next(a for rid, a in answers.items() if rid in failure)
+        if isinstance(r, Exception):
+            raise r
+        return r
+    return answer
+
+
+def failing_p5(tmp_path, monkeypatch, analyse, broken=None, repaired=None, **script):
+    """All phases (so the FailureAnalyst exists); P4 is approved with `broken` code (default: list_bookings is a
+    stub); while P5 repairs, the CodeAgent writes `repaired` (default: the working service) for BookingService."""
+    import tests.fakes_code as fc
+    from tests.fakes_code import WORKING_SERVICE
+    if broken:
+        monkeypatch.setattr(fc, "SERVICE", broken)
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                            "failure.analyse": [analyse], **ALL, **script})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local")
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2"))
+    to_gate(m, run, "P4")
+    monkeypatch.setattr(fc, "SERVICE", repaired or WORKING_SERVICE)
+    m.resume(run, {"action": "approve"})
+    return m, run, to_gate(m, run, "P5"), t
+
+
+@pytest.mark.req("ENV-42", "ENV-41", "NFR-06")
+def test_failing_tests_are_repaired_automatically_before_the_p5_gate(tmp_path, monkeypatch):
+    """Live run 2026-12-01: 7 of 17 generated tests failed and P5 only showed them. Now P5 repairs first."""
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, CODE_FIX)
+    g = view.gate
+    assert g["counts"] == {"passed": 2}, "the repaired code passes every generated test"
+    rep = g["repair"]
+    assert rep["rounds"] == 1 and rep["stopped"] is None
+    [grp] = rep["entries"][0]["groups"]
+    assert (grp["rid"], grp["classification"], grp["file"]) == ("REQ-001", "CODE_BUG", "app/booking_service.py")
+    assert rep["entries"][0]["changed"] == ["03-code/app/booking_service.py"]
+    analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
+    assert "REQ-001" in analyse and "NotImplementedError" in analyse, "the analyst reads the failing test"
+    item = next(i for i in g["items"] if i["key"] == "03-code/app/booking_service.py")
+    assert item["status"] == "pending" and "repaired in P5" in item["note"], "code changed in P5 is reviewed"
+    assert any(e["kind"] == "repair_round" for e in m.events(run))
+    m.resume(run, {"action": "approve_item", "item": "03-code/app/booking_service.py"})
+    view = to_gate(m, run, "P5")
+    assert next(i for i in view.gate["items"] if i["key"] == "03-code/app/booking_service.py")["status"] == "approved"
+    assert view.values["code_approvals"]["app/booking_service.py"], "approved like a P4 file"
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_one_repair_round_fixes_code_and_tests_of_several_requirements(tmp_path, monkeypatch):
+    analyse = by_requirement({"REQ-001": CODE_FIX, "REQ-002": TEST_FIX})
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, analyse, broken=_no_limit("raise NotImplementedError"))
+    rep = view.gate["repair"]
+    assert rep["rounds"] == 1 and view.gate["counts"] == {"passed": 2}, "one round, both requirements green"
+    entry = rep["entries"][0]
+    assert {g["rid"]: g["classification"] for g in entry["groups"]} == {"REQ-001": "CODE_BUG", "REQ-002": "TEST_BUG"}
+    assert entry["changed"] == ["03-code/app/booking_service.py", "04-tests/test_req_002.py"]
+    rewrite = [c for c in t.calls if c["prompt"] == "test.cases"][-1]["messages"][1]["content"]
+    assert "REQ-002" in rewrite and "Expect a ValueError for a 3 h booking" in rewrite, "the analysis is the feedback"
+    item = next(i for i in view.gate["items"] if i["key"] == "test_req_002.py")
+    assert item["status"] == "pending" and "repaired in P5" in item["note"]
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_p5_repair_stops_when_a_round_makes_no_progress_and_explains_why(tmp_path, monkeypatch):
+    from tests.fakes_code import SERVICE
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, CODE_FIX, repaired=SERVICE)  # the "fix" is still broken
+    rep = view.gate["repair"]
+    assert rep["rounds"] == 1 and "no progress" in rep["stopped"]
+    row = next(r for r in view.gate["rows"] if r["id"] == "REQ-001")
+    assert row["status"] == "fail" and row["repair"], "the failing requirement says what was tried"
+    assert row["repair"][-1]["explanation"] == "list_bookings is not implemented"
+    assert "app/booking_service.py" in row["repair"][-1]["action"]
+    assert len([c for c in t.calls if c["prompt"] == "failure.analyse"]) == 1
+    stop = [e for e in m.events(run) if e["kind"] == "repair_round" and e.get("stopped")]
+    assert stop and "no progress" in stop[-1]["msg"]
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_p5_repair_rounds_are_capped(tmp_path, monkeypatch):
+    import env.orchestrator.graph as graph
+    monkeypatch.setattr(graph, "MAX_TEST_REPAIR_ROUNDS", 1)
+    half = _no_limit("return list(getattr(self, '_bookings', []))")  # REQ-001 fixed, REQ-002 still fails
+    m, run, view, _ = failing_p5(tmp_path, monkeypatch, CODE_FIX, broken=_no_limit("raise NotImplementedError"),
+                                 repaired=half)
+    rep = view.gate["repair"]
+    assert rep["rounds"] == 1 and "1 automatic repair round" in rep["stopped"]
+    assert {r["id"]: r["status"] for r in view.gate["rows"]}["REQ-001"] == "pass"
+
+
+@pytest.mark.req("ENV-42", "ENV-60", "NFR-06")
+def test_an_ambiguous_requirement_in_p5_becomes_a_ticket_and_is_not_retried(tmp_path, monkeypatch):
+    unclear = dict(CODE_FIX, classification="SPEC_AMBIGUITY", explanation="REQ-001 does not say what a list shows")
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, unclear)
+    rep = view.gate["repair"]
+    assert rep["rounds"] == 1 and "developer" in rep["stopped"]
+    assert rep["entries"][0]["changed"] == [] and rep["entries"][0]["tickets"] == ["CR-001"]
+    c = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
+    assert (c.kind, c.source, c.target) == ("requirement", "failure_analyst", "REQ-001")
+    assert len([x for x in t.calls if x["prompt"] == "failure.analyse"]) == 1, "not analysed again"
+
+
+@pytest.mark.req("ENV-42", "NFR-06", "ENV-05")
+def test_an_exhausted_budget_stops_the_p5_repair_and_hands_back(tmp_path, monkeypatch):
+    from env.llm.transport import BudgetExhausted
+    analyse = by_requirement({"REQ-001": BudgetExhausted("daily token limit of 10 reached")})
+    m, run, view, _ = failing_p5(tmp_path, monkeypatch, analyse)
+    rep = view.gate["repair"]
+    assert view.gate["gate"] == "P5" and "budget" in rep["stopped"], "the developer gets the tests, not a crash"
+    assert {r["id"]: r["status"] for r in view.gate["rows"]}["REQ-001"] == "fail"

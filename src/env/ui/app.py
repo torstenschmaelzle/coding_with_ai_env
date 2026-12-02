@@ -190,8 +190,10 @@ def create_app(manager: RunManager) -> FastAPI:
             ctx["ticket_files"] = _files(Path(root) / "03-code", "*.py")
         if root and ctx["gate"].get("gate") in ("P4", "P5"):
             base = Path(root) / ("03-code" if ctx["gate"]["gate"] == "P4" else "04-tests")
-            ctx["file_sources"] = {i["key"]: (base / i["key"]).read_text(encoding="utf-8", errors="replace")
-                                   for i in items if (base / i["key"]).is_file()}
+            # P5 also lists code files its repair changed (ADR 0025); their keys start with 03-code/
+            path = lambda key: Path(root) / key if key.startswith("03-code/") else base / key  # noqa: E731
+            ctx["file_sources"] = {i["key"]: path(i["key"]).read_text(encoding="utf-8", errors="replace")
+                                   for i in items if path(i["key"]).is_file()}
         if root and (ctx["gate"].get("gate") in ("P4", "P5") or view.values.get("code_commit")):
             ctx["code_files"] = _files(Path(root) / "03-code")
         if root and (ctx["gate"].get("gate") == "P5" or view.values.get("test_commit")):
