@@ -20,6 +20,8 @@ from pygments.util import ClassNotFound
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
 from env.llm import usage
+from env.llm.config import DEFAULT_MODEL
+from env.llm.providers import offered
 from env.orchestrator import tickets
 from env.orchestrator.review import first_open
 from env.orchestrator.runner import RunManager
@@ -30,11 +32,15 @@ def _tokens(n: int) -> str:
     return f"{n / 1_000_000:.2f}M" if n >= 1_000_000 else f"{n / 1000:.1f}k" if n >= 1000 else str(n)
 
 
-def cost_view(u: dict, price_in: float, price_out: float) -> dict:
-    """`Ledger.run_usage` with a short label and a tooltip per phase, ticket and run (ADR 0021)."""
+def cost_view(u: dict, price_in: float | None = None, price_out: float | None = None) -> dict:
+    """`Ledger.run_usage` with a short label and a tooltip per phase, ticket and run (ADR 0021). Buckets priced
+    per model by the ledger (`usd`, ADR 0024) keep that; otherwise one price applies."""
     def one(b: dict) -> dict:
         tokens = b["prompt_tokens"] + b["completion_tokens"]
-        dollars = usage.usd(b["prompt_tokens"], b["completion_tokens"], price_in, price_out)
+        dollars = b["usd"] if "usd" in b else usage.usd(b["prompt_tokens"], b["completion_tokens"], price_in or 0,
+                                                       price_out or 0)
+        priced = f"with {', '.join(b['models'])}" if b.get("models") and "usd" in b else \
+            f"at ${price_in}/${price_out} per million"
         replayed = f", {b['cached']} replayed from the cache (counted at what they cost when recorded)" \
             if b["cached"] else ""
         # a replayed call costs nothing now; it is counted at what it cost when recorded, and the label says so
@@ -43,7 +49,7 @@ def cost_view(u: dict, price_in: float, price_out: float) -> dict:
         money = f"${dollars:.4f}" if dollars < 0.01 else f"${dollars:.2f}"
         return {**b, "tokens": tokens, "usd": dollars, "label": f"{_tokens(tokens)} tok · {money}{tag}",
                 "title": f"{b['calls']} LLM call(s){replayed}; {b['prompt_tokens']} input + "
-                         f"{b['completion_tokens']} output tokens at ${price_in}/${price_out} per million"}
+                         f"{b['completion_tokens']} output tokens {priced}"}
     return {"phases": {p: one(b) for p, b in u["phases"].items()},
             "tickets": {t: one(b) for t, b in u["tickets"].items()}, "total": one(u["total"])}
 
@@ -163,11 +169,12 @@ def create_app(manager: RunManager) -> FastAPI:
     def budget() -> dict:
         cfg = manager.llm.config
         return {"model": cfg.model, "mode": cfg.mode, "tokens_today": manager.llm.ledger.tokens_today(),
-                "limit": cfg.daily_token_limit}
+                "limit": cfg.daily_token_limit, "models": offered(cfg.keys, cfg.model)}
 
     def run_cost(run_id: str) -> dict:
         cfg = manager.llm.config
-        return cost_view(manager.llm.ledger.run_usage(run_id), cfg.price_in, cfg.price_out)
+        # calls recorded before models were recorded (ADR 0024) were all made with the lab model
+        return cost_view(manager.llm.ledger.run_usage(run_id, price=lambda m: cfg.price(m or DEFAULT_MODEL)))
 
     def panel_context(view, focus: str | None = None) -> dict:
         ctx = {"view": view, "gate": view.gate or {}, "cost": run_cost(view.run_id), "phase_nav": phase_nav(view)}
@@ -234,6 +241,15 @@ def create_app(manager: RunManager) -> FastAPI:
     @app.get("/", response_class=HTMLResponse)
     def index(request: Request):
         return templates.TemplateResponse(request, "index.html", {"runs": manager.list_runs(), "budget": budget()})
+
+    @app.post("/llm/model")
+    def switch_model(request: Request, model: str = Form(...), back: str = Form("/")):
+        """Switch the model for every following call (ADR 0024); only a model whose provider has a key."""
+        if model not in {m.name for m in offered(manager.llm.config.keys, manager.llm.config.model)}:
+            raise HTTPException(400, "that model is not offered: its provider has no API key")
+        manager.llm.use_model(model)
+        manager.log.info("model switched to %s", model)
+        return RedirectResponse(back if back.startswith("/") and not back.startswith("//") else "/", status_code=303)
 
     @app.post("/runs")
     def create_run(request: Request, name: str = Form(""), description: str = Form("")):

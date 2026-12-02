@@ -435,3 +435,23 @@ def test_p3_findings_can_be_browsed_without_checkboxes(tmp_path):
     html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P3").text
     assert "F1" in html and "unclear responsibility" in html and 'href="#CLS-003"' in html
     assert 'type="checkbox"' not in html
+
+
+@pytest.mark.req("NFR-03", "ENV-04")
+def test_the_header_switches_between_the_models_whose_provider_has_a_key(tmp_path):
+    from env.llm.client import LLMClient
+    from env.llm.config import LLMConfig
+    llm = LLMClient(LLMConfig(api_key="sk-or", anthropic_api_key="sk-ant", mode="replay-strict",
+                              cache_path=tmp_path / "l.sqlite"))
+    c = TestClient(create_app(RunManager(tmp_path / "home", llm, phases=("P1",))))
+    page = c.get("/").text
+    assert 'action="/llm/model"' in page and "Claude Opus 5.5" in page and "DeepSeek V4.1 Flash (lab key)" in page
+    assert "GPT-5" not in page, "no OpenAI key, not offered"
+    assert "sk-ant" not in page and "sk-or" not in page, "keys never reach the page"
+    r = c.post("/llm/model", data={"model": "anthropic:claude-sonnet-5-5", "back": "/"}, follow_redirects=False)
+    assert r.status_code == 303 and llm.config.model == "anthropic:claude-sonnet-5-5"
+    assert c.post("/llm/model", data={"model": "openai:gpt-5"}).status_code == 400
+    assert llm.config.model == "anthropic:claude-sonnet-5-5", "a refused switch changes nothing"
+    r = c.post("/llm/model", data={"model": "deepseek/deepseek-v4.1-flash-1017", "back": "//evil.example"},
+               follow_redirects=False)
+    assert r.headers["location"] == "/", "no redirect to another site"

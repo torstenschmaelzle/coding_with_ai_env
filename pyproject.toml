@@ -14,6 +14,7 @@ dependencies = [
     "python-multipart>=0.0.9",
     "pygments>=2.17",
     "mcp>=1.30,<2",  # env-tools server and client (ADR 0019); 2.x is a new major line
+    "anthropic>=2.16,<3",  # Anthropic provider, official SDK (ADR 0024)
 ]
 
 [project.scripts]

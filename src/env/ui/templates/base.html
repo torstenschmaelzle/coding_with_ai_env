@@ -12,7 +12,14 @@
 <body>
 <header class="top">
   <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>SE Environment</a>
-  <span class="budget">{{ budget.model }} · {{ budget.mode }} · {{ budget.tokens_today }} tokens today{% if budget.limit %} / {{ budget.limit }}{% endif %}</span>
+  <form class="budget" method="post" action="/llm/model" title="The model every following agent call uses (ADR 0024). Only models whose provider has an API key are offered.">
+    <input type="hidden" name="back" value="{{ request.url.path if request is defined else '/' }}">
+    <select name="model" onchange="this.form.submit()" aria-label="LLM model">
+      {% for m in budget.models %}<option value="{{ m.name }}"{% if m.name == budget.model %} selected{% endif %}>{{ m.label }}{% if m.price_in %} · ${{ m.price_in }}/${{ m.price_out }} per M{% endif %}</option>{% endfor %}
+    </select>
+    <noscript><button>Use</button></noscript>
+    <span>· {{ budget.mode }} · {{ budget.tokens_today }} tokens today{% if budget.limit %} / {{ budget.limit }}{% endif %}</span>
+  </form>
 </header>
 <main class="{% block main_class %}page{% endblock %}">{% block main %}{% endblock %}</main>
 </body>
