@@ -6,13 +6,13 @@ Status: ✅ every requirement of the criterion is implemented and tested · 🟨
 
 | Criterion | Requirements | Implemented | Tested | Tests | Status |
 |---|---|---|---|---|---|
-| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 165 | 🟨 |
-| [C2](#c2) Alignment under change | 6 | 4 | 4 | 45 | 🟨 |
-| [C3](#c3) Usability | 5 | 5 | 5 | 91 | ✅ |
+| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 180 | 🟨 |
+| [C2](#c2) Alignment under change | 6 | 4 | 4 | 47 | 🟨 |
+| [C3](#c3) Usability | 5 | 5 | 5 | 92 | ✅ |
 | [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 33 | ✅ |
-| [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 57 | ✅ |
-| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 219 | 🟨 |
-| [C7](#c7) Artefact quality | 6 | 6 | 6 | 43 | ✅ |
+| [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 59 | ✅ |
+| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 234 | 🟨 |
+| [C7](#c7) Artefact quality | 6 | 6 | 6 | 55 | ✅ |
 
 ## C1
 
@@ -22,25 +22,25 @@ Gaps: ENV-64 (neither implemented nor tested)
 
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
-| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 33 | ✅ |
+| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 34 | ✅ |
 | ENV-10 | `agents/requirements.py` | 1 | ✅ |
 | ENV-11 | `agents/requirements.py`, `orchestrator/graph.py` | 7 | ✅ |
 | ENV-12 | `artefacts/ops.py`, `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/review.py`, `ui/app.py` | 23 | ✅ |
 | ENV-13 | `agents/requirements.py` | 2 | ✅ |
 | ENV-20 | `agents/design.py`, `render/plantuml/classes.py`, `render/plantuml/component.py`, `render/plantuml/deployment.py`, `render/plantuml/domain.py`, `render/plantuml/sequence.py`, `render/plantuml/state.py`, `render/plantuml/usecase.py` | 11 | ✅ |
 | ENV-21 | `render/svg.py` | 8 | ✅ |
-| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 15 | ✅ |
+| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 16 | ✅ |
 | ENV-23 | `agents/critic.py` | 12 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 21 | ✅ |
-| ENV-40 | `agents/test.py`, `testing/derive.py` | 5 | ✅ |
-| ENV-41 | `testing/runner.py` | 11 | ✅ |
-| ENV-42 | `agents/failure.py` | 8 | ✅ |
+| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/webapi.py` | 17 | ✅ |
+| ENV-41 | `testing/runner.py` | 13 | ✅ |
+| ENV-42 | `agents/failure.py` | 10 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 4 | ✅ |
 | ENV-51 | `agents/failure.py`, `deploy/verify.py` | 17 | ✅ |
 | ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 25 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
 | ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 22 | ✅ |
-| ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 8 | ✅ |
+| ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 10 | ✅ |
 | ENV-64 | — | 0 | ⬜ |
 
 ## C2
@@ -51,10 +51,10 @@ Gaps: ENV-64 (neither implemented nor tested), ENV-65 (neither implemented nor t
 
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
-| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 15 | ✅ |
+| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 16 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
 | ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 22 | ✅ |
-| ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 8 | ✅ |
+| ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 10 | ✅ |
 | ENV-64 | — | 0 | ⬜ |
 | ENV-65 | — | 0 | ⬜ |
 
@@ -66,7 +66,7 @@ Gaps: none
 
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
-| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 33 | ✅ |
+| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 34 | ✅ |
 | ENV-03 | `ui/app.py` | 9 | ✅ |
 | ENV-04 | `orchestrator/events.py`, `ui/app.py` | 10 | ✅ |
 | ENV-05 | `llm/anthropic_transport.py`, `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 36 | ✅ |
@@ -94,7 +94,7 @@ Gaps: none
 |---|---|---|---|
 | ENV-06 | `artefacts/ids.py`, `artefacts/model.py`, `artefacts/ops.py`, `artefacts/reconcile.py`, `tools/__init__.py`, `tools/catalog.py`, `ui/app.py` | 29 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 21 | ✅ |
-| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py` | 10 | ✅ |
+| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py` | 12 | ✅ |
 
 ## C6
 
@@ -105,7 +105,7 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
 | ENV-01 | `orchestrator/headless.py`, `orchestrator/runner.py`, `ui/app.py` | 4 | ✅ |
-| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 33 | ✅ |
+| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 34 | ✅ |
 | ENV-03 | `ui/app.py` | 9 | ✅ |
 | ENV-04 | `orchestrator/events.py`, `ui/app.py` | 10 | ✅ |
 | ENV-05 | `llm/anthropic_transport.py`, `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 36 | ✅ |
@@ -116,15 +116,15 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | ENV-13 | `agents/requirements.py` | 2 | ✅ |
 | ENV-20 | `agents/design.py`, `render/plantuml/classes.py`, `render/plantuml/component.py`, `render/plantuml/deployment.py`, `render/plantuml/domain.py`, `render/plantuml/sequence.py`, `render/plantuml/state.py`, `render/plantuml/usecase.py` | 11 | ✅ |
 | ENV-21 | `render/svg.py` | 8 | ✅ |
-| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 15 | ✅ |
+| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 16 | ✅ |
 | ENV-23 | `agents/critic.py` | 12 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 21 | ✅ |
 | ENV-30 | `adapters/python/__init__.py`, `agents/code.py` | 5 | ✅ |
-| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py` | 10 | ✅ |
+| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py` | 12 | ✅ |
 | ENV-32 | `adapters/base.py`, `adapters/python/__init__.py` | 0 | ⬜ |
-| ENV-40 | `agents/test.py`, `testing/derive.py` | 5 | ✅ |
-| ENV-41 | `testing/runner.py` | 11 | ✅ |
-| ENV-42 | `agents/failure.py` | 8 | ✅ |
+| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/webapi.py` | 17 | ✅ |
+| ENV-41 | `testing/runner.py` | 13 | ✅ |
+| ENV-42 | `agents/failure.py` | 10 | ✅ |
 | ENV-43 | `testing/mutants.py` | 7 | ✅ |
 | ENV-44 | `testing/mutants.py` | 3 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 4 | ✅ |
@@ -132,7 +132,7 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 25 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
 | ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 22 | ✅ |
-| ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 8 | ✅ |
+| ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 10 | ✅ |
 | ENV-64 | — | 0 | ⬜ |
 | ENV-65 | — | 0 | ⬜ |
 
@@ -146,7 +146,7 @@ Gaps: none
 |---|---|---|---|
 | ENV-13 | `agents/requirements.py` | 2 | ✅ |
 | ENV-23 | `agents/critic.py` | 12 | ✅ |
-| ENV-40 | `agents/test.py`, `testing/derive.py` | 5 | ✅ |
+| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/webapi.py` | 17 | ✅ |
 | ENV-43 | `testing/mutants.py` | 7 | ✅ |
 | ENV-44 | `testing/mutants.py` | 3 | ✅ |
 | ENV-51 | `agents/failure.py`, `deploy/verify.py` | 17 | ✅ |

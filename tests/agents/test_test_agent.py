@@ -1,0 +1,120 @@
+"""TestAgent (ADR 0025): one prompt per case kind, chunked, parallel; tests grouped per requirement module."""
+
+import re
+
+import pytest
+
+from env.agents.test import CHUNK, CONFTEST, write_test_files
+from env.agents.test import TestAgent as Agent  # not collected by pytest
+from env.testing.derive import PlannedCase, TestPlan
+from env.testing.runner import run_tests
+from tests.fakes import scripted_llm
+from tests.testing.test_derive import _model
+
+
+def _cases_in(messages) -> int:
+    return len(re.findall(r"^\d+: \(", messages[1]["content"], re.M))
+
+
+def _all_cases(messages):
+    """Writes one passing test for every planned case of the call."""
+    return {"imports": [], "tests": [{"case": i, "name": f"case {i}", "body": "assert True"}
+                                     for i in range(_cases_in(messages))]}
+
+
+@pytest.mark.req("ENV-40")
+def test_each_case_kind_has_its_prompt_and_large_plans_are_chunked(tmp_path):
+    m = _model()
+    many = [PlannedCase("REQ-002", "AC-001", "Given …", "boundary") for _ in range(CHUNK + 3)]
+    plan = TestPlan({"REQ-001": _plan(m)["REQ-001"], "REQ-002": many},
+                    untested=["REQ-009"])
+    llm, t = scripted_llm(tmp_path, {p: [_all_cases] for p in ("test.cases", "test.unit", "test.scenario")})
+    b = Agent(llm).generate(m, plan)
+    asked = sorted((c["prompt"], _cases_in(c["messages"])) for c in t.calls)
+    assert asked == sorted([("test.unit", 1), ("test.scenario", 1), ("test.cases", CHUNK), ("test.cases", 3)]), \
+        "one call per requirement and kind, at most CHUNK cases each"
+    assert len(b.functions) == 2 + CHUNK + 3, "every planned case got its test, across the chunks"
+    adds = [op.fields for op in b.patch.ops if op.op == "add"]
+    unit = next(f for f in adds if f["technique"] == "happy path")
+    assert unit["level"] == "unit" and unit["verifies"] == ["REQ-001", "OP-001", "CLS-001"]
+    scen = next(f for f in adds if f["technique"] == "scenario")
+    assert scen["level"] == "scenario" and scen["verifies"][:2] == ["REQ-001", "SEQ-001"]
+    assert {op.fields["target"] for op in b.patch.ops if op.op == "link"} == {"REQ-001", "REQ-002"}, \
+        "trace links stay TST → REQ: one module per requirement"
+    assert set(b.module_of.values()) == {"REQ-001", "REQ-002"}
+    assert any("REQ-009: no test could be planned" in w for w in b.warnings), "untested is reported"
+    prompt = next(c for c in t.calls if c["prompt"] == "test.unit")["messages"][1]["content"]
+    assert "TaskService.add(title: str) -> Task" in prompt and "Check: Unit test of" in prompt
+
+
+def _plan(m):
+    from env.testing.derive import derive_test_plan
+    return derive_test_plan(m)
+
+
+@pytest.mark.req("ENV-40")
+def test_a_requirement_whose_tests_all_went_missing_is_reported(tmp_path):
+    m = _model()
+    llm, _ = scripted_llm(tmp_path, {p: [{"imports": [], "tests": []}] for p in ("test.cases", "test.unit",
+                                                                                 "test.scenario")})
+    b = Agent(llm).generate(m, _plan(m))
+    assert any(w.startswith("REQ-001: no test written for its") and "untested" in w for w in b.warnings)
+
+
+@pytest.mark.req("ENV-40", "ENV-41")
+def test_system_tests_get_a_fresh_web_app_per_test(tmp_path):
+    """The `client` fixture of the generated conftest: a TestClient on app.main:app, state never leaks."""
+    (tmp_path / "03-code" / "app").mkdir(parents=True)
+    (tmp_path / "03-code" / "app" / "__init__.py").write_text("")
+    (tmp_path / "03-code" / "app" / "main.py").write_text(
+        "from fastapi import FastAPI\n\napp = FastAPI()\nTASKS = []\n\n\n"
+        "@app.post('/tasks', status_code=201)\ndef add(title: str):\n    TASKS.append(title)\n    return TASKS\n\n\n"
+        "@app.get('/tasks')\ndef tasks():\n    return TASKS\n")
+    (tmp_path / "04-tests").mkdir()
+    (tmp_path / "04-tests" / "conftest.py").write_text(CONFTEST)
+    body = "    r = client.post('/tasks', params={'title': 'Milk'})\n    assert r.status_code == 201\n" \
+           "    assert client.get('/tasks').json() == ['Milk']\n"
+    (tmp_path / "04-tests" / "test_req_001.py").write_text(
+        f"def test_tst001_add(client):\n{body}\n\ndef test_tst002_add_again(client):\n{body}")
+    run = run_tests(tmp_path)
+    assert [(c.tst, c.outcome) for c in run.cases] == [("TST-001", "passed"), ("TST-002", "passed")], run.output
+
+
+@pytest.mark.req("ENV-40")
+def test_a_body_using_the_client_fixture_requests_it(tmp_path):
+    from env.artefacts.model import ProjectModel, Requirement, TestCase
+    from env.agents.test import TestBuild
+    from env.artefacts.ops import ModelPatch
+    m = ProjectModel.empty("x")
+    m.requirements["REQ-001"] = Requirement(id="REQ-001", name="r", kind="functional")
+    m.tests["TST-001"] = TestCase(id="TST-001", name="t", verifies=["REQ-001", "UC-001"], level="integration")
+    llm, t = scripted_llm(tmp_path, {"test.system": [{"imports": [], "tests": [
+        {"case": 0, "name": "adds", "body": "assert client.get('/tasks').status_code == 200"}]}]})
+    plan = TestPlan({"REQ-001": [PlannedCase("REQ-001", "UC-001", "UC-001 Add task, main flow: …", "system", "system",
+                                             "integration", context="GET /tasks  ()")]})
+    b = Agent(llm).generate(m, plan)
+    assert list(b.fixtures.values()) == [["client"]]
+    src = write_test_files(TestBuild(ModelPatch(agent="a", phase="P5", ops=[]), functions={"$t": ("adds", "    assert client")},
+                                     module_of={"$t": "REQ-001"}, fixtures={"$t": ["client"]}),
+                           {"$t": "TST-001"}, m)["04-tests/test_req_001.py"]
+    assert "def test_tst001_adds(client):" in src
+    assert "GET /tasks  ()" in t.calls[0]["messages"][1]["content"], "the routes are in the prompt"
+
+
+@pytest.mark.req("ENV-40")
+def test_undefined_names_are_imported_or_the_test_is_dropped(tmp_path):
+    """Live to-do run: `NameError: name 'inspect' is not defined` and `... 'app_pkg' ...` — test bugs, not app bugs."""
+    from env.agents.test import check_names
+    assert check_names("    assert inspect.isclass(Task)", ["from app.task import Task"]) == (["import inspect"], [])
+    assert check_names("    assert app_pkg.main", []) == ([], ["app_pkg"]), "not a module the tests may import"
+    assert check_names("    x = [t for t in range(3)]\n    with pytest.raises(ValueError) as e:\n        int('a')\n"
+                       "    assert x and e and tmp_path", []) == ([], []), "own bindings, pytest, fixtures, builtins"
+    m = _model()
+    llm, _ = scripted_llm(tmp_path, {"test.cases": [{"imports": ["from app.task import Task"], "tests": [
+        {"case": 0, "name": "is a class", "body": "assert inspect.isclass(Task)"},
+        {"case": 1, "name": "uses a ghost", "body": "assert app_pkg.main is not None"}]}],
+        "test.unit": [{"imports": [], "tests": []}], "test.scenario": [{"imports": [], "tests": []}]})
+    b = Agent(llm).generate(m, _plan(m))
+    assert "import inspect" in b.imports["REQ-002"] and "from app.task import Task" in b.imports["REQ-002"]
+    assert [slug for slug, _ in b.functions.values()] == ["is_a_class"]
+    assert any("'uses a ghost' uses undefined name(s) app_pkg — dropped" in w for w in b.warnings)

@@ -1,15 +1,19 @@
 """TestAgent (P5): turns planned test cases into pytest code — without ever seeing the implementation.
 
-Oracle firewall (ADR 0008): the agent gets the requirement, the quoted acceptance criterion (the oracle)
+Oracle firewall (ADR 0008): the agent gets the requirement, the planned cases with their quoted oracle (an
+acceptance criterion, business rule, operation contract, sequence path or use case flow — env.testing.derive)
 and the *interface rendered from the design* (`PythonAdapter.scaffold`: signatures and docstrings, every
-body `raise NotImplementedError`). It never reads `03-code/`, so expected values come from the
-requirement, not from what the code happens to do. One call per requirement, run in parallel.
+body `raise NotImplementedError`); system cases also get the web app's routes (env.testing.webapi). It never
+reads `03-code/`, so expected values come from the requirement and design, not from what the code does.
+One call per requirement and case kind (prompts test.cases / test.unit / test.scenario / test.system), at
+most CHUNK cases each, run in parallel (ADR 0025); the tests of a requirement stay in its one module.
 Domain-shaped output (ADR 0013): per planned case a function body; code adds names, IDs and markers.
 """
 
 # implements: ENV-40, NFR-01
 
 import ast
+import builtins
 import re
 from dataclasses import dataclass, field
 
@@ -20,15 +24,19 @@ from env.artefacts.model import ProjectModel
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
 from env.llm.usage import ScopedPool
-from env.testing.derive import PlannedCase
+from env.testing.derive import ACCEPTANCE, SCENARIO, SYSTEM, UNIT, PlannedCase, TestPlan
 
 from .prompts import load_prompt
 
+PROMPTS = {ACCEPTANCE: "test.cases", UNIT: "test.unit", SCENARIO: "test.scenario", SYSTEM: "test.system"}
+CHUNK = 8  # planned cases per call: keeps each answer small enough to stay complete and valid
+
 # Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
-_STD = r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess"
+_STD = (r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess|"
+        r"inspect|math|collections|itertools|functools|string|textwrap|importlib")
 ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|{_STD}|unittest\.mock|fastapi\.testclient) "
                             rf"import [\w, ()*]+|import ({_STD}|pytest)(, ({_STD}|pytest))*)$")
-FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog")
+FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog", "client")
 
 
 class DTest(BaseModel):
@@ -65,6 +73,53 @@ def _slug(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", text.lower()).strip("_")[:40] or "case"
 
 
+def _bound(tree: ast.AST) -> set[str]:
+    """Names a body binds itself (assignments, loops, with/except targets, imports, nested defs, parameters)."""
+    out = set()
+    for n in ast.walk(tree):
+        if isinstance(n, ast.Name) and isinstance(n.ctx, (ast.Store, ast.Del)):
+            out.add(n.id)
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            out.add(n.name)
+        elif isinstance(n, ast.arg):
+            out.add(n.arg)
+        elif isinstance(n, ast.ExceptHandler) and n.name:
+            out.add(n.name)
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            out |= {(a.asname or a.name).split(".")[0] for a in n.names}
+        elif isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name:
+            out.add(n.name)
+    return out
+
+
+def imported_names(imports: list[str]) -> set[str]:
+    """The names a module's import lines bind."""
+    out: set[str] = set()
+    for line in imports:
+        try:
+            out |= _bound(ast.parse(line))
+        except SyntaxError:
+            continue
+    return out
+
+
+def check_names(body: str, imports: list[str]) -> tuple[list[str], list[str]]:
+    """(import lines to add, names still undefined) for a test body, given the module's imports, the pytest fixtures
+    and the builtins. A stdlib module used as `name.attr` gets its `import name` (live to-do run: `NameError: name
+    'inspect' is not defined`); any other unknown name cannot be guessed and is returned as undefined."""
+    tree = ast.parse(f"def f():\n{body}\n")
+    known = _bound(tree) | imported_names(imports) | set(FIXTURES) | set(dir(builtins)) | {"pytest"}
+    used = {n.id for n in ast.walk(tree) if isinstance(n, ast.Name) and isinstance(n.ctx, ast.Load)}
+    as_module = {n.value.id for n in ast.walk(tree) if isinstance(n, ast.Attribute) and isinstance(n.value, ast.Name)}
+    add, undefined = [], []
+    for name in sorted(used - known):
+        if name in as_module and ALLOWED_IMPORT.match(f"import {name}"):
+            add.append(f"import {name}")
+        else:
+            undefined.append(name)
+    return add, undefined
+
+
 def _indent(body: str) -> str:
     lines = body.strip("\n").splitlines()
     # the LLM may or may not indent; normalise to 4 spaces relative to the least indented line
@@ -80,38 +135,53 @@ class TestAgent:
         self.llm = llm
         self.workers = workers
 
-    def _one(self, model: ProjectModel, rid: str, cases: list[PlannedCase], iface: str,
+    def _one(self, model: ProjectModel, rid: str, kind: str, cases: list[PlannedCase], iface: str,
              feedback: str) -> LLMResult[TestDraft]:
         r = model.requirements[rid]
-        planned = "\n".join(f"{i}: [{c.oracle_ref}] {c.oracle_quote}" for i, c in enumerate(cases))
+        planned = "\n".join(f"{i}: ({c.technique}) [{c.oracle_ref}] {c.oracle_quote}"
+                            + (f"\n   Check: {c.focus}" if c.focus else "") for i, c in enumerate(cases))
         rules = "\n".join(f"- {bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
-        return self.llm.call(self.name, load_prompt("test.cases"), {
+        return self.llm.call(self.name, load_prompt(PROMPTS[kind]), {
             "requirement": f"{rid} {r.name}: {r.description}", "cases": planned, "rules": rules,
-            "interface": iface, "feedback": feedback or "(none)"}, TestDraft, phase=self.phase)
+            "interface": iface, "feedback": feedback or "(none)", "api": cases[0].context or "(none)"},
+            TestDraft, phase=self.phase)
 
     def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
                  progress=None) -> TestBuild:
+        """One call per requirement and case kind (acceptance / unit / scenario / system), at most CHUNK cases
+        each, all in parallel; the tests are grouped per requirement module whatever the kind."""
         iface = interface(model)
+        jobs: list[tuple[str, str, list[int]]] = []  # (rid, kind, indices of its cases in the requirement's plan)
+        for rid, cases in plan.items():
+            for kind in PROMPTS:
+                idx = [i for i, c in enumerate(cases) if c.kind == kind]
+                jobs += [(rid, kind, idx[k:k + CHUNK]) for k in range(0, len(idx), CHUNK)]
         with ScopedPool(max_workers=self.workers) as pool:
-            futures = {rid: pool.submit(self._one, model, rid, cases, iface, feedback) for rid, cases in plan.items()}
+            futures = [((rid, kind, idx), pool.submit(self._one, model, rid, kind, [plan[rid][i] for i in idx], iface,
+                                                     feedback)) for rid, kind, idx in jobs]
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))
-        for rid, fut in futures.items():
-            res = fut.result()
+        b.warnings += [f"{rid}: no test could be planned — no acceptance criterion, operation, scenario or use case "
+                       "traces to it; shown as untested" for rid in (plan.untested if isinstance(plan, TestPlan) else [])]
+        written: dict[str, set[int]] = {rid: set() for rid in plan}
+        results = [(job, fut.result()) for job, fut in futures]
+        for (rid, kind, idx), res in results:  # all imports first: a module's import lines serve all its tests
             b.tokens += res.prompt_tokens + res.completion_tokens
             b.cached = b.cached and res.cached
             if progress:
-                progress(f"{rid}: {len(res.value.tests)} test(s) written", res)
-            imports = []
+                progress(f"{rid}: {len(res.value.tests)} {kind} test(s) written", res)
+            imports = b.imports.setdefault(rid, [])
             for imp in dict.fromkeys(i.strip() for i in res.value.imports):
                 if ALLOWED_IMPORT.match(imp):
-                    imports.append(imp)
+                    if imp not in imports:
+                        imports.append(imp)
                 else:
                     b.warnings.append(f"{rid}: import {imp!r} not allowed in tests — dropped")
-            b.imports[rid] = imports
+        for (rid, kind, idx), res in results:
+            cases, imports = [plan[rid][i] for i in idx], b.imports[rid]
             seen: set[int] = set()
-            for n, t in enumerate(res.value.tests):
-                if not 0 <= t.case < len(plan[rid]) or t.case in seen:
+            for t in res.value.tests:
+                if not 0 <= t.case < len(cases) or t.case in seen:
                     b.warnings.append(f"{rid}: test {t.name!r} refers to unknown/duplicate planned case {t.case}")
                     continue
                 body = _indent(t.body)
@@ -123,25 +193,37 @@ class TestAgent:
                 if "03-code" in body or "open(" in body and "app/" in body:
                     b.warnings.append(f"{rid}: test {t.name!r} reads the implementation — dropped (oracle firewall)")
                     continue
+                add, undefined = check_names(body, imports)
+                if undefined:  # it could only fail with a NameError: a broken test, not a finding about the app
+                    b.warnings.append(f"{rid}: test {t.name!r} uses undefined name(s) {', '.join(undefined)} — dropped")
+                    continue
+                imports += [a for a in add if a not in imports]
                 used = {n.id for n in ast.walk(ast.parse(f"def f():\n{body}\n")) if isinstance(n, ast.Name)}
                 seen.add(t.case)
-                c = plan[rid][t.case]
-                h = f"$tst_{_slug(rid)}_{t.case}"
+                n = idx[t.case]  # the case's index in the requirement's plan
+                written[rid].add(n)
+                c = cases[t.case]
+                h = f"$tst_{_slug(rid)}_{n}"
                 ops.append(ModelOp(op="add", kind="test_case", id=h, reason=f"verifies {c.oracle_ref}", fields={
-                    "name": t.name, "verifies": [rid, c.oracle_ref], "level": "unit", "technique": c.technique,
-                    "oracle_ref": c.oracle_ref, "oracle_quote": c.oracle_quote}))
+                    "name": t.name, "verifies": list(dict.fromkeys([rid, c.oracle_ref, *c.refs])), "level": c.level,
+                    "technique": c.technique, "oracle_ref": c.oracle_ref, "oracle_quote": c.oracle_quote}))
                 ops.append(ModelOp(op="link", kind="trace", id=h, reason=f"tests {rid}",
                                    fields={"target": rid, "type": "verifies", "origin": "llm"}))
                 b.functions[h] = (_slug(t.name), body)
                 b.fixtures[h] = [f for f in FIXTURES if f in used]  # e.g. tmp_path: requested as a parameter
                 b.module_of[h] = rid
-            missing = len(plan[rid]) - len(seen)
-            if missing:
+        for rid, done in written.items():
+            missing = len(plan[rid]) - len(done)
+            if not done:
+                b.warnings.append(f"{rid}: no test written for its {len(plan[rid])} planned case(s) — untested")
+            elif missing:
                 b.warnings.append(f"{rid}: {missing} planned case(s) without a test")
+        # functions in plan order inside each module: acceptance, boundary, negative, unit, scenario, system
+        order = {f"$tst_{_slug(rid)}_{i}": (rid, i) for rid, cases in plan.items() for i in range(len(cases))}
+        b.functions = dict(sorted(b.functions.items(), key=lambda kv: order.get(kv[0], ("", 0))))
         b.patch = ModelPatch(agent=self.name, phase=self.phase, ops=ops, provenance="REPLAY" if b.cached else "LIVE",
                              summary=f"{len(b.functions)} test(s) for {len(plan)} requirement(s)")
         return b
-
 
     def regression(self, model: ProjectModel, ticket_id: str, text: str, evidence: str,
                    rid: str | None) -> "Regression":
@@ -156,6 +238,10 @@ class TestAgent:
         warnings = [f"import {i!r} not allowed in tests — dropped" for i in unique if not ALLOWED_IMPORT.match(i)]
         body = _indent(r.value.body)
         ast.parse(f"def f():\n{body}\n")  # a syntax error is an LLM error the caller reports
+        add, undefined = check_names(body, imports)
+        imports += add
+        warnings += [f"the regression test uses undefined name(s) {', '.join(undefined)}: a NameError is not a "
+                     "reproduction"] if undefined else []
         fields = {"name": f"{ticket_id}: {r.value.name}"[:120], "verifies": [rid] if rid else [], "level": "regression",
                   "technique": f"reproduces {ticket_id}", "oracle_quote": text[:300]}
         patch = ModelPatch(agent=self.name, phase="P7", summary=f"regression test for {ticket_id}", ops=[
@@ -178,6 +264,18 @@ def pytest_configure(config):
 def _isolated_cwd(tmp_path, monkeypatch):
     """Files the application writes (JSON, SQLite …) land in a fresh folder per test."""
     monkeypatch.chdir(tmp_path)
+
+
+@pytest.fixture
+def client():
+    """System tests: a TestClient on a freshly imported `app.main:app`, so no state leaks between tests."""
+    import importlib
+    import sys
+    for name in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+        del sys.modules[name]
+    from fastapi.testclient import TestClient
+    with TestClient(importlib.import_module("app.main").app) as c:
+        yield c
 '''
 
 
@@ -201,7 +299,8 @@ def write_test_files(build: TestBuild, resolved: dict[str, str], model: ProjectM
     files = {"04-tests/conftest.py": CONFTEST}
     for rid, funcs in per_req.items():
         r = model.requirements[rid]
-        head = [docstring(f"Tests for {rid} {r.name} — generated by the TestAgent from the acceptance criteria."),
+        head = [docstring(f"Tests for {rid} {r.name} — generated by the TestAgent from its acceptance criteria, "
+                          "business rules and the design (operations, sequence scenarios, use cases)."),
                 "", "import pytest", *build.imports.get(rid, []), "", ""]
         files[f"04-tests/{requirement_module(rid)}"] = "\n".join(head) + "\n\n".join(funcs)
     return files

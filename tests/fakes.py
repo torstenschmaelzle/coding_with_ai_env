@@ -6,6 +6,11 @@ from env.llm.client import LLMClient
 from env.llm.config import LLMConfig
 from env.llm.transport import Completion
 
+# The TestAgent prompts for unit, scenario and system cases. Flows that do not script them write no test for those
+# cases, so their expectations (test counts, IDs) stay about the acceptance tests they script.
+DESIGN_TEST_PROMPTS = ("test.unit", "test.scenario", "test.system")
+NO_TESTS = {"imports": [], "tests": []}
+
 
 class ScriptedTransport:
     def __init__(self, script: dict[str, list]):
@@ -22,6 +27,10 @@ class ScriptedTransport:
                 if callable(r):  # answer depending on the request (calls may run in parallel)
                     r = r(messages)
                 return Completion(r if isinstance(r, str) else json.dumps(r), 50, 10)
+        for marker in DESIGN_TEST_PROMPTS:  # unscripted: the design-derived cases get no test (ADR 0025)
+            if f"[prompt:{marker}]" in system:
+                self.calls.append({"prompt": marker, "messages": messages})
+                return Completion(json.dumps(NO_TESTS), 50, 10)
         raise AssertionError(f"no scripted response for system prompt: {system[:80]}")
 
 
