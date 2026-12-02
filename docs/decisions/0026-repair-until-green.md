@@ -76,3 +76,7 @@ Option 3.
 - P5 test modules a repair rewrote, and repaired code files, need approval again.
 - Wrong if: repairs flip-flop (fix A breaks B) until the cap in many runs — then a round must also be rejected
   when it breaks a test that passed before (as P7's `bug_fix` does).
+
+## Amendment (2026-12-02, live run): a round never makes things worse
+
+The first live run with this loop went 99 → 90 → 105 → 61 passing tests: every round was kept. Code, tests and model are now saved before each round (`.env-run/before-repair/`); a round that leaves more failures than before is undone and ends the series ("made it worse … — its changes were undone").

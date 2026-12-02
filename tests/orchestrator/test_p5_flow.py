@@ -364,3 +364,17 @@ def test_an_exhausted_budget_stops_the_p5_repair_and_hands_back(tmp_path, monkey
     rep = view.gate["repair"]
     assert view.gate["gate"] == "P5" and "budget" in rep["stopped"], "the developer gets the tests, not a crash"
     assert {r["id"]: r["status"] for r in view.gate["rows"]}["REQ-001"] == "fail"
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_p5_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypatch):
+    """Live run 2026-12-02: repair rounds went 99 → 90 → 105 → 61 passing tests; every round was kept. Now a round
+    that leaves more failures than before is undone (code, tests, model) and the series stops, saying why."""
+    worse = _no_limit("raise NotImplementedError")  # REQ-001 still fails and REQ-002 now fails too
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, CODE_FIX, repaired=worse)
+    g = view.gate
+    assert "made it worse (1 → 2 failing tests)" in g["repair"]["stopped"]
+    assert g["counts"] == {"passed": 1, "failed": 1}, "back to the state before the round"
+    src = (Path(view.values["project_root"]) / "03-code" / "app" / "booking_service.py").read_text()
+    assert "timedelta(hours=2)" in src, "the code from before the round is back"
+    assert not any(i["key"] == "03-code/app/booking_service.py" for i in g["items"]), "nothing left to review"

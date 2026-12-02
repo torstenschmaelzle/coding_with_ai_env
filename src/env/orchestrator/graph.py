@@ -104,6 +104,7 @@ class EnvState(TypedDict, total=False):
     back_to: str  # after a change to an earlier phase: the node the run goes back to (gate | design)
     repair_rounds: int  # P6: automatic repair rounds of the current series (a "repair again" starts a new one)
     repairs: list[dict]  # P6: what each repair round found and changed (ADR 0026: groups, changed, tickets)
+    repair_before: int  # P6: failures before the running repair round (None: no round to judge)
     deploy_next: str  # where deploy goes: deploy_repair (repair on its own) | deploy_gate (ADR 0026)
     shipped_bug: str | None  # the bug ticket "ship anyway" opened; commit_p6 names it on the tickets it leaves open
     test_next: str  # where tests / tests_repair go: tests_repair | test_gate (ADR 0026)
@@ -254,6 +255,36 @@ def collection_error(group: dict) -> str | None:
 def _signature(groups: list[dict]) -> list[list]:
     """What is failing, coarse enough to survive rewritten tests (new TST IDs): failures per group."""
     return sorted([g["key"], g["count"]] for g in groups)
+
+
+def failing(groups: list[dict]) -> int:
+    return sum(g.get("count", 0) for g in groups or [])
+
+
+REPAIR_SNAPSHOT = Path(".env-run") / "before-repair"
+
+
+def save_before_repair(root: Path) -> None:
+    """Code, tests and model as they are before a repair round, so a round that makes things worse can be undone."""
+    snap = Path(root) / REPAIR_SNAPSHOT
+    shutil.rmtree(snap, ignore_errors=True)
+    for rel in (CODE_DIR, TEST_DIR):
+        if (Path(root) / rel).exists():
+            shutil.copytree(Path(root) / rel, snap / rel, ignore=shutil.ignore_patterns("__pycache__"))
+    (snap / "model").mkdir(parents=True, exist_ok=True)
+    shutil.copy2(Path(root) / "model" / "model.json", snap / "model" / "model.json")
+
+
+def undo_repair(root: Path) -> None:
+    """Put back what `save_before_repair` kept (the model atomically: the UI may read it at the same moment)."""
+    snap = Path(root) / REPAIR_SNAPSHOT
+    for rel in (CODE_DIR, TEST_DIR):
+        shutil.rmtree(Path(root) / rel, ignore_errors=True)
+        if (snap / rel).exists():
+            shutil.copytree(snap / rel, Path(root) / rel)
+    tmp = Path(root) / "model" / "model.json.undo"
+    shutil.copy2(snap / "model" / "model.json", tmp)
+    tmp.replace(Path(root) / "model" / "model.json")
 
 
 def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
@@ -1199,11 +1230,21 @@ def build_p1_graph(deps: Deps, checkpointer):
         log, summary = deps.events(state["run_id"]), dict(state.get("test_summary") or {})
         rep = dict(summary.get("repair") or {})
         entries = list(rep.get("entries") or [])
+        root, before = Path(state["project_root"]), failing(summary.get("failures"))
+        save_before_repair(root)
         entry, updates = _repair_round(state, "P5", summary.get("failures") or [], entries)
         entries.append(entry)
         summary["repair"] = {**rep, "rounds": len(entries), "max": MAX_TEST_REPAIR_ROUNDS, "entries": entries}
         summary = _run_tests(state, summary)
         left = summary.get("failures") or []
+        if failing(left) > before:  # a round never makes things worse (live run 2026-12-02: 105 → 61 passing)
+            undo_repair(root)
+            entry["stopped"] = (f"round {entry['round']} made it worse ({before} → {failing(left)} failing tests) — "
+                                "its changes were undone")
+            entry["changed"], updates = [], {}
+            log.log("orchestrator", "P5", entry["stopped"], level="warning", kind="repair_round", round=entry["round"])
+            summary = _run_tests(state, summary)
+            left = summary.get("failures") or []
         stop = repair_stop(left, entries, MAX_TEST_REPAIR_ROUNDS)
         summary["repair"]["stopped"] = stop
         if not left:
@@ -1419,31 +1460,43 @@ def build_p1_graph(deps: Deps, checkpointer):
             (root / rel).write_text(content, encoding="utf-8")
         log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
                 f"({entry.kind}: `{entry.run}`) — checking …", kind="phase_started")
-        smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
-        app_log, groups = smoke.log, []
-        if (root / TEST_DIR).exists():  # the deployed code against the generated tests: a failing test blocks too
-            run = run_tests(root)
-            c = run.counts
-            n, broken = sum(c.values()), next((x for x in run.cases if x.tst is None and x.outcome == "error"), None)
-            detail = "pytest could not collect the tests" if broken else f"{c.get('passed', 0)} of {n} passed"
-            smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0 and not broken, detail))
-            if not smoke.checks[-1].ok:  # what the FailureAnalyst reads in a repair round
-                smoke.log = (smoke.log + "\n\n--- generated tests ---\n" + run.output[-3000:]).strip()
-                groups = failure_groups(model, run.cases)
-        for c in smoke.checks:
-            log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
-                    level="info" if c.ok else "warning", kind="check" if c.ok else "check_failed")
-        # the app itself (start, use-case calls) is one group; a failing test check without a failing test, too
-        other = [f"✗ {c.name}: {c.detail}" for c in smoke.checks if not c.ok and c.blocking
-                 and (c.name != "generated tests pass" or not groups)]
-        if other:
-            groups.insert(0, {"key": "deployment", "rid": None, "regression": False, "tests": [], "count": len(other),
-                              "failure": "\n".join(other) + "\n" + app_log[-max(500, 2900 - len("".join(other))):],
-                              "output": app_log[-6000:]})
+
+        def check():
+            smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
+            app_log, groups = smoke.log, []
+            if (root / TEST_DIR).exists():  # the deployed code against the generated tests: a failing test blocks too
+                run = run_tests(root)
+                c = run.counts
+                n, broken = sum(c.values()), next((x for x in run.cases if x.tst is None and x.outcome == "error"), None)
+                detail = "pytest could not collect the tests" if broken else f"{c.get('passed', 0)} of {n} passed"
+                smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0 and not broken, detail))
+                if not smoke.checks[-1].ok:  # what the FailureAnalyst reads in a repair round
+                    smoke.log = (smoke.log + "\n\n--- generated tests ---\n" + run.output[-3000:]).strip()
+                    groups = failure_groups(store.load(), run.cases)  # after an undo: the model as restored
+            for c in smoke.checks:
+                log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
+                        level="info" if c.ok else "warning", kind="check" if c.ok else "check_failed")
+            # the app itself (start, use-case calls) is one group; a failing test check without a failing test, too
+            other = [f"✗ {c.name}: {c.detail}" for c in smoke.checks if not c.ok and c.blocking
+                     and (c.name != "generated tests pass" or not groups)]
+            if other:
+                groups.insert(0, {"key": "deployment", "rid": None, "regression": False, "tests": [], "count": len(other),
+                                  "failure": "\n".join(other) + "\n" + app_log[-max(500, 2900 - len("".join(other))):],
+                                  "output": app_log[-6000:]})
+            return smoke, app_log, groups
+
+        smoke, app_log, groups = check()
+        before, undone = state.get("repair_before"), None
+        if before is not None and failing(groups) > before:  # a round never makes things worse (ADR 0026)
+            undo_repair(root)
+            undone = (f"the last repair round made it worse ({before} → {failing(groups)} failures) — its changes "
+                      "were undone")
+            log.log("orchestrator", "P6", undone + "; checking again", level="warning", kind="repair_round")
+            smoke, app_log, groups = check()
         rounds = state.get("repair_rounds") or 0
         series = (state.get("repairs") or [])[-rounds:] if rounds else []
         stop = None if smoke.ok else "no FailureAnalyst in this run" if deps.failure is None else \
-            repair_stop(groups, series, MAX_REPAIR_ROUNDS)
+            undone or repair_stop(groups, series, MAX_REPAIR_ROUNDS)
         if stop and series:
             log.log("orchestrator", "P6", f"Automatic repair stopped: {stop} — over to the developer",
                     level="warning", kind="repair_round", stopped=stop)
@@ -1453,7 +1506,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"phase": "P6", "deploy_next": "deploy_gate" if smoke.ok or stop else "deploy_repair", "deploy_summary": {
             "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
             "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail, "blocking": c.blocking} for c in smoke.checks],
-            "log": smoke.log, "entry": entry.as_dict(), "failures": groups, "repair_stop": stop}}
+            "log": smoke.log, "entry": entry.as_dict(), "failures": groups, "repair_stop": stop}, "repair_before": None}
 
     def deploy_gate(state: EnvState) -> EnvState:
         ok = (state.get("deploy_summary") or {}).get("ok")
@@ -1500,8 +1553,11 @@ def build_p1_graph(deps: Deps, checkpointer):
         decides whether another round follows; "repair again" at the gate starts a new series."""
         rounds, repairs = state.get("repair_rounds") or 0, list(state.get("repairs") or [])
         series = repairs[-rounds:] if rounds else []
-        entry, updates = _repair_round(state, "P6", (state.get("deploy_summary") or {}).get("failures") or [], series)
-        return {**updates, "repair_rounds": rounds + 1, "repairs": [*repairs, entry], "outcome": ""}
+        groups = (state.get("deploy_summary") or {}).get("failures") or []
+        save_before_repair(Path(state["project_root"]))  # `deploy` undoes the round if it makes things worse
+        entry, updates = _repair_round(state, "P6", groups, series)
+        return {**updates, "repair_rounds": rounds + 1, "repairs": [*repairs, entry], "outcome": "",
+                "repair_before": failing(groups)}
 
     def _repair_round(state: EnvState, phase: str, groups: list[dict], series: list[dict]) -> tuple[dict, EnvState]:
         """One repair round (ADR 0026). The FailureAnalyst analyses every failure group still worth trying (located

@@ -12,11 +12,12 @@ restricted to an allowlist of paths and traced to the components.
 import ast
 import re
 import sys
+import textwrap
 from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, pascal, snake
+from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, ident, pascal, snake
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
@@ -206,11 +207,27 @@ class CodeAgent:
 
     def _constructor(self, source: str, cls: str, body: str, c: DesignClass) -> str:
         """The skeleton's `__init__` with a new body — e.g. build a collaborator nobody passed in. Each attribute
-        line must keep its `# trace: ATT-…`, or drift detection and design ↔ code navigation would lose it."""
-        lost = [a.id for a in c.attributes if f"# trace: {a.id}" in source and f"# trace: {a.id}" not in body]
-        if lost:
-            raise ValueError(f"__init__ would lose the trace of {', '.join(lost)}")
-        return self.adapter.replace_body(source, f"{cls}.__init__", body)
+        keeps its `# trace: ATT-…` (drift detection and design ↔ code navigation need it): a trace the model left
+        out goes back on the first top-level `self.<attr> = …`, and an attribute the body never sets is set from its
+        parameter first. Live run 2026-12-02: rejecting such bodies put back `self.x = x` (None) — 66 tests failed."""
+        lines = textwrap.dedent(body).strip("\n").splitlines()
+        try:
+            tree = ast.parse("\n".join(lines))
+        except SyntaxError as e:
+            raise ValueError(f"__init__ is not valid Python: {e.msg}") from None
+        prepend = []
+        for a in c.attributes:
+            tag, name = f"# trace: {a.id}", ident(a.name)
+            if tag not in source or tag in body:
+                continue
+            first = next((n for n in tree.body if isinstance(n, (ast.Assign, ast.AnnAssign)) and any(
+                isinstance(t, ast.Attribute) and isinstance(t.value, ast.Name) and t.value.id == "self" and t.attr == name
+                for t in (n.targets if isinstance(n, ast.Assign) else [n.target]))), None)
+            if first is not None:
+                lines[first.lineno - 1] += f"  {tag}"
+            else:
+                prepend.append(f"self.{name} = {name}  {tag}")
+        return self.adapter.replace_body(source, f"{cls}.__init__", "\n".join(prepend + lines))
 
     def generate(self, model: ProjectModel, feedback: str = "", log=None) -> CodeResult:
         files = self.adapter.scaffold(model)

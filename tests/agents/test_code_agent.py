@@ -227,11 +227,21 @@ def test_a_repair_may_rewrite_the_constructor_but_keeps_its_traces(design, tmp_p
     write({**a.scaffold(m), path: source}, tmp_path / "code")
     assert detect_drift(m, a.extract_structure(tmp_path / "code")) == [], "the attribute keeps its trace"
 
-    lossy = {"imports": [], "methods": [{"name": "__init__", "body": "self.default_room = default_room"}]}
+    # Live run 2026-12-02: the model wrote the right constructors but dropped the trace comments; rejecting them
+    # put back `self.x = x` (None) and 66 of 131 tests failed. The trace is put back instead.
+    lossy = {"imports": ["from app.room import Room"], "methods": [{"name": "__init__", "body":
+             "if default_room is None:\n    default_room = Room(name='A', capacity=1)\nself.default_room = default_room"}]}
     llm._transport = Answer(lossy)
     source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
-    assert "self.default_room = default_room  # trace: ATT-900" in source, "a body that loses a trace is not used"
-    assert any("__init__" in w and "ATT-900" in w for w in warnings)
+    assert "default_room = Room(name='A', capacity=1)" in source, "the constructor the model wrote is used"
+    assert "        self.default_room = default_room  # trace: ATT-900" in source, "its trace is put back"
+    write({**a.scaffold(m), path: source}, tmp_path / "code2")
+    assert detect_drift(m, a.extract_structure(tmp_path / "code2")) == []
+
+    missing = {"imports": [], "methods": [{"name": "__init__", "body": "pass"}]}  # no assignment at all
+    llm._transport = Answer(missing)
+    source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
+    assert "self.default_room = default_room  # trace: ATT-900" in source, "a missing attribute is still set"
 
 
 @pytest.mark.req("ENV-31", "ENV-63")

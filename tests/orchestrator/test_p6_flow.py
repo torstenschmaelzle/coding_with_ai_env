@@ -483,3 +483,21 @@ def test_a_health_check_is_always_a_path(given, path):
     from env.deploy.render import Entry
     assert Entry.from_summary({"kind": "web", "health": given}).health == path
     assert Entry("web", "python -m app.main", 8000, given).health == path, "every way of building an Entry"
+
+
+@pytest.mark.req("ENV-42", "ENV-51", "NFR-06")
+def test_a_p6_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypatch):
+    """Same live run in P6: a round broke tests that had passed (105 → 61). It is undone and checked again."""
+    from tests.fakes_code import SERVICE
+    analysis = dict(ANALYSIS, file="app/booking_service.py", explanation="BookingService breaks the start",
+                    fix="rewrite it")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, analysis)
+    root = Path(view.values["project_root"])
+    good = (root / "03-code" / "app" / "booking_service.py").read_text()
+    with using(SERVICE):  # the "repair" writes the broken list_bookings: a generated test fails as well
+        m.resume(run, {"action": "repair"})
+        view = to_gate(m, run, "P6")
+    assert "made it worse" in view.gate["repair_stop"]
+    assert (root / "03-code" / "app" / "booking_service.py").read_text() == good, "the round's change is undone"
+    tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
+    assert tests["ok"], "the re-check after the undo sees the tests pass again"
