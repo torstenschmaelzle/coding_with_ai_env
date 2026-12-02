@@ -440,3 +440,16 @@ def test_a_cli_plays_one_scripted_session_and_ends(tmp_path):
     session = next(c for c in res.checks if c.name.startswith("CLI plays one scripted session"))
     assert session.ok and "exit code 0" in session.detail and res.ok
     assert "too high" in res.log and "Goodbye" in res.log, "the session really ran"
+
+
+@pytest.mark.req("ENV-50", "ENV-51")
+@pytest.mark.parametrize("given, path", [("GET /health", "/health"), ("/health", "/health"), ("health", "/health"),
+                                         ("http://localhost:8000/api/ping?x=1", "/api/ping?x=1"),
+                                         ("curl -f http://127.0.0.1:8000/health", "/health"),
+                                         ("", None), (None, None), ("GET", None)])
+def test_a_health_check_is_always_a_path(given, path):
+    """Live run 2026-12-02: the CodeAgent wrote health "GET /health"; P6 probed http://127.0.0.1:57939GET /health,
+    every check failed with InvalidURL and no repair could fix it — the bug was in the environment, not the app."""
+    from env.deploy.render import Entry
+    assert Entry.from_summary({"kind": "web", "health": given}).health == path
+    assert Entry("web", "python -m app.main", 8000, given).health == path, "every way of building an Entry"

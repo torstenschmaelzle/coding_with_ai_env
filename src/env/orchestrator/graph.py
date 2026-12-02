@@ -95,6 +95,7 @@ class EnvState(TypedDict, total=False):
     design_restart: bool  # "redesign everything": drop the P2 draft and start again from the first view
     design_next: str  # where design_apply goes: gate | design (next view) | commit
     design_conflicts: dict  # P2: diagram key -> [{requirement, kind, reason}] (ADR 0016 §5)
+    p2_autofixed: list  # P2: the finding keys the DesignAgent was already asked to fix on approve
     code_approvals: dict  # P4: path in 03-code -> content hash the developer approved (an edit reopens it)
     code_suspect: dict  # P4: path -> why it must be looked at again (a change upstream, ADR 0014)
     test_approvals: dict  # P5: test module -> approved content hash
@@ -737,11 +738,25 @@ def build_p1_graph(deps: Deps, checkpointer):
                                                findings=_findings(store.load(), generated))}
         item = items.get(key)
         if action == "approve":
+            open_keys = sorted(f["key"] for i in items.values() for f in i.get("findings") or [])
+            if open_keys and open_keys != state.get("p2_autofixed"):
+                # Live run 2026-12-02: "approve" with an open finding silently approved nothing, again and again.
+                # The agent that owns the view where the finding is fixed gets one try first (once per finding set).
+                log.log("orchestrator", "P2", f"{len(open_keys)} consistency finding(s) block approval — asking the "
+                        "DesignAgent to fix them first", kind="activity")
+                _repair(state, store, "approve")
+                items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts,
+                                                       findings=_findings(store.load(), generated))}
             for i in items.values():
                 if i["status"] not in ("conflict", "finding"):  # decided first (ADR 0016 §5, ADR 0017)
                     store.set_status(i["ids"], "approved")
-            log.log("developer", "P2", "Approved every diagram shown so far" + (
-                " (except those in conflict)" if conflicts else ""), kind="item_approved")
+            blocked = [i["title"] for i in items.values() if i["status"] in ("conflict", "finding")]
+            if blocked:
+                log.log("orchestrator", "P2", "Approved the other diagrams; still blocked: " + ", ".join(blocked)
+                        + " — fix the finding, accept it with a note, or decide the conflict", level="warning")
+            else:
+                log.log("developer", "P2", "Approved every diagram shown so far", kind="item_approved")
+            propagated["p2_autofixed"] = open_keys
         elif item is None:
             log.log("orchestrator", "P2", f"Unknown diagram {key!r}", level="warning")
         elif action == "approve_item" and item["status"] == "conflict":

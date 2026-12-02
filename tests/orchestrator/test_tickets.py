@@ -273,3 +273,30 @@ def test_a_fundamental_change_rebuilds_the_affected_views_and_keeps_ids(tmp_path
     assert view.gate["ticket"]["fundamental"] and view.gate["ticket"]["impact_summary"] == ticket.impact_summary
     assert any(i["note"].startswith("CR-001 · rebuilt") for i in view.gate["items"])
     assert any(e["kind"] == "impact" and "fundamental" in e["msg"] for e in m.events(run))
+
+
+@pytest.mark.req("ENV-20", "ENV-22", "C3")
+def test_approve_with_an_open_finding_asks_the_design_agent_once_and_says_what_still_blocks(tmp_path):
+    """Live run 2026-12-02: "approve" with an open finding approved nothing and logged "Approved every diagram",
+    so the headless run approved 20 times in a row. Now the DesignAgent gets one try at the view where the finding
+    is fixed, and the log names what still blocks; a second approve does not ask again."""
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"},
+                   "feedback": "Groups book rooms together, up to 3 h"})
+    to_gate(m, run, "P7")
+    with using(WORKING_SERVICE):
+        m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+        to_gate(m, run, "P1")
+        m.resume(run, {"action": "approve"})
+        view = to_gate(m, run, "P2")
+        assert next(i for i in view.gate["items"] if i["key"] == "use_case")["status"] == "finding"
+        asked = len([c for c in t.calls if c["prompt"] == "design.use_cases"])
+        m.resume(run, {"action": "approve"})
+        view = to_gate(m, run, "P2")
+        assert len([c for c in t.calls if c["prompt"] == "design.use_cases"]) == asked + 1, "the agent got one try"
+        msgs = [e["msg"] for e in m.events(run)]
+        assert any("block approval — asking the DesignAgent" in x for x in msgs)
+        assert any(x.startswith("Approved the other diagrams; still blocked: ") for x in msgs)
+        m.resume(run, {"action": "approve"})
+        to_gate(m, run, "P2")
+        assert len([c for c in t.calls if c["prompt"] == "design.use_cases"]) == asked + 1, "no loop on the same finding"

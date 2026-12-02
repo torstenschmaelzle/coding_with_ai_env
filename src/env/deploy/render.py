@@ -28,6 +28,9 @@ class Entry:
     health: str | None = None
     smoke_input: tuple[str, ...] = ()  # CLI: the lines of one scripted session (P6 types them, then EOF)
 
+    def __post_init__(self):
+        object.__setattr__(self, "health", health_path(self.health))
+
     @classmethod
     def from_summary(cls, e: dict | None) -> "Entry":
         e = e or {}
@@ -37,6 +40,20 @@ class Entry:
     def as_dict(self) -> dict:
         return {"kind": self.kind, "run": self.run, "port": self.port, "health": self.health,
                 "smoke_input": list(self.smoke_input)}
+
+
+def health_path(value: str | None) -> str | None:
+    """The path P6 probes, whatever form the CodeAgent or the deployment view gave: "GET /health", a full URL,
+    a curl command or a bare "health" (live run 2026-12-02: "GET /health" became http://127.0.0.1:57939GET /health,
+    and no repair of the app could ever make that check pass)."""
+    text = (value or "").strip()
+    url = re.search(r"https?://[^/\s]+(/\S*)?", text)
+    if url:
+        return url.group(1) or "/"
+    token = next((t for t in text.split() if t.upper() not in ("GET", "HEAD", "POST", "CURL", "-F", "-FS", "-S")), "")
+    if not token or not re.match(r"^/?[A-Za-z0-9_./?=&%-]+$", token):
+        return None
+    return token if token.startswith("/") else "/" + token
 
 
 _PY = ("python", "python3")
@@ -118,7 +135,7 @@ def render_deploy(model: ProjectModel, entry: Entry) -> dict[str, str]:
     trace = ", ".join(x for x in (aid, nid) if x) or "no deployment element"
     image = (node.image if node and node.image and node.image.startswith("python") else None) or DEFAULT_IMAGE
     port = resolve_port(model, entry)
-    health = entry.health or (node.healthcheck if node else None)
+    health = entry.health or health_path(node.healthcheck if node else None)
     cmd = container_command(entry)
     service = (node.name if node else "app").lower().replace(" ", "-") or "app"
 
