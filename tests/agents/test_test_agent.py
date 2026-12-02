@@ -118,3 +118,19 @@ def test_undefined_names_are_imported_or_the_test_is_dropped(tmp_path):
     assert "import inspect" in b.imports["REQ-002"] and "from app.task import Task" in b.imports["REQ-002"]
     assert [slug for slug, _ in b.functions.values()] == ["is_a_class"]
     assert any("'uses a ghost' uses undefined name(s) app_pkg — dropped" in w for w in b.warnings)
+
+
+@pytest.mark.req("ENV-40")
+def test_imports_that_bind_the_same_name_differently_stay_inside_their_own_tests():
+    """Live run 2026-12-02 (7th): one call of a requirement imported `from datetime import datetime`, another
+    `import datetime`; merged into one module header the later one won and 6 correct tests failed with
+    "isinstance() arg 2 must be a type" / "module 'datetime' has no attribute 'fromisoformat'"."""
+    from env.agents.test import merge_imports
+    module = ["from datetime import datetime", "import json"]
+    added, local = merge_imports(module, ["import datetime", "import json", "import os", "from app.task import Task"])
+    assert added == ["import os", "from app.task import Task"]
+    assert local == ["import datetime"], "kept for the tests of the call that wrote it"
+    assert module == ["from datetime import datetime", "import json", "import os", "from app.task import Task"]
+    body = "    import datetime\n    assert datetime.datetime.fromisoformat('2024-01-01')"
+    ns: dict = {}
+    exec("\n".join(module[:3]) + "\ndef t():\n" + body + "\nt()\nassert isinstance(datetime(2024, 1, 1), datetime)", ns)

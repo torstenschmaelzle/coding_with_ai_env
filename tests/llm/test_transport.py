@@ -54,6 +54,20 @@ def test_payment_required_means_budget_exhausted():
         t.complete("m", [], 0, False)
 
 
+@pytest.mark.req("NFR-03")
+def test_a_workspace_budget_403_is_a_budget_exhausted_too():
+    """Live run 2026-12-02 (7th): OpenRouter answered 403 "Workspace daily budget of $10.00 exceeded"; it was treated
+    as a passing error, every later call failed the same way and the round reported "no progress"."""
+    msg = "Workspace daily budget of $10.00 exceeded. Contact your org admin."
+    t = transport(lambda r: httpx.Response(403, json={"error": {"message": msg}}))
+    with pytest.raises(BudgetExhausted, match="daily budget"):
+        t.complete("m", [], 0, False)
+    t = transport(lambda r: httpx.Response(403, json={"error": {"message": "model not allowed"}}), retries=0)
+    with pytest.raises(LLMError) as e:
+        t.complete("m", [], 0, False)
+    assert not isinstance(e.value, BudgetExhausted), "another 403 stays an ordinary provider error"
+
+
 @pytest.mark.req("ENV-05")
 def test_other_errors_are_reported_without_the_key():
     t = transport(lambda r: httpx.Response(500, text="boom"), retries=0)

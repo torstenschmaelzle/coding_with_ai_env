@@ -93,6 +93,23 @@ def _bound(tree: ast.AST) -> set[str]:
     return out
 
 
+def merge_imports(module: list[str], lines: list[str]) -> tuple[list[str], list[str]]:
+    """Add one call's import lines to its module's header (in place). A line that binds a name another header line
+    already binds differently (`import datetime` vs `from datetime import datetime`) would shadow it for every test
+    of the module; it is returned as a *local* import for the tests of this call instead.
+    Returns (lines added to the header, local lines)."""
+    added, local = [], []
+    for line in dict.fromkeys(lines):
+        if line in module:
+            continue
+        if imported_names([line]) & imported_names(module):
+            local.append(line)
+        else:
+            module.append(line)
+            added.append(line)
+    return added, local
+
+
 def imported_names(imports: list[str]) -> set[str]:
     """The names a module's import lines bind."""
     out: set[str] = set()
@@ -172,24 +189,26 @@ class TestAgent:
                        "traces to it; shown as untested" for rid in (plan.untested if isinstance(plan, TestPlan) else [])]
         written: dict[str, set[int]] = {rid: set() for rid in plan}
         results = [(job, fut.result()) for job, fut in futures]
+        local_of: dict[tuple, list[str]] = {}  # imports that would shadow another call's: inside the tests
         for (rid, kind, idx), res in results:  # all imports first: a module's import lines serve all its tests
             b.tokens += res.prompt_tokens + res.completion_tokens
             b.cached = b.cached and res.cached
-            imports = b.imports.setdefault(rid, [])
+            imports, allowed = b.imports.setdefault(rid, []), []
             for imp in dict.fromkeys(i.strip() for i in res.value.imports):
                 if ALLOWED_IMPORT.match(imp):
-                    if imp not in imports:
-                        imports.append(imp)
+                    allowed.append(imp)
                 else:
                     b.warnings.append(f"{rid}: import {imp!r} not allowed in tests — dropped")
+            local_of[(rid, kind, tuple(idx))] = merge_imports(imports, allowed)[1]
         for (rid, kind, idx), res in results:
             cases, imports = [plan[rid][i] for i in idx], b.imports[rid]
+            local = local_of[(rid, kind, tuple(idx))]
             seen: set[int] = set()
             for t in res.value.tests:
                 if not 0 <= t.case < len(cases) or t.case in seen:
                     b.warnings.append(f"{rid}: test {t.name!r} refers to unknown/duplicate planned case {t.case}")
                     continue
-                body = _indent(t.body)
+                body = "\n".join([*(f"    {line}" for line in local), _indent(t.body)])
                 try:
                     ast.parse(f"def f():\n{body}\n")
                 except SyntaxError as e:

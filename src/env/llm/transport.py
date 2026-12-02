@@ -9,6 +9,7 @@ hiccup of the provider, but a real outage still surfaces quickly as an `LLMError
 
 # implements: NFR-03, ENV-05
 
+import re
 import time
 from dataclasses import dataclass, field
 from typing import Callable, Protocol
@@ -90,8 +91,9 @@ class OpenRouterTransport:
                                    f"{type(e).__name__}") from None
                 self._wait(attempt, None)
                 continue
-            if r.status_code == 402:
-                raise BudgetExhausted(f"LLM budget exhausted (402): {_message(r)}")
+            if r.status_code == 402 or r.status_code == 403 and re.search(r"budget|credit|quota", _message(r), re.I):
+                # 402 = credits; 403 = a workspace / key spending limit (OpenRouter, live run 2026-12-02)
+                raise BudgetExhausted(f"LLM budget exhausted ({r.status_code}): {_message(r)}")
             if r.status_code in RETRY_STATUS and not last:
                 self._wait(attempt, r)
                 continue
