@@ -301,6 +301,68 @@ def undo_repair(root: Path) -> None:
     tmp.replace(Path(root) / "model" / "model.json")
 
 
+def salvage_repair(root: Path, score: Callable[[], list[int]]) -> tuple[list[int], list[str]]:
+    """Keep the parts of a repair round that help (ADR 0026). Each code file the round changed, added or removed —
+    and its tests together with the model, which hold the same TST elements — is put back on its own; the revert is
+    kept only if `score` (failures, compared in order) goes down. Returns the final score and what was reverted.
+    Live run 2026-12-02: every round fixed some tests and broke others, and undoing whole rounds kept neither."""
+    root, snap = Path(root), Path(root) / REPAIR_SNAPSHOT
+
+    def files(base: Path, rel: str) -> dict[str, bytes]:
+        top = base / rel
+        return {p.relative_to(base).as_posix(): p.read_bytes() for p in top.rglob("*")
+                if p.is_file() and "__pycache__" not in p.parts} if top.exists() else {}
+
+    old, new = files(snap, CODE_DIR), files(root, CODE_DIR)
+    units: list[list[str]] = [[f] for f in sorted(old.keys() | new.keys()) if old.get(f) != new.get(f)]
+    tests_old = {**files(snap, TEST_DIR), "model/model.json": (snap / "model" / "model.json").read_bytes()}
+    tests_new = {**files(root, TEST_DIR), "model/model.json": (root / "model" / "model.json").read_bytes()}
+    if tests_old != tests_new:
+        units.append(sorted(tests_old.keys() | tests_new.keys()))
+    reference = {**old, **tests_old}
+
+    def put(state: dict[str, bytes], unit: list[str]) -> None:
+        for f in unit:
+            p = root / f
+            if f in state:
+                p.parent.mkdir(parents=True, exist_ok=True)
+                tmp = p.with_name(p.name + ".salvage")
+                tmp.write_bytes(state[f])
+                tmp.replace(p)  # atomic: the UI may read the model at the same moment
+            else:
+                p.unlink(missing_ok=True)
+
+    best, reverted = list(score()), []
+    for unit in units if units and any(best) else []:
+        mine = {f: (root / f).read_bytes() for f in unit if (root / f).is_file()}
+        put(reference, unit)
+        now = list(score())
+        if tuple(now) < tuple(best):
+            best = now
+            reverted.append(unit[0] if len(unit) == 1 else "the rewritten tests")
+        else:
+            put(mine, unit)
+    return best, reverted
+
+
+def _forget_reverted(state: dict, updates: dict, entry: dict, reverted: list[str]) -> dict:
+    """A file salvage_repair put back is as it was before the round: not changed, not to be reviewed again."""
+    updates = {k: dict(v) if isinstance(v, dict) else v for k, v in updates.items()}
+    for path in reverted:
+        if path == "the rewritten tests":
+            entry["changed"] = [c for c in entry.get("changed", []) if not c.startswith(f"{TEST_DIR}/")]
+            if "test_approvals" in updates:
+                updates["test_approvals"] = dict(state.get("test_approvals") or {})
+            continue
+        rel = path.removeprefix(f"{CODE_DIR}/")
+        entry["changed"] = [c for c in entry.get("changed", []) if c != path]
+        updates.get("review_notes", {}).pop(path, None)
+        updates.get("test_repaired_code", {}).pop(rel, None)
+        if rel in (state.get("code_approvals") or {}) and "code_approvals" in updates:
+            updates["code_approvals"][rel] = state["code_approvals"][rel]
+    return updates
+
+
 def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
     """Why the automatic repair stops here (NFR-06), or None to run another round. `series`: the rounds since the
     last start (a test run in P5, the first check or a "repair again" in P6)."""
@@ -1251,6 +1313,16 @@ def build_p1_graph(deps: Deps, checkpointer):
         summary["repair"] = {**rep, "rounds": len(entries), "max": MAX_TEST_REPAIR_ROUNDS, "entries": entries}
         summary = _run_tests(state, summary)
         left = summary.get("failures") or []
+        if left and entry.get("changed"):  # keep what helped, put back what hurt
+            _, reverted = salvage_repair(root, lambda: [0, sum(c.outcome in ("failed", "error")
+                                                                for c in run_tests(root).cases)])
+            if reverted:
+                entry["reverted"] = reverted
+                updates = _forget_reverted(state, updates, entry, reverted)
+                log.log("orchestrator", "P5", f"Round {entry['round']}: kept the changes that helped, put back "
+                        + ", ".join(reverted), kind="repair_round", round=entry["round"])
+                summary = _run_tests(state, summary)
+                left = summary.get("failures") or []
         if failing(left) > before:  # a round never makes things worse (live run 2026-12-02: 105 → 61 passing)
             undo_repair(root)
             entry["stopped"] = (f"round {entry['round']} made it worse ({before} → {failing(left)} failing tests) — "
@@ -1501,6 +1573,19 @@ def build_p1_graph(deps: Deps, checkpointer):
 
         smoke, app_log, groups = check()
         before, undone = state.get("repair_before"), None
+        if before is not None and not smoke.ok:  # keep what helped, put back what hurt
+
+            def score() -> list[int]:
+                checks = verify_deploy(root, entry, mode=deps.deploy_mode or "auto").checks
+                tests = run_tests(root).cases if (root / TEST_DIR).exists() else []
+                return [sum(not c.ok and c.blocking for c in checks),
+                        sum(c.outcome in ("failed", "error") for c in tests)]
+
+            _, reverted = salvage_repair(root, score)
+            if reverted:
+                log.log("orchestrator", "P6", "Kept the repair changes that helped, put back " + ", ".join(reverted)
+                        + " — checking again", kind="repair_round")
+                smoke, app_log, groups = check()
         if before is not None and made_worse(repair_score(groups), before):  # never worse (ADR 0026)
             undo_repair(root)
             was = before if isinstance(before, int) else f"{before[0]} app check(s), {before[1]} test(s)"
@@ -2279,7 +2364,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         failed = [f"✗ {c['name']}: {c['detail']}" for c in summary.get("checks", []) if not c["ok"] and c.get("blocking", True)]
         cid = tickets.open_ticket(store, "bug", "The deployed app does not pass its checks:\n" + "\n".join(failed),
                                   source="smoke_test", evidence="\n".join(failed) + "\n\n" + summary.get("log", ""))
-        deps.events(state["run_id"]).log("developer", "P6", f"Shipped although the app does not run — {cid} opened",
+        runs = all(c["ok"] for c in summary.get("checks", []) if c["name"] != "generated tests pass")
+        what = "although generated tests fail" if runs else "although the app does not run"
+        deps.events(state["run_id"]).log("developer", "P6", f"Shipped {what} — {cid} opened",
                                          level="warning", kind="ticket_opened")
         return {"outcome": "approved", "shipped_bug": cid}
 

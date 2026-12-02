@@ -425,6 +425,10 @@ def test_a_failing_generated_test_blocks_the_deployment(tmp_path):
     assert "approve" not in view.gate["options"] and "ship_anyway" in view.gate["options"]
     assert "--- generated tests ---" in view.gate["log"], "the failing test is what a repair round reads"
     assert view.gate["repairs"][0]["groups"][0]["rid"] == "REQ-001", "P6 tried on its own"
+    m.resume(run, {"action": "ship_anyway"})
+    m.wait(run, timeout=30)
+    shipped = [e["msg"] for e in m.events(run) if e["msg"].startswith("Shipped")]
+    assert shipped and "although generated tests fail" in shipped[0], "the app runs: say what really fails"
 
 
 GUESS = """import random, sys
@@ -497,8 +501,9 @@ def test_a_p6_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypat
     with using(SERVICE):  # the "repair" writes the broken list_bookings: a generated test fails as well
         m.resume(run, {"action": "repair"})
         view = to_gate(m, run, "P6")
-    assert "made it worse" in view.gate["repair_stop"]
+    assert "no progress" in view.gate["repair_stop"], "the broken file was put back: the same failure as before"
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == good, "the round's change is undone"
+    assert any("put back 03-code/app/booking_service.py" in e["msg"] for e in m.events(run)), "and says so"
     tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
     assert tests["ok"], "the re-check after the undo sees the tests pass again"
 

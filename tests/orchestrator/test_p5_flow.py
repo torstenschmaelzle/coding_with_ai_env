@@ -369,12 +369,46 @@ def test_an_exhausted_budget_stops_the_p5_repair_and_hands_back(tmp_path, monkey
 @pytest.mark.req("ENV-42", "NFR-06")
 def test_a_p5_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypatch):
     """Live run 2026-12-02: repair rounds went 99 → 90 → 105 → 61 passing tests; every round was kept. Now a round
-    that leaves more failures than before is undone (code, tests, model) and the series stops, saying why."""
+    that leaves more failures than before is undone: the file that hurt is put back on its own (salvage_repair),
+    and the next round sees the same failures, so the series stops, saying why."""
     worse = _no_limit("raise NotImplementedError")  # REQ-001 still fails and REQ-002 now fails too
     m, run, view, t = failing_p5(tmp_path, monkeypatch, CODE_FIX, repaired=worse)
     g = view.gate
-    assert "made it worse (1 → 2 failing tests)" in g["repair"]["stopped"]
+    assert g["repair"]["entries"][0]["reverted"] == ["03-code/app/booking_service.py"]
+    assert "no progress" in g["repair"]["stopped"]
     assert g["counts"] == {"passed": 1, "failed": 1}, "back to the state before the round"
     src = (Path(view.values["project_root"]) / "03-code" / "app" / "booking_service.py").read_text()
     assert "timedelta(hours=2)" in src, "the code from before the round is back"
     assert not any(i["key"] == "03-code/app/booking_service.py" for i in g["items"]), "nothing left to review"
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_round_keeps_the_files_that_help_and_reverts_the_ones_that_hurt(tmp_path):
+    """Live run 2026-12-02 (5th): every round fixed some tests and broke others (40 → 56, 29 → 42); undoing the whole
+    round threw the fixes away too, and the series stopped. Each changed code file — and the tests with the model as
+    one unit — is reverted on its own; a revert is kept only if fewer tests fail."""
+    from env.orchestrator.graph import salvage_repair, save_before_repair
+    code, tests, model = tmp_path / "03-code" / "app", tmp_path / "04-tests", tmp_path / "model"
+    for d in (code, tests, model):
+        d.mkdir(parents=True)
+    (code / "good.py").write_text("broken")
+    (code / "bad.py").write_text("fine")
+    (tests / "test_req_001.py").write_text("old")
+    (model / "model.json").write_text("{}")
+    save_before_repair(tmp_path)
+    (code / "good.py").write_text("fixed")  # the round's fix: one failure less
+    (code / "bad.py").write_text("broken")  # the round's damage: two failures more
+    (code / "new.py").write_text("broken")  # a new file that breaks one more
+    (tests / "test_req_001.py").write_text("new")  # rewritten tests (with the model): one failure less
+    (model / "model.json").write_text('{"tests": 1}')
+
+    def score():
+        n = sum((code / f).read_text() == "broken" for f in ("good.py", "bad.py")) * 2
+        n += (code / "new.py").exists() and 1
+        return [0, n + ((tests / "test_req_001.py").read_text() == "old")]
+
+    kept, reverted = salvage_repair(tmp_path, score)
+    assert kept == [0, 0] and reverted == ["03-code/app/bad.py", "03-code/app/new.py"]
+    assert (code / "good.py").read_text() == "fixed" and (code / "bad.py").read_text() == "fine"
+    assert not (code / "new.py").exists(), "a file the round added is removed again"
+    assert (tests / "test_req_001.py").read_text() == "new" and "tests" in (model / "model.json").read_text()
