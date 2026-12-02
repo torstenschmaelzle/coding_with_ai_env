@@ -15,12 +15,16 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from env.adapters.base import LanguageAdapter, PlatformConflict
+from env.adapters.python import PythonAdapter
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
 
 from .prompts import load_prompt
 
-MAX_ROUNDS = 2
+MAX_ROUNDS = 4  # question rounds; the cap is enforced in code (NFR-06), "Skip all" ends them any time
+MAX_QUESTIONS = 8  # per round
+Flag = Literal["ambiguous", "untestable", "conflict", "adapted"]  # adapted: rewritten as its platform equivalent
 
 
 class ClarifyingQuestion(BaseModel):
@@ -59,7 +63,7 @@ class DraftRequirement(BaseModel):
     priority: Literal["must", "should", "could"] = "must"
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[DraftCriterion] = []
-    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []
+    flags: list[Flag] = []
     based_on_questions: list[int] = []
 
 
@@ -97,25 +101,53 @@ def _answered(clarifications: list[Clarification]) -> str:
                      for i, c in enumerate(clarifications))
 
 
+def platform_question(conflicts: list[PlatformConflict],
+                      questions: list[ClarifyingQuestion]) -> ClarifyingQuestion | None:
+    """The "I can only build X; I will do Y instead — OK?" question for what the description asks outside the
+    platform, or None if there is no conflict or the LLM already asked about it."""
+    if not conflicts:
+        return None
+    asked = " ".join(f"{q.question} {q.assumption_if_unanswered}" for q in questions).lower()
+    if "can only build" in asked or any(c.found.lower() in asked for c in conflicts):
+        return None
+    wants = ", ".join(f"{c.asked} (\"{c.found}\")" for c in conflicts)
+    instead = "; ".join(dict.fromkeys(c.instead for c in conflicts))
+    return ClarifyingQuestion(
+        question=f"I can only build Python apps (a FastAPI web app or a command-line program, tested with pytest). "
+                 f"Your description asks for {wants}. I will build {instead} instead — OK?",
+        why="Requirements must be buildable and testable here; otherwise the generated tests can never pass.",
+        options=["OK, build the Python equivalent", "No, I need exactly what I described (out of scope here)"],
+        assumption_if_unanswered=f"Build the Python equivalent: {instead}.")
+
+
 class RequirementsAgent:
     name = "RequirementsAgent"
     phase = "P1"
 
-    def __init__(self, llm: LLMClient):
+    def __init__(self, llm: LLMClient, adapter: LanguageAdapter | None = None):
         self.llm = llm
+        self.adapter = adapter or PythonAdapter()  # the platform: what can be built at all (ADR 0003)
 
     def clarify(self, description: str, answered: list[Clarification], round: int) -> LLMResult[ClarifyOutput]:
         if round > MAX_ROUNDS:  # loop cap enforced in code (NFR-06)
             return LLMResult(ClarifyOutput(questions=[], ready=True), cached=False, repairs=0,
                              prompt_tokens=0, completion_tokens=0)
-        return self.llm.call(self.name, load_prompt("requirements.clarify"),
-                             {"description": description, "answered": _answered(answered), "round": round},
-                             ClarifyOutput, phase=self.phase)
+        result = self.llm.call(self.name, load_prompt("requirements.clarify"), {
+            "description": description, "answered": _answered(answered), "round": round,
+            "max_rounds": MAX_ROUNDS, "platform": self.adapter.platform}, ClarifyOutput, phase=self.phase)
+        questions = list(result.value.questions)
+        if round == 1:  # backstop: a request outside the platform is always asked first, whatever the LLM did
+            missed = platform_question(self.adapter.platform_conflicts(description), questions)
+            if missed:
+                questions.insert(0, missed)
+        result.value = ClarifyOutput(questions=questions[:MAX_QUESTIONS],
+                                     ready=result.value.ready and not questions)
+        return result
 
     def draft(self, description: str, clarifications: list[Clarification], feedback: str = "",
               previous: dict | None = None) -> DraftResult:
         result = self.llm.call(self.name, load_prompt("requirements.draft"), {
-            "description": description,
+            "description": description, "platform": self.adapter.platform,
             "answered": _answered(clarifications),
             "previous": json.dumps(previous, ensure_ascii=False, indent=1) if previous else "(none)",
             "feedback": feedback or "(none)",
@@ -210,7 +242,7 @@ class RevisedRequirement(BaseModel):
     priority: Literal["must", "should", "could"] = "must"
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[RevisedCriterion] = []
-    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []
+    flags: list[Flag] = []
 
 
 class Conflict(BaseModel):

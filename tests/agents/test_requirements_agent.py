@@ -1,6 +1,6 @@
 import pytest
 
-from env.agents.requirements import Clarification, RequirementsAgent
+from env.agents.requirements import MAX_ROUNDS, Clarification, RequirementsAgent
 from env.artefacts.model import ProjectModel
 from env.artefacts.ops import apply_patch
 from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
@@ -25,9 +25,9 @@ def test_previous_answers_are_given_back_to_the_model(tmp_path):
 
 
 @pytest.mark.req("ENV-11", "NFR-06")
-def test_no_more_than_two_question_rounds(tmp_path):
+def test_no_more_than_max_rounds_question_rounds(tmp_path):
     llm, t = scripted_llm(tmp_path, {"requirements.clarify": [QUESTIONS]})
-    out = RequirementsAgent(llm).clarify(DESC, answered=[], round=3)
+    out = RequirementsAgent(llm).clarify(DESC, answered=[], round=MAX_ROUNDS + 1)
     assert out.value.questions == [] and out.value.ready is True
     assert t.calls == [], "the cap is enforced in code, without asking the model"
 

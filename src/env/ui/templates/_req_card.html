@@ -6,12 +6,15 @@
   <header>
     <span class="id">{{ r.id }}</span>
     <span class="chip">{{ r.kind|replace("_", "-") }}</span> <span class="chip">{{ r.priority }}</span>
-    {% for f in r.flags %}<span class="chip flag">{{ f }}</span>{% endfor %}
+    {% for f in r.flags %}<span class="chip flag {{ f }}">{{ f }}</span>{% endfor %}
     {% if item %}<span class="chip st-{{ item.status }}">{{ item.status }}</span>{% elif r.status %}<span class="chip st-{{ r.status }}">{{ r.status }}</span>{% endif %}
     {% if item and item.mark %}<span class="chip mark mark-{{ item.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ item.mark }}</span>{% endif %}
   </header>
   <h3 class="card-title">{{ r.name }}</h3>
   {% if r.description %}<p>{{ r.description }}</p>{% endif %}
+  {% if "adapted" in r.flags %}<div class="notice adapted"><strong>Adapted to what this environment can build.</strong>
+    You asked for something outside the platform (Python web app or CLI, tested with pytest); this requirement
+    describes the equivalent that will be built — see “Asked / Built instead” above. Ask for a change if that is not OK.</div>{% endif %}
   {% if item and item.note %}<div class="notice">{{ item.note }}</div>{% endif %}
   {% for c in cs %}
     <div class="notice err"><strong>{{ c.kind|capitalize }} with <span class="id">{{ c.other }}</span>:</strong> {{ c.reason }}

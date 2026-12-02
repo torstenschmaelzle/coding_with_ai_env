@@ -16,17 +16,13 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from env.adapters.python import PythonAdapter, pascal, snake
+from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, pascal, snake
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
 from env.llm.usage import ScopedPool
 
 from .prompts import load_prompt
-
-ALLOWED_THIRD_PARTY = {"fastapi", "uvicorn", "pydantic", "jinja2", "httpx", "starlette"}
-GLUE_PATHS = re.compile(r"^app/(main\.py|web/[a-z0-9_]+\.py|templates/[a-z0-9_-]+\.html|static/[a-z0-9_.-]+)$")
-
 
 class MethodBody(BaseModel):
     name: str

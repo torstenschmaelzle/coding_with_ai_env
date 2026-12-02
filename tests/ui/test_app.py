@@ -455,3 +455,18 @@ def test_the_header_switches_between_the_models_whose_provider_has_a_key(tmp_pat
     r = c.post("/llm/model", data={"model": "deepseek/deepseek-v4.1-flash-1017", "back": "//evil.example"},
                follow_redirects=False)
     assert r.headers["location"] == "/", "no redirect to another site"
+
+
+@pytest.mark.req("ENV-13", "ENV-11")
+def test_an_adapted_requirement_shows_what_was_asked_and_what_is_built(tmp_path):
+    from tests.agents.test_requirements_platform import ADAPTED
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [ADAPTED]})
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
+    run = m.start("todo", "A to-do app; tasks persist in localStorage.")
+    view = to_gate(m, run, "P1.questions")  # the deterministic platform question, although the model had none
+    assert view.gate["questions"][0]["question"].startswith("I can only build")
+    m.resume(run, {"action": "skip"})
+    to_gate(m, run, "P1")
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert 'class="chip flag adapted">adapted<' in html
+    assert "Adapted to what this environment can build" in html and "Built instead:" in html
