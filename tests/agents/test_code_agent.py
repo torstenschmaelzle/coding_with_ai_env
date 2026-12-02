@@ -257,3 +257,79 @@ def test_a_method_the_design_lacks_is_added_and_shows_as_drift_not_dropped(desig
     assert a.check(tmp_path / "code").ok
     drift = [(f.kind, f.code) for f in detect_drift(design, a.extract_structure(tmp_path / "code"))]
     assert drift == [("missing_in_design", "BookingService.count")]
+
+
+@pytest.mark.req("ENV-30", "ENV-31")
+@pytest.mark.parametrize("stereotype", ["entity", None])
+def test_a_design_class_named_error_is_a_real_exception(design, tmp_path, stereotype):
+    """Live run 2026-12-02: TitleValidationError ("Raised when a title fails BR-001") was scaffolded as a plain
+    @dataclass; every `raise` and `pytest.raises` on it failed — 29 of 148 generated tests, none an app bug."""
+    import subprocess, sys
+    from env.artefacts.model import Attribute, DesignClass, TypeRef
+    m = design.model_copy(deep=True)
+    m.classes["CLS-900"] = DesignClass(id="CLS-900", name="TitleValidationError", stereotype=stereotype,
+                                       description="Raised when a title fails BR-001.",
+                                       attributes=[Attribute(id="ATT-900", name="message", type=TypeRef(name="str"))])
+    m.classes["CLS-901"] = DesignClass(id="CLS-901", name="EmptyTitleError", generalises=["CLS-900"],
+                                       description="The title is empty.")
+    a = PythonAdapter()
+    write(a.scaffold(m), tmp_path)
+    assert a.check(tmp_path).ok, a.check(tmp_path).output
+    assert detect_drift(m, a.extract_structure(tmp_path)) == [], "the exception base is not drift"
+    probe = ("import pytest\nfrom app.title_validation_error import TitleValidationError\n"
+             "from app.empty_title_error import EmptyTitleError\n"
+             "with pytest.raises(TitleValidationError) as e:\n    raise TitleValidationError(message='Title is required')\n"
+             "print(str(e.value), e.value.message)\n"
+             "with pytest.raises(TitleValidationError):\n    raise EmptyTitleError()\n"
+             "print(issubclass(TitleValidationError, Exception))\n")
+    r = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, capture_output=True, text=True)
+    assert r.stdout.splitlines() == ["Title is required Title is required", "True"], r.stderr
+
+
+@pytest.mark.req("ENV-31", "ENV-50")
+def test_missing_templates_and_cwd_relative_paths_are_found(tmp_path):
+    """Live run 2026-12-02: TaskController loaded index.html from "app/templates"; the file was never written and
+    the path only worked from one directory — 23 of 148 generated tests failed with TemplateNotFound."""
+    app = tmp_path / "app"
+    (app / "templates").mkdir(parents=True)
+    (app / "templates" / "list.html").write_text("<ul></ul>")
+    (app / "controller.py").write_text(
+        "from fastapi.templating import Jinja2Templates\n"
+        "t = Jinja2Templates(directory='app/templates')\n"
+        "def page(request):\n    return t.TemplateResponse(request, 'index.html', {})\n"
+        "def other():\n    return t.get_template('list.html')\n")
+    (app / "good.py").write_text(
+        "from pathlib import Path\nfrom fastapi.templating import Jinja2Templates\n"
+        "t = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
+        "def page(request):\n    return t.TemplateResponse('list.html', {'request': request})\n")
+    problems = PythonAdapter().asset_problems(tmp_path)
+    assert problems == [
+        "app/controller.py:2: path 'app/templates' depends on the working directory — use Path(__file__).parent",
+        "app/controller.py:4: template 'index.html' does not exist in app/templates/"]
+
+
+@pytest.mark.req("ENV-31", "ENV-50")
+def test_the_code_agent_writes_a_missing_template_before_p4_shows_the_code(design, tmp_path):
+    """The entry point is asked once more, naming the missing template, so the app does not reach P5 without it."""
+    import tests.fakes_code as fc
+    llm, _ = scripted_llm(tmp_path, {})
+
+    class Glue(ByClass):
+        def complete(self, model, messages, temperature, json_mode, reasoning=None):
+            system, user = messages[0]["content"], messages[1]["content"]
+            if "[prompt:code.entrypoint]" in system:
+                self.calls.append("entry")
+                files = [{"path": "app/main.py", "content": "from pathlib import Path\nfrom fastapi.templating import "
+                          "Jinja2Templates\nT = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
+                          "def home(request):\n    return T.TemplateResponse(request, 'index.html', {})\n"}]
+                if "index.html" in user and "does not exist" in user:
+                    files.append({"path": "app/templates/index.html", "content": "<h1>Rooms</h1>"})
+                return Completion(json.dumps({**fc.ENTRY, "kind": "web", "files": files, "dependencies": [],
+                                              "run": "uvicorn app.main:app --host 0.0.0.0 --port 8000", "port": 8000}), 10, 10)
+            return super().complete(model, messages, temperature, json_mode, reasoning)
+
+    llm._transport = t = Glue()
+    out = CodeAgent(llm).generate(design)
+    assert out.files["app/templates/index.html"].strip() == "<h1>Rooms</h1>"
+    assert t.calls.count("entry") == 2, "asked once more, naming the problem"
+    assert any("index.html" in w and "repaired" in w for w in out.warnings)

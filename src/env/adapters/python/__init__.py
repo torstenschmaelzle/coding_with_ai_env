@@ -119,6 +119,13 @@ class PythonAdapter:
                 docstring(f"{o.name}{rules}.", "        "),
                 "        raise NotImplementedError"]
 
+    def _is_exception(self, model: ProjectModel, cid: str, seen: frozenset = frozenset()) -> bool:
+        c = model.classes[cid]
+        if pascal(c.name).endswith(("Error", "Exception")):
+            return True
+        return any(g in model.classes and g not in seen and self._is_exception(model, g, seen | {cid})
+                   for g in c.generalises)
+
     def _class(self, model: ProjectModel, cid: str, c: DesignClass) -> str:
         needs: set[str] = set()
         name = pascal(c.name)
@@ -126,7 +133,12 @@ class PythonAdapter:
         bases += [pascal(model.classes[i].name) for i in c.implements if i in model.classes]
         for b in [*c.generalises, *c.implements]:
             needs.add(b)
-        entity = c.stereotype in ("entity", "dto")
+        # A class named ...Error/...Exception is raised and caught, so it must be an Exception (live run
+        # 2026-12-02: a @dataclass TitleValidationError broke every `raise` and `pytest.raises` on it).
+        exc = self._is_exception(model, cid)
+        if exc and not bases:
+            bases = ["Exception"]
+        entity = c.stereotype in ("entity", "dto") and not exc
         body: list[str] = []
         if entity:
             fields = []
@@ -140,6 +152,9 @@ class PythonAdapter:
         elif c.attributes:
             args = ", ".join(f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in c.attributes)
             body.append(f"    def __init__(self, {args}) -> None:")
+            if exc:  # str(error) is the message, as callers and tests expect
+                values = ", ".join(ident(a.name) for a in c.attributes)
+                body.append(f"        super().__init__(*[v for v in ({values},) if v is not None])")
             body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in c.attributes]
         for o in c.operations:
             if body:
@@ -275,6 +290,40 @@ class PythonAdapter:
         out = "\n".join(lines[:cls.end_lineno] + method + lines[cls.end_lineno:]) + "\n"
         ast.parse(out)  # never return broken code
         return out
+
+    def asset_problems(self, code: "Path | dict[str, str]") -> list[str]:
+        """Files the app needs at runtime that are missing or found the wrong way (static, no import): a template
+        rendered by name but not under app/templates/, and an `app/...` path that only works from one working
+        directory (the generated tests run each in a fresh folder). Live run 2026-12-02: 23 of 148 tests failed
+        with TemplateNotFound for a template nobody wrote."""
+        if isinstance(code, dict):
+            files = dict(code)
+        else:
+            root = Path(code)
+            files = {p.relative_to(root).as_posix(): p.read_text(encoding="utf-8", errors="replace")
+                     for p in root.rglob("*") if p.is_file() and p.suffix in (".py", ".html")}
+        templates = {f.split("/", 2)[2] for f in files if f.startswith(f"{self.package}/templates/")}
+        out: list[tuple[str, int, str]] = []
+        for rel, src in sorted(files.items()):
+            if not (rel.startswith(f"{self.package}/") and rel.endswith(".py")):
+                continue
+            try:
+                tree = ast.parse(src)
+            except SyntaxError:
+                continue
+            for node in ast.walk(tree):
+                if isinstance(node, ast.Constant) and isinstance(node.value, str) and \
+                        re.fullmatch(rf"(\./)?{self.package}/(templates|static)/?", node.value):
+                    out.append((rel, node.lineno, f"path {node.value!r} depends on the working directory — use "
+                                                  "Path(__file__).parent"))
+                if isinstance(node, ast.Call) and getattr(node.func, "attr", getattr(node.func, "id", "")) in (
+                        "get_template", "TemplateResponse"):
+                    names = [a.value for a in [*node.args, *(k.value for k in node.keywords if k.arg == "name")]
+                             if isinstance(a, ast.Constant) and isinstance(a.value, str) and a.value.endswith(".html")]
+                    for n in names[:1]:
+                        if n not in templates:
+                            out.append((rel, node.lineno, f"template {n!r} does not exist in {self.package}/templates/"))
+        return [f"{f}:{line}: {msg}" for f, line, msg in sorted(set(out))]
 
     def check(self, root: Path) -> CheckResult:
         """Compile everything and import every module of the package in a clean subprocess (no API key)."""

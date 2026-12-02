@@ -232,7 +232,31 @@ class CodeAgent:
         entry = self.entrypoint(model, out, feedback)
         if log:
             log(f"Entry point ({entry.value.kind}): run with `{entry.value.run}`", entry)
+        self._repair_assets(model, out, feedback)  # its warnings are logged with the others
         return out
+
+    def _repair_assets(self, model: ProjectModel, out: CodeResult, feedback: str) -> None:
+        """Missing templates and working-directory paths are found statically and fixed before anyone runs the app:
+        a class file gets its class rewritten, the rest (templates, glue) one more entry-point call."""
+        problems = self.adapter.asset_problems(out.files)
+        if not problems:
+            return
+        owner = {self.adapter.module_of(model, cid): cid for cid in model.classes}
+        in_class = [p for p in problems if p.split(":", 1)[0] in owner and "template '" not in p]
+        if in_class:
+            for path in sorted({p.split(":", 1)[0] for p in in_class}):
+                note = "\n".join(p for p in in_class if p.startswith(path + ":"))
+                source, warnings, r = self.fill_class(model, owner[path], self.adapter.scaffold(model)[path],
+                                                      f"{feedback}\nFix these problems:\n{note}".strip())
+                out.files[path], out.warnings = source, out.warnings + warnings
+                out.tokens += r.prompt_tokens + r.completion_tokens
+        rest = [p for p in problems if p not in in_class]
+        if rest:
+            self.entrypoint(model, out, f"{feedback}\nThe app is not complete yet. Write the missing files (allowed "
+                            "glue paths) and fix these problems:\n" + "\n".join(rest))
+        left = set(self.adapter.asset_problems(out.files))
+        for p in problems:
+            out.warnings.append(f"{p} — {'still open' if p in left else 'repaired'}")
 
     def entrypoint(self, model: ProjectModel, out: CodeResult, feedback: str = "") -> LLMResult:
         """The glue the design does not model (CLI or web entry point, dependencies), written into `out`.
