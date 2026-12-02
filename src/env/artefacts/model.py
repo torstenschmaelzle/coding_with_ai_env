@@ -49,7 +49,7 @@ class Requirement(Element):  # REQ-
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[AcceptanceCriterion] = []
     source_clarifications: list[str] = []  # CLR-…
-    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []  # ENV-13
+    flags: list[Literal["ambiguous", "untestable", "conflict", "adapted"]] = []  # ENV-13; adapted = platform equivalent
 
 
 class Clarification(Element):  # CLR-

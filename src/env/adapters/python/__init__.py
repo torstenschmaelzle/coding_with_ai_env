@@ -19,7 +19,8 @@ import textwrap
 from collections import Counter
 from pathlib import Path
 
-from env.adapters.base import CheckResult, CodeStructure, CodeSymbol
+from env.adapters.base import CheckResult, CodeStructure, CodeSymbol, PlatformConflict
+from env.adapters.python.platform import ALLOWED_THIRD_PARTY, GLUE_PATHS, PLATFORM, platform_conflicts
 from env.artefacts.model import DesignClass, Operation, ProjectModel, TypeRef
 
 TRACE = re.compile(r"#\s*trace:\s*([A-Z]{2,4}-\d{3,})")
@@ -58,6 +59,10 @@ def ident(name: str) -> str:
 class PythonAdapter:
     language = "python"
     package = "app"
+    platform = PLATFORM  # what can be built — told to the RequirementsAgent (P1)
+
+    def platform_conflicts(self, text: str) -> list[PlatformConflict]:
+        return platform_conflicts(text)
 
     # ------------------------------------------------------------------ names
     def _stems(self, model: ProjectModel) -> dict[str, str]:

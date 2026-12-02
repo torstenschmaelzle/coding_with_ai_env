@@ -41,8 +41,20 @@ class CheckResult:
     output: str
 
 
+@dataclass(frozen=True)
+class PlatformConflict:
+    """Something a description asks for that the adapter's platform cannot build (P1 asks about it first)."""
+    found: str  # the words in the description, e.g. "localStorage"
+    asked: str  # what kind of thing that is, e.g. "browser localStorage"
+    instead: str  # the platform equivalent that is built instead
+
+
 class LanguageAdapter(Protocol):
     language: str
+    platform: str  # what this adapter can build — the only platform knowledge P1 gets (ADR 0003)
+
+    def platform_conflicts(self, text: str) -> list[PlatformConflict]:
+        """What `text` asks for that the platform cannot build (deterministic, no LLM)."""
 
     def scaffold(self, model: ProjectModel) -> dict[str, str]:
         """Path (relative to the code root) → file content, generated deterministically from the design."""
