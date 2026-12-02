@@ -501,3 +501,17 @@ def test_a_p6_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypat
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == good, "the round's change is undone"
     tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
     assert tests["ok"], "the re-check after the undo sees the tests pass again"
+
+
+@pytest.mark.req("ENV-42", "ENV-51", "NFR-06")
+def test_a_p6_round_that_makes_the_app_run_is_kept_even_if_more_tests_fail():
+    """Live run 2026-12-02: a P6 round fixed the crashing home page (2 app checks ✗ → ✓) but 12 more generated tests
+    failed (43 → 55). Counting both together called it "worse", undid it and shipped the app that did not run."""
+    from env.orchestrator.graph import made_worse, repair_score
+    app_broken = [{"key": "deployment", "count": 2}, {"key": "04-tests/test_req_001.py", "count": 43}]
+    app_runs = [{"key": "04-tests/test_req_001.py", "count": 55}]
+    assert repair_score(app_broken) == [2, 43] and repair_score(app_runs) == [0, 55]
+    assert not made_worse(repair_score(app_runs), repair_score(app_broken)), "running beats fewer failing tests"
+    assert made_worse(repair_score(app_broken), repair_score(app_runs)), "and breaking the start is always worse"
+    assert made_worse([0, 56], [0, 55]) and not made_worse([0, 55], [0, 55])
+    assert made_worse(repair_score(app_runs), 54), "a number from before this change: all failures counted"

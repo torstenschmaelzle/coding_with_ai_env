@@ -14,6 +14,7 @@ developer approves them one review item at a time (ADR 0014) and the phase commi
 import json
 import re
 import shutil
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, TypedDict
@@ -104,7 +105,7 @@ class EnvState(TypedDict, total=False):
     back_to: str  # after a change to an earlier phase: the node the run goes back to (gate | design)
     repair_rounds: int  # P6: automatic repair rounds of the current series (a "repair again" starts a new one)
     repairs: list[dict]  # P6: what each repair round found and changed (ADR 0026: groups, changed, tickets)
-    repair_before: int  # P6: failures before the running repair round (None: no round to judge)
+    repair_before: list[int]  # P6: repair_score before the running repair round (None: no round to judge)
     deploy_next: str  # where deploy goes: deploy_repair (repair on its own) | deploy_gate (ADR 0026)
     shipped_bug: str | None  # the bug ticket "ship anyway" opened; commit_p6 names it on the tickets it leaves open
     test_next: str  # where tests / tests_repair go: tests_repair | test_gate (ADR 0026)
@@ -259,6 +260,19 @@ def _signature(groups: list[dict]) -> list[list]:
 
 def failing(groups: list[dict]) -> int:
     return sum(g.get("count", 0) for g in groups or [])
+
+
+def repair_score(groups: list[dict]) -> list[int]:
+    """P6: [failed app checks, failing tests]. An app that runs beats one with fewer failing tests (live run
+    2026-12-02: the round that fixed the crashing home page also broke 12 tests and was undone as "worse")."""
+    app = sum(g.get("count", 0) for g in groups or [] if g.get("key") == "deployment")
+    return [app, failing(groups) - app]
+
+
+def made_worse(after: list[int], before: "list[int] | int") -> bool:
+    """Compared in order: first whether the app runs, then the failing tests. A plain number (a run checkpointed
+    before this rule) is compared with all failures."""
+    return sum(after) > before if isinstance(before, int) else tuple(after) > tuple(before)
 
 
 REPAIR_SNAPSHOT = Path(".env-run") / "before-repair"
@@ -1487,10 +1501,12 @@ def build_p1_graph(deps: Deps, checkpointer):
 
         smoke, app_log, groups = check()
         before, undone = state.get("repair_before"), None
-        if before is not None and failing(groups) > before:  # a round never makes things worse (ADR 0026)
+        if before is not None and made_worse(repair_score(groups), before):  # never worse (ADR 0026)
             undo_repair(root)
-            undone = (f"the last repair round made it worse ({before} → {failing(groups)} failures) — its changes "
-                      "were undone")
+            was = before if isinstance(before, int) else f"{before[0]} app check(s), {before[1]} test(s)"
+            now = repair_score(groups)
+            undone = (f"the last repair round made it worse ({was} → {now[0]} app check(s), {now[1]} test(s) "
+                      "failing) — its changes were undone")
             log.log("orchestrator", "P6", undone + "; checking again", level="warning", kind="repair_round")
             smoke, app_log, groups = check()
         rounds = state.get("repair_rounds") or 0
@@ -1557,7 +1573,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         save_before_repair(Path(state["project_root"]))  # `deploy` undoes the round if it makes things worse
         entry, updates = _repair_round(state, "P6", groups, series)
         return {**updates, "repair_rounds": rounds + 1, "repairs": [*repairs, entry], "outcome": "",
-                "repair_before": failing(groups)}
+                "repair_before": repair_score(groups)}
 
     def _repair_round(state: EnvState, phase: str, groups: list[dict], series: list[dict]) -> tuple[dict, EnvState]:
         """One repair round (ADR 0026). The FailureAnalyst analyses every failure group still worth trying (located
@@ -1588,9 +1604,26 @@ def build_p1_graph(deps: Deps, checkpointer):
 
         fixes: dict[str, list[str]] = {}  # code file -> the fixes of every group that points at it
         rewrites: dict[str, list[str]] = {}  # requirement -> why its tests are wrong
-        for g in todo:
+        broken_of = [collection_error(g) if g.get("rid") and not g.get("regression") and deps.tests else None
+                     for g in todo]
+
+        def analyse(g: dict):
             out = g.get("output") or g["failure"]
-            broken = collection_error(g) if g.get("rid") and not g.get("regression") and deps.tests else None
+            try:
+                return _with_retry(state, deps, f"analyse {g['key']}", lambda: deps.failure.analyse(
+                    model, root, g["failure"], phase, output=out,
+                    tools=ToolContext(root, run_output={"p6" if g["key"] == "deployment" else "tests": out})),
+                    agent=deps.failure.name, phase=phase)
+            except StepFailed as f:
+                return f
+
+        # the groups are analysed at the same time: one at a time took 50 minutes for 10 groups (live run 2026-12-02)
+        asked = [i for i, b in enumerate(broken_of) if not b]
+        with ThreadPoolExecutor(max_workers=max(1, min(8, len(asked)))) as pool:
+            answers = dict(zip(asked, pool.map(lambda i: analyse(todo[i]), asked)))
+        for i, g in enumerate(todo):
+            out = g.get("output") or g["failure"]
+            broken = broken_of[i]
             if broken:  # deterministic: the module never ran, so the tests are wrong, not the app
                 detail = "\n".join(l for l in out.splitlines() if "Error" in l or "import" in l)[-1200:]
                 rewrites.setdefault(g["rid"], []).append(
@@ -1603,18 +1636,16 @@ def build_p1_graph(deps: Deps, checkpointer):
                 log.log("orchestrator", phase, f"{g['key']} — TEST_BUG: the module does not import ({broken[:120]}) "
                         "→ its tests are rewritten", kind="activity")
                 continue
-            try:
-                analysis, frames, r = _with_retry(state, deps, f"analyse {g['key']}", lambda: deps.failure.analyse(
-                    model, root, g["failure"], phase, output=out,
-                    tools=ToolContext(root, run_output={"p6" if g["key"] == "deployment" else "tests": out})),
-                    agent=deps.failure.name, phase=phase)
-            except StepFailed as f:
+            answer = answers[i]
+            if isinstance(answer, StepFailed):
+                f = answer
                 if failed(f, f"The analysis of {g['key']}"):
                     break
                 entry["groups"].append({"key": g["key"], "rid": g.get("rid"), "tests": g.get("tests", []),
                                         "classification": "", "explanation": f"the analysis failed: {f.gate['message']}",
                                         "file": "", "fix": "", "frames": [], "action": "nothing changed"})
                 continue
+            analysis, frames, r = answer
             _log_tools(log, deps.failure.name, phase, r)
             log.log(deps.failure.name, phase, f"{g['key']} — {analysis.classification}: {analysis.explanation}"
                     + (f" → {analysis.file}: {analysis.fix}" if analysis.file else ""),

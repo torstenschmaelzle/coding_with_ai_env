@@ -34,3 +34,31 @@ def test_a_test_module_that_does_not_import_is_a_test_bug_without_asking_the_ana
     failure = "\n".join(c.message for c in run.cases if c.outcome == "error")
     assert collection_error({"failure": failure}).startswith("ImportError while importing test module")
     assert collection_error({"failure": "AssertionError: assert 2 == 3"}) is None
+
+
+@pytest.mark.req("ENV-41")
+def test_a_data_file_the_app_writes_into_its_package_is_restored_after_each_test(tmp_path):
+    """Live run 2026-12-02: the app kept its tasks in app/data/tasks.json (next to the module, as the platform says);
+    every test that added a task left it there, later tests saw 15 tasks instead of 1 and the deployed app shipped
+    with them. The generated conftest puts every file under 03-code back as it was after each test."""
+    from env.agents.test import CONFTEST
+    app = tmp_path / "03-code" / "app"
+    (app / "data").mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "data" / "tasks.json").write_text("[]")
+    (app / "store.py").write_text(
+        "import json\nfrom pathlib import Path\nFILE = Path(__file__).parent / 'data' / 'tasks.json'\n"
+        "def add(t):\n    FILE.write_text(json.dumps(json.loads(FILE.read_text()) + [t]))\n"
+        "    (FILE.parent / 'new.log').write_text('x')\n"
+        "def count():\n    return len(json.loads(FILE.read_text()))\n")
+    tests = tmp_path / "04-tests"
+    tests.mkdir()
+    (tests / "conftest.py").write_text(CONFTEST)
+    (tests / "test_req_001.py").write_text(
+        "from app.store import add, count\n\n\n"
+        "def test_tst001_first():\n    add('a')\n    assert count() == 1\n\n\n"
+        "def test_tst002_second():\n    add('b')\n    assert count() == 1\n")
+    run = run_tests(tmp_path)
+    assert {c.tst: c.outcome for c in run.cases if c.tst} == {"TST-001": "passed", "TST-002": "passed"}, run.output
+    assert (app / "data" / "tasks.json").read_text() == "[]", "the shipped data file is as it was"
+    assert not (app / "data" / "new.log").exists(), "a file a test made is removed again"

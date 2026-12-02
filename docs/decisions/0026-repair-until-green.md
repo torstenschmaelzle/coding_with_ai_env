@@ -80,3 +80,5 @@ Option 3.
 ## Amendment (2026-12-02, live run): a round never makes things worse
 
 The first live run with this loop went 99 → 90 → 105 → 61 passing tests: every round was kept. Code, tests and model are now saved before each round (`.env-run/before-repair/`); a round that leaves more failures than before is undone and ends the series ("made it worse … — its changes were undone").
+
+In P6 "worse" is judged in order: first the failed app checks (does it start, does the home page load), then the failing tests (`repair_score`, `made_worse`). The next live run fixed the crashing home page in one round but 12 more tests failed (43 → 55); counting everything as one number undid the round and shipped an app that did not run. The failure groups of a round are analysed in parallel (8 at a time): one at a time, a round with 10 groups took 50 minutes.

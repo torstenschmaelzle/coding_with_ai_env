@@ -294,8 +294,9 @@ class PythonAdapter:
     def asset_problems(self, code: "Path | dict[str, str]") -> list[str]:
         """Files the app needs at runtime that are missing or found the wrong way (static, no import): a template
         rendered by name but not under app/templates/, and an `app/...` path that only works from one working
-        directory (the generated tests run each in a fresh folder). Live run 2026-12-02: 23 of 148 tests failed
-        with TemplateNotFound for a template nobody wrote."""
+        directory (the generated tests run each in a fresh folder), and the old TemplateResponse(name, context)
+        call that Starlette 1.x no longer accepts. Live run 2026-12-02: 23 of 148 tests failed with TemplateNotFound
+        for a template nobody wrote; the next run shipped a home page that crashed on the old call form."""
         if isinstance(code, dict):
             files = dict(code)
         else:
@@ -323,6 +324,12 @@ class PythonAdapter:
                     for n in names[:1]:
                         if n not in templates:
                             out.append((rel, node.lineno, f"template {n!r} does not exist in {self.package}/templates/"))
+                    if getattr(node.func, "attr", "") == "TemplateResponse" and not any(
+                            k.arg == "request" for k in node.keywords) and (
+                            not node.args or isinstance(node.args[0], ast.Constant)):
+                        # Starlette 1.x: the first argument is the request — the old (name, context) form crashes
+                        out.append((rel, node.lineno, "old call form — Starlette needs "
+                                                      "TemplateResponse(request, name, context)"))
         return [f"{f}:{line}: {msg}" for f, line, msg in sorted(set(out))]
 
     def check(self, root: Path) -> CheckResult:

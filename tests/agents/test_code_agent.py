@@ -311,11 +311,31 @@ def test_missing_templates_and_cwd_relative_paths_are_found(tmp_path):
     (app / "good.py").write_text(
         "from pathlib import Path\nfrom fastapi.templating import Jinja2Templates\n"
         "t = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
-        "def page(request):\n    return t.TemplateResponse('list.html', {'request': request})\n")
+        "def page(request):\n    return t.TemplateResponse(request, 'list.html', {})\n")
     problems = PythonAdapter().asset_problems(tmp_path)
     assert problems == [
         "app/controller.py:2: path 'app/templates' depends on the working directory — use Path(__file__).parent",
         "app/controller.py:4: template 'index.html' does not exist in app/templates/"]
+
+
+@pytest.mark.req("ENV-31", "ENV-50")
+def test_the_old_template_response_call_is_found_before_the_app_runs(tmp_path):
+    """Live run 2026-12-02: TemplateResponse("index.html", {"request": request}) — Starlette 1.x reads the name as the
+    request and the dict as the name: every page crashed with "unhashable type: 'dict'", 43 of 151 tests failed and
+    P6 shipped an app whose home page did not load."""
+    app = tmp_path / "app"
+    (app / "templates").mkdir(parents=True)
+    (app / "templates" / "index.html").write_text("<ul></ul>")
+    (app / "main.py").write_text(
+        "from pathlib import Path\nfrom fastapi.templating import Jinja2Templates\n"
+        "t = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
+        "def old(request):\n    return t.TemplateResponse('index.html', {'request': request})\n"
+        "def named(request):\n    return t.TemplateResponse(name='index.html', context={'request': request})\n"
+        "def new(request):\n    return t.TemplateResponse(request, 'index.html', {'n': 1})\n"
+        "def kw(request):\n    return t.TemplateResponse(request=request, name='index.html')\n")
+    problems = PythonAdapter().asset_problems(tmp_path)
+    assert [p.split(":")[1] for p in problems] == ["5", "7"], problems
+    assert all("TemplateResponse(request, name, context)" in p for p in problems)
 
 
 @pytest.mark.req("ENV-31", "ENV-50")
