@@ -31,6 +31,7 @@ GLUE_PATHS = re.compile(r"^app/(main\.py|web/[a-z0-9_]+\.py|templates/[a-z0-9_-]
 class MethodBody(BaseModel):
     name: str
     body: str
+    signature: str = ""  # only for a method the skeleton does not have: its `def` header
 
 
 class ClassCode(BaseModel):
@@ -186,15 +187,34 @@ class CodeAgent:
         cls = pascal(c.name)  # the class name the skeleton uses
         designed = {snake(o.name) for o in c.operations}
         for m in result.value.methods:
-            name = snake(m.name.split(".")[-1].split("(")[0])
-            if name not in designed:
-                warnings.append(f"{c.name}.{m.name}: not an operation of the design, ignored")
-                continue
+            raw = m.name.split(".")[-1].split("(")[0].strip()
+            name = raw if raw.startswith("__") else snake(raw)
             try:
-                source = self.adapter.replace_body(source, f"{cls}.{name}", m.body)
-            except (SyntaxError, KeyError) as e:
+                if name in designed:
+                    source = self.adapter.replace_body(source, f"{cls}.{name}", m.body)
+                elif name == "__init__":
+                    source = self._constructor(source, cls, m.body, c)
+                elif m.signature:
+                    # A fix may need a method the class diagram lacks (to-do run 2026-12-01: dropping it left the
+                    # app broken through every repair round). It is written; a public one is drift, and the
+                    # orchestrator turns drift into a design ticket, so the diagram catches up (code → design).
+                    source = self.adapter.add_method(source, cls, m.signature, m.body)
+                    if not name.startswith("_"):
+                        warnings.append(f"{c.name}.{name}: added, but not in the class diagram — the design must "
+                                        "be updated")
+                else:
+                    warnings.append(f"{c.name}.{m.name}: not an operation of the design and no signature given, ignored")
+            except (SyntaxError, KeyError, ValueError) as e:
                 warnings.append(f"{c.name}.{name}: body not usable ({type(e).__name__}: {e}), left as a stub")
         return source, warnings, result
+
+    def _constructor(self, source: str, cls: str, body: str, c: DesignClass) -> str:
+        """The skeleton's `__init__` with a new body — e.g. build a collaborator nobody passed in. Each attribute
+        line must keep its `# trace: ATT-…`, or drift detection and design ↔ code navigation would lose it."""
+        lost = [a.id for a in c.attributes if f"# trace: {a.id}" in source and f"# trace: {a.id}" not in body]
+        if lost:
+            raise ValueError(f"__init__ would lose the trace of {', '.join(lost)}")
+        return self.adapter.replace_body(source, f"{cls}.__init__", body)
 
     def generate(self, model: ProjectModel, feedback: str = "", log=None) -> CodeResult:
         files = self.adapter.scaffold(model)

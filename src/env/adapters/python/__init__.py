@@ -245,6 +245,32 @@ class PythonAdapter:
         ast.parse(out)  # never return broken code
         return out
 
+    def add_method(self, source: str, class_name: str, signature: str, body: str) -> str:
+        """Append a method the design does not have (yet) to `class_name`. `signature` is one `def` header
+        (no trailing colon needed); anything else — a second statement, a decorator, another name — is refused,
+        so the LLM can add a method but never rewrite the class around it."""
+        header = signature.strip().rstrip(":")
+        try:
+            parsed = ast.parse(f"{header}:\n    pass\n").body
+        except SyntaxError as e:
+            raise SyntaxError(f"signature is not a def header: {e.msg}") from None
+        if len(parsed) != 1 or not isinstance(parsed[0], ast.FunctionDef) or parsed[0].decorator_list:
+            raise SyntaxError("signature must be exactly one def header")
+        tree = ast.parse(source)
+        cls = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == class_name), None)
+        if cls is None:
+            raise KeyError(f"class {class_name} not found")
+        name = parsed[0].name
+        if any(isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)) and n.name == name for n in cls.body):
+            return self.replace_body(source, f"{class_name}.{name}", body)
+        indent = " " * (cls.col_offset + 4)
+        method = ["", f"{indent}{header}:",
+                  *textwrap.indent(textwrap.dedent(body).strip("\n") or "pass", indent + "    ").splitlines()]
+        lines = source.splitlines()
+        out = "\n".join(lines[:cls.end_lineno] + method + lines[cls.end_lineno:]) + "\n"
+        ast.parse(out)  # never return broken code
+        return out
+
     def check(self, root: Path) -> CheckResult:
         """Compile everything and import every module of the package in a clean subprocess (no API key)."""
         env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "SYSTEMROOT")}

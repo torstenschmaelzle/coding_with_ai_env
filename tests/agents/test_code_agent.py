@@ -189,3 +189,71 @@ def test_generated_docstrings_always_parse(text):
     b.functions["$t"], b.module_of["$t"] = ("x", "    assert True"), "REQ-001"
     for src in write_test_files(b, {"$t": "TST-001"}, m).values():
         ast.parse(src)
+
+
+def _service_with_a_collaborator(design):
+    """BookingService holds a Room it is given — like TaskService(task_list, store, notice) in the to-do run."""
+    from env.artefacts.model import Attribute, TypeRef
+    m = design.model_copy(deep=True)
+    room = next(c for c in m.classes.values() if c.name == "Room")
+    service = next(c for c in m.classes.values() if c.name == "BookingService")
+    service.attributes.append(Attribute(id="ATT-900", name="default_room", type=TypeRef(name="Room", ref=room.id)))
+    return m, service
+
+
+class Answer:
+    def __init__(self, answer):
+        self.answer = answer
+
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
+        return Completion(json.dumps(self.answer), 10, 10)
+
+
+@pytest.mark.req("ENV-31", "ENV-42")
+def test_a_repair_may_rewrite_the_constructor_but_keeps_its_traces(design, tmp_path):
+    """To-do run 2026-12-01: the fix was in `TaskService.__init__` (build the parts nobody passed in), the
+    CodeAgent dropped it as 'not an operation of the design', and both repair rounds deployed the same crash."""
+    m, service = _service_with_a_collaborator(design)
+    a = PythonAdapter()
+    path = a.module_of(m, service.id)
+    skeleton = a.scaffold(m)[path]
+    good = {"imports": ["from app.room import Room"], "methods": [{"name": "__init__", "body":
+            "self.default_room = default_room if default_room is not None else Room(name='A', capacity=1)  # trace: ATT-900"}]}
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Answer(good)
+    source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
+    assert "else Room(name='A', capacity=1)  # trace: ATT-900" in source
+    assert not any("__init__" in w for w in warnings), warnings
+    write({**a.scaffold(m), path: source}, tmp_path / "code")
+    assert detect_drift(m, a.extract_structure(tmp_path / "code")) == [], "the attribute keeps its trace"
+
+    lossy = {"imports": [], "methods": [{"name": "__init__", "body": "self.default_room = default_room"}]}
+    llm._transport = Answer(lossy)
+    source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
+    assert "self.default_room = default_room  # trace: ATT-900" in source, "a body that loses a trace is not used"
+    assert any("__init__" in w and "ATT-900" in w for w in warnings)
+
+
+@pytest.mark.req("ENV-31", "ENV-63")
+def test_a_method_the_design_lacks_is_added_and_shows_as_drift_not_dropped(design, tmp_path):
+    """A fix may need a method the class diagram does not have. Dropping it left the app broken; now it is
+    written, and drift names it, so the design is updated through a ticket (code → design)."""
+    a = PythonAdapter()
+    service = next(c for c in design.classes.values() if c.name == "BookingService")
+    path = a.module_of(design, service.id)
+    answer = {"imports": [], "methods": [
+        {"name": "count", "signature": "def count(self) -> int", "body": "return len(self._all())"},
+        {"name": "_all", "signature": "def _all(self) -> list", "body": "return list(getattr(self, '_bookings', []))"},
+        {"name": "fly_to_moon", "body": "return 1"}]}
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Answer(answer)
+    source, warnings, _ = CodeAgent(llm).fill_class(design, service.id, a.scaffold(design)[path])
+    w = " | ".join(warnings)
+    assert "def count(self) -> int:" in source and "def _all(self) -> list:" in source
+    assert "BookingService.count: added, but not in the class diagram" in w
+    assert "_all" not in w, "a private helper is an implementation detail"
+    assert "fly_to_moon: not an operation of the design and no signature given" in w
+    write({**a.scaffold(design), path: source}, tmp_path / "code")
+    assert a.check(tmp_path / "code").ok
+    drift = [(f.kind, f.code) for f in detect_drift(design, a.extract_structure(tmp_path / "code"))]
+    assert drift == [("missing_in_design", "BookingService.count")]

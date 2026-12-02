@@ -321,6 +321,28 @@ def test_repairs_are_bounded_and_an_ambiguous_spec_changes_no_code(tmp_path, mon
     assert "repair" not in view.gate["options"], "after two rounds the developer decides"
 
 
+@pytest.mark.req("ENV-42", "ENV-63", "ENV-22")
+def test_a_repair_that_needs_a_method_the_design_lacks_opens_a_design_ticket(tmp_path, monkeypatch):
+    """To-do run 2026-12-01: a fix outside the class diagram was dropped, so P6 could never recover. Now the fix
+    is written, and the gap goes back to the design as a ticket instead of being silently ignored."""
+    analysis = dict(ANALYSIS, file="app/booking_service.py", explanation="BookingService cannot count its bookings",
+                    fix="add count()")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, analysis)
+    extra = {**WORKING_SERVICE, "methods": [*WORKING_SERVICE["methods"],
+                                            {"name": "count", "signature": "def count(self) -> int", "body": "return 0"}]}
+    with using(extra):
+        m.resume(run, {"action": "repair"})
+        view = to_gate(m, run, "P6")
+    rep = view.gate["repairs"][0]
+    assert rep["changed"] == "app/booking_service.py"
+    root = Path(view.values["project_root"])
+    assert "def count(self) -> int:" in (root / "03-code" / "app" / "booking_service.py").read_text()
+    t = ArtefactStore(root).load().changes[rep["design_ticket"]]
+    assert (t.kind, t.state, t.source) == ("design", "open", "code_agent")
+    assert "BookingService.count" in t.text and t.seeds, "the ticket names the method and seeds its class"
+    assert any(e["kind"] == "ticket_opened" and "BookingService.count" in e["msg"] for e in m.events(run))
+
+
 @pytest.mark.req("ENV-42")
 def test_a_traceback_is_located_down_to_the_design_element(tmp_path):
     from env.adapters.python import PythonAdapter

@@ -292,7 +292,7 @@ class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
     seeds: list[str] = []
     impact: list[str] = []
     commit: str | None = None
-    source: Literal["developer", "smoke_test", "test_run", "failure_analyst"] = "developer"
+    source: Literal["developer", "smoke_test", "test_run", "failure_analyst", "code_agent"] = "developer"
     state: TicketState = "open"
     target: str | None = None  # what the ticket is about: a REQ-…, a diagram key, a file in 03-code
     evidence: str = ""  # error output, failed checks, the failing regression test

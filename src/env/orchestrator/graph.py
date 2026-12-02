@@ -1319,6 +1319,24 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"outcome": "", "review_action": None}
         return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, ""), "review_action": None}
 
+    def _design_gap_ticket(store: ArtefactStore, model, root: Path, file: str, why: str, phase: str, log) -> str | None:
+        """A fix that needed public methods the class diagram lacks: the code keeps them (the app must run) and
+        the design catches up through a design ticket (code → design) instead of the fix being dropped."""
+        structure = deps.code.adapter.extract_structure(root / CODE_DIR)
+        in_file = {s.qualname for s in structure.symbols if s.file == file}
+        gaps = sorted(f.code for f in detect_drift(model, structure) if f.kind == "missing_in_design" and f.code in in_file)
+        if not gaps:
+            return None
+        text = (f"{why} needed {', '.join(gaps)}, which the class diagram does not have. Add the operation(s) to "
+                "the design so design and code agree again.")
+        if any(t.state in tickets.OPEN_STATES and t.text == text for t in model.changes.values()):
+            return None  # the same gap from an earlier round is already a ticket
+        owner = {deps.code.adapter.module_of(model, cid): cid for cid in model.classes}
+        cid = tickets.open_ticket(store, "design", text, None, source="code_agent",
+                                  seeds=[owner[file]] if file in owner else None)
+        log.log(deps.code.name, phase, f"Opened {cid}: {text}", kind="ticket_opened")
+        return cid
+
     def deploy_repair(state: EnvState) -> EnvState:
         """One repair round (ADR 0015): the FailureAnalyst locates the failure through the traceback and the
         `# trace:` comments and names one file and the fix; the CodeAgent changes only that file; P6 checks
@@ -1350,6 +1368,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                     model, cid, deps.code.adapter.scaffold(model)[analysis.file], feedback), agent=deps.code.name, phase="P6")
                 (code_root / analysis.file).write_text(source, encoding="utf-8")
                 changed = analysis.file
+                entry["design_ticket"] = _design_gap_ticket(store, model, root, analysis.file,
+                                                            f"The P6 repair of {analysis.file}", "P6", log)
             elif cid is None:  # glue: the entry point, its web files, requirements.txt
                 out = CodeResult(files={})
                 cr = _with_retry(state, deps, f"repair {analysis.file}", lambda: deps.code.entrypoint(model, out, feedback),
@@ -1871,6 +1891,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             source, _, _ = _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.fill_class(
                 model, cls, deps.code.adapter.scaffold(model)[analysis.file], feedback), agent=deps.code.name, phase="P7")
             (code_root / analysis.file).write_text(source, encoding="utf-8")
+            _design_gap_ticket(store, model, root, analysis.file, f"The fix for {cid} in {analysis.file}", "P7", log)
         else:
             out = CodeResult(files={})
             _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.entrypoint(model, out, feedback),

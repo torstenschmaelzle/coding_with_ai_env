@@ -441,7 +441,7 @@
     {% for r in gate.repairs %}
       <div class="notice{{ '' if r.changed else ' err' }}"><strong>Repair round {{ r.round }} · {{ r.classification }}</strong> — {{ r.explanation }}
         {% if r.frames %}<div class="muted">Located: {% for f in r.frames %}<code>{{ f }}</code>{% if not loop.last %} ← {% endif %}{% endfor %}</div>{% endif %}
-        <div>{% if r.changed %}Changed <code>{{ r.changed }}</code>: {{ r.fix }}{% else %}No code was changed{% if r.classification == "SPEC_AMBIGUITY" %} — the requirement must be clarified first{% if r.ticket %} (ticket <span class="id">{{ r.ticket }}</span> opened){% endif %}{% endif %}.{% endif %}</div></div>
+        <div>{% if r.changed %}Changed <code>{{ r.changed }}</code>: {{ r.fix }}{% if r.design_ticket %} — the fix needed a method the class diagram lacks: design ticket <span class="id">{{ r.design_ticket }}</span> opened (P7){% endif %}{% else %}No code was changed{% if r.classification == "SPEC_AMBIGUITY" %} — the requirement must be clarified first{% if r.ticket %} (ticket <span class="id">{{ r.ticket }}</span> opened){% endif %}{% endif %}.{% endif %}</div></div>
     {% endfor %}
     {% if "approve" not in gate.options %}<div class="notice err">The app does not run yet, so it cannot be approved as deployed.{% if "repair" not in gate.options and gate.repair_rounds %} The automatic repairs are used up — change something earlier, ship it with a ticket, or reject.{% endif %}</div>{% endif %}
     {% include "_app_run.html" %}
