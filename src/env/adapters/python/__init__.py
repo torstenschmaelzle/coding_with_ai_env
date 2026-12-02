@@ -332,6 +332,41 @@ class PythonAdapter:
                                                       "TemplateResponse(request, name, context)"))
         return [f"{f}:{line}: {msg}" for f, line, msg in sorted(set(out))]
 
+    def modernise_template_calls(self, source: str) -> str:
+        """`TemplateResponse("x.html", {"request": r, ...})` → `TemplateResponse(r, "x.html", {...})`: Starlette 1.x
+        takes the request first. Only calls whose context is a dict literal with a "request" key are rewritten; the
+        others are left to `asset_problems`. Live run 2026-12-02: repair rounds kept writing the old form."""
+        try:
+            tree = ast.parse(source)
+        except SyntaxError:
+            return source
+        lines = source.splitlines(keepends=True)
+        starts = [0]
+        for line in lines:
+            starts.append(starts[-1] + len(line))
+        edits = []
+        for node in ast.walk(tree):
+            if not (isinstance(node, ast.Call) and getattr(node.func, "attr", "") == "TemplateResponse"
+                    and len(node.args) >= 2 and isinstance(node.args[0], ast.Constant)
+                    and isinstance(node.args[0].value, str) and isinstance(node.args[1], ast.Dict)):
+                continue
+            ctx = node.args[1]
+            at = next((i for i, k in enumerate(ctx.keys) if isinstance(k, ast.Constant) and k.value == "request"), None)
+            if at is None:
+                continue
+            seg = lambda n: ast.get_source_segment(source, n)  # noqa: E731
+            rest = ", ".join(f"{seg(k)}: {seg(v)}" if k is not None else f"**{seg(v)}"
+                             for i, (k, v) in enumerate(zip(ctx.keys, ctx.values)) if i != at)
+            args = [seg(ctx.values[at]), seg(node.args[0]), "{" + rest + "}", *(seg(a) for a in node.args[2:]),
+                    *(f"{k.arg}={seg(k.value)}" if k.arg else f"**{seg(k.value)}" for k in node.keywords)]
+            col = lambda line, byte: len(lines[line - 1].encode()[:byte].decode(errors="ignore"))  # noqa: E731
+            begin = starts[node.lineno - 1] + col(node.lineno, node.col_offset)  # ast counts UTF-8 bytes
+            end = starts[node.end_lineno - 1] + col(node.end_lineno, node.end_col_offset)
+            edits.append((begin, end, f"{seg(node.func)}({', '.join(args)})"))
+        for begin, end, text in sorted(edits, reverse=True):
+            source = source[:begin] + text + source[end:]
+        return source
+
     def check(self, root: Path) -> CheckResult:
         """Compile everything and import every module of the package in a clean subprocess (no API key)."""
         env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "SYSTEMROOT")}

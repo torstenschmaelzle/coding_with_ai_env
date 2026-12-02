@@ -363,3 +363,43 @@ def test_the_code_agent_writes_a_missing_template_before_p4_shows_the_code(desig
     assert out.files["app/templates/index.html"].strip() == "<h1>Rooms</h1>"
     assert t.calls.count("entry") == 2, "asked once more, naming the problem"
     assert any("index.html" in w and "repaired" in w for w in out.warnings)
+
+
+@pytest.mark.req("ENV-31", "ENV-50")
+def test_the_old_template_response_call_is_rewritten_wherever_the_code_agent_writes_it(design, tmp_path):
+    """Live run 2026-12-02 (6th): P4 had the right call, but P6 repair rounds wrote the old form again and the home
+    page crashed twice more. The CodeAgent's output is rewritten to TemplateResponse(request, name, context)."""
+    from env.adapters.python import PythonAdapter
+    old = ("def index(self, request):\n"
+           "    x = 'ü→'; return self.t.TemplateResponse('index.html', {'request': request, 'tasks': self.tasks()})\n"
+           "def other(req):\n    return T.TemplateResponse(\"a.html\", {\"request\": req})\n"
+           "def ok(request):\n    return T.TemplateResponse(request, 'a.html', {'n': 1})\n"
+           "def unknown(ctx):\n    return T.TemplateResponse('a.html', ctx)\n")
+    new = PythonAdapter().modernise_template_calls(old)
+    assert "self.t.TemplateResponse(request, 'index.html', {'tasks': self.tasks()})" in new
+    assert 'T.TemplateResponse(req, "a.html", {})' in new
+    assert "T.TemplateResponse(request, 'a.html', {'n': 1})" in new, "the new form is left alone"
+    assert "T.TemplateResponse('a.html', ctx)" in new, "no request to move: left for the check and the LLM"
+    compile(new, "x.py", "exec")
+
+
+@pytest.mark.req("ENV-31", "ENV-50")
+def test_the_entry_point_never_ships_the_old_template_call(design, tmp_path):
+    import tests.fakes_code as fc
+    llm, _ = scripted_llm(tmp_path, {})
+
+    class Glue(ByClass):
+        def complete(self, model, messages, temperature, json_mode, reasoning=None):
+            if "[prompt:code.entrypoint]" in messages[0]["content"]:
+                files = [{"path": "app/main.py", "content": "from pathlib import Path\nfrom fastapi.templating import "
+                          "Jinja2Templates\nT = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
+                          "def home(request):\n    return T.TemplateResponse('index.html', {'request': request})\n"},
+                         {"path": "app/templates/index.html", "content": "<h1>Rooms</h1>"}]
+                return Completion(json.dumps({**fc.ENTRY, "kind": "web", "files": files, "dependencies": [],
+                                              "run": "uvicorn app.main:app --host 0.0.0.0 --port 8000", "port": 8000}), 10, 10)
+            return super().complete(model, messages, temperature, json_mode, reasoning)
+
+    llm._transport = Glue()
+    out = CodeAgent(llm).generate(design)
+    assert "T.TemplateResponse(request, 'index.html', {})" in out.files["app/main.py"]
+    assert not any("TemplateResponse" in w for w in out.warnings), "fixed before the check, nothing to repair"

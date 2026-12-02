@@ -203,7 +203,7 @@ class CodeAgent:
                     warnings.append(f"{c.name}.{m.name}: not an operation of the design and no signature given, ignored")
             except (SyntaxError, KeyError, ValueError) as e:
                 warnings.append(f"{c.name}.{name}: body not usable ({type(e).__name__}: {e}), left as a stub")
-        return source, warnings, result
+        return self.adapter.modernise_template_calls(source), warnings, result
 
     def _constructor(self, source: str, cls: str, body: str, c: DesignClass) -> str:
         """The skeleton's `__init__` with a new body — e.g. build a collaborator nobody passed in. Each attribute
@@ -287,7 +287,8 @@ class CodeAgent:
         designed = set(self.adapter.scaffold(model))
         for f in entry.value.files:
             if GLUE_PATHS.match(f.path) and f.path not in designed:
-                out.files[f.path] = f.content if f.content.endswith("\n") else f.content + "\n"
+                content = f.content if f.content.endswith("\n") else f.content + "\n"
+                out.files[f.path] = self.adapter.modernise_template_calls(content) if f.path.endswith(".py") else content
             else:
                 out.warnings.append(f"entry point: file {f.path!r} is outside the allowed glue paths or overwrites "
                                     "a designed module, dropped")
