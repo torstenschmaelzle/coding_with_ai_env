@@ -16,7 +16,9 @@
         <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
           {{ t.name }}<div class="muted">{{ t.oracle }}</div>
           {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}</li>
-      {% endfor %}</ul></td>
+      {% endfor %}</ul>
+      {% if r.repair %}<details class="repair"{% if r.status != "pass" %} open{% endif %}><summary>{{ "Repaired automatically" if r.status == "pass" else "Tried automatically — still failing" }}</summary><ul class="ac">
+        {% for a in r.repair %}<li>Round {{ a.round }}{% if a.classification %} · {{ a.classification }}{% endif %}: {{ a.explanation }} → {{ a.action }}</li>{% endfor %}</ul></details>{% endif %}</td>
   </tr>
   {% endfor %}
 </table>

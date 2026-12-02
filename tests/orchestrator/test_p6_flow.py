@@ -20,7 +20,8 @@ from tests.orchestrator.test_p2_flow import approve_through
 
 
 def at_p6_gate(tmp_path):
-    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                            "failure.analyse": [ANALYSIS], **ALL})  # P6 repairs a failing app on its own (ADR 0026)
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
@@ -278,7 +279,9 @@ ANALYSIS = {"classification": "CODE_BUG", "explanation": "main.py raises on star
             "fix": "Start the argument parser instead of raising"}
 
 
-def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS):
+def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS, repairable=True, repair_service=None):
+    """P4 writes an entry point that raises on start; P5's tests pass (they do not start the app). P6 repairs on
+    its own (ADR 0026); with `repairable`, the CodeAgent then writes a working entry point."""
     import tests.fakes_code as fc
     good = fc.ENTRY
     monkeypatch.setattr(fc, "ENTRY", dict(good, files=[{"path": "app/main.py", "content": "raise RuntimeError('boom')\n"}]))
@@ -288,22 +291,25 @@ def at_failing_p6(tmp_path, monkeypatch, analysis=ANALYSIS):
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
     with using(WORKING_SERVICE):
-        approve_through(m, run, ("P1", "P2", "P4", "P5"))
-    view = to_gate(m, run, "P6")
-    monkeypatch.setattr(fc, "ENTRY", good)  # what the CodeAgent writes when asked to repair the entry point
+        approve_through(m, run, ("P1", "P2", "P4"))
+        if repairable:
+            monkeypatch.setattr(fc, "ENTRY", good)  # what the CodeAgent writes when asked to repair the entry point
+        if repair_service:
+            fc.SERVICE = repair_service  # what it writes for BookingService (`using` restores it on exit)
+        approve_through(m, run, ("P5",))
+        view = to_gate(m, run, "P6")
     return m, run, view, t
 
 
 @pytest.mark.req("ENV-42", "ENV-51", "NFR-06")
 def test_a_failing_deployment_is_repaired_inside_p6(tmp_path, monkeypatch):
+    """ADR 0026: the repair runs on its own — the developer sees the gate once the app runs, without a click."""
     m, run, view, t = at_failing_p6(tmp_path, monkeypatch)
-    assert view.gate["options"][0] == "repair" and "approve" not in view.gate["options"]
-    m.resume(run, {"action": "repair"})
-    view = to_gate(m, run, "P6")
     analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
     assert "app/main.py:1" in analyse and "RuntimeError: boom" in analyse, "the traceback was located"
-    rep = view.gate["repairs"][0]
-    assert (rep["round"], rep["classification"], rep["changed"]) == (1, "CODE_BUG", "app/main.py, requirements.txt")
+    [rep] = view.gate["repairs"]
+    assert (rep["round"], rep["groups"][0]["classification"]) == (1, "CODE_BUG")
+    assert rep["changed"] == ["03-code/app/main.py", "03-code/requirements.txt"]
     assert view.gate["ok"] and view.gate["options"][0] == "approve", "the repaired app runs"
     kinds = [e["kind"] for e in m.events(run)]
     assert "repair_round" in kinds and "check_failed" in kinds
@@ -311,14 +317,29 @@ def test_a_failing_deployment_is_repaired_inside_p6(tmp_path, monkeypatch):
 
 @pytest.mark.req("ENV-42", "NFR-06")
 def test_repairs_are_bounded_and_an_ambiguous_spec_changes_no_code(tmp_path, monkeypatch):
+    """Before ADR 0026 the developer clicked "repair" up to twice and then lost the option. Now the rounds run on
+    their own and stop as soon as nothing is left the agents may try; "repair again" is the developer's call and
+    starts one more bounded series."""
     unclear = dict(ANALYSIS, classification="SPEC_AMBIGUITY", explanation="REQ-002 does not say what happens at 2 h")
-    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, unclear)
+    m, run, view, t = at_failing_p6(tmp_path, monkeypatch, unclear)
     main = Path(view.values["project_root"]) / "03-code" / "app" / "main.py"
-    for rnd in (1, 2):
-        m.resume(run, {"action": "repair"})
-        view = to_gate(m, run, "P6")
-        assert view.gate["repairs"][-1]["changed"] is None and "boom" in main.read_text()
-    assert "repair" not in view.gate["options"], "after two rounds the developer decides"
+    assert len(view.gate["repairs"]) == 1 and view.gate["repairs"][0]["changed"] == []
+    assert "boom" in main.read_text() and "developer" in view.gate["repair_stop"]
+    assert {"repair", "ship_anyway", "reject"} <= set(view.gate["options"]) and "approve" not in view.gate["options"]
+    m.resume(run, {"action": "repair"})
+    view = to_gate(m, run, "P6")
+    assert len(view.gate["repairs"]) == 2 and view.gate["repairs"][-1]["changed"] == [] and "boom" in main.read_text()
+    assert len([c for c in t.calls if c["prompt"] == "failure.analyse"]) == 2
+    assert len(ArtefactStore(view.values["project_root"]).load().changes) == 1, "the same ambiguity: one ticket"
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_p6_repair_stops_when_a_round_makes_no_progress(tmp_path, monkeypatch):
+    m, run, view, t = at_failing_p6(tmp_path, monkeypatch, repairable=False)  # the "repaired" entry point still raises
+    [rep] = view.gate["repairs"]
+    assert rep["changed"] and "no progress" in view.gate["repair_stop"]
+    assert "approve" not in view.gate["options"] and "ship_anyway" in view.gate["options"]
+    assert any(e["kind"] == "repair_round" and e.get("stopped") for e in m.events(run))
 
 
 @pytest.mark.req("ENV-42", "ENV-63", "ENV-22")
@@ -327,17 +348,15 @@ def test_a_repair_that_needs_a_method_the_design_lacks_opens_a_design_ticket(tmp
     is written, and the gap goes back to the design as a ticket instead of being silently ignored."""
     analysis = dict(ANALYSIS, file="app/booking_service.py", explanation="BookingService cannot count its bookings",
                     fix="add count()")
-    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, analysis)
     extra = {**WORKING_SERVICE, "methods": [*WORKING_SERVICE["methods"],
                                             {"name": "count", "signature": "def count(self) -> int", "body": "return 0"}]}
-    with using(extra):
-        m.resume(run, {"action": "repair"})
-        view = to_gate(m, run, "P6")
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, analysis, repairable=False, repair_service=extra)
     rep = view.gate["repairs"][0]
-    assert rep["changed"] == "app/booking_service.py"
+    assert rep["changed"] == ["03-code/app/booking_service.py"]
     root = Path(view.values["project_root"])
     assert "def count(self) -> int:" in (root / "03-code" / "app" / "booking_service.py").read_text()
-    t = ArtefactStore(root).load().changes[rep["design_ticket"]]
+    [cid] = rep["design_tickets"]
+    t = ArtefactStore(root).load().changes[cid]
     assert (t.kind, t.state, t.source) == ("design", "open", "code_agent")
     assert "BookingService.count" in t.text and t.seeds, "the ticket names the method and seeds its class"
     assert any(e["kind"] == "ticket_opened" and "BookingService.count" in e["msg"] for e in m.events(run))
@@ -356,11 +375,16 @@ def test_a_traceback_is_located_down_to_the_design_element(tmp_path):
            f'  File "{code / "app" / "booking.py"}", line 4, in cancel\nZeroDivisionError: division by zero\n')
     frames = locate(out, tmp_path, PythonAdapter())
     assert [(f.file, f.line, f.symbol, f.trace_id) for f in frames] == [("app/booking.py", 4, "Booking.cancel", "OP-001")]
+    # a failing generated test reports its frames the pytest way (live run 2026-12-01: P5 repairs found no frame)
+    junit = (f"{tmp_path / '04-tests' / 'test_req_001.py'}:15: \n_ _ _\n\n    def cancel(self, now):\n"
+             f"{code / 'app' / 'booking.py'}:4: ZeroDivisionError\n03-code/app/booking.py:3: in cancel\n")
+    assert [(f.file, f.line, f.symbol) for f in locate(junit, tmp_path, PythonAdapter())] == [
+        ("app/booking.py", 4, "Booking.cancel"), ("app/booking.py", 3, "Booking.cancel")]
 
 
 @pytest.mark.req("ENV-51", "ENV-60")
 def test_shipping_an_app_that_does_not_run_opens_a_ticket(tmp_path, monkeypatch):
-    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch)
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, repairable=False)
     assert "ship_anyway" in view.gate["options"]
     m.resume(run, {"action": "ship_anyway"})
     view = to_gate(m, run, "P7")
@@ -374,27 +398,33 @@ def test_shipping_an_app_that_does_not_run_opens_a_ticket(tmp_path, monkeypatch)
 def test_an_ambiguous_requirement_found_while_repairing_becomes_a_ticket(tmp_path, monkeypatch):
     unclear = dict(ANALYSIS, classification="SPEC_AMBIGUITY", explanation="REQ-002 does not say what happens at 2 h")
     m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, unclear)
-    m.resume(run, {"action": "repair"})
-    view = to_gate(m, run, "P6")
     rep = view.gate["repairs"][0]
-    assert rep["ticket"] == "CR-001"
+    assert rep["tickets"] == ["CR-001"] and rep["groups"][0]["ticket"] == "CR-001"
     t = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
     assert (t.kind, t.source, t.text) == ("requirement", "failure_analyst", "REQ-002 does not say what happens at 2 h")
 
 
 @pytest.mark.req("ENV-51", "ENV-41")
 def test_a_failing_generated_test_blocks_the_deployment(tmp_path):
-    """Number Guess run: P6 could be approved while "generated tests pass" was ✗. ADR 0015: it blocks."""
-    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    """Number Guess run: P6 could be approved while "generated tests pass" was ✗. ADR 0015: it blocks. ADR 0026: P5
+    and P6 first try to repair it on their own; here the CodeAgent keeps writing the broken method."""
+    fix = {"classification": "CODE_BUG", "explanation": "list_bookings is broken", "file": "app/booking_service.py",
+           "fix": "Return the stored bookings"}
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                            "failure.analyse": [fix], **ALL})
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")
-    approve_through(m, run, ("P1", "P2", "P4", "P5"))  # the default fake: list_bookings is broken, a test fails
+    approve_through(m, run, ("P1", "P2", "P4"))  # the default fake: list_bookings is broken, a test fails
+    view = to_gate(m, run, "P5")
+    assert "no progress" in view.gate["repair"]["stopped"], "P5 tried and handed back"
+    m.resume(run, {"action": "approve"})  # the developer accepts the failing test for now
     view = to_gate(m, run, "P6")
     tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
     assert not tests["ok"] and tests["blocking"] and not view.gate["ok"]
     assert "approve" not in view.gate["options"] and "ship_anyway" in view.gate["options"]
     assert "--- generated tests ---" in view.gate["log"], "the failing test is what a repair round reads"
+    assert view.gate["repairs"][0]["groups"][0]["rid"] == "REQ-001", "P6 tried on its own"
 
 
 GUESS = """import random, sys

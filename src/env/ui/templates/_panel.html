@@ -367,6 +367,14 @@
       <li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ gate.tests }} test(s)</li>
       {% if gate.timed_out %}<li class="bad">⏱ the test run hit its time limit</li>{% endif %}
     </ul>
+    {% set rep = gate.repair or {} %}
+    {% if rep.entries %}<div class="notice{{ ' err' if rep.stopped else '' }}"><strong>Automatic repair: {{ rep.rounds }} round(s) of at most {{ rep.max }}</strong> —
+      {% if rep.stopped %}stopped: {{ rep.stopped }}. What was tried for each failure that is left is shown with its requirement.{% else %}every generated test passes now.{% endif %}
+      {% set changed = rep.entries|map(attribute="changed")|sum(start=[]) %}
+      {% if changed %}<div>Changed: {% for c in changed|unique %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %} — review them below (code files are listed under “Code repaired in P5”).</div>{% endif %}
+      {% set opened = rep.entries|map(attribute="tickets")|sum(start=[]) %}
+      {% if opened %}<div>Unclear requirements became tickets: {% for c in opened %}<span class="id">{{ c }}</span>{% if not loop.last %}, {% endif %}{% endfor %} (P7).</div>{% endif %}
+    </div>{% endif %}
     {% if gate.blocked %}<div class="notice err"><strong>The tests did not run, so P5 cannot be approved.</strong><pre>{{ gate.blocked }}</pre>Fix the module (Edit, or ask for a change), and the tests run again.</div>{% endif %}
     {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
@@ -374,7 +382,8 @@
       <section class="review-detail">
         {% for i in items %}
         <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
-                 hx-get="/runs/{{ rid }}/code?area=tests&path={{ i.key|urlencode }}" hx-target="find .code-slot"
+                 {% set is_code = i.key.startswith("03-code/") %}
+                 hx-get="/runs/{{ rid }}/code?area={{ 'code' if is_code else 'tests' }}&path={{ (i.key[8:] if is_code else i.key)|urlencode }}" hx-target="find .code-slot"
                  hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
           <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}</header>
           <h3 class="card-title">{% if i.requirement %}<span class="id">{{ i.requirement }}</span> {% endif %}<code>{{ i.key }}</code></h3>
@@ -439,11 +448,12 @@
     <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
     {% set checks = gate.checks %}{% include "_checks.html" %}
     {% for r in gate.repairs %}
-      <div class="notice{{ '' if r.changed else ' err' }}"><strong>Repair round {{ r.round }} · {{ r.classification }}</strong> — {{ r.explanation }}
-        {% if r.frames %}<div class="muted">Located: {% for f in r.frames %}<code>{{ f }}</code>{% if not loop.last %} ← {% endif %}{% endfor %}</div>{% endif %}
-        <div>{% if r.changed %}Changed <code>{{ r.changed }}</code>: {{ r.fix }}{% if r.design_ticket %} — the fix needed a method the class diagram lacks: design ticket <span class="id">{{ r.design_ticket }}</span> opened (P7){% endif %}{% else %}No code was changed{% if r.classification == "SPEC_AMBIGUITY" %} — the requirement must be clarified first{% if r.ticket %} (ticket <span class="id">{{ r.ticket }}</span> opened){% endif %}{% endif %}.{% endif %}</div></div>
+      <div class="notice{{ '' if r.changed else ' err' }}"><strong>Repair round {{ r.round }}</strong>{% if r.changed %} — changed {% for c in r.changed %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% else %} — nothing changed{% endif %}{% if r.stopped %} ({{ r.stopped }}){% endif %}
+        <ul>{% for g in r.groups %}<li><code>{{ g.key }}</code>{% if g.classification %} · {{ g.classification }}{% endif %} — {{ g.explanation }}{% if g.fix %} <span class="muted">Fix: {{ g.fix }}</span>{% endif %} → {{ g.action }}
+          {% if g.frames %}<div class="muted">Located: {% for f in g.frames %}<code>{{ f }}</code>{% if not loop.last %} ← {% endif %}{% endfor %}</div>{% endif %}</li>{% endfor %}</ul>
+        {% if r.design_tickets %}<div>The fix needed method(s) the class diagram lacks: design ticket(s) {% for c in r.design_tickets %}<span class="id">{{ c }}</span>{% if not loop.last %}, {% endif %}{% endfor %} opened (P7).</div>{% endif %}</div>
     {% endfor %}
-    {% if "approve" not in gate.options %}<div class="notice err">The app does not run yet, so it cannot be approved as deployed.{% if "repair" not in gate.options and gate.repair_rounds %} The automatic repairs are used up — change something earlier, ship it with a ticket, or reject.{% endif %}</div>{% endif %}
+    {% if "approve" not in gate.options %}<div class="notice err">The app does not run yet, so it cannot be approved as deployed.{% if gate.repair_stop %} The automatic repair stopped: {{ gate.repair_stop }}. Repair again, change something earlier, ship it with a ticket, or reject.{% endif %}</div>{% endif %}
     {% include "_app_run.html" %}
     <section class="artefact"><h3>Deployment files</h3>{% include "_deploy.html" %}</section>
     {% include "_change_earlier.html" %}
@@ -452,7 +462,7 @@
     <form class="bar-form" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
       <div class="bar-main">
         {% if "approve" in gate.options %}<button class="primary" name="action" value="approve">Approve deployment</button>
-        {% else %}{% if "repair" in gate.options %}<button class="primary" name="action" value="repair">Let the FailureAnalyst repair it (round {{ gate.repair_rounds + 1 }} of {{ gate.max_repair_rounds }})</button>{% endif %}
+        {% else %}{% if "repair" in gate.options %}<button class="primary" name="action" value="repair">Repair again (up to {{ gate.max_repair_rounds }} more rounds)</button>{% endif %}
           {% if "ship_anyway" in gate.options %}<button name="action" value="ship_anyway">Ship anyway — opens a bug ticket</button>{% endif %}{% endif %}
         <button name="action" value="retry">Check again</button>
       </div>

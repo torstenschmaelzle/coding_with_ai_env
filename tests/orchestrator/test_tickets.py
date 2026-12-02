@@ -300,3 +300,55 @@ def test_approve_with_an_open_finding_asks_the_design_agent_once_and_says_what_s
         m.resume(run, {"action": "approve"})
         to_gate(m, run, "P2")
         assert len([c for c in t.calls if c["prompt"] == "design.use_cases"]) == asked + 1, "no loop on the same finding"
+
+
+# ---------------------------------------------------------------- ship anyway and tickets in work (ADR 0026)
+UNCLEAR_LIST = {"classification": "SPEC_AMBIGUITY", "explanation": "REQ-001 does not say what a list of bookings shows",
+                "file": "app/booking_service.py", "fix": ""}
+
+
+def shipped_during(tmp_path, target: str, break_service: bool):
+    """A code ticket on `target` is worked off; on the way REQ-001's test starts failing (the analyst finds the
+    requirement unclear, so nothing is repaired) and the developer ships anyway."""
+    m, run, view, t = deployed(tmp_path, **{"failure.analyse": [UNCLEAR_LIST]})
+    root = Path(view.values["project_root"])
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": target}, "feedback": "Tidy it up"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P4")
+    if break_service:  # a developer edit in the same review breaks list_bookings — not the ticket's file
+        svc = root / "03-code" / "app" / "booking_service.py"
+        broken = svc.read_text().replace("return list(getattr(self, '_bookings', []))", "return []")
+        m.resume(run, {"action": "edit_item", "item": "app/booking_service.py", "fields": {"content": broken}})
+        to_gate(m, run, "P4")
+    m.resume(run, {"action": "approve"})
+    to_gate(m, run, "P5")
+    m.resume(run, {"action": "approve"})
+    view = to_gate(m, run, "P6")
+    assert not view.gate["ok"] and "ship_anyway" in view.gate["options"]
+    m.resume(run, {"action": "ship_anyway"})
+    return m, run, to_gate(m, run, "P7"), root
+
+
+@pytest.mark.req("ENV-60", "ENV-51")
+def test_shipping_anyway_closes_a_ticket_whose_change_is_unrelated_to_the_failure(tmp_path):
+    """A ticket being fixed closed only when a deployment passed; after "ship anyway" it stayed "fixing" forever,
+    although its change was deployed. Its own checks pass and the failure is elsewhere: it closes."""
+    m, run, view, root = shipped_during(tmp_path, "app/main.py", break_service=True)
+    tk = {t["id"]: t for t in view.gate["tickets"]}
+    assert tk["CR-001"]["state"] == "closed" and tk["CR-001"]["commit"]
+    assert "shipped" in tk["CR-001"]["history"][-1]["note"] and "unrelated" in tk["CR-001"]["history"][-1]["note"]
+    bug = next(t for t in tk.values() if t["kind"] == "bug")
+    assert bug["state"] == "open", "the failure itself stays a ticket"
+    assert "CR-001" in view.gate["notice"], "the developer is told what happened to the ticket"
+
+
+@pytest.mark.req("ENV-60", "ENV-51")
+def test_shipping_anyway_keeps_a_ticket_whose_change_fails_open_and_says_why(tmp_path):
+    m, run, view, root = shipped_during(tmp_path, "app/booking_service.py", break_service=False)
+    tk = {t["id"]: t for t in view.gate["tickets"]}
+    bug = next(t for t in tk.values() if t["kind"] == "bug")
+    assert tk["CR-001"]["state"] == "fixing", "its own change is part of the failure: not done"
+    note = tk["CR-001"]["history"][-1]["note"]
+    assert "shipped" in note and bug["id"] in note, "it names the bug ticket whose fix closes it"
+    assert "CR-001" in view.gate["notice"]
