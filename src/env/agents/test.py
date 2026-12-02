@@ -13,6 +13,7 @@ Domain-shaped output (ADR 0013): per planned case a function body; code adds nam
 # implements: ENV-40, NFR-01
 
 import ast
+from concurrent.futures import as_completed
 import builtins
 import re
 from dataclasses import dataclass, field
@@ -131,7 +132,7 @@ class TestAgent:
     name = "TestAgent"
     phase = "P5"
 
-    def __init__(self, llm: LLMClient, workers: int = 4):
+    def __init__(self, llm: LLMClient, workers: int = 8):
         self.llm = llm
         self.workers = workers
 
@@ -159,6 +160,12 @@ class TestAgent:
         with ScopedPool(max_workers=self.workers) as pool:
             futures = [((rid, kind, idx), pool.submit(self._one, model, rid, kind, [plan[rid][i] for i in idx], iface,
                                                      feedback)) for rid, kind, idx in jobs]
+            job_of = {fut: job for job, fut in futures}
+            # report each call as it finishes: a live run (2026-12-02) showed nothing for 12 minutes, then 27 lines
+            for n, fut in enumerate(as_completed(job_of), 1):
+                if progress and not fut.exception():
+                    (rid, kind, _), res = job_of[fut], fut.result()
+                    progress(f"{rid}: {len(res.value.tests)} {kind} test(s) written ({n} of {len(jobs)} calls)", res)
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))
         b.warnings += [f"{rid}: no test could be planned — no acceptance criterion, operation, scenario or use case "
@@ -168,8 +175,6 @@ class TestAgent:
         for (rid, kind, idx), res in results:  # all imports first: a module's import lines serve all its tests
             b.tokens += res.prompt_tokens + res.completion_tokens
             b.cached = b.cached and res.cached
-            if progress:
-                progress(f"{rid}: {len(res.value.tests)} {kind} test(s) written", res)
             imports = b.imports.setdefault(rid, [])
             for imp in dict.fromkeys(i.strip() for i in res.value.imports):
                 if ALLOWED_IMPORT.match(imp):

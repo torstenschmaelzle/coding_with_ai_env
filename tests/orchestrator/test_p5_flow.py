@@ -103,7 +103,8 @@ def test_runner_works_with_a_relative_project_path_and_reports_collection_errors
     assert [(c.tst, c.outcome) for c in run_tests("p").cases] == [("TST-001", "passed")]
     (tmp_path / "p" / "04-tests" / "test_b.py").write_text("import does_not_exist\n")
     broken = run_tests("p")
-    assert any(c.outcome == "error" and "could not run" in c.message for c in broken.cases), "never shown as untested"
+    assert any(c.outcome == "error" and "test_b" in c.name + c.message for c in broken.cases), "never shown as untested"
+    assert ("TST-001", "passed") in [(c.tst, c.outcome) for c in broken.cases], "the other module still runs"
 
 
 @pytest.mark.req("ENV-40")

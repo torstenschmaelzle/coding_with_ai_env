@@ -241,6 +241,16 @@ def failure_groups(model, cases) -> list[dict]:
     return out
 
 
+def collection_error(group: dict) -> str | None:
+    """The import/collection error of a test module, if that is why its tests fail: a test bug by definition — the
+    tests never reached the app (live run 2026-12-02: `from app import app` was analysed as a glue bug)."""
+    text = group.get("output") or group.get("failure") or ""
+    if not re.search(r"collection failure|ERROR collecting|while importing test module", text):
+        return None
+    m = re.search(r"^.*(?:Error while importing test module|Error:).*$", text, re.M)
+    return (m.group(0).strip() if m else "the test module could not be collected")[:300]
+
+
 def _signature(groups: list[dict]) -> list[list]:
     """What is failing, coarse enough to survive rewritten tests (new TST IDs): failures per group."""
     return sorted([g["key"], g["count"]] for g in groups)
@@ -1524,6 +1534,19 @@ def build_p1_graph(deps: Deps, checkpointer):
         rewrites: dict[str, list[str]] = {}  # requirement -> why its tests are wrong
         for g in todo:
             out = g.get("output") or g["failure"]
+            broken = collection_error(g) if g.get("rid") and not g.get("regression") and deps.tests else None
+            if broken:  # deterministic: the module never ran, so the tests are wrong, not the app
+                detail = "\n".join(l for l in out.splitlines() if "Error" in l or "import" in l)[-1200:]
+                rewrites.setdefault(g["rid"], []).append(
+                    f"The test module does not import, so none of its tests ran:\n{detail}\nImport only the module "
+                    "paths and names listed in the interface (a web app is `from app.main import app`).")
+                entry["groups"].append({"key": g["key"], "rid": g["rid"], "tests": g.get("tests", []),
+                                        "classification": "TEST_BUG", "explanation": f"the test module does not "
+                                        f"import: {broken}", "file": "", "fix": "rewrite the module's imports",
+                                        "frames": [], "action": f"rewrite the tests of {g['rid']}"})
+                log.log("orchestrator", phase, f"{g['key']} — TEST_BUG: the module does not import ({broken[:120]}) "
+                        "→ its tests are rewritten", kind="activity")
+                continue
             try:
                 analysis, frames, r = _with_retry(state, deps, f"analyse {g['key']}", lambda: deps.failure.analyse(
                     model, root, g["failure"], phase, output=out,

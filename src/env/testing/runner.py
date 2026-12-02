@@ -73,8 +73,9 @@ def run_tests(project_root: Path | str, select: list[str] | None = None, timeout
     report.unlink(missing_ok=True)
     env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
     env |= {"PYTHONPATH": str(root / CODE_DIR), "PYTHONDONTWRITEBYTECODE": "1"}
+    # one module that does not import must not hide the others (live run 2026-12-02: 1 bad import, 126 tests unrun)
     cmd = [sys.executable, "-m", "pytest", *(paths or [TEST_DIR]), "-q", "-p", "no:cacheprovider", f"--junitxml={report}",
-           "-o", "junit_family=xunit2"]
+           "-o", "junit_family=xunit2", "--continue-on-collection-errors"]
     if select:
         cmd += ["-k", " or ".join(f"tst{t.split('-')[1]}" for t in select)]
     try:
