@@ -184,3 +184,50 @@ def test_p5_shows_how_many_seeded_faults_the_tests_of_a_passing_requirement_catc
     assert "strength" not in rows["REQ-001"], "a failing requirement is not checked: its tests are red already"
     msgs = [e["msg"] for e in m.events(run)]
     assert any(x.startswith("Test strength: ") and "seeded fault(s) caught" in x for x in msgs)
+
+
+class DesignTestsTransport(CodeAwareTransport):
+    """Also writes REQ-001's unit and scenario tests (tests.fakes_tests.design_answer)."""
+
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
+        import json
+        from env.llm.transport import Completion
+        from tests.fakes_tests import design_answer
+        for prompt in ("test.unit", "test.scenario"):
+            if f"[prompt:{prompt}]" in messages[0]["content"]:
+                self.calls.append({"prompt": prompt, "messages": messages})
+                return Completion(json.dumps(design_answer(prompt, messages[1]["content"])), 50, 10)
+        return super().complete(model, messages, temperature, json_mode, reasoning)
+
+
+@pytest.mark.req("ENV-40", "ENV-41", "ENV-02")
+def test_unit_and_scenario_tests_join_their_requirements_module(tmp_path):
+    t = DesignTestsTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2", "P4", "P5"))
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4"))
+    view = to_gate(m, run, "P5")
+    g = view.gate
+    assert [i["key"] for i in g["items"]] == ["test_req_001.py", "test_req_002.py", "conftest.py"], "UI unchanged"
+    rows = {r["id"]: r for r in g["rows"]}
+    req1 = {x["name"]: x["outcome"] for x in rows["REQ-001"]["tests"]}
+    assert req1["cancel two days ahead"] == "passed" and req1["cancel one hour ahead is refused"] == "passed"
+    assert req1["three hours are rejected"] == "passed" and req1["list is empty at first"] == "failed"
+    assert g["tests"] == 2 + 4 + 2 and rows["REQ-001"]["status"] == "partial"
+    assert rows["REQ-003"]["status"] == "untested"
+    assert any("REQ-003: no test could be planned" in w for w in g["warnings"]), "untested is a warning"
+    assert any(w.startswith("REQ-001: ") and "planned case(s) without a test" in w for w in g["warnings"])
+    model = ArtefactStore(view.values["project_root"]).load()
+    tests = {tc.name: tc for tc in model.tests.values()}
+    assert (tests["cancel two days ahead"].level, tests["cancel two days ahead"].technique) == ("unit", "happy path")
+    assert tests["cancel two days ahead"].verifies == ["REQ-001", "OP-001", "CLS-002"]
+    assert tests["cancel one hour ahead is refused"].technique == "negative"
+    assert tests["three hours are rejected"].level == "scenario" and "SEQ-001" in tests["three hours are rejected"].verifies
+    links = {(tl.source, tl.target) for tl in model.traces if tl.type == "verifies"}
+    assert all((tid, "REQ-001") in links for tid, tc in model.tests.items() if "REQ-001" in tc.verifies)
+    src = (Path(view.values["project_root"]) / "04-tests" / "test_req_001.py").read_text()
+    assert src.index("books_a_free_room") < src.index("cancel_two_days_ahead") < src.index("three_hours_are_rejected"), \
+        "acceptance, then unit, then scenario tests in one module"
+    msgs = [e["msg"] for e in m.events(run)]
+    assert any(x.startswith("Test plan from requirements and design: 14 case(s) for 2 requirement(s)") for x in msgs)

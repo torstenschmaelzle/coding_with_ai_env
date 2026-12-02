@@ -41,7 +41,7 @@ from env.llm.transport import BudgetExhausted, LLMError
 from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
-from env.testing.derive import derive_test_plan
+from env.testing.derive import project_test_plan
 from env.testing.mutants import check_strength
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -1087,7 +1087,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"code_commit": sha, "phase": "P5", "code_feedback": "", "review_notes": {}}
 
     def tests(state: EnvState) -> EnvState:
-        """Plan from the acceptance criteria → TestAgent (interface only) → pytest → status per requirement."""
+        """Plan from requirements and design → TestAgent (interface only) → pytest → status per requirement."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         feedback = state.get("test_feedback", "")
         if state.get("test_summary") and not feedback:  # tests exist: keep them, update what the change touched
@@ -1095,9 +1095,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             return _tests_update(state, store)
         store.reset(("model", TEST_DIR))
         model = store.load()
-        plan = derive_test_plan(model)
-        log.log(deps.tests.name, "P5", f"Test plan: {sum(map(len, plan.values()))} case(s) from the acceptance "
-                f"criteria of {len(plan)} requirement(s)" + (" (with your feedback)" if feedback else ""), kind="phase_started")
+        plan = project_test_plan(model, state["project_root"])
+        log.log(deps.tests.name, "P5", f"Test plan from requirements and design: {plan.summary()}"
+                + (" (with your feedback)" if feedback else ""), kind="phase_started")
 
         def progress(msg, r):
             log.log(deps.tests.name, "P5", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
@@ -1120,7 +1120,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     def _rewrite_tests(state: EnvState, store: ArtefactStore, rid: str, feedback: str = ""):
         """Replace the tests of ONE requirement: new TST elements and module; the others keep theirs."""
         log, model = deps.events(state["run_id"]), store.load()
-        plan = {k: v for k, v in derive_test_plan(model).items() if k == rid}
+        plan = {k: v for k, v in project_test_plan(model, state["project_root"]).items() if k == rid}
         build = _with_retry(state, deps, f"tests {rid}", lambda: deps.tests.generate(model, plan, feedback),
                             agent=deps.tests.name, phase="P5")
         old = [tid for tid, t in model.tests.items() if rid in t.verifies]
@@ -1154,7 +1154,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 (root / rel).unlink()
                 approvals.pop(rel, None)
                 suspect.pop(rel, None)
-        plan = derive_test_plan(model)
+        plan = project_test_plan(model, state["project_root"])
         redo = sorted({r for r in suspect if r in modules} |
                       {m for m, rid in modules.items() if rid in plan and not (root / m).exists()})
         for rel in redo:

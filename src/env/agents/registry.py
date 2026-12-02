@@ -91,12 +91,14 @@ REGISTRY: dict[str, AgentSpec] = {
     "TestAgent": AgentSpec(
         name="TestAgent",
         phase="P5, P7",
-        responsibility="Tests per requirement from its acceptance criteria (never from the code); the regression "
-                       "test that reproduces a bug",
-        reads=("one requirement with its criteria", "the design interface (signatures only)", "bug evidence"),
+        responsibility="Tests per requirement from its acceptance criteria, business rules and the design: unit "
+                       "tests per operation, scenario tests per sequence path, system tests per use case (never "
+                       "from the code); the regression test that reproduces a bug",
+        reads=("one requirement with its planned cases", "the design interface (signatures only)",
+               "the web app's routes (system cases)", "bug evidence"),
         writes="TestCase elements + test files",
-        prompts=("test.cases", "test.regression"),
-        loop_cap="one call per requirement, in parallel",
+        prompts=("test.cases", "test.unit", "test.scenario", "test.system", "test.regression"),
+        loop_cap="one call per requirement and case kind, at most 8 cases each, in parallel",
     ),
     "FailureAnalyst": AgentSpec(
         name="FailureAnalyst",
