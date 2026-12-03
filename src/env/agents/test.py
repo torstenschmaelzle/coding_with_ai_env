@@ -26,6 +26,7 @@ from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
 from env.llm.usage import ScopedPool
 from env.testing.derive import ACCEPTANCE, SCENARIO, SYSTEM, UNIT, PlannedCase, TestPlan
+from env.testing.edit import checks_something, drop_contradicted_asserts, never_none
 
 from .prompts import load_prompt
 
@@ -190,6 +191,7 @@ class TestAgent:
         written: dict[str, set[int]] = {rid: set() for rid in plan}
         results = [(job, fut.result()) for job, fut in futures]
         local_of: dict[tuple, list[str]] = {}  # imports that would shadow another call's: inside the tests
+        not_none = never_none(model)  # an assertion that one of these is None contradicts the design
         for (rid, kind, idx), res in results:  # all imports first: a module's import lines serve all its tests
             b.tokens += res.prompt_tokens + res.completion_tokens
             b.cached = b.cached and res.cached
@@ -217,6 +219,14 @@ class TestAgent:
                 if "03-code" in body or "open(" in body and "app/" in body:
                     b.warnings.append(f"{rid}: test {t.name!r} reads the implementation — dropped (oracle firewall)")
                     continue
+                body, removed = drop_contradicted_asserts(body, not_none)
+                if removed:  # no code can pass them: they contradict the design, not the app
+                    gone = not checks_something(body)
+                    b.warnings.append(f"{rid}: test {t.name!r} asserted {', '.join(removed)}, but the design types it "
+                                      "as never None — " + ("nothing else is checked, the test is dropped" if gone
+                                                            else "the assertion was removed"))
+                    if gone:
+                        continue
                 add, undefined = check_names(body, imports)
                 if undefined:  # it could only fail with a NameError: a broken test, not a finding about the app
                     b.warnings.append(f"{rid}: test {t.name!r} uses undefined name(s) {', '.join(undefined)} — dropped")

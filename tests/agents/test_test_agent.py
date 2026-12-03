@@ -134,3 +134,23 @@ def test_imports_that_bind_the_same_name_differently_stay_inside_their_own_tests
     body = "    import datetime\n    assert datetime.datetime.fromisoformat('2024-01-01')"
     ns: dict = {}
     exec("\n".join(module[:3]) + "\ndef t():\n" + body + "\nt()\nassert isinstance(datetime(2024, 1, 1), datetime)", ns)
+
+
+@pytest.mark.req("ENV-40", "ENV-42")
+def test_an_assertion_the_design_contradicts_never_reaches_the_test_module(tmp_path):
+    """Live run 2026-12-03: `assert service.log is None` (the design: `log: ExpenseLog`) failed whatever the code
+    did. The assertion is removed; a test that checks nothing else is dropped. Both are reported."""
+    from env.artefacts.model import Attribute, TypeRef
+    m = _model()
+    m.classes["CLS-001"].attributes = [Attribute(id="ATT-001", name="store", type=TypeRef(name="Store", ref="CLS-002"))]
+    llm, _ = scripted_llm(tmp_path, {"test.cases": [{"imports": ["from app.task_service import TaskService"], "tests": [
+        {"case": 0, "name": "adds", "body": "s = TaskService()\nassert s.store is None\nassert s is not None"},
+        {"case": 1, "name": "only a wrong check", "body": "s = TaskService()\nassert s.store is None"}]}],
+        "test.unit": [{"imports": [], "tests": []}], "test.scenario": [{"imports": [], "tests": []}]})
+    b = Agent(llm).generate(m, _plan(m))
+    assert [slug for slug, _ in b.functions.values()] == ["adds"]
+    body = next(iter(b.functions.values()))[1]
+    assert "s.store is None" not in body and "assert s is not None" in body
+    w = " | ".join(b.warnings)
+    assert "'adds' asserted store is None, but the design types it as never None — the assertion was removed" in w
+    assert "'only a wrong check' asserted store is None" in w and "the test is dropped" in w
