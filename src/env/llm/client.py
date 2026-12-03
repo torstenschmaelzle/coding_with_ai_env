@@ -152,12 +152,13 @@ class LLMClient:
         if limit is not None and self.ledger.tokens_today() >= limit:
             raise BudgetExhausted(f"daily token limit of {limit} reached — resume tomorrow or use replay")
         reasoning = None if self.config.reasoning == "default" else self.config.reasoning
-        model = self.config.model
+        model, start = self.config.model, time.monotonic()
         if tools:
             c = self.transport.complete(wire_name(model), messages, 0, False, reasoning, tools=tools)
         else:
             c = self.transport.complete(wire_name(model), messages, 0, True, reasoning)
-        self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens, model=model)
+        self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens, model=model,
+                           seconds=time.monotonic() - start)
         if mode != "live":
             self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, self.config.model)
         return c, False

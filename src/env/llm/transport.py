@@ -5,6 +5,9 @@ Transient failures (timeouts, connection errors, 429 rate limits, 5xx, an empty 
 exponential backoff, at most `retries` times, honouring `Retry-After`. A live demo must not die on one
 hiccup of the provider, but a real outage still surfaces quickly as an `LLMError` (ENV-05).
 402 (credit / daily budget used up) is never retried: it becomes `BudgetExhausted` at once (ADR 0009).
+
+Every attempt has a total `deadline`. httpx's own timeout only bounds the wait between two bytes, and OpenRouter keeps a
+slow request alive with blank lines, so a stuck call never timed out (live run 2026-12-02: one call took 9 minutes).
 """
 
 # implements: NFR-03, ENV-05
@@ -45,17 +48,23 @@ class Transport(Protocol):
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}
 
 
+class Deadline(httpx.TimeoutException):
+    """An attempt ran past its total deadline (retried like any timeout)."""
+
+
 class OpenRouterTransport:
     supports_tools = True
 
     def __init__(self, base_url: str, api_key: str, client: httpx.Client | None = None, timeout: float = 120,
-                 retries: int = 3, backoff: float = 1.0, sleep: Callable[[float], None] = time.sleep):
+                 retries: int = 3, backoff: float = 1.0, sleep: Callable[[float], None] = time.sleep,
+                 deadline: float = 180, clock: Callable[[], float] = time.monotonic):
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._client = client or httpx.Client(timeout=timeout)
         self._retries = retries
         self._backoff = backoff
         self._sleep = sleep
+        self._deadline, self._clock = deadline, clock
         self.retried = 0  # total retries so far (shown in the activity feed / ledger)
 
     def _wait(self, attempt: int, r: httpx.Response | None) -> None:
@@ -65,8 +74,23 @@ class OpenRouterTransport:
         self.retried += 1
         self._sleep(delay)
 
+    def _post(self, body: dict) -> httpx.Response:
+        """POST with a total deadline: the body is read chunk by chunk and the attempt is given up once it runs
+        longer than `deadline` seconds, however steadily the provider keeps the connection alive."""
+        start = self._clock()
+        with self._client.stream("POST", self._url, json=body, headers=self._headers) as r:
+            chunks = []
+            for chunk in r.iter_bytes():
+                chunks.append(chunk)
+                if self._clock() - start > self._deadline:
+                    raise Deadline(f"no complete answer within {self._deadline:.0f} s")
+            return httpx.Response(r.status_code, headers=r.headers, content=b"".join(chunks), request=r.request)
+
     def _body(self, model: str, messages: list[dict], temperature: float, reasoning: str | None) -> dict:
-        body: dict = {"model": model, "messages": messages, "temperature": temperature}
+        # the fastest host of the model: DeepSeek on its slowest OpenRouter hosts wrote ~10 tokens/s, so one repair
+        # call took 24 minutes (live run 2026-12-02)
+        body: dict = {"model": model, "messages": messages, "temperature": temperature,
+                      "provider": {"sort": "throughput"}}
         if reasoning == "off":  # OpenRouter unified reasoning parameter
             body["reasoning"] = {"enabled": False}
         elif reasoning in ("low", "medium", "high"):
@@ -84,7 +108,7 @@ class OpenRouterTransport:
         for attempt in range(self._retries + 1):
             last = attempt == self._retries
             try:
-                r = self._client.post(self._url, json=body, headers=self._headers)
+                r = self._post(body)
             except httpx.HTTPError as e:
                 if last:
                     raise LLMError(f"cannot reach the LLM provider after {attempt + 1} attempt(s): "

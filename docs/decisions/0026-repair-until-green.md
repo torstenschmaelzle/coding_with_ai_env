@@ -84,3 +84,17 @@ The first live run with this loop went 99 → 90 → 105 → 61 passing tests: e
 In P6 "worse" is judged in order: first the failed app checks (does it start, does the home page load), then the failing tests (`repair_score`, `made_worse`). The next live run fixed the crashing home page in one round but 12 more tests failed (43 → 55); counting everything as one number undid the round and shipped an app that did not run. The failure groups of a round are analysed in parallel (8 at a time): one at a time, a round with 10 groups took 50 minutes.
 
 A round is not kept or undone as a whole any more: `salvage_repair` puts back each code file the round changed — and its rewritten tests together with the model, which hold the same TST elements — on its own, and keeps a revert only if fewer checks/tests fail. The fifth live run showed why: every round fixed some tests and broke others (40 → 56, 29 → 42), and undoing whole rounds kept neither. The full undo stays as the last guard.
+
+## Amendment (2026-12-03, eighth live run): failing tests are repaired in P5 only
+
+P5 stopped with 10 failing tests after four rounds; the developer went on, and P6 started the same repair rounds for the same failures. P6 found nothing new, and each round took about 25 minutes. Testing and deployment had no clear boundary:
+
+- **P5 repairs the tests.** It is the only phase that repairs failing generated tests. When its series stops, its gate offers "repair again" (one more bounded series; the earlier rounds are kept under `repair.earlier`). Approving with failing tests is allowed but never silent: `commit_p5` opens one bug ticket (`source: test_run`) that lists the failing requirements. While that ticket is open, no second one is opened.
+- **P6 checks that the app is deployable:** it renders the deployment files, starts the app, and checks health, pages and use-case calls. It still runs the generated tests once, as a non-blocking check "generated tests pass" that is reported at the gate. A P6 repair round works only on the app itself (`deployment_failures`). "Ship anyway" is left for an app that does not run.
+- **P7:** a ticket in work closes when its fix is deployed and none of the failing tests concern it. If its own tests fail, it stays in its state and names the `test_run` ticket.
+
+The eighth run also showed why a round was slow. Single calls wrote 8 000–26 000 tokens at about 10 tokens/s on a slow OpenRouter host: one `code.class` call took 24 minutes. httpx's timeout bounds only the gap between bytes, and OpenRouter keeps the request alive with blank lines, so nothing cut it off. Three changes:
+
+- every attempt now has a total deadline of 180 s and is then retried;
+- OpenRouter is asked for the model's fastest host (`provider.sort = throughput`);
+- the ledger records each live call's `seconds`.

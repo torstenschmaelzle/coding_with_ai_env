@@ -374,6 +374,9 @@
       {% if changed %}<div>Changed: {% for c in changed|unique %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %} — review them below (code files are listed under “Code repaired in P5”).</div>{% endif %}
       {% set opened = rep.entries|map(attribute="tickets")|sum(start=[]) %}
       {% if opened %}<div>Unclear requirements became tickets: {% for c in opened %}<span class="id">{{ c }}</span>{% if not loop.last %}, {% endif %}{% endfor %} (P7).</div>{% endif %}
+      {% if rep.stopped and "repair" in gate.options %}<form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+        <p class="muted">Approving now ships the failing tests as a bug ticket for P7; deployment (P6) only checks that the app runs and does not repair tests.</p>
+        <button class="primary" name="action" value="repair">Repair again (up to {{ rep.max }} more rounds)</button></form>{% endif %}
     </div>{% endif %}
     {% if gate.blocked %}<div class="notice err"><strong>The tests did not run, so P5 cannot be approved.</strong><pre>{{ gate.blocked }}</pre>Fix the module (Edit, or ask for a change), and the tests run again.</div>{% endif %}
     {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}

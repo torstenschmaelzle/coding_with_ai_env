@@ -269,6 +269,12 @@ def repair_score(groups: list[dict]) -> list[int]:
     return [app, failing(groups) - app]
 
 
+def deployment_failures(groups: list[dict]) -> list[dict]:
+    """What a P6 repair round works on: the app itself (start, health, pages, use-case calls). Failing generated
+    tests are P5's to repair; P6 only reports them."""
+    return [g for g in groups or [] if g.get("key") == "deployment"]
+
+
 def made_worse(after: list[int], before: "list[int] | int") -> bool:
     """Compared in order: first whether the app runs, then the failing tests. A plain number (a run checkpointed
     before this rule) is compared with all failures."""
@@ -1441,6 +1447,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         """P5 review gate: one item per requirement's test module. Pure interrupt node."""
         model, root = ArtefactStore(state["project_root"]).load(), Path(state["project_root"]) / TEST_DIR
         names = {requirement_module(rid): rid for rid in model.requirements}
+        summary = state.get("test_summary") or {}
+        can_repair = bool(summary.get("failures")) and not summary.get("blocked") and deps.failure is not None
         reply = interrupt({"gate": "P5", "phase": "P5", **state.get("test_summary", {}),
                            "items": p5_items(root, state.get("test_approvals") or {}, state.get("review_notes"),
                                              state.get("test_suspect"), names, _marks(state))
@@ -1448,10 +1456,16 @@ def build_p1_graph(deps: Deps, checkpointer):
                            "ticket": _ticket_card(state),
                            "earlier": _earlier(state, True),
                            "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item",
-                                       "change_earlier"]})
+                                       "change_earlier", *(["repair"] if can_repair else [])]})
         action = reply.get("action")
         if action == "change_earlier":
             return {"review_action": {**reply, "origin": "test_gate"}, "outcome": ""}
+        if action == "repair" and can_repair:  # repair again: one more bounded series (ADR 0026), here in P5 only
+            summary = dict(state.get("test_summary") or {})
+            rep = dict(summary.get("repair") or {})
+            summary["repair"] = {**rep, "rounds": 0, "stopped": None, "entries": [],
+                                 "earlier": [*(rep.get("earlier") or []), *(rep.get("entries") or [])]}
+            return {"test_summary": summary, "outcome": "repair", "review_action": None}
         if action == "revise":
             return {"test_feedback": (reply.get("feedback") or "").strip() or "Improve the tests.", "outcome": "",
                     "review_action": None}
@@ -1525,8 +1539,30 @@ def build_p1_graph(deps: Deps, checkpointer):
         return [{**i, "key": f"{CODE_DIR}/{i['key']}", "group": "Code repaired in P5", "note": repaired[i["key"]],
                  "requirement": None} for i in items if i["key"] in repaired]
 
+    def _open_test_ticket(state: EnvState, store: ArtefactStore) -> None:
+        """Approved with failing tests: allowed, never silent (ADR 0015) — a bug ticket lists them, so P7 can fix
+        them and P6 does not have to repair them again. One open ticket at a time: a later pass updates nothing."""
+        summary = state.get("test_summary") or {}
+        left = summary.get("failures") or []
+        if not left:
+            return
+        log, model = deps.events(state["run_id"]), store.load()
+        old = next((cid for cid, t in model.changes.items()
+                    if t.source == "test_run" and t.state in tickets.OPEN_STATES), None)
+        if old:
+            log.log("orchestrator", "P5", f"Approved with failing tests — still tracked in {old}", level="warning")
+            return
+        per = ", ".join(f"{g.get('rid') or g['key']} ({g['count']})" for g in left)
+        n = sum(g["count"] for g in left)
+        cid = tickets.open_ticket(store, "bug", f"{n} generated test(s) still fail after the automatic repairs: {per}",
+                                  source="test_run", evidence=(summary.get("output") or "")[-4000:],
+                                  seeds=[g["rid"] for g in left if g.get("rid")])
+        log.log("developer", "P5", f"Approved with {n} failing test(s) — {cid} opened", level="warning",
+                kind="ticket_opened")
+
     def commit_p5(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
+        _open_test_ticket(state, store)
         sha = _commit(state, store, "P5", list(store.load().tests), "tests")
         deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})", kind="phase_approved")
         return {"test_commit": sha, "phase": "P6", "test_feedback": "", "review_notes": {}, "repair_rounds": 0,
@@ -1534,7 +1570,9 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def deploy(state: EnvState) -> EnvState:
         """Deployment files from the deployment view (templates, no LLM), then: does it really run? If not, the
-        repair rounds start on their own until it runs or a stopping condition holds (ADR 0026)."""
+        repair rounds start on their own until it runs or a stopping condition holds (ADR 0026). The generated
+        tests run once more as a report: repairing them is P5's job, so a failing test neither blocks nor starts
+        a repair here (live run 2026-12-03: P6 repeated P5's rounds for the same failures, 25 minutes each)."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         store.reset((DEPLOY_DIR,))
         model, root = store.load(), Path(state["project_root"])
@@ -1550,21 +1588,21 @@ def build_p1_graph(deps: Deps, checkpointer):
         def check():
             smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
             app_log, groups = smoke.log, []
-            if (root / TEST_DIR).exists():  # the deployed code against the generated tests: a failing test blocks too
+            if (root / TEST_DIR).exists():  # the deployed code against the generated tests: reported, not blocking
                 run = run_tests(root)
                 c = run.counts
                 n, broken = sum(c.values()), next((x for x in run.cases if x.tst is None and x.outcome == "error"), None)
                 detail = "pytest could not collect the tests" if broken else f"{c.get('passed', 0)} of {n} passed"
-                smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0 and not broken, detail))
-                if not smoke.checks[-1].ok:  # what the FailureAnalyst reads in a repair round
+                smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0 and not broken,
+                                          detail, blocking=False))
+                if not smoke.checks[-1].ok:  # which tests, for the gate and for closing tickets in P7
                     smoke.log = (smoke.log + "\n\n--- generated tests ---\n" + run.output[-3000:]).strip()
                     groups = failure_groups(store.load(), run.cases)  # after an undo: the model as restored
             for c in smoke.checks:
                 log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
                         level="info" if c.ok else "warning", kind="check" if c.ok else "check_failed")
-            # the app itself (start, use-case calls) is one group; a failing test check without a failing test, too
-            other = [f"✗ {c.name}: {c.detail}" for c in smoke.checks if not c.ok and c.blocking
-                     and (c.name != "generated tests pass" or not groups)]
+            # the app itself (start, use-case calls) is one group: the only one a P6 repair round works on
+            other = [f"✗ {c.name}: {c.detail}" for c in smoke.checks if not c.ok and c.blocking]
             if other:
                 groups.insert(0, {"key": "deployment", "rid": None, "regression": False, "tests": [], "count": len(other),
                                   "failure": "\n".join(other) + "\n" + app_log[-max(500, 2900 - len("".join(other))):],
@@ -1597,13 +1635,17 @@ def build_p1_graph(deps: Deps, checkpointer):
         rounds = state.get("repair_rounds") or 0
         series = (state.get("repairs") or [])[-rounds:] if rounds else []
         stop = None if smoke.ok else "no FailureAnalyst in this run" if deps.failure is None else \
-            undone or repair_stop(groups, series, MAX_REPAIR_ROUNDS)
+            undone or repair_stop(deployment_failures(groups), series, MAX_REPAIR_ROUNDS)
         if stop and series:
             log.log("orchestrator", "P6", f"Automatic repair stopped: {stop} — over to the developer",
                     level="warning", kind="repair_round", stopped=stop)
         elif smoke.ok and series:
             log.log("orchestrator", "P6", f"The app runs after {len(series)} repair round(s)", kind="repair_round",
                     round=len(series))
+        if smoke.ok and groups:
+            left = sum(g["count"] for g in groups)
+            log.log("orchestrator", "P6", f"The app runs; {left} generated test failure(s) are still open from P5 — "
+                    "reported here, repaired only in P5 (a ticket tracks them)", level="warning")
         return {"phase": "P6", "deploy_next": "deploy_gate" if smoke.ok or stop else "deploy_repair", "deploy_summary": {
             "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
             "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail, "blocking": c.blocking} for c in smoke.checks],
@@ -1656,7 +1698,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         series = repairs[-rounds:] if rounds else []
         groups = (state.get("deploy_summary") or {}).get("failures") or []
         save_before_repair(Path(state["project_root"]))  # `deploy` undoes the round if it makes things worse
-        entry, updates = _repair_round(state, "P6", groups, series)
+        entry, updates = _repair_round(state, "P6", deployment_failures(groups), series)
         return {**updates, "repair_rounds": rounds + 1, "repairs": [*repairs, entry], "outcome": "",
                 "repair_before": repair_score(groups)}
 
@@ -2403,10 +2445,29 @@ def build_p1_graph(deps: Deps, checkpointer):
         # a ticket being fixed is done when the deployment that contains its fix passes (ADR 0015) — or, after
         # "ship anyway", when its change is deployed and the failures do not concern it (ADR 0026)
         model, done, notice = store.load(), [], []
+        failures = summary.get("failures") or []
+        # where failing generated tests are tracked: the ticket P5 opened for them (they no longer block P6)
+        tests_ticket = next((c for c, t in model.changes.items()
+                             if t.source == "test_run" and t.state in tickets.OPEN_STATES), None)
         for cid, t in model.changes.items():
             if t.state not in ("fixing", "verified"):
                 continue
-            why = None if runs else _failure_touches(model, t, summary.get("failures") or [], Path(state["project_root"]))
+            why = _failure_touches(model, t, failures, Path(state["project_root"]))
+            if runs and why:  # the app runs, but this ticket's own tests fail: not done yet
+                tickets.set_state(store, cid, t.state, f"deployed ({sha[:7]}) but not done: {why}; it closes when "
+                                  f"the tests in {tests_ticket or 'P5'} pass")
+                log.log("orchestrator", "P7", f"{cid} stays {t.state}: the app runs, but {why}", level="warning",
+                        kind="ticket_status")
+                notice.append(f"{cid} stays {t.state}: {why}; it closes with the fix of {tests_ticket or 'those tests'}")
+                continue
+            if runs and failures:
+                tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]}); its own checks pass — the "
+                                  f"failing tests are unrelated and tracked in {tests_ticket}", commit=sha)
+                log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed; the failing tests "
+                        f"({tests_ticket}) are unrelated to it", kind="ticket_status")
+                notice.append(f"{cid} closed: its change is deployed and the failing tests are unrelated to it")
+                done.append(cid)
+                continue
             if runs:
                 tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]})", commit=sha)
                 log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed and the app runs", kind="ticket_status")
@@ -2428,9 +2489,10 @@ def build_p1_graph(deps: Deps, checkpointer):
             done.append(cid)
         if done:
             _commit(state, store, "P7", done, "close " + ", ".join(done), ticket=", ".join(done))
+        shipped_with = bug or (tests_ticket if failures else None)
         return {"deploy_commit": sha, "phase": "P7", "ticket": None, "ticket_stage": "", "shipped_bug": None,
                 "repair_rounds": 0, "repairs": [],
-                "p7_notice": f"Shipped with {bug} open. " + " · ".join(notice) if notice else ""}
+                "p7_notice": f"Shipped with {shipped_with} open. " + " · ".join(notice) if notice else ""}
 
     g = StateGraph(EnvState)
     guarded = ["clarify", "draft", "p1_apply"]  # work nodes that call an LLM: failures go to the llm_error gate
@@ -2528,8 +2590,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         g.add_conditional_edges(node, _or_error(lambda s: s.get("test_next") or "test_gate"),
                                 ["tests_repair", "test_gate", "llm_error"])
     g.add_conditional_edges("test_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else "rejected" if s.get("outcome") == "rejected" else
+                            "tests_repair" if s.get("outcome") == "repair" else
                             "test_apply" if s.get("review_action") else "tests",
-                            ["change_request", "test_apply", "rejected", "tests"])
+                            ["change_request", "test_apply", "rejected", "tests_repair", "tests"])
     g.add_conditional_edges("test_apply", _or_error(lambda s: "commit_p5" if s.get("outcome") == "approved" else
                                                     "test_gate"), ["commit_p5", "test_gate", "llm_error"])
     if not deps.deploy_mode:

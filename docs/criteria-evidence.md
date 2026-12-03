@@ -6,12 +6,12 @@ Status: ✅ every requirement of the criterion is implemented and tested · 🟨
 
 | Criterion | Requirements | Implemented | Tested | Tests | Status |
 |---|---|---|---|---|---|
-| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 218 | 🟨 |
+| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 219 | 🟨 |
 | [C2](#c2) Alignment under change | 6 | 4 | 4 | 48 | 🟨 |
-| [C3](#c3) Usability | 5 | 5 | 5 | 95 | ✅ |
-| [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 47 | ✅ |
+| [C3](#c3) Usability | 5 | 5 | 5 | 99 | ✅ |
+| [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 49 | ✅ |
 | [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 65 | ✅ |
-| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 273 | 🟨 |
+| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 278 | 🟨 |
 | [C7](#c7) Artefact quality | 6 | 6 | 6 | 65 | ✅ |
 
 ## C1
@@ -34,7 +34,7 @@ Gaps: ENV-64 (neither implemented nor tested)
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 21 | ✅ |
 | ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/webapi.py` | 18 | ✅ |
 | ENV-41 | `testing/runner.py` | 16 | ✅ |
-| ENV-42 | `agents/failure.py` | 24 | ✅ |
+| ENV-42 | `agents/failure.py` | 25 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 9 | ✅ |
 | ENV-51 | `agents/failure.py`, `deploy/verify.py` | 21 | ✅ |
 | ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 28 | ✅ |
@@ -69,7 +69,7 @@ Gaps: none
 | ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 34 | ✅ |
 | ENV-03 | `ui/app.py` | 9 | ✅ |
 | ENV-04 | `orchestrator/events.py`, `ui/app.py` | 12 | ✅ |
-| ENV-05 | `llm/anthropic_transport.py`, `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 37 | ✅ |
+| ENV-05 | `llm/anthropic_transport.py`, `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 41 | ✅ |
 | ENV-21 | `render/svg.py` | 8 | ✅ |
 
 ## C4
@@ -82,7 +82,7 @@ Gaps: none
 |---|---|---|---|
 | NFR-01 | `agents/critic.py`, `agents/design.py`, `agents/registry.py`, `agents/test.py`, `mcp/server.py`, `tools/__init__.py`, `tools/box.py`, `tools/catalog.py` | 16 | ✅ |
 | NFR-02 | `agents/registry.py`, `deploy/verify.py`, `mcp/server.py`, `testing/runner.py`, `tools/__init__.py`, `tools/box.py`, `tools/catalog.py` | 10 | ✅ |
-| NFR-06 | `llm/client.py` | 23 | ✅ |
+| NFR-06 | `llm/client.py` | 25 | ✅ |
 
 ## C5
 
@@ -108,7 +108,7 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 34 | ✅ |
 | ENV-03 | `ui/app.py` | 9 | ✅ |
 | ENV-04 | `orchestrator/events.py`, `ui/app.py` | 12 | ✅ |
-| ENV-05 | `llm/anthropic_transport.py`, `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 37 | ✅ |
+| ENV-05 | `llm/anthropic_transport.py`, `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 41 | ✅ |
 | ENV-06 | `artefacts/ids.py`, `artefacts/model.py`, `artefacts/ops.py`, `artefacts/reconcile.py`, `tools/__init__.py`, `tools/catalog.py`, `ui/app.py` | 29 | ✅ |
 | ENV-10 | `agents/requirements.py` | 3 | ✅ |
 | ENV-11 | `adapters/python/platform.py`, `agents/requirements.py`, `orchestrator/graph.py` | 18 | ✅ |
@@ -124,7 +124,7 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | ENV-32 | `adapters/base.py`, `adapters/python/__init__.py` | 0 | ⬜ |
 | ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/webapi.py` | 18 | ✅ |
 | ENV-41 | `testing/runner.py` | 16 | ✅ |
-| ENV-42 | `agents/failure.py` | 24 | ✅ |
+| ENV-42 | `agents/failure.py` | 25 | ✅ |
 | ENV-43 | `testing/mutants.py` | 7 | ✅ |
 | ENV-44 | `testing/mutants.py` | 3 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 9 | ✅ |

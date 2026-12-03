@@ -14,7 +14,7 @@ create table if not exists responses (key text primary key, text text, prompt_to
 create table if not exists calls (ts text, agent text, phase text, prompt text, cached int,
                                   prompt_tokens int, completion_tokens int, run text, ticket text, model text);
 """
-CALL_COLUMNS = {"run": "text", "ticket": "text", "model": "text"}  # ADR 0021, 0024; added to older cache files on open
+CALL_COLUMNS = {"run": "text", "ticket": "text", "model": "text", "seconds": "real"}  # ADR 0021, 0024; added to older cache files on open
 
 
 def _db(path: Path) -> sqlite3.Connection:
@@ -24,7 +24,11 @@ def _db(path: Path) -> sqlite3.Connection:
     have = {r[1] for r in con.execute("pragma table_info(calls)")}
     for col, typ in CALL_COLUMNS.items():
         if col not in have:
-            con.execute(f"alter table calls add column {col} {typ}")  # names from the constant above, not input
+            try:
+                con.execute(f"alter table calls add column {col} {typ}")  # names from the constant above, not input
+            except sqlite3.OperationalError as e:  # parallel calls: another thread added it between check and alter
+                if "duplicate column" not in str(e):
+                    raise
     return con
 
 
@@ -58,13 +62,14 @@ class Ledger:
         self.path = path
 
     def record(self, agent: str, phase: str, prompt: str, cached: bool, prompt_tokens: int, completion_tokens: int,
-               model: str | None = None) -> None:
+               model: str | None = None, seconds: float | None = None) -> None:
+        """`seconds`: how long a live call took (None for a replay), so slow calls can be found afterwards."""
         s = usage.current()  # the run and ticket this call is made for (ADR 0021)
         with _db(self.path) as con:
             con.execute("insert into calls (ts, agent, phase, prompt, cached, prompt_tokens, completion_tokens, run, "
-                        "ticket, model) values (?,?,?,?,?,?,?,?,?,?)",
+                        "ticket, model, seconds) values (?,?,?,?,?,?,?,?,?,?,?)",
                         (_now(), agent, phase, prompt, int(cached), prompt_tokens, completion_tokens, s.run, s.ticket,
-                         model))
+                         model, None if seconds is None else round(seconds, 1)))
 
     def tokens_today(self) -> int:
         today = dt.datetime.now(dt.timezone.utc).date().isoformat()

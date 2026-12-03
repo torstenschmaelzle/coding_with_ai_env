@@ -113,3 +113,54 @@ def test_reasoning_level_is_sent_to_openrouter(level, expected):
         return ok()
     transport(handler).complete("m", [], 0, True, level)
     assert seen.get("reasoning") == expected
+
+
+@pytest.mark.req("ENV-05", "NFR-03")
+def test_an_attempt_that_never_finishes_is_cut_off_at_its_deadline_and_retried():
+    """Live run 2026-12-02: one call ran 24 minutes. httpx's timeout bounds only the gap between two bytes, and
+    OpenRouter keeps a slow request alive with blank lines — so every attempt now has a total deadline."""
+    now = [0.0]
+
+    def clock():
+        return now[0]
+
+    def keep_alive():  # a blank line every 30 s, forever (well, for 20 minutes)
+        for _ in range(40):
+            now[0] += 30
+            yield b"\n"
+
+    answers = [httpx.Response(200, content=keep_alive()), ok('{"a": 1}')]
+    t = OpenRouterTransport("https://openrouter.test/api/v1", "k", retries=3, sleep=lambda s: None, deadline=180,
+                            clock=clock, client=httpx.Client(transport=httpx.MockTransport(lambda r: answers.pop(0))))
+    c = t.complete("m", [], 0, True)
+    assert c.text == '{"a": 1}' and t.retried == 1, "the stuck attempt was given up and the retry answered"
+    assert now[0] <= 210, "given up after about 180 s, not after 20 minutes"
+
+
+@pytest.mark.req("ENV-05", "NFR-03")
+def test_every_attempt_failing_its_deadline_is_an_llm_error():
+    now = [0.0]
+
+    def endless():
+        while True:
+            now[0] += 60
+            yield b" "
+
+    t = OpenRouterTransport("https://openrouter.test/api/v1", "k", retries=1, sleep=lambda s: None, deadline=180,
+                            clock=lambda: now[0],
+                            client=httpx.Client(transport=httpx.MockTransport(
+                                lambda r: httpx.Response(200, content=endless()))))
+    with pytest.raises(LLMError, match="after 2 attempt"):
+        t.complete("m", [], 0, True)
+
+
+@pytest.mark.req("NFR-03")
+def test_openrouter_is_asked_for_the_fastest_host_of_the_model():
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return ok()
+
+    transport(handler).complete("deepseek/x", [], 0, True)
+    assert seen["provider"] == {"sort": "throughput"}
