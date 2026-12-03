@@ -187,23 +187,63 @@ def _unit_cases(model: ProjectModel, tr: _Traces) -> list[PlannedCase]:
     return out
 
 
+FAILURE = re.compile(r"error|invalid|corrupt|fail|exception|denied|reject|not found|unknown|too (long|large|many)")
+# not "missing": a missing data file is often the normal start (an empty list), not a failure — an error type on
+# the branch still marks it (live run 2026-12-03, SEQ-004)
+NO_FAILURE = re.compile(r"^(no|without) (error|errors|failure|problem)s?$")
+HANDLER = re.compile(r"^(error|errors|failure|failed|exception)$")  # the reaction to a failure, not a condition
+
+
+def _fails(guard: str, msgs: list) -> bool:
+    """Whether a branch is the failure branch of its fragment: its guard says so ([corrupt], [invalid], [not found]
+    — but not [no error]), or it answers with an error type."""
+    g = guard.lower().strip("[] ")
+    if NO_FAILURE.match(g):
+        return False
+    return bool(FAILURE.search(g)) or any(m.kind == "return" and re.search(r"(Error|Exception)\b", m.args or "")
+                                          for m in msgs)
+
+
 def _paths(seq: SequenceDiagram) -> list[tuple[str, list]]:
-    """(branch label, messages) — the main path, or one path per guard of each `alt` fragment."""
+    """(branch label, messages) — the main path, or one path per guard of each `alt` fragment, the other fragments
+    filled in so the path can happen. Two kinds of fragment: a CONDITION ([valid]/[invalid], [found]/[not found],
+    [valid]/[corrupt]) and a HANDLER ([no error]/[error]: the reaction to a failure elsewhere). Conditions fail one
+    at a time, the others taking their normal branch; a handler follows: it takes its failure branch exactly when
+    a condition failed. Live run 2026-12-03: every other fragment took its FIRST branch, so `file [corrupt]` was
+    combined with `render [no error]` — a test that expects a corrupt file to show no error. Paths that come out
+    the same are planned once."""
     groups: dict[str, list[str]] = {}
     for m in seq.messages:
         if m.alt_group:
             guards = groups.setdefault(m.alt_group, [])
-            if m.alt_guard not in guards:
+            if (m.alt_guard or "else") not in guards:
                 guards.append(m.alt_guard or "else")
     if not groups:
         return [("main path", list(seq.messages))]
-    out = []
+    branch = {(g, guard): [m for m in seq.messages if m.alt_group == g and (m.alt_guard or "else") == guard]
+              for g, guards in groups.items() for guard in guards}
+    fails = {k: _fails(k[1], msgs) for k, msgs in branch.items()}
+    handler = {g for g, guards in groups.items()
+               if any(fails[(g, x)] and HANDLER.match(x.lower().strip("[] ")) for x in guards)}
+
+    def normal(g: str) -> str:
+        return next((x for x in groups[g] if not fails[(g, x)]), groups[g][0])
+
+    def failing(g: str) -> str:
+        return next((x for x in groups[g] if fails[(g, x)]), groups[g][0])
+
+    out: dict[tuple, tuple[str, list]] = {}  # the messages of a path -> (its label, the messages)
     for g, guards in groups.items():
         for guard in guards:
-            msgs = [m for m in seq.messages if not m.alt_group or (m.alt_group == g and (m.alt_guard or "else") == guard)
-                    or (m.alt_group != g and (m.alt_guard or "else") == groups[m.alt_group][0])]
-            out.append((f"{g} {guard}", msgs))
-    return out
+            failed = fails[(g, guard)]
+            cause = g if failed and g not in handler else None
+            if failed and g in handler:  # an error page needs a failed condition: the first one there is
+                cause = next((o for o in groups if o not in handler and any(fails[(o, x)] for x in groups[o])), None)
+            pick = {o: (guard if o == g else failing(o) if o == cause or (o in handler and cause) else normal(o))
+                    for o in groups}
+            msgs = [m for m in seq.messages if not m.alt_group or (m.alt_guard or "else") == pick[m.alt_group]]
+            out.setdefault(tuple(m.id for m in msgs), (" + ".join(f"{k} {v}" for k, v in pick.items()), msgs))
+    return list(out.values())
 
 
 def _message_text(model: ProjectModel, seq: SequenceDiagram, tr: _Traces, msgs) -> str:

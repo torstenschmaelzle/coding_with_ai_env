@@ -149,3 +149,73 @@ def test_a_web_app_gets_system_cases_per_use_case_flow(tmp_path):
 def test_scope_limits_the_plan():
     plan = derive_test_plan(_model(), scope={"REQ-002"})
     assert set(plan) == {"REQ-002"} and all(c.requirement == "REQ-002" for c in plan["REQ-002"])
+
+
+def _seq_002():
+    """The expense tracker's SEQ-002: a `file` fragment ([valid] / [corrupt]) and a `render` fragment ([no error] /
+    [error]) that belong together — a corrupt file is the reason for the error page."""
+    m = [Message(id="M1", source="P1", target="P2"),
+         Message(id="M2", source="P3", target="P2", kind="return", args="expenses", alt_group="file", alt_guard="[valid]"),
+         Message(id="M3", source="P3", target="P2", kind="return", args="DataFileError", alt_group="file",
+                 alt_guard="[corrupt]"),
+         Message(id="M4", source="P1", target="P2", args="null", alt_group="render", alt_guard="[no error]"),
+         Message(id="M5", source="P1", target="P2", args="error_message", alt_group="render", alt_guard="[error]")]
+    return SequenceDiagram(id="SEQ-002", name="View expenses", use_case="UC-002", participants=[
+        Participant(id="P1", ref="ACT-001"), Participant(id="P2", ref="CLS-001"), Participant(id="P3", ref="CLS-002")],
+        messages=m)
+
+
+@pytest.mark.req("ENV-40")
+def test_scenarios_never_combine_a_failure_branch_with_a_normal_one():
+    """Live run 2026-12-03: [corrupt] was combined with [no error] (TST-066: a corrupt file shows no error) and
+    [error] with [valid] (TST-068) — scenarios that cannot happen; no code could pass both and the rest."""
+    from env.testing.derive import _paths
+    paths = {label: [x.id for x in msgs] for label, msgs in _paths(_seq_002())}
+    assert sorted(paths.values()) == [["M1", "M2", "M4"], ["M1", "M3", "M5"]], paths
+    assert any("[corrupt]" in label and "[error]" in label for label in paths), "one path, named by both branches"
+
+
+@pytest.mark.req("ENV-40")
+def test_independent_fragments_still_get_one_path_per_branch():
+    from env.testing.derive import _paths
+    m = [Message(id="A1", source="P1", target="P2", alt_group="size", alt_guard="[small]"),
+         Message(id="A2", source="P1", target="P2", alt_group="size", alt_guard="[large]"),
+         Message(id="B1", source="P1", target="P2", alt_group="found", alt_guard="[expense found]"),
+         Message(id="B2", source="P1", target="P2", alt_group="found", alt_guard="[not found]")]
+    seq = SequenceDiagram(id="SEQ-009", name="x", use_case="UC-001", participants=[
+        Participant(id="P1", ref="ACT-001"), Participant(id="P2", ref="CLS-001")], messages=m)
+    paths = sorted([x.id for x in msgs] for _, msgs in _paths(seq))
+    assert paths == [["A1", "B1"], ["A1", "B2"], ["A2", "B1"]], "[not found] is the failure branch; the others normal"
+
+
+@pytest.mark.req("ENV-40")
+def test_input_checks_fail_one_at_a_time():
+    """SEQ-001 of the expense tracker: amount, category and note are checked one after the other; each invalid
+    input is its own scenario with the others valid — never all invalid at once."""
+    from env.testing.derive import _paths
+    m = []
+    for g in ("amount", "category", "note"):
+        m += [Message(id=f"{g}-ok", source="P1", target="P2", alt_group=g, alt_guard="[valid]"),
+              Message(id=f"{g}-bad", source="P1", target="P2", alt_group=g, alt_guard="[invalid]")]
+    seq = SequenceDiagram(id="SEQ-001", name="Add", use_case="UC-001", participants=[
+        Participant(id="P1", ref="ACT-001"), Participant(id="P2", ref="CLS-001")], messages=m)
+    paths = sorted(tuple(x.id for x in msgs) for _, msgs in _paths(seq))
+    assert paths == sorted([("amount-ok", "category-ok", "note-ok"), ("amount-bad", "category-ok", "note-ok"),
+                            ("amount-ok", "category-bad", "note-ok"), ("amount-ok", "category-ok", "note-bad")])
+
+
+@pytest.mark.req("ENV-40")
+def test_a_missing_file_is_a_normal_start_unless_the_branch_answers_with_an_error():
+    """SEQ-004: [file missing] means "start with an empty list" (REQ-012), so the page shows no error."""
+    from env.testing.derive import _paths
+    m = [Message(id="F1", source="P1", target="P2", alt_group="file", alt_guard="[file exists]"),
+         Message(id="F2", source="P1", target="P2", alt_group="file", alt_guard="[file missing]"),
+         Message(id="L1", source="P1", target="P2", alt_group="load", alt_guard="[valid]"),
+         Message(id="L2", source="P2", target="P1", kind="return", args="DataFileError", alt_group="load",
+                 alt_guard="[corrupt]"),
+         Message(id="R1", source="P1", target="P2", alt_group="page", alt_guard="[no error]"),
+         Message(id="R2", source="P1", target="P2", alt_group="page", alt_guard="[error]")]
+    seq = SequenceDiagram(id="SEQ-004", name="Start", use_case="UC-004", participants=[
+        Participant(id="P1", ref="ACT-001"), Participant(id="P2", ref="CLS-001")], messages=m)
+    paths = sorted(tuple(x.id for x in msgs) for _, msgs in _paths(seq))
+    assert paths == sorted([("F1", "L1", "R1"), ("F2", "L1", "R1"), ("F1", "L2", "R2")])
