@@ -79,23 +79,25 @@ def to_anthropic(messages: list[dict]) -> list[dict]:
         if role == "system":
             continue
         if role == "tool":
-            block = {"type": "tool_result", "tool_use_id": m.get("tool_call_id", ""), "content": m.get("content") or ""}
+            block = {"type": "tool_result", "tool_use_id": m.get("tool_call_id", ""),
+                     "content": m.get("content") or "(no output)"}
             if out and out[-1]["role"] == "user" and isinstance(out[-1]["content"], list) and \
                     all(b.get("type") == "tool_result" for b in out[-1]["content"]):
                 out[-1]["content"].append(block)  # all results of one round in one user message
             else:
                 out.append({"role": "user", "content": [block]})
         elif role == "assistant":
-            if m.get("provider_content"):
-                out.append({"role": "assistant", "content": m["provider_content"]})
+            if m.get("provider_content"):  # an empty text block is refused with a 400 (live run 2026-12-03)
+                kept = [b for b in m["provider_content"] if b.get("type") != "text" or (b.get("text") or "").strip()]
+                out.append({"role": "assistant", "content": kept or [{"type": "text", "text": "(no answer)"}]})
                 continue
             blocks: list[dict] = [{"type": "text", "text": m["content"]}] if m.get("content") else []
             for c in m.get("tool_calls") or []:
                 blocks.append({"type": "tool_use", "id": c["id"], "name": c["function"]["name"],
                                "input": json.loads(c["function"].get("arguments") or "{}")})
-            out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": ""}]})
+            out.append({"role": "assistant", "content": blocks or [{"type": "text", "text": "(no answer)"}]})
         else:
-            out.append({"role": "user", "content": m.get("content") or ""})
+            out.append({"role": "user", "content": m.get("content") or "(empty)"})
     return out
 
 

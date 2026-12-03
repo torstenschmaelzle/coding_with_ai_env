@@ -175,3 +175,23 @@ def test_a_run_that_switched_models_is_priced_per_model(tmp_path):
     p2 = ledger.run_usage("run-1", price=cfg.price)["phases"]["P2"]
     assert p2["usd"] == pytest.approx(0.04 + 6.0), "$0.02+$0.02 for DeepSeek, $4+$2 for Opus"
     assert sorted(p2["models"]) == ["anthropic:claude-opus-5-5", "deepseek/deepseek-v4.1-flash-1017"]
+
+
+@pytest.mark.req("ENV-05")
+def test_anthropic_never_gets_an_empty_text_block():
+    """Live run 2026-12-03: an analysis failed with 400 "text content blocks must be non-empty" — Claude's own
+    tool round held an empty text block, sent back as it was."""
+    from env.llm.anthropic_transport import to_anthropic
+    msgs = to_anthropic([
+        {"role": "user", "content": "Why does it fail?"},
+        {"role": "assistant", "content": "", "provider_content": [
+            {"type": "text", "text": ""},
+            {"type": "tool_use", "id": "t1", "name": "locate_symbol", "input": {"ref": "OP-016"}}]},
+        {"role": "tool", "tool_call_id": "t1", "content": ""},
+        {"role": "assistant", "content": ""},
+        {"role": "user", "content": ""}])
+    texts = [b for m in msgs for b in (m["content"] if isinstance(m["content"], list) else
+                                       [{"type": "text", "text": m["content"]}]) if b.get("type") == "text"]
+    assert texts and all(b["text"].strip() for b in texts), msgs
+    assert msgs[1]["content"] == [{"type": "tool_use", "id": "t1", "name": "locate_symbol", "input": {"ref": "OP-016"}}]
+    assert msgs[2]["content"][0]["content"], "an empty tool result says so"
