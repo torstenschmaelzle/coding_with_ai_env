@@ -61,14 +61,32 @@ def test_approval_commits_tests_and_revise_regenerates(tmp_path):
     m.resume(run, {"action": "revise", "feedback": "Also test an exactly 2 h booking"})
     view = to_gate(m, run, "P5")
     assert "Also test an exactly 2 h booking" in t.calls[-1]["messages"][1]["content"]
+    assert "approve" not in view.gate["options"], "REQ-001's test fails (list_bookings is a stub): not approvable"
+    m.resume(run, {"action": "approve"})  # sent anyway (not through the UI): every module approved, P5 stays open
+    view = to_gate(m, run, "P5")
+    assert view.values["phase"] == "P5"
+    failing = [x["id"] for r in view.gate["rows"] for x in r["tests"] if x["outcome"] == "failed"]
+    assert failing == ["TST-001"]
+    m.resume(run, {"action": "drop_test", "item": "test_req_001.py", "fields": {"test": "TST-001", "reason": ""}})
+    view = to_gate(m, run, "P5")
+    assert "approve" not in view.gate["options"], "no reason, nothing removed"
+    m.resume(run, {"action": "drop_test", "item": "test_req_001.py",
+                   "fields": {"test": "TST-001", "reason": "list_bookings is out of scope for this demo"}})
+    view = to_gate(m, run, "P5")
+    d = view.gate["dropped"][0]
+    assert (d["id"], d["module"], d["reason"]) == ("TST-001", "test_req_001.py",
+                                                   "list_bookings is out of scope for this demo")
+    assert "REQ-001" in d["verifies"], "what the removed test covered stays visible"
+    assert "approve" in view.gate["options"] and view.gate["counts"] == {"passed": 1}
     m.resume(run, {"action": "approve"})
     m.wait(run)
     v = m.view(run)
     assert v.values["phase"] == "P6"
     model = ArtefactStore(v.values["project_root"]).load()
-    assert {tc.status for tc in model.tests.values()} == {"approved"} and len(model.tests) == 2
+    assert {tc.status for tc in model.tests.values()} == {"approved"} and list(model.tests) == ["TST-002"]
     links = {(tl.source, tl.target, tl.type) for tl in model.traces}
-    assert ("TST-002", "REQ-002", "verifies") in links
+    assert ("TST-002", "REQ-002", "verifies") in links and not any(tl.source == "TST-001" for tl in model.traces)
+    assert "TST-001" not in (Path(v.values["project_root"]) / "04-tests" / "test_req_001.py").read_text()
     files = subprocess.run(["git", "-C", v.values["project_root"], "ls-files", "04-tests"],
                            capture_output=True, text=True).stdout.split()
     assert "04-tests/conftest.py" in files and "04-tests/test_req_002.py" in files
@@ -132,7 +150,13 @@ def test_test_modules_are_reviewed_one_per_requirement(tmp_path):
     for i in items:
         m.resume(run, {"action": "approve_item", "item": i["key"]})
         m.wait(run)
-    assert m.view(run).values["phase"] == "P6", "the last module closes the phase"
+    assert m.view(run).values["phase"] == "P5", "every module approved, but REQ-001's test fails: P5 stays open"
+    m.resume(run, {"action": "drop_test", "item": "test_req_001.py",
+                   "fields": {"test": "TST-001", "reason": "out of scope"}})
+    view = to_gate(m, run, "P5")
+    m.resume(run, {"action": "approve_item", "item": "test_req_001.py"})  # changed by the removal: approved again
+    m.wait(run)
+    assert m.view(run).values["phase"] == "P6", "green and every module approved: the phase closes"
 
 
 @pytest.mark.req("ENV-40", "ENV-41", "ENV-12")
@@ -412,3 +436,88 @@ def test_a_round_keeps_the_files_that_help_and_reverts_the_ones_that_hurt(tmp_pa
     assert (code / "good.py").read_text() == "fixed" and (code / "bad.py").read_text() == "fine"
     assert not (code / "new.py").exists(), "a file the round added is removed again"
     assert (tests / "test_req_001.py").read_text() == "new" and "tests" in (model / "model.json").read_text()
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_fix_and_the_callers_it_needs_are_changed_in_the_same_round(tmp_path, monkeypatch):
+    """Live run 2026-12-03 (expense tracker): ExpenseService.add_expense was fixed to return the Expense, but its
+    caller ExpenseController.add was never changed with it — the fix broke the page, was undone, six rounds in a
+    row. The analyst names the callers in "also"; they are changed in the same round and kept as one unit."""
+    fix = {**CODE_FIX, "also": [{"file": "app/main.py", "fix": "Print what list_bookings returns"},
+                                {"file": "app/ghost.py", "fix": "a file that does not exist is ignored"}]}
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, fix)
+    entry = view.gate["repair"]["entries"][0]
+    assert view.gate["counts"] == {"passed": 2}
+    assert entry["changed"][:2] == ["03-code/app/booking_service.py", "03-code/app/main.py"]
+    assert entry["together"] == [["03-code/app/booking_service.py", "03-code/app/main.py"]]
+    [grp] = entry["groups"]
+    assert [a["file"] for a in grp["also"]] == ["app/main.py"], "only files that exist"
+    assert grp["action"] == "change 03-code/app/booking_service.py + 03-code/app/main.py"
+    sent = " ".join(c["messages"][1]["content"] for c in t.calls if c["prompt"] != "failure.analyse")
+    assert "goes together with the change of app/booking_service.py" in sent, "the caller's fix knows why"
+    analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
+    assert "Where the application calls these operations" in analyse
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_files_changed_for_one_fix_are_kept_or_put_back_together(tmp_path):
+    """Half of a coordinated change breaks what the other half fixes: salvage never keeps one half alone."""
+    from env.orchestrator.graph import salvage_repair, save_before_repair
+    code, model = tmp_path / "03-code" / "app", tmp_path / "model"
+    for d in (code, model, tmp_path / "04-tests"):
+        d.mkdir(parents=True)
+    (model / "model.json").write_text("{}")
+    for f in ("service.py", "controller.py", "other.py"):
+        (code / f).write_text("old")
+    save_before_repair(tmp_path)
+    for f in ("service.py", "controller.py", "other.py"):
+        (code / f).write_text("new")
+
+    def score():  # 33 before; the pair: 30. File by file, putting the service back alone would look better (29)
+        s, c = ((code / f).read_text() == "new" for f in ("service.py", "controller.py"))  # — and leave a
+        n = 30 if s and c else 31 if s else 29 if c else 33  # controller written for a service that is not there
+        return [0, n + 2 * ((code / "other.py").read_text() == "new")]
+
+    pair = ["03-code/app/controller.py", "03-code/app/service.py"]
+    kept, reverted = salvage_repair(tmp_path, score, [pair])
+    assert kept == [0, 30] and reverted == ["03-code/app/other.py"]
+    assert (code / "service.py").read_text() == (code / "controller.py").read_text() == "new", "kept as one"
+    (code / "service.py").write_text("old")
+    (code / "controller.py").write_text("old")
+    save_before_repair(tmp_path)
+    (code / "service.py").write_text("new")
+    (code / "controller.py").write_text("new")
+    (code / "other.py").write_text("new")
+    _, reverted = salvage_repair(tmp_path, score, None)  # without the pair: file by file, as before
+    assert reverted == ["03-code/app/other.py", "03-code/app/service.py"], "the half the grouping prevents"
+
+
+@pytest.mark.req("ENV-42", "ENV-22", "NFR-06")
+def test_tests_that_need_two_contradicting_designs_go_back_to_the_design(tmp_path, monkeypatch):
+    """Live run 2026-12-03: the class diagram said add_expense -> Expense, a sequence returned a PageView; no code
+    could pass both sets of tests. Such a failure changes no code: it is a design ticket, and P5 stays red."""
+    conflict = {"classification": "DESIGN_CONFLICT", "file": "app/booking_service.py", "fix": "",
+                "explanation": "The class diagram says list_bookings returns the bookings, SEQ-001 returns a count"}
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, conflict)
+    rep = view.gate["repair"]
+    assert rep["entries"][0]["changed"] == [] and "developer" in rep["stopped"] and "CR-001" in rep["stopped"]
+    assert rep["entries"][0]["design_tickets"] == ["CR-001"]
+    c = ArtefactStore(view.values["project_root"]).load().changes["CR-001"]
+    assert (c.kind, c.source, c.state) == ("design", "failure_analyst", "open")
+    assert "approve" not in view.gate["options"] and "change_earlier" in view.gate["options"]
+    assert "P2 first" in rep["entries"][0]["groups"][0]["action"]
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_after_a_change_was_put_back_the_next_round_is_told_why(tmp_path, monkeypatch):
+    """The same fix was made and undone six times in a row: "repair again" now says what was put back."""
+    worse = _no_limit("raise NotImplementedError")  # the repair makes things worse: it is put back
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, CODE_FIX, repaired=worse)
+    assert view.gate["repair"]["entries"][0]["reverted"] == ["03-code/app/booking_service.py"]
+    first = len([c for c in t.calls if c["prompt"] == "failure.analyse"])
+    m.resume(run, {"action": "repair"})
+    view = to_gate(m, run, "P5")
+    analyses = [c["messages"][1]["content"] for c in t.calls if c["prompt"] == "failure.analyse"]
+    assert len(analyses) == first + 1
+    assert "the change to 03-code/app/booking_service.py was undone because it made MORE tests fail" in analyses[-1]
+    assert "was undone" not in analyses[0], "the first round had nothing to report"

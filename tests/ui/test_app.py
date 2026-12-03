@@ -140,6 +140,29 @@ def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
     assert "TST-002" in c and 'class="t-k"' in c, "the test module, highlighted"
 
 
+@pytest.mark.req("ENV-41", "ENV-42", "ENV-02")
+def test_a_red_p5_gate_offers_no_approval_and_a_wrong_test_is_removed_with_its_reason(tmp_path):
+    """Live run 2026-12-03: "Approve all tests" shipped 33 failing tests. A red gate has no approve button; the
+    form under a failing test sends the test and the reason, and the removal is listed with it."""
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, view, _ = at_p5_gate(tmp_path)
+    client = TestClient(create_app(m))
+    html = client.get(f"/runs/{run}/panel").text
+    assert 'value="approve">Approve all tests' not in html and "1 failing — not approvable" in html
+    assert 'name="test" value="TST-001"' in html and 'value="drop_test">Remove TST-001' in html
+    assert 'name="test" value="TST-002"' not in html, "a passing test offers no removal"
+    r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint}, data={"action": "approve"})
+    assert r.status_code == 409, "not offered, so refused"
+    r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint}, data={
+        "action": "drop_test", "item": "test_req_001.py", "test": "TST-001", "reason": "out of scope for the demo"})
+    assert r.status_code == 200
+    view = to_gate(m, run, "P5")
+    assert [d["id"] for d in view.gate["dropped"]] == ["TST-001"] and "approve" in view.gate["options"]
+    html = client.get(f"/runs/{run}/panel").text
+    assert "1 test(s) removed as wrong" in html and "out of scope for the demo" in html
+    assert 'value="approve">Approve all tests' in html
+
+
 @pytest.mark.req("ENV-42", "ENV-04", "NFR-06")
 def test_p5_gate_explains_what_the_automatic_repair_tried_and_lists_the_repaired_code(tmp_path, monkeypatch):
     from tests.fakes_code import SERVICE

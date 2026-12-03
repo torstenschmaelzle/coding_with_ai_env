@@ -3,8 +3,14 @@
 Deterministic first: `locate` reads the traceback, maps every frame inside `03-code/` to the code symbol
 around that line and, through its `# trace:` comment, to the design element — so the LLM is told precisely
 which class and which requirement are involved instead of guessing. Then one call classifies the failure
-(`CODE_BUG`, `TEST_BUG`, `SPEC_AMBIGUITY`, `ENV_OR_DRIFT`) and names ONE file and the fix. It only proposes:
-the CodeAgent changes the code, the developer approves.
+(`CODE_BUG`, `TEST_BUG`, `SPEC_AMBIGUITY`, `DESIGN_CONFLICT`, `ENV_OR_DRIFT`) and names the file to fix — and
+`also` the files that must change with it. It only proposes: the CodeAgent changes the code, the developer
+approves.
+
+Live run 2026-12-03 (expense tracker): the fix of `ExpenseService.add_expense` changed what it returns, but its
+caller `ExpenseController.add` was never changed with it, so every round the fix broke the page and was undone.
+The analyst is now shown where the application calls the operations the failure is about, and a fix that
+changes what callers rely on names them in `also`; they are changed in the same round and kept or undone as one.
 """
 
 # implements: ENV-42, ENV-51
@@ -32,11 +38,31 @@ if TYPE_CHECKING:
 CODE_DIR = "03-code"
 
 
+class AlsoFix(BaseModel):
+    file: str
+    fix: str
+
+
 class FailureAnalysis(BaseModel):
-    classification: Literal["CODE_BUG", "TEST_BUG", "SPEC_AMBIGUITY", "ENV_OR_DRIFT"]
+    classification: Literal["CODE_BUG", "TEST_BUG", "SPEC_AMBIGUITY", "DESIGN_CONFLICT", "ENV_OR_DRIFT"]
     explanation: str
     file: str = ""
     fix: str = ""
+    also: list[AlsoFix] = []  # files that must change together with `file` (e.g. the callers of a changed method)
+
+
+def callers(code_root: Path, names: set[str], files: list[str], limit: int = 15) -> list[str]:
+    """Where the application calls the operations `names` (`.name(`), as `file:line: code` — what must change
+    with a fix that changes what such an operation returns or raises. Definitions are not calls."""
+    if not names:
+        return []
+    call = re.compile(r"\.(" + "|".join(sorted(map(re.escape, names))) + r")\(")
+    out = []
+    for rel in files:
+        for i, line in enumerate((code_root / rel).read_text(encoding="utf-8", errors="replace").splitlines(), 1):
+            if call.search(line) and not line.lstrip().startswith("def "):
+                out.append(f"{rel}:{i}: {line.strip()}")
+    return out[:limit]
 
 
 @dataclass
@@ -100,8 +126,12 @@ class FailureAnalyst:
             if cid and cid not in seen:
                 seen.add(cid)
                 design.append(class_context(model, cid))
+        text = failure + "\n" + (output or "")
+        named = {o.name for c in model.classes.values() for o in c.operations
+                 if re.search(rf"\b{re.escape(o.name)}\(", text)} | {f.function for f in frames}
         result = self.llm.call(self.name, load_prompt("failure.analyse"), {
             "failure": failure[-3000:], "code": "\n\n".join(code) or "(no application frame)",
+            "callers": "\n".join(callers(root, named, files)) or "(none)",
             "frames": "\n".join(f"{f.file}:{f.line} in {f.function}" + (f" ({f.symbol}, {f.trace_id})" if f.symbol else "")
                                 for f in frames) or "(none)",
             "design": "\n\n".join(design) or "(no traced design element)", "files": "\n".join(files) or "(none)"},
@@ -109,6 +139,7 @@ class FailureAnalyst:
         analysis = result.value
         if analysis.file not in files:  # the LLM named a file that does not exist: take the innermost frame
             analysis.file = frames[-1].file if frames else ("app/main.py" if "app/main.py" in files else "")
+        analysis.also = [a for a in analysis.also if a.file in files and a.file != analysis.file]
         return analysis, frames, result
 
     @staticmethod

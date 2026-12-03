@@ -304,7 +304,7 @@ def create_app(manager: RunManager) -> FastAPI:
             message["items"] = [str(v) for v in form.getlist("finding")]
         if form.get("item"):  # a decision about one review item (ADR 0014)
             message["item"] = str(form.get("item"))
-        if action in ("edit_item", "change_earlier", "open_ticket", "accept_finding"):  # accept: which finding
+        if action in ("edit_item", "change_earlier", "open_ticket", "accept_finding", "drop_test"):  # which one
             message["fields"] = {k: str(v) for k, v in form.items() if k not in ("action", "item", "feedback")}
         try:
             manager.resume(run_id, message)

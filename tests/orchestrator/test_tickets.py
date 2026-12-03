@@ -307,50 +307,40 @@ UNCLEAR_LIST = {"classification": "SPEC_AMBIGUITY", "explanation": "REQ-001 does
                 "file": "app/booking_service.py", "fix": ""}
 
 
-def deployed_during(tmp_path, target: str, break_service: bool):
-    """A code ticket on `target` is worked off; on the way REQ-001's test starts failing (the analyst finds the
-    requirement unclear, so nothing is repaired) and the developer approves P5 anyway. Since 2026-12-03 the app runs,
-    so P6 deploys it; the failing test is a bug ticket from P5 (it no longer blocks P6)."""
+@pytest.mark.req("ENV-60", "ENV-51", "ENV-41")
+def test_a_ticket_whose_work_breaks_a_test_is_neither_deployed_nor_closed_until_every_test_passes(tmp_path):
+    """Until 2026-12-03 the developer could approve P5 with failing tests, P6 deployed, and tickets were closed
+    "as unrelated". Now a red P5 is a dead end until the test passes again or is removed as wrong (with a reason);
+    only then is the change deployed and the ticket closed."""
     m, run, view, t = deployed(tmp_path, **{"failure.analyse": [UNCLEAR_LIST]})
     root = Path(view.values["project_root"])
-    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": target}, "feedback": "Tidy it up"})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": "app/main.py"}, "feedback": "Tidy it up"})
     to_gate(m, run, "P7")
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
     to_gate(m, run, "P4")
-    if break_service:  # a developer edit in the same review breaks list_bookings — not the ticket's file
-        svc = root / "03-code" / "app" / "booking_service.py"
-        broken = svc.read_text().replace("return list(getattr(self, '_bookings', []))", "return []")
-        m.resume(run, {"action": "edit_item", "item": "app/booking_service.py", "fields": {"content": broken}})
-        to_gate(m, run, "P4")
+    svc = root / "03-code" / "app" / "booking_service.py"  # a developer edit in the same review breaks list_bookings
+    broken = svc.read_text().replace("return list(getattr(self, '_bookings', []))", "return []")
+    m.resume(run, {"action": "edit_item", "item": "app/booking_service.py", "fields": {"content": broken}})
+    to_gate(m, run, "P4")
     m.resume(run, {"action": "approve"})
-    to_gate(m, run, "P5")
+    view = to_gate(m, run, "P5")
+    assert "approve" not in view.gate["options"], "a failing test: P5 is not approvable"
+    m.resume(run, {"action": "approve"})  # sent anyway
+    view = to_gate(m, run, "P5")
+    deployments = sum(e["kind"] == "deployed" for e in m.events(run))
+    assert view.values["phase"] == "P5" and deployments == 1, "only the first deployment, before the ticket"
+    cr = ArtefactStore(root).load().changes["CR-001"]
+    assert cr.state == "fixing", "not deployed, so not done"
+    [failed] = [x["id"] for r in view.gate["rows"] for x in r["tests"] if x["outcome"] == "failed"]
+    module = next(r["module"] for r in view.gate["rows"] if any(x["id"] == failed for x in r["tests"]))
+    m.resume(run, {"action": "drop_test", "item": module,
+                   "fields": {"test": failed, "reason": "listing bookings is dropped from scope"}})
+    view = to_gate(m, run, "P5")
+    assert "approve" in view.gate["options"]
     m.resume(run, {"action": "approve"})
     view = to_gate(m, run, "P6")
-    assert view.gate["ok"] and not view.gate["repairs"], "the app runs; failing tests are reported, not repaired"
+    assert view.gate["ok"]
     m.resume(run, {"action": "approve"})
-    return m, run, to_gate(m, run, "P7"), root
-
-
-@pytest.mark.req("ENV-60", "ENV-51")
-def test_going_on_with_failing_tests_closes_a_ticket_whose_change_is_unrelated_to_them(tmp_path):
-    """A ticket being fixed closed only when a deployment passed; after "ship anyway" it stayed "fixing" forever,
-    although its change was deployed. Its own checks pass and the failure is elsewhere: it closes."""
-    m, run, view, root = deployed_during(tmp_path, "app/main.py", break_service=True)
-    tk = {t["id"]: t for t in view.gate["tickets"]}
-    assert tk["CR-001"]["state"] == "closed" and tk["CR-001"]["commit"]
-    assert "deployed" in tk["CR-001"]["history"][-1]["note"] and "unrelated" in tk["CR-001"]["history"][-1]["note"]
-    bug = next(t for t in tk.values() if t["kind"] == "bug")
-    assert bug["source"] == "test_run" and bug["id"] in tk["CR-001"]["history"][-1]["note"]
-    assert bug["state"] == "open", "the failure itself stays a ticket"
-    assert "CR-001" in view.gate["notice"], "the developer is told what happened to the ticket"
-
-
-@pytest.mark.req("ENV-60", "ENV-51")
-def test_going_on_with_failing_tests_keeps_a_ticket_whose_change_fails_open_and_says_why(tmp_path):
-    m, run, view, root = deployed_during(tmp_path, "app/booking_service.py", break_service=False)
-    tk = {t["id"]: t for t in view.gate["tickets"]}
-    bug = next(t for t in tk.values() if t["kind"] == "bug")
-    assert tk["CR-001"]["state"] == "fixing", "its own change is part of the failure: not done"
-    note = tk["CR-001"]["history"][-1]["note"]
-    assert "deployed" in note and bug["id"] in note, "it names the bug ticket whose fix closes it"
-    assert "CR-001" in view.gate["notice"]
+    view = to_gate(m, run, "P7")
+    tk = {x["id"]: x for x in view.gate["tickets"]}
+    assert tk["CR-001"]["state"] == "closed" and "deployed and passing" in tk["CR-001"]["history"][-1]["note"]

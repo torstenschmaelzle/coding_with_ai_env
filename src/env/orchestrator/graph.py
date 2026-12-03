@@ -43,6 +43,7 @@ from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import project_test_plan
+from env.testing.edit import remove_test
 from env.testing.mutants import check_strength
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -307,11 +308,14 @@ def undo_repair(root: Path) -> None:
     tmp.replace(Path(root) / "model" / "model.json")
 
 
-def salvage_repair(root: Path, score: Callable[[], list[int]]) -> tuple[list[int], list[str]]:
+def salvage_repair(root: Path, score: Callable[[], list[int]],
+                   together: list[list[str]] | None = None) -> tuple[list[int], list[str]]:
     """Keep the parts of a repair round that help (ADR 0026). Each code file the round changed, added or removed —
     and its tests together with the model, which hold the same TST elements — is put back on its own; the revert is
     kept only if `score` (failures, compared in order) goes down. Returns the final score and what was reverted.
-    Live run 2026-12-02: every round fixed some tests and broke others, and undoing whole rounds kept neither."""
+    Live run 2026-12-02: every round fixed some tests and broke others, and undoing whole rounds kept neither.
+    `together`: files one fix changed together (a method and its callers, live run 2026-12-03) — kept or put back
+    as one unit, since half of such a change breaks what the other half fixes."""
     root, snap = Path(root), Path(root) / REPAIR_SNAPSHOT
 
     def files(base: Path, rel: str) -> dict[str, bytes]:
@@ -320,7 +324,12 @@ def salvage_repair(root: Path, score: Callable[[], list[int]]) -> tuple[list[int
                 if p.is_file() and "__pycache__" not in p.parts} if top.exists() else {}
 
     old, new = files(snap, CODE_DIR), files(root, CODE_DIR)
-    units: list[list[str]] = [[f] for f in sorted(old.keys() | new.keys()) if old.get(f) != new.get(f)]
+    units: list[list[str]] = []
+    for f in sorted(old.keys() | new.keys()):
+        if old.get(f) == new.get(f) or any(f in u for u in units):
+            continue
+        group = next((set(g) for g in together or [] if f in g), {f})
+        units.append(sorted(x for x in group if old.get(x) != new.get(x)))
     tests_old = {**files(snap, TEST_DIR), "model/model.json": (snap / "model" / "model.json").read_bytes()}
     tests_new = {**files(root, TEST_DIR), "model/model.json": (root / "model" / "model.json").read_bytes()}
     if tests_old != tests_new:
@@ -345,7 +354,8 @@ def salvage_repair(root: Path, score: Callable[[], list[int]]) -> tuple[list[int
         now = list(score())
         if tuple(now) < tuple(best):
             best = now
-            reverted.append(unit[0] if len(unit) == 1 else "the rewritten tests")
+            reverted.append("the rewritten tests" if f"{TEST_DIR}/" in unit[0] or unit[0].startswith("model/")
+                            else " + ".join(unit))
         else:
             put(mine, unit)
     return best, reverted
@@ -354,7 +364,7 @@ def salvage_repair(root: Path, score: Callable[[], list[int]]) -> tuple[list[int
 def _forget_reverted(state: dict, updates: dict, entry: dict, reverted: list[str]) -> dict:
     """A file salvage_repair put back is as it was before the round: not changed, not to be reviewed again."""
     updates = {k: dict(v) if isinstance(v, dict) else v for k, v in updates.items()}
-    for path in reverted:
+    for path in [x for unit in reverted for x in unit.split(" + ")]:  # "a + b": a fix's files put back together
         if path == "the rewritten tests":
             entry["changed"] = [c for c in entry.get("changed", []) if not c.startswith(f"{TEST_DIR}/")]
             if "test_approvals" in updates:
@@ -383,7 +393,7 @@ def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
     if all(g["key"] in given_up for g in groups):
         tickets_ = sorted({g["ticket"] for e in series for g in e["groups"] if g.get("ticket")})
         return "only failures the agents may not change are left — they need the developer" + (
-            f" (requirement ticket {', '.join(tickets_)})" if tickets_ else "")
+            f" (ticket {', '.join(tickets_)})" if tickets_ else "")
     if last and _signature(groups) == last["before"]:
         return f"no progress: round {last['round']} left the same failures"
     return None
@@ -1314,14 +1324,15 @@ def build_p1_graph(deps: Deps, checkpointer):
         entries = list(rep.get("entries") or [])
         root, before = Path(state["project_root"]), failing(summary.get("failures"))
         save_before_repair(root)
-        entry, updates = _repair_round(state, "P5", summary.get("failures") or [], entries)
+        entry, updates = _repair_round(state, "P5", summary.get("failures") or [], entries,
+                                       ([*(rep.get("earlier") or []), *entries] or [None])[-1])
         entries.append(entry)
         summary["repair"] = {**rep, "rounds": len(entries), "max": MAX_TEST_REPAIR_ROUNDS, "entries": entries}
         summary = _run_tests(state, summary)
         left = summary.get("failures") or []
         if left and entry.get("changed"):  # keep what helped, put back what hurt
             _, reverted = salvage_repair(root, lambda: [0, sum(c.outcome in ("failed", "error")
-                                                                for c in run_tests(root).cases)])
+                                                                for c in run_tests(root).cases)], entry.get("together"))
             if reverted:
                 entry["reverted"] = reverted
                 updates = _forget_reverted(state, updates, entry, reverted)
@@ -1448,15 +1459,19 @@ def build_p1_graph(deps: Deps, checkpointer):
         model, root = ArtefactStore(state["project_root"]).load(), Path(state["project_root"]) / TEST_DIR
         names = {requirement_module(rid): rid for rid in model.requirements}
         summary = state.get("test_summary") or {}
+        red = bool(summary.get("failures")) or bool(summary.get("blocked"))
         can_repair = bool(summary.get("failures")) and not summary.get("blocked") and deps.failure is not None
+        # a failing test is never approved (ADR 0026, amended 2026-12-03): the code is fixed, the test is fixed,
+        # or the test is removed with a reason — or the design changes ("change_earlier")
         reply = interrupt({"gate": "P5", "phase": "P5", **state.get("test_summary", {}),
                            "items": p5_items(root, state.get("test_approvals") or {}, state.get("review_notes"),
                                              state.get("test_suspect"), names, _marks(state))
                            + _p5_code_items(state, model, state.get("code_approvals") or {}),
                            "ticket": _ticket_card(state),
                            "earlier": _earlier(state, True),
-                           "options": ["approve", "revise", "reject", "approve_item", "edit_item", "change_item",
-                                       "change_earlier", *(["repair"] if can_repair else [])]})
+                           "options": [*([] if red else ["approve"]), "revise", "reject", "approve_item", "edit_item",
+                                       "change_item", "change_earlier", *(["drop_test"] if summary.get("failures") else []),
+                                       *(["repair"] if can_repair else [])]})
         action = reply.get("action")
         if action == "change_earlier":
             return {"review_action": {**reply, "origin": "test_gate"}, "outcome": ""}
@@ -1513,6 +1528,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             path.write_text((act.get("fields") or {}).get("content", "").replace("\r\n", "\n"), encoding="utf-8")
             notes[key] = "edited by the developer"
             summary = _run_tests(state, summary)
+        elif action == "drop_test":
+            summary = _drop_test(state, store, key, act.get("fields") or {}, notes, summary)
         elif action == "change_item" and item["requirement"]:
             rid, feedback = item["requirement"], (act.get("feedback") or "").strip() or "Improve these tests."
             log.log(deps.tests.name, "P5", f"Rewriting the tests of {rid}: {feedback}", kind="item_changed")
@@ -1522,12 +1539,42 @@ def build_p1_graph(deps: Deps, checkpointer):
             summary = _run_tests(state, summary)
         else:
             log.log("orchestrator", "P5", f"Cannot {action} {key}", level="warning")
-        done = complete(all_items()) and not summary.get("blocked")
+        left = failing(summary.get("failures"))
+        done = complete(all_items()) and not summary.get("blocked") and not left
         if complete(all_items()) and summary.get("blocked"):
             log.log("orchestrator", "P5", "Every test module is approved, but the tests did not run — P5 stays open",
                     level="warning")
+        elif complete(all_items()) and left:
+            log.log("orchestrator", "P5", f"Every test module is approved, but {left} test(s) fail — P5 stays open: "
+                    "repair again, fix or remove the wrong tests, or change the design", level="warning")
         return {"test_approvals": approvals, "review_notes": notes, "test_suspect": suspect, "review_action": None,
                 "test_summary": summary, "outcome": "approved" if done else "", "code_approvals": code_approvals}
+
+    def _drop_test(state: EnvState, store: ArtefactStore, module: str, fields: dict, notes: dict, summary: dict) -> dict:
+        """Remove ONE failing test that is wrong, with the reason (P5): its function goes from the module, its
+        TestCase and traces from the model; the reason is kept in the summary, the review note and the log, so a
+        removed test is never silent. A passing test, or one without a reason, is not removed."""
+        log, model = deps.events(state["run_id"]), store.load()
+        tid, reason = (fields.get("test") or "").strip(), (fields.get("reason") or "").strip()
+        failing_ids = {t for g in summary.get("failures") or [] for t in g.get("tests", [])}
+        path = Path(state["project_root"]) / TEST_DIR / (module or "")
+        why_not = ("say why the test is wrong" if not reason else f"{tid} is not a failing test" if tid not in failing_ids
+                   else f"{tid} is not in {module}" if tid not in model.tests or not path.is_file() else None)
+        new = None if why_not else remove_test(path.read_text(encoding="utf-8"), tid)
+        if why_not or new is None:
+            log.log("orchestrator", "P5", f"Not removed: {why_not or f'{tid} is not in {module}'}", level="warning")
+            return summary
+        path.write_text(new, encoding="utf-8")
+        t = model.tests[tid]
+        store.apply(ModelPatch(agent="developer", phase="P5", summary=f"remove {tid}", ops=[
+            *[ModelOp(op="unlink", kind="trace", id=tr.source, reason=reason[:200],
+                      fields={"target": tr.target, "type": tr.type}) for tr in model.traces if tr.source == tid],
+            ModelOp(op="remove", kind="test_case", id=tid, reason=reason[:200])]))
+        dropped = [*(summary.get("dropped") or []), {"id": tid, "name": t.name, "module": module, "reason": reason,
+                                                     "verifies": list(t.verifies)}]
+        notes[module] = f"removed {tid}: {reason}"[:240]
+        log.log("developer", "P5", f"Removed {tid} ({t.name}) from {module}: {reason}", kind="item_changed")
+        return {**_run_tests(state, summary), "dropped": dropped}
 
     def _p5_code_items(state: EnvState, model, code_approvals: dict) -> list[dict]:
         """Code files a P5 repair changed (ADR 0026): reviewed at the P5 gate like P4 files — same item, same
@@ -1539,30 +1586,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         return [{**i, "key": f"{CODE_DIR}/{i['key']}", "group": "Code repaired in P5", "note": repaired[i["key"]],
                  "requirement": None} for i in items if i["key"] in repaired]
 
-    def _open_test_ticket(state: EnvState, store: ArtefactStore) -> None:
-        """Approved with failing tests: allowed, never silent (ADR 0015) — a bug ticket lists them, so P7 can fix
-        them and P6 does not have to repair them again. One open ticket at a time: a later pass updates nothing."""
-        summary = state.get("test_summary") or {}
-        left = summary.get("failures") or []
-        if not left:
-            return
-        log, model = deps.events(state["run_id"]), store.load()
-        old = next((cid for cid, t in model.changes.items()
-                    if t.source == "test_run" and t.state in tickets.OPEN_STATES), None)
-        if old:
-            log.log("orchestrator", "P5", f"Approved with failing tests — still tracked in {old}", level="warning")
-            return
-        per = ", ".join(f"{g.get('rid') or g['key']} ({g['count']})" for g in left)
-        n = sum(g["count"] for g in left)
-        cid = tickets.open_ticket(store, "bug", f"{n} generated test(s) still fail after the automatic repairs: {per}",
-                                  source="test_run", evidence=(summary.get("output") or "")[-4000:],
-                                  seeds=[g["rid"] for g in left if g.get("rid")])
-        log.log("developer", "P5", f"Approved with {n} failing test(s) — {cid} opened", level="warning",
-                kind="ticket_opened")
-
     def commit_p5(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
-        _open_test_ticket(state, store)
         sha = _commit(state, store, "P5", list(store.load().tests), "tests")
         deps.events(state["run_id"]).log("orchestrator", "P5", f"Tests approved and committed ({sha[:7]})", kind="phase_approved")
         return {"test_commit": sha, "phase": "P6", "test_feedback": "", "review_notes": {}, "repair_rounds": 0,
@@ -1571,8 +1596,9 @@ def build_p1_graph(deps: Deps, checkpointer):
     def deploy(state: EnvState) -> EnvState:
         """Deployment files from the deployment view (templates, no LLM), then: does it really run? If not, the
         repair rounds start on their own until it runs or a stopping condition holds (ADR 0026). The generated
-        tests run once more as a report: repairing them is P5's job, so a failing test neither blocks nor starts
-        a repair here (live run 2026-12-03: P6 repeated P5's rounds for the same failures, 25 minutes each)."""
+        tests run once more and must all pass, or the deployment is not approvable; but they are repaired only in
+        P5 (live run 2026-12-03: P6 repeated P5's rounds for the same failures, 25 minutes each), so a failing
+        test stops here and sends the developer back to P5."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         store.reset((DEPLOY_DIR,))
         model, root = store.load(), Path(state["project_root"])
@@ -1588,13 +1614,13 @@ def build_p1_graph(deps: Deps, checkpointer):
         def check():
             smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
             app_log, groups = smoke.log, []
-            if (root / TEST_DIR).exists():  # the deployed code against the generated tests: reported, not blocking
+            if (root / TEST_DIR).exists():  # the deployed code against the generated tests: every one must pass
                 run = run_tests(root)
                 c = run.counts
                 n, broken = sum(c.values()), next((x for x in run.cases if x.tst is None and x.outcome == "error"), None)
                 detail = "pytest could not collect the tests" if broken else f"{c.get('passed', 0)} of {n} passed"
                 smoke.checks.append(Check("generated tests pass", c.get("passed", 0) == n and n > 0 and not broken,
-                                          detail, blocking=False))
+                                          detail))
                 if not smoke.checks[-1].ok:  # which tests, for the gate and for closing tickets in P7
                     smoke.log = (smoke.log + "\n\n--- generated tests ---\n" + run.output[-3000:]).strip()
                     groups = failure_groups(store.load(), run.cases)  # after an undo: the model as restored
@@ -1602,7 +1628,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 log.log("orchestrator", "P6", f"{'✓' if c.ok else '✗'} {c.name} [{smoke.mode}] — {c.detail}",
                         level="info" if c.ok else "warning", kind="check" if c.ok else "check_failed")
             # the app itself (start, use-case calls) is one group: the only one a P6 repair round works on
-            other = [f"✗ {c.name}: {c.detail}" for c in smoke.checks if not c.ok and c.blocking]
+            other = [f"✗ {c.name}: {c.detail}" for c in smoke.checks
+                     if not c.ok and c.blocking and c.name != "generated tests pass"]
             if other:
                 groups.insert(0, {"key": "deployment", "rid": None, "regression": False, "tests": [], "count": len(other),
                                   "failure": "\n".join(other) + "\n" + app_log[-max(500, 2900 - len("".join(other))):],
@@ -1611,6 +1638,7 @@ def build_p1_graph(deps: Deps, checkpointer):
 
         smoke, app_log, groups = check()
         before, undone = state.get("repair_before"), None
+        repairs = list(state.get("repairs") or [])
         if before is not None and not smoke.ok:  # keep what helped, put back what hurt
 
             def score() -> list[int]:
@@ -1619,8 +1647,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                 return [sum(not c.ok and c.blocking for c in checks),
                         sum(c.outcome in ("failed", "error") for c in tests)]
 
-            _, reverted = salvage_repair(root, score)
+            _, reverted = salvage_repair(root, score, repairs[-1].get("together") if repairs else None)
             if reverted:
+                if repairs:  # the next round is told what was put back (and why), so it does not repeat it
+                    repairs[-1] = {**repairs[-1], "reverted": reverted}
                 log.log("orchestrator", "P6", "Kept the repair changes that helped, put back " + ", ".join(reverted)
                         + " — checking again", kind="repair_round")
                 smoke, app_log, groups = check()
@@ -1633,29 +1663,32 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", "P6", undone + "; checking again", level="warning", kind="repair_round")
             smoke, app_log, groups = check()
         rounds = state.get("repair_rounds") or 0
-        series = (state.get("repairs") or [])[-rounds:] if rounds else []
+        series = repairs[-rounds:] if rounds else []
+        tests_fail = [g for g in groups if g.get("key") != "deployment"]
         stop = None if smoke.ok else "no FailureAnalyst in this run" if deps.failure is None else \
-            undone or repair_stop(deployment_failures(groups), series, MAX_REPAIR_ROUNDS)
+            undone or repair_stop(deployment_failures(groups), series, MAX_REPAIR_ROUNDS) or (
+                f"{failing(tests_fail)} generated test(s) fail — tests are repaired in P5, not here: change an "
+                "earlier phase (P5) to repair them" if tests_fail and not deployment_failures(groups) else None)
         if stop and series:
             log.log("orchestrator", "P6", f"Automatic repair stopped: {stop} — over to the developer",
                     level="warning", kind="repair_round", stopped=stop)
         elif smoke.ok and series:
             log.log("orchestrator", "P6", f"The app runs after {len(series)} repair round(s)", kind="repair_round",
                     round=len(series))
-        if smoke.ok and groups:
-            left = sum(g["count"] for g in groups)
-            log.log("orchestrator", "P6", f"The app runs; {left} generated test failure(s) are still open from P5 — "
-                    "reported here, repaired only in P5 (a ticket tracks them)", level="warning")
         return {"phase": "P6", "deploy_next": "deploy_gate" if smoke.ok or stop else "deploy_repair", "deploy_summary": {
             "files": {rel: content for rel, content in files.items()}, "mode": smoke.mode, "ok": smoke.ok,
             "checks": [{"name": c.name, "ok": c.ok, "detail": c.detail, "blocking": c.blocking} for c in smoke.checks],
-            "log": smoke.log, "entry": entry.as_dict(), "failures": groups, "repair_stop": stop}, "repair_before": None}
+            "log": smoke.log, "entry": entry.as_dict(), "failures": groups, "repair_stop": stop}, "repair_before": None,
+            "repairs": repairs}
 
     def deploy_gate(state: EnvState) -> EnvState:
-        ok = (state.get("deploy_summary") or {}).get("ok")
-        # no approval while it fails (ADR 0015); "repair" = repair again: one more bounded series (ADR 0026)
+        summary = state.get("deploy_summary") or {}
+        ok = summary.get("ok")
+        # no approval while anything fails, and no shipping anyway: a red app is never deployed (ADR 0015, amended
+        # 2026-12-03). "repair" = repair again, only for the app itself: failing tests go back to P5.
+        app_fails = bool(deployment_failures(summary.get("failures")))
         options = ["approve", "retry", "reject", "change_earlier"] if ok else \
-            [*(["repair"] if deps.failure is not None else []), "retry", "ship_anyway", "reject", "change_earlier"]
+            [*(["repair"] if deps.failure is not None and app_fails else []), "retry", "reject", "change_earlier"]
         reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
                            "repairs": state.get("repairs") or [], "repair_rounds": state.get("repair_rounds") or 0,
                            "max_repair_rounds": MAX_REPAIR_ROUNDS,
@@ -1665,11 +1698,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": {**reply, "origin": "deploy_gate"}, "outcome": ""}
         if action == "repair" and "repair" in options:
             return {"outcome": "repair", "review_action": None, "repair_rounds": 0}
-        if action == "ship_anyway" and "ship_anyway" in options:
-            return {"outcome": "ship_anyway", "review_action": None}
-        if action == "approve" and not ok:  # enforced here too, not only by the UI: an app that does not run
-            deps.events(state["run_id"]).log("orchestrator", "P6", "Not approved: the app does not run — "
-                                             "checking again", level="warning")
+        if action == "approve" and not ok:  # enforced here too, not only by the UI
+            deps.events(state["run_id"]).log("orchestrator", "P6", "Not approved: the app does not pass its checks "
+                                             "— checking again", level="warning")
             return {"outcome": "", "review_action": None}
         return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, ""), "review_action": None}
 
@@ -1698,16 +1729,18 @@ def build_p1_graph(deps: Deps, checkpointer):
         series = repairs[-rounds:] if rounds else []
         groups = (state.get("deploy_summary") or {}).get("failures") or []
         save_before_repair(Path(state["project_root"]))  # `deploy` undoes the round if it makes things worse
-        entry, updates = _repair_round(state, "P6", deployment_failures(groups), series)
+        entry, updates = _repair_round(state, "P6", deployment_failures(groups), series, (repairs or [None])[-1])
         return {**updates, "repair_rounds": rounds + 1, "repairs": [*repairs, entry], "outcome": "",
                 "repair_before": repair_score(groups)}
 
-    def _repair_round(state: EnvState, phase: str, groups: list[dict], series: list[dict]) -> tuple[dict, EnvState]:
+    def _repair_round(state: EnvState, phase: str, groups: list[dict], series: list[dict],
+                      previous: dict | None = None) -> tuple[dict, EnvState]:
         """One repair round (ADR 0026). The FailureAnalyst analyses every failure group still worth trying (located
         through the traceback and the `# trace:` comments); then all fixes are applied together: one CodeAgent call
         per code file (the fixes of several groups merged), one for the glue, one test rewrite per requirement whose
         tests are wrong. A SPEC_AMBIGUITY changes nothing: it becomes a requirement ticket and is not tried again in
         this series. An exhausted budget ends the round, and `repair_stop` then ends the loop.
+        `previous`: the last round before this one, also across "repair again" (what it put back is said).
         Returns the round's record and the state updates (approvals and notes of what changed)."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         model, root = store.load(), Path(state["project_root"])
@@ -1716,7 +1749,13 @@ def build_p1_graph(deps: Deps, checkpointer):
         given_up = {g["key"] for e in series for g in e["groups"] if g.get("needs_developer")}
         todo = [g for g in groups if g["key"] not in given_up]
         entry = {"round": rnd, "before": _signature(groups), "groups": [], "changed": [], "tickets": [],
-                 "design_tickets": [], "stopped": None}
+                 "design_tickets": [], "stopped": None, "together": []}
+        # what the last round's salvage put back, and why: the analyst and the CodeAgent must not repeat it
+        previous = series[-1] if series else previous
+        undone = [u for u in (previous.get("reverted") or []) if u != "the rewritten tests"] if previous else []
+        undone_note = (f"Note: in the last repair round the change to {', '.join(undone)} was undone because it made MORE "
+                       "tests fail — most likely it changed what a caller relies on. Change the callers with it "
+                       "(\"also\"), or fix it differently.\n\n") if undone else ""
         log.log(deps.failure.name, phase, f"Repair round {rnd} of {cap}: analysing {len(todo)} failure group(s)"
                 + (f" ({len(groups) - len(todo)} left to the developer)" if len(todo) < len(groups) else ""),
                 kind="repair_round", round=rnd)
@@ -1738,7 +1777,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             out = g.get("output") or g["failure"]
             try:
                 return _with_retry(state, deps, f"analyse {g['key']}", lambda: deps.failure.analyse(
-                    model, root, g["failure"], phase, output=out,
+                    model, root, undone_note + g["failure"], phase, output=out,
                     tools=ToolContext(root, run_output={"p6" if g["key"] == "deployment" else "tests": out})),
                     agent=deps.failure.name, phase=phase)
             except StepFailed as f:
@@ -1774,8 +1813,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                 continue
             analysis, frames, r = answer
             _log_tools(log, deps.failure.name, phase, r)
+            also = [a for a in analysis.also if analysis.classification in ("CODE_BUG", "ENV_OR_DRIFT")]
             log.log(deps.failure.name, phase, f"{g['key']} — {analysis.classification}: {analysis.explanation}"
-                    + (f" → {analysis.file}: {analysis.fix}" if analysis.file else ""),
+                    + (f" → {analysis.file}: {analysis.fix}" if analysis.file else "")
+                    + "".join(f"; with {a.file}: {a.fix}" for a in also),
                     tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
             ge = {"key": g["key"], "rid": g.get("rid"), "tests": g.get("tests", []),
                   "classification": analysis.classification, "explanation": analysis.explanation,
@@ -1783,9 +1824,19 @@ def build_p1_graph(deps: Deps, checkpointer):
                   "frames": [f"{f.file}:{f.line} {f.symbol or f.function} {f.trace_id or ''}".strip() for f in frames]}
             kind = analysis.classification
             if kind in ("CODE_BUG", "ENV_OR_DRIFT") and analysis.file:
-                fixes.setdefault(analysis.file, []).append(
-                    f"{g['failure'].splitlines()[0]}\nCause: {analysis.explanation}\nFix: {analysis.fix}")
-                ge["action"] = f"change {CODE_DIR}/{analysis.file}"
+                head = g["failure"].splitlines()[0]
+                fixes.setdefault(analysis.file, []).append(f"{head}\nCause: {analysis.explanation}\nFix: {analysis.fix}"
+                                                           + "".join(f"\n(Changed in the same step: {a.file} — {a.fix})"
+                                                                     for a in also))
+                for a in also:  # the callers that must change with it (live run 2026-12-03)
+                    fixes.setdefault(a.file, []).append(f"{head}\nCause: {analysis.explanation}\nFix: {a.fix}\n"
+                                                        f"(This goes together with the change of {analysis.file}: "
+                                                        f"{analysis.fix})")
+                files = [analysis.file, *(a.file for a in also)]
+                if len(files) > 1:
+                    entry["together"].append([f"{CODE_DIR}/{f}" for f in files])
+                ge["also"] = [a.model_dump() for a in also]
+                ge["action"] = "change " + " + ".join(f"{CODE_DIR}/{f}" for f in files)
             elif kind == "TEST_BUG" and g.get("rid") and not g.get("regression") and deps.tests:
                 rewrites.setdefault(g["rid"], []).append(f"The tests failed: {analysis.explanation}\nFix: {analysis.fix}")
                 ge["action"] = f"rewrite the tests of {g['rid']}"
@@ -1800,6 +1851,17 @@ def build_p1_graph(deps: Deps, checkpointer):
                     entry["tickets"].append(cid)
                     log.log(deps.failure.name, phase, f"Opened {cid}: {analysis.explanation}", kind="ticket_opened")
                 ge.update(ticket=cid, needs_developer=True, action=f"requirement ticket {cid} — clarify it first")
+            elif kind == "DESIGN_CONFLICT":  # two views disagree: no code passes both sets of tests; P2 must decide
+                cls = next((c for f in frames if (c := FailureAnalyst._class_of(model, f.trace_id))), None)
+                cid = next((k for k, t in store.load().changes.items() if t.state in tickets.OPEN_STATES
+                            and t.kind == "design" and t.text == analysis.explanation), None)
+                if cid is None:
+                    cid = tickets.open_ticket(store, "design", analysis.explanation, cls, source="failure_analyst",
+                                              evidence=g["failure"])
+                    entry["design_tickets"].append(cid)
+                    log.log(deps.failure.name, phase, f"Opened {cid}: {analysis.explanation}", kind="ticket_opened")
+                ge.update(ticket=cid, needs_developer=True,
+                          action=f"design ticket {cid} — the design contradicts itself: change it in P2 first")
             else:  # a wrong regression test, a test bug without a requirement, a fix without a file
                 ge.update(needs_developer=True, action="nothing the agents may change" + (
                     " (a regression test is kept as written)" if g.get("regression") else ""))
@@ -1811,7 +1873,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         code_summary, changed, glue = dict(state.get("code_summary") or {}), {}, []
         for rel, why in sorted(fixes.items()) if not entry["stopped"] else []:
             cid = owner.get(rel)
-            feedback = f"Repair round {rnd} in {phase}: the generated app fails.\n" + "\n\n".join(why)
+            feedback = f"Repair round {rnd} in {phase}: the generated app fails.\n" + (
+                undone_note if f"{CODE_DIR}/{rel}" in " + ".join(undone) else "") + "\n\n".join(why)
             if cid is None:
                 glue.append(feedback)
                 continue
@@ -2399,100 +2462,24 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"bug_next": "p7_gate", "fix_rounds": rnd, "ticket": None}
         return {"bug_next": "bug_fix", "fix_rounds": rnd}
 
-    def ship_anyway(state: EnvState) -> EnvState:
-        """The developer ships an app that does not pass its checks (ADR 0015): allowed, but never silently —
-        a bug ticket with the failed checks and the app's output is opened first."""
-        store, summary = ArtefactStore(state["project_root"]), state.get("deploy_summary") or {}
-        failed = [f"✗ {c['name']}: {c['detail']}" for c in summary.get("checks", []) if not c["ok"] and c.get("blocking", True)]
-        cid = tickets.open_ticket(store, "bug", "The deployed app does not pass its checks:\n" + "\n".join(failed),
-                                  source="smoke_test", evidence="\n".join(failed) + "\n\n" + summary.get("log", ""))
-        runs = all(c["ok"] for c in summary.get("checks", []) if c["name"] != "generated tests pass")
-        what = "although generated tests fail" if runs else "although the app does not run"
-        deps.events(state["run_id"]).log("developer", "P6", f"Shipped {what} — {cid} opened",
-                                         level="warning", kind="ticket_opened")
-        return {"outcome": "approved", "shipped_bug": cid}
-
-    def _failure_touches(model, t, failures: list[dict], root: Path) -> str | None:
-        """Why the failures of a shipped deployment concern ticket `t` (ADR 0026), or None when they do not: its
-        own checks — the tests of its requirements, its regression test — pass, and no failure is traced to a file
-        or element it changed. A failure that cannot be traced at all concerns every ticket (we cannot tell)."""
-        scope = {*t.seeds, *t.impact, *([t.target] if t.target else [])}
-        files = {k.removeprefix(f"{CODE_DIR}/") for k in t.marks if k.startswith(f"{CODE_DIR}/")} | \
-            ({t.target} if t.target and t.target.endswith(".py") else set())
-        for g in failures:
-            if g.get("rid") in scope:
-                return f"the tests of {g['rid']}, which it changes, fail"
-            if t.regression_test and t.regression_test in g.get("tests", []):
-                return f"its regression test {t.regression_test} fails"
-            frames = locate(g.get("output") or g.get("failure", ""), root)
-            if g["key"] == "deployment" and not frames:
-                return "the app does not run and the failure is not traced to a file"
-            hit = next((f for f in reversed(frames) if f.file in files or f.trace_id in scope
-                        or FailureAnalyst._class_of(model, f.trace_id) in scope), None)
-            if hit:
-                return f"the failure is in {hit.file}, which it changes"
-        return None
-
     def commit_p6(state: EnvState) -> EnvState:
+        """Only reached when the app runs and every generated test passes (no "ship anyway": a red app is never
+        deployed). Every ticket being fixed is done now: its change is in a deployment that passes (ADR 0015)."""
         store, log = ArtefactStore(state["project_root"]), deps.events(state["run_id"])
         sha = _commit(state, store, "P6", [], "deployment")
-        summary = state.get("deploy_summary") or {}
-        runs, bug = summary.get("ok"), state.get("shipped_bug")
-        log.log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — " + (
-            "the app runs; maintenance continues with tickets (P7)" if runs else
-            "shipped WITHOUT passing its checks; the open ticket says why (P7)"), kind="deployed",
-            level="info" if runs else "warning")
-        # a ticket being fixed is done when the deployment that contains its fix passes (ADR 0015) — or, after
-        # "ship anyway", when its change is deployed and the failures do not concern it (ADR 0026)
-        model, done, notice = store.load(), [], []
-        failures = summary.get("failures") or []
-        # where failing generated tests are tracked: the ticket P5 opened for them (they no longer block P6)
-        tests_ticket = next((c for c, t in model.changes.items()
-                             if t.source == "test_run" and t.state in tickets.OPEN_STATES), None)
-        for cid, t in model.changes.items():
-            if t.state not in ("fixing", "verified"):
-                continue
-            why = _failure_touches(model, t, failures, Path(state["project_root"]))
-            if runs and why:  # the app runs, but this ticket's own tests fail: not done yet
-                tickets.set_state(store, cid, t.state, f"deployed ({sha[:7]}) but not done: {why}; it closes when "
-                                  f"the tests in {tests_ticket or 'P5'} pass")
-                log.log("orchestrator", "P7", f"{cid} stays {t.state}: the app runs, but {why}", level="warning",
+        log.log("orchestrator", "P6", f"Deployment approved and committed ({sha[:7]}) — the app runs and every "
+                "generated test passes; maintenance continues with tickets (P7)", kind="deployed")
+        done = []
+        for cid, t in store.load().changes.items():
+            if t.state in ("fixing", "verified"):
+                tickets.set_state(store, cid, "closed", f"deployed and passing ({sha[:7]})", commit=sha)
+                log.log("orchestrator", "P7", f"Closed {cid}: its change is deployed and every check passes",
                         kind="ticket_status")
-                notice.append(f"{cid} stays {t.state}: {why}; it closes with the fix of {tests_ticket or 'those tests'}")
-                continue
-            if runs and failures:
-                tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]}); its own checks pass — the "
-                                  f"failing tests are unrelated and tracked in {tests_ticket}", commit=sha)
-                log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed; the failing tests "
-                        f"({tests_ticket}) are unrelated to it", kind="ticket_status")
-                notice.append(f"{cid} closed: its change is deployed and the failing tests are unrelated to it")
                 done.append(cid)
-                continue
-            if runs:
-                tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]})", commit=sha)
-                log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed and the app runs", kind="ticket_status")
-            elif why is None:
-                tickets.set_state(store, cid, "closed", f"shipped anyway ({sha[:7]}): its change is deployed and its own "
-                                  f"checks pass — the failures are unrelated and tracked in {bug}", commit=sha)
-                log.log("orchestrator", "P7", f"Closed {cid}: its change is deployed; the failures ({bug}) are "
-                        "unrelated to it", kind="ticket_status")
-                notice.append(f"{cid} closed: its change is deployed and the failures are unrelated to it")
-                done.append(cid)
-                continue
-            else:  # not done, not stuck either: it closes with the deployment that fixes the bug ticket
-                tickets.set_state(store, cid, t.state, f"shipped ({sha[:7]}) without passing its checks: {why}; it "
-                                  f"closes when a deployment with the fix of {bug} passes")
-                log.log("orchestrator", "P7", f"{cid} stays {t.state}: {why} — it waits for {bug}", level="warning",
-                        kind="ticket_status")
-                notice.append(f"{cid} stays {t.state}: {why}; it closes with the fix of {bug}")
-                continue
-            done.append(cid)
         if done:
             _commit(state, store, "P7", done, "close " + ", ".join(done), ticket=", ".join(done))
-        shipped_with = bug or (tests_ticket if failures else None)
         return {"deploy_commit": sha, "phase": "P7", "ticket": None, "ticket_stage": "", "shipped_bug": None,
-                "repair_rounds": 0, "repairs": [],
-                "p7_notice": f"Shipped with {shipped_with} open. " + " · ".join(notice) if notice else ""}
+                "repair_rounds": 0, "repairs": [], "p7_notice": ""}
 
     g = StateGraph(EnvState)
     guarded = ["clarify", "draft", "p1_apply"]  # work nodes that call an LLM: failures go to the llm_error gate
@@ -2601,14 +2588,12 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_node("deploy", deploy)
     g.add_node("deploy_gate", deploy_gate)
     g.add_node("deploy_repair", _guarded("deploy_repair", deploy_repair))
-    g.add_node("ship_anyway", ship_anyway)
-    g.add_edge("ship_anyway", "commit_p6")
     g.add_conditional_edges("deploy_repair", _or_error(lambda s: "deploy"), ["deploy", "llm_error"])
     g.add_node("commit_p6", commit_p6)
     g.add_edge("commit_p5", "deploy")
     g.add_conditional_edges("deploy", lambda s: s.get("deploy_next") or "deploy_gate", ["deploy_repair", "deploy_gate"])
-    g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected", "repair": "deploy_repair", "ship_anyway": "ship_anyway"}.get(
-        s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy", "deploy_repair", "ship_anyway"])
+    g.add_conditional_edges("deploy_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else {"approved": "commit_p6", "rejected": "rejected", "repair": "deploy_repair"}.get(
+        s.get("outcome"), "deploy"), ["change_request", "commit_p6", "rejected", "deploy", "deploy_repair"])
     g.add_node("p7_gate", p7_gate)
     g.add_node("p7_apply", _guarded("p7_apply", p7_apply))
     g.add_edge("commit_p6", "p7_gate")

@@ -15,7 +15,14 @@
       <ul class="ac">{% for t in r.tests %}
         <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
           {{ t.name }}<div class="muted">{{ t.oracle }}</div>
-          {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}</li>
+          {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}
+          {% if gate is defined and gate and "drop_test" in (gate.options or []) and t.outcome in ("failed", "error") %}
+          <details class="drop-test"><summary>This test is wrong — remove it</summary>
+            <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+              <input type="hidden" name="item" value="{{ r.module }}"><input type="hidden" name="test" value="{{ t.id }}">
+              <textarea name="reason" rows="2" required placeholder="Why is {{ t.id }} wrong? e.g. “asserts a private attribute no requirement mentions”"></textarea>
+              <div class="actions"><button class="danger" name="action" value="drop_test">Remove {{ t.id }}</button></div>
+            </form></details>{% endif %}</li>
       {% endfor %}</ul>
       {% if r.repair %}<details class="repair"{% if r.status != "pass" %} open{% endif %}><summary>{{ "Repaired automatically" if r.status == "pass" else "Tried automatically — still failing" }}</summary><ul class="ac">
         {% for a in r.repair %}<li>Round {{ a.round }}{% if a.classification %} · {{ a.classification }}{% endif %}: {{ a.explanation }} → {{ a.action }}</li>{% endfor %}</ul></details>{% endif %}</td>

@@ -40,7 +40,7 @@ def test_deployment_is_rendered_from_the_design_and_verified(tmp_path):
     assert g["options"][0] == "approve", "every blocking check passed"
     tests = g["checks"][-1]
     assert tests["ok"] and tests["detail"] == "2 of 2 passed"
-    assert not tests["blocking"], "a report: failing tests are repaired in P5, not in P6 (ADR 0026, 2026-12-03)"
+    assert tests["blocking"], "a failing generated test is never deployed (ADR 0026, amended 2026-12-03)"
     docker = g["files"]["05-deploy/Dockerfile"]
     assert docker.startswith("# trace: ART-001, NOD-002"), "every deploy file names the design elements it realises"
     assert "FROM python:3.12-slim" in docker and 'CMD ["python", "-m", "app.main"]' in docker
@@ -326,7 +326,8 @@ def test_repairs_are_bounded_and_an_ambiguous_spec_changes_no_code(tmp_path, mon
     main = Path(view.values["project_root"]) / "03-code" / "app" / "main.py"
     assert len(view.gate["repairs"]) == 1 and view.gate["repairs"][0]["changed"] == []
     assert "boom" in main.read_text() and "developer" in view.gate["repair_stop"]
-    assert {"repair", "ship_anyway", "reject"} <= set(view.gate["options"]) and "approve" not in view.gate["options"]
+    assert {"repair", "reject"} <= set(view.gate["options"]) and "approve" not in view.gate["options"]
+    assert "ship_anyway" not in view.gate["options"], "a red app is never shipped"
     m.resume(run, {"action": "repair"})
     view = to_gate(m, run, "P6")
     assert len(view.gate["repairs"]) == 2 and view.gate["repairs"][-1]["changed"] == [] and "boom" in main.read_text()
@@ -339,7 +340,7 @@ def test_p6_repair_stops_when_a_round_makes_no_progress(tmp_path, monkeypatch):
     m, run, view, t = at_failing_p6(tmp_path, monkeypatch, repairable=False)  # the "repaired" entry point still raises
     [rep] = view.gate["repairs"]
     assert rep["changed"] and "no progress" in view.gate["repair_stop"]
-    assert "approve" not in view.gate["options"] and "ship_anyway" in view.gate["options"]
+    assert "approve" not in view.gate["options"] and "ship_anyway" not in view.gate["options"]
     assert any(e["kind"] == "repair_round" and e.get("stopped") for e in m.events(run))
 
 
@@ -383,16 +384,16 @@ def test_a_traceback_is_located_down_to_the_design_element(tmp_path):
         ("app/booking.py", 4, "Booking.cancel"), ("app/booking.py", 3, "Booking.cancel")]
 
 
-@pytest.mark.req("ENV-51", "ENV-60")
-def test_shipping_an_app_that_does_not_run_opens_a_ticket(tmp_path, monkeypatch):
+@pytest.mark.req("ENV-51", "ENV-02")
+def test_an_app_that_does_not_run_cannot_be_shipped_anyway(tmp_path, monkeypatch):
+    """Until 2026-12-03 "ship anyway" deployed a failing app with a bug ticket. A red app is never deployed now."""
     m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, repairable=False)
-    assert "ship_anyway" in view.gate["options"]
-    m.resume(run, {"action": "ship_anyway"})
-    view = to_gate(m, run, "P7")
-    [t] = view.gate["tickets"]
-    assert (t["kind"], t["source"], t["state"]) == ("bug", "smoke_test", "open")
-    assert "does not pass its checks" in t["text"] and "boom" in t["evidence"], "the failure is the evidence"
-    assert any(e["kind"] == "deployed" and "WITHOUT" in e["msg"] for e in m.events(run))
+    assert "ship_anyway" not in view.gate["options"] and "approve" not in view.gate["options"]
+    m.resume(run, {"action": "ship_anyway"})  # sent anyway (not through the UI): refused
+    m.wait(run)
+    v = m.view(run)
+    assert (v.status, v.gate["gate"], v.values["phase"]) == ("waiting", "P6", "P6")
+    assert not any(e["kind"] == "deployed" for e in m.events(run))
 
 
 @pytest.mark.req("ENV-42", "ENV-60")
@@ -406,10 +407,10 @@ def test_an_ambiguous_requirement_found_while_repairing_becomes_a_ticket(tmp_pat
 
 
 @pytest.mark.req("ENV-51", "ENV-41", "NFR-06")
-def test_a_failing_generated_test_is_repaired_in_p5_and_only_reported_in_p6(tmp_path):
-    """Live run 2026-12-03: P5 stopped with 10 failing tests, the developer went on, and P6 ran the same repair
-    rounds again for the same failures (25 minutes a round). Repairing tests is P5's job: P6 checks that the app is
-    deployable and reports the tests. Going on with failing tests is never silent — P5 opens a ticket for them."""
+def test_a_failing_generated_test_is_never_approved_in_p5_nor_deployed_in_p6(tmp_path):
+    """Live run 2026-12-03 (expense tracker): P5 was approved with 33 of 130 tests failing and P6 deployed it.
+    Now P5 cannot be approved while a test fails, and P6 blocks on the tests too — but repairs them only in P5
+    (P6 repeating P5's rounds took 25 minutes a round), so a test that fails in P6 sends the developer back."""
     fix = {"classification": "CODE_BUG", "explanation": "list_bookings is broken", "file": "app/booking_service.py",
            "fix": "Return the stored bookings"}
     t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
@@ -420,19 +421,30 @@ def test_a_failing_generated_test_is_repaired_in_p5_and_only_reported_in_p6(tmp_
     approve_through(m, run, ("P1", "P2", "P4"))  # the default fake: list_bookings is broken, a test fails
     view = to_gate(m, run, "P5")
     assert "no progress" in view.gate["repair"]["stopped"], "P5 tried and handed back"
-    analyses = len([c for c in t.calls if c["prompt"] == "failure.analyse"])
-    m.resume(run, {"action": "approve"})  # the developer accepts the failing test for now
-    view = to_gate(m, run, "P6")
+    assert "approve" not in view.gate["options"] and {"repair", "drop_test", "change_earlier"} <= set(view.gate["options"])
+    m.resume(run, {"action": "approve"})  # sent anyway: every module is approved, but the phase stays open
+    view = to_gate(m, run, "P5")
+    assert view.values["phase"] == "P5" and not ArtefactStore(view.values["project_root"]).load().changes, "no ticket"
+    assert any("stays open" in e["msg"] for e in m.events(run))
+
+    # green in P5, then a test fails at deployment (e.g. the environment differs): blocked, sent back to P5
+    m2 = RunManager(tmp_path / "home2", LLMClient(LLMConfig(api_key="x", mode="live",
+                    cache_path=tmp_path / "llm2.sqlite"), t), deploy_mode="local")
+    run2 = m2.start("Room booking", "Students book rooms.")
+    with using(WORKING_SERVICE):
+        approve_through(m2, run2, ("P1", "P2", "P4", "P5"))
+        view = to_gate(m2, run2, "P6")
+        assert view.gate["ok"]
+        module = Path(view.values["project_root"]) / "04-tests" / "test_req_002.py"
+        module.write_text(module.read_text() + "\n\ndef test_tst099_breaks():\n    assert False\n")
+        analyses = len([c for c in t.calls if c["prompt"] == "failure.analyse"])
+        m2.resume(run2, {"action": "retry"})
+        view = to_gate(m2, run2, "P6")
     tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
-    assert not tests["ok"] and not tests["blocking"] and view.gate["ok"], "the app runs: it is deployable"
-    assert view.gate["options"][0] == "approve" and not view.gate["repairs"], "P6 repaired nothing"
-    assert len([c for c in t.calls if c["prompt"] == "failure.analyse"]) == analyses, "no analysis in P6 either"
-    [ticket] = ArtefactStore(view.values["project_root"]).load().changes.values()
-    assert (ticket.kind, ticket.source, ticket.state) == ("bug", "test_run", "open")
-    assert "REQ-001" in ticket.text, "the ticket says which tests fail"
-    m.resume(run, {"action": "approve"})
-    view = to_gate(m, run, "P7")
-    assert any(e["kind"] == "deployed" and "the app runs" in e["msg"] for e in m.events(run))
+    assert not tests["ok"] and tests["blocking"] and not view.gate["ok"]
+    assert "approve" not in view.gate["options"] and "repair" not in view.gate["options"]
+    assert "repaired in P5" in view.gate["repair_stop"] and not view.gate["repairs"], "P6 repairs no test"
+    assert len([c for c in t.calls if c["prompt"] == "failure.analyse"]) == analyses, "no analysis in P6"
 
 
 GUESS = """import random, sys

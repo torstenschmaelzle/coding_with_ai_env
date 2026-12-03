@@ -98,3 +98,22 @@ The eighth run also showed why a round was slow. Single calls wrote 8 000–26 0
 - every attempt now has a total deadline of 180 s and is then retried;
 - OpenRouter is asked for the model's fastest host (`provider.sort = throughput`);
 - the ledger records each live call's `seconds`.
+
+## Amendment (2026-12-03, expense tracker run): no failing test is approved or deployed
+
+This replaces the part of the previous amendment that allowed going on with failing tests. In the expense-tracker run, P5 was approved with 33 of 130 tests failing (a `test_run` bug ticket was opened), and P6 deployed the app because the test check no longer blocked. The developer's rule is "no failing tests". The failure log of 2026-11-20 already records the same mistake, a non-blocking P6 test check.
+
+- **P5 is not approvable while a test fails or did not run.** The gate offers no "approve". An approve sent anyway leaves the phase open and says so. Every failing test must end in one of three ways: the code is fixed (repair, repair again), the test is fixed (ask for a change, edit), or the test is removed as wrong with a reason (`drop_test`: the function, its TestCase and its traces go; the reason is kept in `test_summary.dropped`, in the review note and in the log). If none of these is possible, the design is changed ("change an earlier phase"). No `test_run` ticket is opened any more.
+- **P6 blocks on the tests again but still does not repair them.** "generated tests pass" is blocking. If the app runs but a test fails, the series stops with "tests are repaired in P5, not here", and P6 offers no repair. "Ship anyway" is removed: a deployment is approved only when every check passes, and `commit_p6` then closes every ticket being fixed.
+
+Why the 33 tests could not be repaired. Running the generated tests and replaying the six repair rounds showed three causes:
+
+1. **The design contradicted itself** (22 failures). The class diagram declared `ExpenseService.add_expense(...) -> Expense`, and the sequence diagram had the service return a `PageView` in every branch. The same contradiction existed for `load_log` and `delete_expense`. The code followed one view, the tests both, so no code could pass. The new consistency rule **L6** (ADR 0017) catches this in P2: a return arrow that names a model type must name the type the called operation declares. On the real model it finds exactly these three operations.
+2. **Tests asserted what the design does not say** (3 failures): `assert service.log is None`, where the design types `log` as `ExpenseLog`. The TestAgent now removes an assertion that an attribute is None when the design types that attribute as never None (`env.testing.edit`). A test with nothing else to check is dropped, and both are reported.
+3. **The repair could not change a method and its callers together.** Fixing `add_expense` to return the `Expense` broke `ExpenseController.add`, which nobody changed. The round went from 33 to 43 failures and was undone, six times in a row, and the real fixes in the same file were undone with it. Four changes:
+   - the FailureAnalyst is shown where the application calls the operations in the failure;
+   - it names `also` files that must change with the fix, and they are changed in the same round;
+   - `salvage_repair` keeps or puts back such files as one unit (`together`);
+   - the next round, also after "repair again", is told what was put back and why.
+
+   A new classification, `DESIGN_CONFLICT`, opens a design ticket instead of changing code.
