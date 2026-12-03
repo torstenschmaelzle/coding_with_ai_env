@@ -6,12 +6,12 @@ Status: ✅ every requirement of the criterion is implemented and tested · 🟨
 
 | Criterion | Requirements | Implemented | Tested | Tests | Status |
 |---|---|---|---|---|---|
-| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 244 | 🟨 |
-| [C2](#c2) Alignment under change | 6 | 4 | 4 | 52 | 🟨 |
+| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 246 | 🟨 |
+| [C2](#c2) Alignment under change | 6 | 4 | 4 | 54 | 🟨 |
 | [C3](#c3) Usability | 5 | 5 | 5 | 105 | ✅ |
 | [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 56 | ✅ |
 | [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 69 | ✅ |
-| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 305 | 🟨 |
+| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 307 | 🟨 |
 | [C7](#c7) Artefact quality | 6 | 6 | 6 | 72 | ✅ |
 
 ## C1
@@ -27,9 +27,9 @@ Gaps: ENV-64 (neither implemented nor tested)
 | ENV-11 | `adapters/python/platform.py`, `agents/requirements.py`, `orchestrator/graph.py` | 18 | ✅ |
 | ENV-12 | `artefacts/ops.py`, `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/review.py`, `ui/app.py` | 23 | ✅ |
 | ENV-13 | `adapters/python/platform.py`, `agents/requirements.py` | 7 | ✅ |
-| ENV-20 | `agents/design.py`, `render/plantuml/classes.py`, `render/plantuml/component.py`, `render/plantuml/deployment.py`, `render/plantuml/domain.py`, `render/plantuml/sequence.py`, `render/plantuml/state.py`, `render/plantuml/usecase.py` | 13 | ✅ |
+| ENV-20 | `agents/design.py`, `render/plantuml/classes.py`, `render/plantuml/component.py`, `render/plantuml/deployment.py`, `render/plantuml/domain.py`, `render/plantuml/sequence.py`, `render/plantuml/state.py`, `render/plantuml/usecase.py` | 15 | ✅ |
 | ENV-21 | `render/svg.py` | 8 | ✅ |
-| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 18 | ✅ |
+| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 20 | ✅ |
 | ENV-23 | `agents/critic.py` | 14 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 24 | ✅ |
 | ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/webapi.py` | 24 | ✅ |
@@ -51,7 +51,7 @@ Gaps: ENV-64 (neither implemented nor tested), ENV-65 (neither implemented nor t
 
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
-| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 18 | ✅ |
+| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 20 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
 | ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 24 | ✅ |
 | ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 11 | ✅ |
@@ -114,9 +114,9 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | ENV-11 | `adapters/python/platform.py`, `agents/requirements.py`, `orchestrator/graph.py` | 18 | ✅ |
 | ENV-12 | `artefacts/ops.py`, `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/review.py`, `ui/app.py` | 23 | ✅ |
 | ENV-13 | `adapters/python/platform.py`, `agents/requirements.py` | 7 | ✅ |
-| ENV-20 | `agents/design.py`, `render/plantuml/classes.py`, `render/plantuml/component.py`, `render/plantuml/deployment.py`, `render/plantuml/domain.py`, `render/plantuml/sequence.py`, `render/plantuml/state.py`, `render/plantuml/usecase.py` | 13 | ✅ |
+| ENV-20 | `agents/design.py`, `render/plantuml/classes.py`, `render/plantuml/component.py`, `render/plantuml/deployment.py`, `render/plantuml/domain.py`, `render/plantuml/sequence.py`, `render/plantuml/state.py`, `render/plantuml/usecase.py` | 15 | ✅ |
 | ENV-21 | `render/svg.py` | 8 | ✅ |
-| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 18 | ✅ |
+| ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 20 | ✅ |
 | ENV-23 | `agents/critic.py` | 14 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 24 | ✅ |
 | ENV-30 | `adapters/python/__init__.py`, `agents/code.py` | 6 | ✅ |

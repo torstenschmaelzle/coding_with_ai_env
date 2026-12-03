@@ -2249,12 +2249,17 @@ def build_p1_graph(deps: Deps, checkpointer):
         touched = {c.id for c in applied.changes} | {(c.after or {}).get("component") for c in applied.changes}
         return [i for i in items if touched & set(i["ids"])]
 
-    def _revise_view(state: EnvState, store: ArtefactStore, view: str, request: str, label: str):
-        """Revise ONE view as a delta (IDs kept); its diagrams need review again. Returns the applied patch."""
+    def _revise_view(state: EnvState, store: ArtefactStore, view: str, request: str, label: str,
+                     use_cases: list[str] | None = None):
+        """Revise ONE view as a delta (IDs kept); its diagrams need review again. Returns the applied patch.
+        `use_cases` (sequences): only the sequences of those use cases are written."""
         log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
         log.log(deps.design.name, "P2", f"Updating {VIEW_TITLES[view]}: {request[:140]}", kind="item_changed")
         r = _with_retry(state, deps, f"update {view}", lambda: deps.design.revise(
-            view, store.load(), state["description"], request, None), agent=deps.design.name, phase="P2")
+            view, store.load(), state["description"], request, None, use_cases=use_cases),
+            agent=deps.design.name, phase="P2")
+        for w in r.warnings:
+            log.log(deps.design.name, "P2", f"{VIEW_TITLES[view]}: {w}", level="warning")
         try:
             applied = store.apply(r.patch)
         except PatchError as e:
@@ -2269,15 +2274,19 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def _repair(state: EnvState, store: ArtefactStore, label: str) -> list[tuple[str, object]]:
         """Each open consistency finding goes to the view where it is fixed; that view is revised once."""
-        generated = state.get("design_generated") or []
+        generated, model = state.get("design_generated") or [], store.load()
         by_view: dict[str, list[str]] = {}
-        for f in _findings(store.load(), generated):
+        missing: list[str] = []  # use cases without a sequence: only theirs are written (live run 2026-12-03:
+        for f in _findings(model, generated):  # an unscoped repair rewrote every sequence and deleted two)
             if FIXED_IN.get(f.rule) in generated:
                 by_view.setdefault(FIXED_IN[f.rule], []).append(f.message)
+                if f.rule == "COV-UC":
+                    missing += [i for i in f.ids if i in model.use_cases]
         out = []
         for view in [v for v in VIEWS if v in by_view]:
+            only = sorted(set(missing)) if view == "sequences" and missing else None
             applied = _revise_view(state, store, view, "Make this view consistent with the rest of the design: "
-                                   + "; ".join(by_view[view]), f"{label} — consistency")
+                                   + "; ".join(by_view[view]), f"{label} — consistency", use_cases=only)
             if applied and applied.changes:
                 out.append((view, applied))
         return out
