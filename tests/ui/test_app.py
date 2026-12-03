@@ -294,8 +294,18 @@ def test_a_consistency_finding_is_shown_on_its_diagram_with_accept(tmp_path):
     view = to_gate(m, run, "P2")
     uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
     assert uc["status"] == "finding" and {f["rule"] for f in uc["findings"]} >= {"COV-UC", "L5"}
-    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    client = TestClient(create_app(m))
+    panel = client.get(f"/runs/{run}/panel").text
     assert "Consistency COV-UC:" in panel and 'value="accept_finding"' in panel
+    # the button's form, as the browser sends it (2026-12-03: the finding was dropped, so accepting always failed)
+    f = next(f for f in uc["findings"] if f["rule"] == "COV-UC")
+    r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint},
+                    data={"action": "accept_finding", "item": "use_case", "finding": f["key"],
+                          "feedback": "no sequence needed for this actor"})
+    assert r.status_code == 200
+    view = to_gate(m, run, "P2")
+    uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
+    assert f["key"] not in {x["key"] for x in uc.get("findings", [])}, "the finding is accepted"
 
 
 @pytest.mark.req("ENV-23", "ENV-03", "ENV-06")
