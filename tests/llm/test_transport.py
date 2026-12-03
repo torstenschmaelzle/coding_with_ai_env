@@ -164,3 +164,15 @@ def test_openrouter_is_asked_for_the_fastest_host_of_the_model():
 
     transport(handler).complete("deepseek/x", [], 0, True)
     assert seen["provider"] == {"sort": "throughput"}
+
+
+@pytest.mark.req("ENV-05")
+def test_a_compressed_answer_is_read_once_and_decoded_once():
+    """Live run 9 (2026-12-03): OpenRouter answers gzip; the deadline reader decoded it and then handed the decoded
+    body on with `content-encoding: gzip`, so it was decoded twice — every call failed with DecodingError."""
+    import gzip
+    body = json.dumps({"choices": [{"message": {"content": '{"ok": true}'}}],
+                       "usage": {"prompt_tokens": 2, "completion_tokens": 3}}).encode()
+    c = transport(lambda r: httpx.Response(200, headers={"content-encoding": "gzip"},
+                                           content=gzip.compress(body))).complete("m", [], 0, True)
+    assert (c.text, c.prompt_tokens, c.completion_tokens) == ('{"ok": true}', 2, 3)

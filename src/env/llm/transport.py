@@ -80,11 +80,12 @@ class OpenRouterTransport:
         start = self._clock()
         with self._client.stream("POST", self._url, json=body, headers=self._headers) as r:
             chunks = []
-            for chunk in r.iter_bytes():
+            for chunk in r.iter_bytes():  # decoded (gzip) here: the Response below must not decode it again
                 chunks.append(chunk)
                 if self._clock() - start > self._deadline:
                     raise Deadline(f"no complete answer within {self._deadline:.0f} s")
-            return httpx.Response(r.status_code, headers=r.headers, content=b"".join(chunks), request=r.request)
+            headers = [(k, v) for k, v in r.headers.multi_items() if k.lower() not in ("content-encoding", "content-length")]
+            return httpx.Response(r.status_code, headers=headers, content=b"".join(chunks), request=r.request)
 
     def _body(self, model: str, messages: list[dict], temperature: float, reasoning: str | None) -> dict:
         # the fastest host of the model: DeepSeek on its slowest OpenRouter hosts wrote ~10 tokens/s, so one repair
