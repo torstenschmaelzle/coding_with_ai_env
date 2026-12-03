@@ -7,7 +7,7 @@
     {% endfor %}
   </nav>
   <div class="split">
-    <div id="diagram{{ uid }}" {% if diagrams %}hx-get="/runs/{{ rid }}/diagram?key={{ diagrams[0][0]|urlencode }}" hx-trigger="load"{% endif %}>
+    <div id="diagram{{ uid }}" {% if diagrams %}hx-target="this" hx-get="/runs/{{ rid }}/diagram?key={{ diagrams[0][0]|urlencode }}" hx-trigger="load"{% endif %}>
       {% if not diagrams %}<p class="muted">No diagrams yet.</p>{% endif %}</div>
     <aside id="element" class="element"><p class="muted">Click an element in a diagram to see its traces.</p></aside>
   </div>

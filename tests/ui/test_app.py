@@ -525,3 +525,44 @@ def test_an_adapted_requirement_shows_what_was_asked_and_what_is_built(tmp_path)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert 'class="chip flag adapted">adapted<' in html
     assert "Adapted to what this environment can build" in html and "Built instead:" in html
+
+
+def _loaders_without_own_target(html: str) -> list[str]:
+    """Elements that load themselves (hx-get, hx-trigger with `load`) inside an ancestor with hx-target but without a
+    hx-target of their own: htmx inherits the ancestor's target, so the response replaces the ancestor's target."""
+    from html.parser import HTMLParser
+    void = {"input", "br", "img", "meta", "link", "hr", "source", "col", "area", "base", "wbr", "embed", "track"}
+    bad, stack = [], []
+
+    class P(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            inherited = any(t for _, t in stack)
+            if "hx-get" in a and "load" in (a.get("hx-trigger") or "") and "hx-target" not in a and inherited:
+                bad.append(f"<{tag} hx-get={a['hx-get']}>")
+            if tag not in void:
+                stack.append((tag, a.get("hx-target")))
+
+        def handle_endtag(self, tag):
+            for i in range(len(stack) - 1, -1, -1):
+                if stack[i][0] == tag:
+                    del stack[i:]
+                    break
+    P().feed(html)
+    return bad
+
+
+@pytest.mark.req("ENV-05", "ENV-60")
+def test_a_diagram_or_code_view_that_loads_itself_never_replaces_the_gate(tmp_path):
+    """Live run 2026-12-04 (Kaffeekasse): at P3 the diagram box loaded itself with hx-get but no hx-target, inherited
+    the form's hx-target="#panel", and the first diagram replaced the whole review — findings and buttons gone."""
+    from tests.orchestrator.test_p3_flow import ASSESS, FINDINGS, NONE, WITH_CANCEL, at_p3
+    from tests.orchestrator.test_p6_flow import at_p6_gate
+    from tests.fakes_design import CLASSES
+    m, run, _, _ = at_p3(tmp_path / "p3", {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
+                                           "design.classes": [CLASSES, WITH_CANCEL]})
+    p3 = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert 'hx-get="/runs/' in p3 and "diagram?key=" in p3, "the P3 gate shows the design"
+    m6, run6, _ = at_p6_gate(tmp_path / "p6")
+    p6 = TestClient(create_app(m6)).get(f"/runs/{run6}/panel").text
+    assert _loaders_without_own_target(p3) == [] and _loaders_without_own_target(p6) == []
