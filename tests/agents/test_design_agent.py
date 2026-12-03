@@ -125,3 +125,20 @@ def test_a_revision_keeps_only_the_focused_use_case_per_call(store, tmp_path, sc
     assert sorted((s.use_case, s.name) for s in after.sequences.values()) == \
         [("UC-001", "Book room"), ("UC-002", "Cancel booking")], "no near-duplicate sequences"
     assert any("other use case" in w for w in r.warnings)
+
+
+@pytest.mark.req("ENV-20", "ENV-24")
+def test_a_class_may_point_at_an_enumeration_and_a_bad_end_says_what_it_is():
+    """Live run 2026-12-03: `association C1–E1: unknown class, dropped` — E1 was the Category enumeration, and a
+    class → enum line was refused although enums are drawn in the same diagram."""
+    from env.agents.design import ClassDraft, DAssoc, DClass, DEnum, build_classes
+    from env.artefacts.model import ProjectModel
+    d = ClassDraft(enums=[DEnum(key="E1", name="Category", literals=["FOOD", "FUN"])],
+                   classes=[DClass(key="C1", name="Expense"), DClass(key="C2", name="CategoryTotal")],
+                   associations=[DAssoc(source="C1", target="E1", kind="dependency"),
+                                 DAssoc(source="CategoryTotal", target="Category"),
+                                 DAssoc(source="C1", target="X9")])
+    b = build_classes(d, ProjectModel.empty("x"))
+    ends = [(o.fields["source"], o.fields["target"]) for o in b.ops if o.kind == "association"]
+    assert ends == [("$cls_C1", "$enm_E1"), ("$cls_C2", "$enm_E1")]
+    assert b.warnings == ["association C1–X9: X9 is no class or enumeration of the draft, dropped"]

@@ -226,3 +226,37 @@ def test_a_p7_design_ticket_without_a_target_is_worked_as_a_design_change_set(tm
     ticket = ArtefactStore(root).load().changes["CR-001"]
     assert ticket.state == "closed" and ticket.commit
     assert not open_findings(root)
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "ENV-02")
+def test_a_design_ticket_that_changes_nothing_comes_back_to_the_developer_with_the_reason(tmp_path):
+    """Live run 2026-12-03: CR-002 (opened by the FailureAnalyst) changed nothing — the DesignAgent found the design
+    consistent — yet the run waited at a P2 gate with nothing marked and the ticket said "fixing". It now goes
+    back to the queue, open, with the DesignAgent's reason; the developer closes or rewrites it."""
+    m, run, t = start(tmp_path, phases=("P1", "P2", "P4", "P5", "P6", "P7"), **{
+        "design.classes": [CLASSES], "design.check": [NONE], "design.domain": [DOMAIN],
+        "design.assess": [{"reason": "SEQ-002 already shows the error branch; nothing is inconsistent", "views": []}],
+        "design.deployment": [DEPLOYMENT], "code.entrypoint": [ENTRY]})
+    approve_through(m, run, ("P2", "P4", "P5"))
+    view = to_gate(m, run, "P6")
+    m.resume(run, {"action": "approve"})
+    to_gate(m, run, "P7")
+    root = view.values["project_root"]
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "design"}, "feedback": "SEQ-002 contradicts REQ-014"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P7")
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    assert ticket.state == "open" and "changed nothing" in ticket.history[-1].note
+    assert "SEQ-002 already shows the error branch" in ticket.history[-1].note
+    assert "CR-001 changed nothing in the design" in view.gate["notice"] and "reject it to close it" in view.gate["notice"]
+    assert view.values["phase"] == "P7" and not view.values.get("ticket")
+
+
+@pytest.mark.req("ENV-02", "ENV-62")
+def test_while_a_ticket_is_worked_the_design_gate_shows_no_warnings_from_the_first_design():
+    from env.orchestrator.graph import gate_views
+    views = [{"view": "classes", "title": "Design classes", "warnings": ["association C1–E1: unknown class, dropped"]}]
+    assert gate_views({"design_views": views})[0]["warnings"], "the first design pass shows its warnings"
+    assert gate_views({"design_views": views, "ticket": "CR-002"})[0]["warnings"] == [], "a ticket: not its warnings"
+    assert views[0]["warnings"], "the stored views keep them"

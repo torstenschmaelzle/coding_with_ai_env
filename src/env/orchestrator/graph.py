@@ -114,6 +114,7 @@ class EnvState(TypedDict, total=False):
     test_repaired_code: dict  # P5: path in 03-code -> what a P5 repair changed; reviewed at the P5 gate
     ticket: str | None  # P7: the ticket being worked on (CR-…)
     p7_next: str  # where p7_apply goes: p7_gate | change_request | code_gate | bug_reproduce | deploy (after undo)
+    design_reason: str  # the DesignAgent's reason for its last design change set (shown when it changes nothing)
     p7_notice: str  # why the last P7 action was refused (an undo that would drop later work), shown at the gate
     bug_next: str  # where the bug path goes: bug_fix | code_gate | p7_gate
     ticket_stage: str  # ADR 0016: "" | requirements (change set in P1) | design (marked, P2 onwards)
@@ -481,6 +482,14 @@ def glue_files(code_root: Path, designed: set[str]) -> dict[str, str]:
                 GLUE_PATHS.match(rel) or rel == "requirements.txt"):
             out[rel] = f.read_text(encoding="utf-8", errors="replace")
     return out
+
+
+def gate_views(state: dict) -> list[dict]:
+    """The generated views for the P2 gate. Their warnings come from the view's first generation; while a ticket is
+    worked they are history, not the ticket's (live run 2026-12-03: CR-002 changed nothing, yet the gate said
+    "2 reference(s) the agent got wrong were dropped" from the start of the run)."""
+    views = state.get("design_views") or []
+    return [{**v, "warnings": []} for v in views] if state.get("ticket") else views
 
 
 def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
@@ -1000,7 +1009,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         generated = state.get("design_generated") or []
         items = p2_items(model, generated, state.get("review_notes"), _marks(state), state.get("design_conflicts"),
                          _findings(model, generated))
-        reply = interrupt({"gate": "P2", "phase": "P2", "views": state.get("design_views", []),
+        reply = interrupt({"gate": "P2", "phase": "P2", "views": gate_views(state),
                            "items": items,
                            # a diagram change not yet approved can be undone with everything it changed (ADR 0017)
                            "revertable": [i["key"] for i in items if i["status"] != "approved"
@@ -2340,7 +2349,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         tickets.add_marks(store, cid, {}, impact_summary=summary, impact=sorted(marks))
         log.log("orchestrator", "P2", f"Impact of {cid}: {summary}", kind="impact")
         return {**prop, "review_notes": {**notes, **(prop.get("review_notes") or {})}, "design_conflicts": conflicts,
-                "ticket": cid, "ticket_stage": state.get("ticket_stage") or "review"}
+                "ticket": cid, "ticket_stage": state.get("ticket_stage") or "review", "design_reason": reason or ""}
 
     # ------------------------------------------------------------------ P3 design critique (ADR 0020)
     def _after_p3() -> str:
@@ -2449,6 +2458,15 @@ def build_p1_graph(deps: Deps, checkpointer):
         t = store.load().changes[cid]
         tickets.set_state(store, cid, "fixing", "design change set over the whole design")
         upd = _design_change_set(state, store, None, t.text, [], cid)
+        if not store.load().changes[cid].impact:  # nothing changed: no empty P2 review (live run 2026-12-03)
+            why = (upd.get("design_reason") or "no view needs to change").strip()
+            tickets.set_state(store, cid, "open", f"the DesignAgent changed nothing: {why}")
+            deps.events(state["run_id"]).log(deps.design.name, "P7", f"{cid}: no design change — {why[:300]}",
+                                             kind="ticket_status")
+            return {**{k: v for k, v in upd.items() if k not in ("ticket", "ticket_stage")}, "ticket": None,
+                    "ticket_stage": "", "phase": "P7",
+                    "p7_notice": f"{cid} changed nothing in the design: {why[:400]} — reject it to close it, or open a "
+                                 "ticket on a specific diagram or requirement."}
         return {**upd, "ticket": cid, "phase": "P2", "ticket_stage": "review"}
 
     def _ticket_impact(state: EnvState, store: ArtefactStore) -> dict:
@@ -2746,7 +2764,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                             ["p7_gate", "change_request", "code_gate", "bug_reproduce", "ticket_assess",
                              "design_ticket", "deploy", "llm_error"])
     g.add_node("design_ticket", _guarded("design_ticket", design_ticket))
-    g.add_conditional_edges("design_ticket", _or_error(lambda s: "design_gate"), ["design_gate", "llm_error"])
+    g.add_conditional_edges("design_ticket", _or_error(lambda s: "p7_gate" if s.get("phase") == "P7" else "design_gate"),
+                            ["design_gate", "p7_gate", "llm_error"])
     g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
                                                        or "p7_gate"), ["ticket_ask", "gate", "p7_gate", "design_gate",
                                                                        "llm_error"])

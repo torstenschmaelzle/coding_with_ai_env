@@ -410,8 +410,11 @@ def build_classes(d: ClassDraft, m: ProjectModel) -> Build:
                 b.link(_handle("op", f"{c.key}_{j}"), rid, "realises", f"{c.name}.{o.name} realises {rid}")
     for i, a in enumerate(d.associations):
         src, tgt = classes.get(a.source) or by_name.get(_norm(a.source)), classes.get(a.target) or by_name.get(_norm(a.target))
-        if not src or not tgt or not src.startswith("$cls") or not tgt.startswith("$cls"):
-            b.warnings.append(f"association {a.source}–{a.target}: unknown class, dropped")
+        # a class may point at an enumeration (Expense → Category); live run 2026-12-03 dropped those as "unknown"
+        bad = next((end for end, h in ((a.source, src), (a.target, tgt)) if not h), None)
+        if bad or not src.startswith("$cls") or not tgt.startswith(("$cls", "$enm")):
+            b.warnings.append(f"association {a.source}–{a.target}: " + (
+                f"{bad} is no class or enumeration of the draft" if bad else "it must start at a class") + ", dropped")
             continue
         b.add("association", f"$asc_{i}", {"name": a.label or f"{a.source}-{a.target}", "kind": a.kind, "source": src,
                                           "target": tgt, "label": a.label, "mult_source": a.mult_source,
