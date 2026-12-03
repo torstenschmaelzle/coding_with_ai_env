@@ -459,37 +459,54 @@ def test_a_fix_and_the_callers_it_needs_are_changed_in_the_same_round(tmp_path, 
     assert "Where the application calls these operations" in analyse
 
 
-@pytest.mark.req("ENV-42", "NFR-06")
-def test_files_changed_for_one_fix_are_kept_or_put_back_together(tmp_path):
-    """Half of a coordinated change breaks what the other half fixes: salvage never keeps one half alone."""
-    from env.orchestrator.graph import salvage_repair, save_before_repair
+def _salvage_project(tmp_path, files):
+    from env.orchestrator.graph import save_before_repair
     code, model = tmp_path / "03-code" / "app", tmp_path / "model"
     for d in (code, model, tmp_path / "04-tests"):
-        d.mkdir(parents=True)
+        d.mkdir(parents=True, exist_ok=True)
     (model / "model.json").write_text("{}")
-    for f in ("service.py", "controller.py", "other.py"):
+    for f in files:
         (code / f).write_text("old")
     save_before_repair(tmp_path)
-    for f in ("service.py", "controller.py", "other.py"):
+    for f in files:
         (code / f).write_text("new")
+    return code
 
-    def score():  # 33 before; the pair: 30. File by file, putting the service back alone would look better (29)
-        s, c = ((code / f).read_text() == "new" for f in ("service.py", "controller.py"))  # — and leave a
-        n = 30 if s and c else 31 if s else 29 if c else 33  # controller written for a service that is not there
-        return [0, n + 2 * ((code / "other.py").read_text() == "new")]
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_files_changed_for_one_fix_can_be_put_back_together(tmp_path):
+    """A fix and its callers: each half alone is worse than the pair, the pair is worse than before. File by file
+    nothing is put back (every single revert looks worse) and the round stays worse; as one unit it goes back."""
+    from env.orchestrator.graph import salvage_repair
+    code = _salvage_project(tmp_path, ("service.py", "controller.py"))
+
+    def score():  # before: 33; the pair: 35; service alone: 40; controller alone: 38
+        s, c = ((code / f).read_text() == "new" for f in ("service.py", "controller.py"))
+        return [0, 35 if s and c else 40 if s else 38 if c else 33]
 
     pair = ["03-code/app/controller.py", "03-code/app/service.py"]
+    assert salvage_repair(tmp_path, score, None) == ([0, 35], []), "file by file: stuck at worse"
     kept, reverted = salvage_repair(tmp_path, score, [pair])
-    assert kept == [0, 30] and reverted == ["03-code/app/other.py"]
-    assert (code / "service.py").read_text() == (code / "controller.py").read_text() == "new", "kept as one"
-    (code / "service.py").write_text("old")
-    (code / "controller.py").write_text("old")
-    save_before_repair(tmp_path)
-    (code / "service.py").write_text("new")
-    (code / "controller.py").write_text("new")
-    (code / "other.py").write_text("new")
-    _, reverted = salvage_repair(tmp_path, score, None)  # without the pair: file by file, as before
-    assert reverted == ["03-code/app/other.py", "03-code/app/service.py"], "the half the grouping prevents"
+    assert kept == [0, 33] and reverted == ["03-code/app/controller.py + 03-code/app/service.py"]
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_good_file_in_a_group_that_hurts_is_kept(tmp_path):
+    """Live run 2026-12-03 (Claude): the fixes of one round were linked into one unit (controller + service +
+    main.py); the unit made it worse (111 → 87 passing) and was put back whole — with main.py's correct fix of the
+    missing `formatted_total`. Each file of the unit is tried on its own too; the best result is kept."""
+    from env.orchestrator.graph import salvage_repair
+    code = _salvage_project(tmp_path, ("service.py", "controller.py", "main.py"))
+
+    def score():  # 15 before; main.py's fix: -2; the service/controller change: +26
+        s, c, m = ((code / f).read_text() == "new" for f in ("service.py", "controller.py", "main.py"))
+        return [0, 15 - 2 * m + 13 * s + 13 * c]
+
+    group = ["03-code/app/controller.py", "03-code/app/main.py", "03-code/app/service.py"]
+    kept, reverted = salvage_repair(tmp_path, score, [group])
+    assert kept == [0, 13], "main.py's fix stays"
+    assert (code / "main.py").read_text() == "new" and (code / "service.py").read_text() == "old"
+    assert (code / "controller.py").read_text() == "old"
 
 
 @pytest.mark.req("ENV-42", "ENV-22", "NFR-06")
@@ -521,3 +538,51 @@ def test_after_a_change_was_put_back_the_next_round_is_told_why(tmp_path, monkey
     assert len(analyses) == first + 1
     assert "the change to 03-code/app/booking_service.py was undone because it made MORE tests fail" in analyses[-1]
     assert "was undone" not in analyses[0], "the first round had nothing to report"
+    assert "Already tried for these failures and put back" in analyses[-1]
+    assert "- app/booking_service.py: Return the stored bookings" in analyses[-1], "the fix not to propose again"
+    rejected = Path(view.values["project_root"]) / ".env-run" / "rejected" / "03-code" / "app" / "booking_service.py"
+    assert rejected.is_file(), "the code that was put back stays readable"
+    broke = view.gate["repair"]["earlier"][0]["broke"]["03-code/app/booking_service.py"]
+    assert broke and broke[0].startswith("TST-002"), "it says which passing test the undone fix broke"
+    assert "these tests that passed before failed" in analyses[-1] and "TST-002" in analyses[-1]
+    assert analyses[-1].index("Already tried") < analyses[-1].index("What failed"), "its own section, never cut off"
+    assert ".py:" not in broke[0] and "DID NOT RAISE" in broke[0], "what was wrong, not file:line"
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_after_a_file_was_put_back_its_fixes_run_one_at_a_time():
+    """Live run 2026-12-03 (Claude): load_log's correct fix and a wrong build_page fix were merged into the same
+    file; the file went back as a whole, round after round. After a put-back, one fix per file per round."""
+    from env.orchestrator.graph import plan_fixes, repair_stop
+    load = {"key": "test_req_008.py", "tests": ["T1", "T2", "T3"], "action": "change 03-code/app/service.py"}
+    page = {"key": "test_req_007.py", "tests": ["T4"], "action": "change 03-code/app/service.py"}
+    api = {"key": "test_req_012.py", "tests": ["T5"], "action": "change 03-code/app/main.py"}
+    planned = [(page, {"app/service.py": "build_page: empty totals on error"}),
+               (load, {"app/service.py": "load_log: keep the log", "app/controller.py": "catch DataFileError"}),
+               (api, {"app/main.py": "add formatted_total"})]
+    fixes, together, deferred = plan_fixes(planned, set())
+    assert len(fixes["app/service.py"]) == 2 and deferred == 0, "nothing was put back: every fix runs"
+    fixes, together, deferred = plan_fixes(planned, {"app/service.py"})
+    assert fixes["app/service.py"] == ["load_log: keep the log"], "the group with the most failing tests first"
+    assert fixes["app/main.py"] == ["add formatted_total"], "other files are not held back"
+    assert together == [["03-code/app/service.py", "03-code/app/controller.py"]] and deferred == 1
+    assert page["action"].startswith("next round:")
+    groups = [{"key": k, "count": 1} for k in ("test_req_007.py", "test_req_008.py")]
+    same = {"round": 1, "before": sorted([g["key"], 1] for g in groups), "groups": [], "deferred": 1}
+    assert repair_stop(groups, [same], 4) is None, "a fix still waits: not 'no progress'"
+    assert "no progress" in repair_stop(groups, [{**same, "deferred": 0}], 4)
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_round_that_died_before_it_was_judged_is_rolled_back(tmp_path):
+    """Live run 2026-12-03: the server stopped in the middle of a repair round; its half-done code stayed on disk,
+    the next round took it as its "before", and the undo restored 41 failing tests instead of 14."""
+    from env.orchestrator.graph import close_round, rollback_interrupted, save_before_repair
+    code = _salvage_project(tmp_path, ("service.py",))  # snapshot "old", then the round wrote "new" …
+    assert rollback_interrupted(tmp_path), "… and was never judged: rolled back"
+    assert (code / "service.py").read_text() == "old"
+    assert not rollback_interrupted(tmp_path), "only once"
+    save_before_repair(tmp_path)
+    (code / "service.py").write_text("judged")
+    close_round(tmp_path)  # the round finished: what it kept stays
+    assert not rollback_interrupted(tmp_path) and (code / "service.py").read_text() == "judged"

@@ -117,3 +117,15 @@ Why the 33 tests could not be repaired. Running the generated tests and replayin
    - the next round, also after "repair again", is told what was put back and why.
 
    A new classification, `DESIGN_CONFLICT`, opens a design ticket instead of changing code.
+
+### Addendum (same day, live run on Claude Sonnet 5.5): why the repairs never converged
+
+The expense tracker was run again (L6 fixed the design in P2). Before any repair, 25 of 128 tests failed. The repairs then went 25 → 15 and stopped. Each round broke 25–30 tests that had passed, and every change was put back. Reading the rounds showed five causes, all in the environment:
+
+1. **A repair rewrote the whole file from the empty design skeleton.** `fill_class` got `scaffold(model)[rel]` and never saw the current code, so every method was written anew. The entry point was regenerated the same way. Now every change path (P4 change, P5/P6 repair, P7 code ticket, P7 bug fix) starts from the current code: `CodeAgent.change_class` returns only the methods it changes, `entrypoint(current=…)` sees the current glue files, and `requirements.txt` stays unless a dependency changes. With this alone the series went 41 → 14 → 4 → 3.
+2. **The analyst could not read code.** A test that fails on an assertion has no application frame, and `locate_symbol` returned only line numbers for a file, a location or a name. Now the analyst gets the code of the operations the failing tests call, and `locate_symbol` returns source.
+3. **What was tried got lost.** The "already tried" note was put in front of the failure text and cut off by `failure[-3000:]`. The prompt stayed the same, and the cache answered with the same fix. Now it has its own prompt section, and it names the tests each put-back fix broke (`broken_by`: the rejected files, kept in `.env-run/rejected/`, are swapped in for one test run). With this the analyst found a fix that keeps both sides passing (124 of 125) and classified the last test as a `DESIGN_CONFLICT` (design ticket).
+4. **Salvage granularity.** Coordinated files (`together`) are tried as a whole and in every subset (up to 4 files), and the best result is kept. After a file was put back, its fixes run one per round (`plan_fixes`), so a wrong fix no longer takes the right ones in the same file with it.
+5. **An interrupted round was taken as "before".** The server stopped mid-round, and the next round snapshotted the half-done code. A `ROUND-OPEN` marker now rolls such a round back first.
+
+Two tests were removed as wrong, with the reason recorded at the P5 gate. TST-068 contradicts REQ-011. TST-066 expects a corrupt file to show no error and contradicts REQ-014; design ticket CR-002 tracks the SEQ-002 branch it came from. Result: 124 of 124 pass, and the app is deployed. Both wrong tests came from the test planner combining sequence branches into scenarios that cannot happen; that is open.

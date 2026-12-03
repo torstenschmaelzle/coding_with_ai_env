@@ -310,7 +310,7 @@ def test_a_failing_deployment_is_repaired_inside_p6(tmp_path, monkeypatch):
     assert "app/main.py:1" in analyse and "RuntimeError: boom" in analyse, "the traceback was located"
     [rep] = view.gate["repairs"]
     assert (rep["round"], rep["groups"][0]["classification"]) == (1, "CODE_BUG")
-    assert rep["changed"] == ["03-code/app/main.py", "03-code/requirements.txt"]
+    assert rep["changed"] == ["03-code/app/main.py"], "requirements.txt is kept: the repair named no dependency"
     assert view.gate["ok"] and view.gate["options"][0] == "approve", "the repaired app runs"
     kinds = [e["kind"] for e in m.events(run)]
     assert "repair_round" in kinds and "check_failed" in kinds
@@ -508,13 +508,15 @@ def test_a_health_check_is_always_a_path(given, path):
 @pytest.mark.req("ENV-42", "ENV-51", "NFR-06")
 def test_a_p6_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypatch):
     """Same live run in P6: a round broke tests that had passed (105 → 61). It is undone and checked again."""
-    from tests.fakes_code import SERVICE
+    from tests.fakes_code import WORKING_SERVICE
     analysis = dict(ANALYSIS, file="app/booking_service.py", explanation="BookingService breaks the start",
                     fix="rewrite it")
+    wrong = {**WORKING_SERVICE, "methods": [*[x for x in WORKING_SERVICE["methods"] if x["name"] != "list_bookings"],
+                                            {"name": "list_bookings", "body": "return []"}]}
     m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, analysis)
     root = Path(view.values["project_root"])
     good = (root / "03-code" / "app" / "booking_service.py").read_text()
-    with using(SERVICE):  # the "repair" writes the broken list_bookings: a generated test fails as well
+    with using(wrong):  # the "repair" writes a wrong list_bookings (valid Python): a generated test fails as well
         m.resume(run, {"action": "repair"})
         view = to_gate(m, run, "P6")
     assert "no progress" in view.gate["repair_stop"], "the broken file was put back: the same failure as before"

@@ -76,3 +76,26 @@ def test_the_callers_of_an_operation_are_found_but_not_its_definition(tmp_path):
     files = ["app/controller.py", "app/service.py"]
     assert callers(tmp_path, {"add_expense"}, files) == ["app/controller.py:3: return self.service.add_expense(a)"]
     assert callers(tmp_path, set(), files) == []
+
+
+@pytest.mark.req("ENV-42")
+def test_an_assertion_failure_without_a_traceback_still_shows_the_analyst_the_code_it_tests(tmp_path):
+    """Live run 2026-12-03: the tests failed on assertions (no application frame), so the analyst saw "(no
+    application frame)" and guessed at `load_log` for three rounds. It now gets the code of the called operations."""
+    from env.agents.failure import FailureAnalyst
+    from env.artefacts.model import DesignClass, Operation, ProjectModel
+    from tests.fakes import scripted_llm
+    app = tmp_path / "03-code" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "service.py").write_text("class Service:  # trace: CLS-001\n    def load_log(self):  # trace: OP-001\n"
+                                    "        self.log = []  # throws the injected log away\n        return None\n")
+    m = ProjectModel.empty("x")
+    m.classes["CLS-001"] = DesignClass(id="CLS-001", name="Service", operations=[Operation(id="OP-001", name="load_log")])
+    llm, t = scripted_llm(tmp_path, {"failure.analyse": [{"classification": "CODE_BUG", "explanation": "e",
+                                                          "file": "app/service.py", "fix": "f"}]})
+    failure = ("TST-001 — keeps the injected log (failed):\n    s.load_log()\n>   assert s.log == [1]\n"
+               "E   assert [] == [1]\n04-tests/test_req_001.py:9: AssertionError")
+    FailureAnalyst(llm).analyse(m, tmp_path, failure, "P5")
+    prompt = t.calls[0]["messages"][1]["content"]
+    assert "Service.load_log, called by the test" in prompt and "throws the injected log away" in prompt

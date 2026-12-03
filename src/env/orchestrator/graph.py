@@ -15,6 +15,7 @@ import json
 import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
+from itertools import combinations
 from dataclasses import dataclass, replace
 from pathlib import Path
 from typing import Callable, TypedDict
@@ -22,7 +23,7 @@ from typing import Callable, TypedDict
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
-from env.adapters.python import PythonAdapter
+from env.adapters.python import GLUE_PATHS, PythonAdapter
 from env.agents.code import CodeAgent, CodeResult
 from env.agents.critic import DesignCritic
 from env.agents.failure import FailureAnalyst, locate
@@ -294,6 +295,61 @@ def save_before_repair(root: Path) -> None:
             shutil.copytree(Path(root) / rel, snap / rel, ignore=shutil.ignore_patterns("__pycache__"))
     (snap / "model").mkdir(parents=True, exist_ok=True)
     shutil.copy2(Path(root) / "model" / "model.json", snap / "model" / "model.json")
+    (snap / ROUND_OPEN).write_text("a repair round is changing the project", encoding="utf-8")
+
+
+ROUND_OPEN = "ROUND-OPEN"  # in the snapshot while a round's changes are not judged yet
+
+
+def close_round(root: Path) -> None:
+    """The round's changes are judged (kept, partly put back or undone): nothing to roll back any more."""
+    (Path(root) / REPAIR_SNAPSHOT / ROUND_OPEN).unlink(missing_ok=True)
+
+
+def _assertion(message: str | None) -> str:
+    """The line of a pytest failure that says what was wrong (`E   assert [] == [...]`), not where."""
+    lines = [l.strip() for l in (message or "").splitlines() if l.strip()]
+    e = [l for l in lines if l.startswith("E ")]
+    return (e[0][1:].strip() if e else lines[-1] if lines else "")[:200]
+
+
+def broken_by(root: Path, reverted: list[str], limit: int = 8) -> dict[str, list[str]]:
+    """Which tests that pass now failed with each change salvage put back: the rejected files (kept in
+    .env-run/rejected) are swapped in for one test run each. Live run 2026-12-03: the analyst proposed the same fix
+    three times — it knew it had been undone, not which tests it broke, so it could not find a fix for both."""
+    root, kept, out = Path(root), Path(root) / REPAIR_SNAPSHOT.parent / "rejected", {}
+    now = {c.name: c for c in run_tests(root).cases}
+    for unit in reverted:
+        files = [f for f in unit.split(" + ") if (kept / f).is_file()]
+        if not files or unit == "the rewritten tests":
+            continue
+        mine = {f: (root / f).read_bytes() if (root / f).is_file() else None for f in files}
+        try:
+            for f in files:
+                (root / f).write_bytes((kept / f).read_bytes())
+            cases = run_tests(root).cases
+        finally:
+            for f, data in mine.items():
+                if data is None:
+                    (root / f).unlink(missing_ok=True)
+                else:
+                    (root / f).write_bytes(data)
+        out[unit] = [f"{c.tst or c.name}: {_assertion(c.message) or c.outcome}"
+                     for c in cases if c.outcome in ("failed", "error")
+                     and now.get(c.name) is not None and now[c.name].outcome == "passed"][:limit]
+    return out
+
+
+def rollback_interrupted(root: Path) -> bool:
+    """A round that died before its changes were judged (the server stopped mid-round) left them on disk; the run
+    continues from the checkpoint before that round, so the project goes back to the snapshot first. Live run
+    2026-12-03: the next round took the half-done round's code as its "before", and the undo restored 41 failing
+    tests instead of 14."""
+    if not (Path(root) / REPAIR_SNAPSHOT / ROUND_OPEN).exists():
+        return False
+    undo_repair(root)
+    close_round(root)
+    return True
 
 
 def undo_repair(root: Path) -> None:
@@ -350,14 +406,28 @@ def salvage_repair(root: Path, score: Callable[[], list[int]],
     best, reverted = list(score()), []
     for unit in units if units and any(best) else []:
         mine = {f: (root / f).read_bytes() for f in unit if (root / f).is_file()}
-        put(reference, unit)
-        now = list(score())
-        if tuple(now) < tuple(best):
-            best = now
-            reverted.append("the rewritten tests" if f"{TEST_DIR}/" in unit[0] or unit[0].startswith("model/")
-                            else " + ".join(unit))
-        else:
-            put(mine, unit)
+        # which part of the unit to put back: the whole unit, or only some of its files (a group of linked
+        # fixes may hold one that helps — live run 2026-12-03: main.py's correct fix went back with the rest)
+        tests_unit = any(f.startswith(f"{TEST_DIR}/") or f.startswith("model/") for f in unit)
+        parts = [unit] if tests_unit else \
+            [list(c) for n in range(1, len(unit) + 1) for c in combinations(unit, n)] if len(unit) <= 4 \
+            else [unit, *([f] for f in unit)]  # tests and model hold the same TST elements: never split
+        choice = None
+        for part in parts:  # fewest files first: of equally good choices, the one keeping the most changes
+            put(reference, part)
+            now = list(score())
+            put(mine, part)
+            if tuple(now) < tuple(best):
+                best, choice = now, part
+        if choice:
+            kept = root / REPAIR_SNAPSHOT.parent / "rejected"  # what was put back stays readable for diagnosis
+            for f in choice:
+                if f in mine:
+                    (kept / f).parent.mkdir(parents=True, exist_ok=True)
+                    (kept / f).write_bytes(mine[f])
+            put(reference, choice)
+            reverted.append("the rewritten tests" if f"{TEST_DIR}/" in choice[0] or choice[0].startswith("model/")
+                            else " + ".join(choice))
     return best, reverted
 
 
@@ -379,6 +449,40 @@ def _forget_reverted(state: dict, updates: dict, entry: dict, reverted: list[str
     return updates
 
 
+def plan_fixes(planned: list[tuple[dict, dict[str, str]]], put_back: set[str]) -> tuple[dict, list, int]:
+    """Which fixes of a round run now. `planned`: (group record, code file -> its fix) per analysed group; `put_back`:
+    the code files the last round's salvage put back. Normally every fix runs (merged per file). But where the last
+    round put a file back, only one fix per such file runs — the group with the most failing tests first — and the
+    others wait: fixes merged into one file are kept or undone together, and a wrong one took the right ones with
+    it (live run 2026-12-03: load_log's correct fix went back with a wrong build_page change, round after round).
+    Returns file -> fixes, the files that change together (one unit for salvage), and how many groups wait."""
+    fixes: dict[str, list[str]] = {}
+    together, busy, deferred = [], set(), 0
+    for ge, texts in sorted(planned, key=lambda p: -len(p[0].get("tests") or [])):
+        if put_back & set(texts) and busy & set(texts):
+            ge["action"] = "next round: " + ge["action"] + " (one fix per file after a put-back)"
+            deferred += 1
+            continue
+        busy |= set(texts)
+        for f, text in texts.items():
+            fixes.setdefault(f, []).append(text)
+        if len(texts) > 1:
+            together.append([f"{CODE_DIR}/{f}" for f in texts])
+    return fixes, together, deferred
+
+
+def glue_files(code_root: Path, designed: set[str]) -> dict[str, str]:
+    """The entry point's files as they are (main.py, templates, static, requirements.txt): what a change of the
+    entry point starts from, instead of writing them anew."""
+    out = {}
+    for f in sorted(Path(code_root).rglob("*")) if Path(code_root).exists() else []:
+        rel = f.relative_to(code_root).as_posix()
+        if f.is_file() and "__pycache__" not in f.parts and rel not in designed and (
+                GLUE_PATHS.match(rel) or rel == "requirements.txt"):
+            out[rel] = f.read_text(encoding="utf-8", errors="replace")
+    return out
+
+
 def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
     """Why the automatic repair stops here (NFR-06), or None to run another round. `series`: the rounds since the
     last start (a test run in P5, the first check or a "repair again" in P6)."""
@@ -394,7 +498,7 @@ def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
         tickets_ = sorted({g["ticket"] for e in series for g in e["groups"] if g.get("ticket")})
         return "only failures the agents may not change are left — they need the developer" + (
             f" (ticket {', '.join(tickets_)})" if tickets_ else "")
-    if last and _signature(groups) == last["before"]:
+    if last and _signature(groups) == last["before"] and not last.get("deferred"):  # fixes still waiting: go on
         return f"no progress: round {last['round']} left the same failures"
     return None
 
@@ -1151,8 +1255,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             why = "; ".join(suspect[r].removeprefix("suspect: ") for r in glue)
             out = CodeResult(files={})
             r = _with_retry(state, deps, "regenerate the entry point", lambda: deps.code.entrypoint(
-                model, out, f"The design changed ({why}). Call the operations where the design now has them."),
-                agent=deps.code.name, phase="P4")
+                model, out, f"The design changed ({why}). Call the operations where the design now has them.",
+                current=glue_files(root, set(scaffold))), agent=deps.code.name, phase="P4")
             tokens += r.prompt_tokens + r.completion_tokens
             for rel, content in out.files.items():
                 (root / rel).parent.mkdir(parents=True, exist_ok=True)
@@ -1244,14 +1348,16 @@ def build_p1_graph(deps: Deps, checkpointer):
             feedback = (act.get("feedback") or "").strip() or "Improve this file."
             log.log(deps.code.name, "P4", f"Changing {key}: {feedback}", kind="item_changed")
             if item["element"] in model.classes:
-                skeleton = deps.code.adapter.scaffold(model)[key]
-                source, warnings, r = _with_retry(state, deps, f"change {key}", lambda: deps.code.fill_class(
-                    model, item["element"], skeleton, feedback), agent=deps.code.name, phase="P4")
+                current = (root / key).read_text(encoding="utf-8") if (root / key).exists() else \
+                    deps.code.adapter.scaffold(model)[key]
+                source, warnings, r = _with_retry(state, deps, f"change {key}", lambda: deps.code.change_class(
+                    model, item["element"], current, feedback), agent=deps.code.name, phase="P4")
                 (root / key).write_text(source, encoding="utf-8")
             elif item["group"] == "Entry point" or key == "requirements.txt":
                 out = CodeResult(files={})
-                r = _with_retry(state, deps, f"change {key}", lambda: deps.code.entrypoint(model, out, feedback),
-                                agent=deps.code.name, phase="P4")
+                r = _with_retry(state, deps, f"change {key}", lambda: deps.code.entrypoint(
+                    model, out, feedback, current=glue_files(root, set(deps.code.adapter.scaffold(model)))),
+                    agent=deps.code.name, phase="P4")
                 for rel, content in out.files.items():
                     (root / rel).parent.mkdir(parents=True, exist_ok=True)
                     (root / rel).write_text(content, encoding="utf-8")
@@ -1323,9 +1429,14 @@ def build_p1_graph(deps: Deps, checkpointer):
         rep = dict(summary.get("repair") or {})
         entries = list(rep.get("entries") or [])
         root, before = Path(state["project_root"]), failing(summary.get("failures"))
+        if rollback_interrupted(root):
+            log.log("orchestrator", "P5", "An interrupted repair round was rolled back: its changes were never "
+                    "checked", level="warning", kind="repair_round")
+            summary = _run_tests(state, summary)
+            before = failing(summary.get("failures"))
         save_before_repair(root)
         entry, updates = _repair_round(state, "P5", summary.get("failures") or [], entries,
-                                       ([*(rep.get("earlier") or []), *entries] or [None])[-1])
+                                       [*(rep.get("earlier") or []), *entries])
         entries.append(entry)
         summary["repair"] = {**rep, "rounds": len(entries), "max": MAX_TEST_REPAIR_ROUNDS, "entries": entries}
         summary = _run_tests(state, summary)
@@ -1335,6 +1446,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                                                                 for c in run_tests(root).cases)], entry.get("together"))
             if reverted:
                 entry["reverted"] = reverted
+                entry["broke"] = broken_by(root, reverted)
                 updates = _forget_reverted(state, updates, entry, reverted)
                 log.log("orchestrator", "P5", f"Round {entry['round']}: kept the changes that helped, put back "
                         + ", ".join(reverted), kind="repair_round", round=entry["round"])
@@ -1348,6 +1460,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", "P5", entry["stopped"], level="warning", kind="repair_round", round=entry["round"])
             summary = _run_tests(state, summary)
             left = summary.get("failures") or []
+        close_round(root)
         stop = repair_stop(left, entries, MAX_TEST_REPAIR_ROUNDS)
         summary["repair"]["stopped"] = stop
         if not left:
@@ -1664,6 +1777,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             smoke, app_log, groups = check()
         rounds = state.get("repair_rounds") or 0
         series = repairs[-rounds:] if rounds else []
+        close_round(root)  # the round (if any) is judged
         tests_fail = [g for g in groups if g.get("key") != "deployment"]
         stop = None if smoke.ok else "no FailureAnalyst in this run" if deps.failure is None else \
             undone or repair_stop(deployment_failures(groups), series, MAX_REPAIR_ROUNDS) or (
@@ -1728,19 +1842,22 @@ def build_p1_graph(deps: Deps, checkpointer):
         rounds, repairs = state.get("repair_rounds") or 0, list(state.get("repairs") or [])
         series = repairs[-rounds:] if rounds else []
         groups = (state.get("deploy_summary") or {}).get("failures") or []
+        if rollback_interrupted(Path(state["project_root"])):
+            deps.events(state["run_id"]).log("orchestrator", "P6", "An interrupted repair round was rolled back: its "
+                                             "changes were never checked", level="warning", kind="repair_round")
         save_before_repair(Path(state["project_root"]))  # `deploy` undoes the round if it makes things worse
-        entry, updates = _repair_round(state, "P6", deployment_failures(groups), series, (repairs or [None])[-1])
+        entry, updates = _repair_round(state, "P6", deployment_failures(groups), series, repairs)
         return {**updates, "repair_rounds": rounds + 1, "repairs": [*repairs, entry], "outcome": "",
                 "repair_before": repair_score(groups)}
 
     def _repair_round(state: EnvState, phase: str, groups: list[dict], series: list[dict],
-                      previous: dict | None = None) -> tuple[dict, EnvState]:
+                      history: list[dict] | None = None) -> tuple[dict, EnvState]:
         """One repair round (ADR 0026). The FailureAnalyst analyses every failure group still worth trying (located
         through the traceback and the `# trace:` comments); then all fixes are applied together: one CodeAgent call
         per code file (the fixes of several groups merged), one for the glue, one test rewrite per requirement whose
         tests are wrong. A SPEC_AMBIGUITY changes nothing: it becomes a requirement ticket and is not tried again in
         this series. An exhausted budget ends the round, and `repair_stop` then ends the loop.
-        `previous`: the last round before this one, also across "repair again" (what it put back is said).
+        `history`: every earlier round, also before "repair again": what was put back is told to the analyst.
         Returns the round's record and the state updates (approvals and notes of what changed)."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         model, root = store.load(), Path(state["project_root"])
@@ -1751,8 +1868,23 @@ def build_p1_graph(deps: Deps, checkpointer):
         entry = {"round": rnd, "before": _signature(groups), "groups": [], "changed": [], "tickets": [],
                  "design_tickets": [], "stopped": None, "together": []}
         # what the last round's salvage put back, and why: the analyst and the CodeAgent must not repeat it
-        previous = series[-1] if series else previous
+        history = [*(history or []), *[e for e in series if e not in (history or [])]]
+        previous = history[-1] if history else None
         undone = [u for u in (previous.get("reverted") or []) if u != "the rewritten tests"] if previous else []
+
+        def tried(key: str) -> str:
+            """The fixes of this failure group that were put back because more tests failed: never proposed again.
+            Live run 2026-12-03: "repair again" sent the same input, got the same fix and undid it again."""
+            out = [f"- {g['file']}: {g['fix']}" + "".join(f" (with {a['file']}: {a['fix']})" for a in g.get("also") or [])
+                   + "".join(f"\n  With it, these tests that passed before failed — the fix must keep them passing:"
+                             + "".join(f"\n    {b}" for b in broke) for u, broke in (e.get("broke") or {}).items()
+                             if f"{CODE_DIR}/{g['file']}" in u.split(" + ") and broke)
+                   for e in history for g in e.get("groups", [])
+                   if g.get("key") == key and g.get("file") and any(
+                       f"{CODE_DIR}/{g['file']}" in u.split(" + ") for u in e.get("reverted") or [])]
+            return ("Already tried for these failures and put back, because MORE tests failed with it — do not propose "
+                    "it again; read the code and find what it got wrong:\n" + "\n".join(dict.fromkeys(out[-6:]))
+                    + "\n\n") if out else ""
         undone_note = (f"Note: in the last repair round the change to {', '.join(undone)} was undone because it made MORE "
                        "tests fail — most likely it changed what a caller relies on. Change the callers with it "
                        "(\"also\"), or fix it differently.\n\n") if undone else ""
@@ -1769,6 +1901,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             return False
 
         fixes: dict[str, list[str]] = {}  # code file -> the fixes of every group that points at it
+        planned: list[tuple[dict, dict[str, str]]] = []  # (group, file -> its fix): which of them run is decided below
         rewrites: dict[str, list[str]] = {}  # requirement -> why its tests are wrong
         broken_of = [collection_error(g) if g.get("rid") and not g.get("regression") and deps.tests else None
                      for g in todo]
@@ -1777,7 +1910,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             out = g.get("output") or g["failure"]
             try:
                 return _with_retry(state, deps, f"analyse {g['key']}", lambda: deps.failure.analyse(
-                    model, root, undone_note + g["failure"], phase, output=out,
+                    model, root, g["failure"], phase, output=out, tried=tried(g["key"]) + undone_note,
                     tools=ToolContext(root, run_output={"p6" if g["key"] == "deployment" else "tests": out})),
                     agent=deps.failure.name, phase=phase)
             except StepFailed as f:
@@ -1825,18 +1958,14 @@ def build_p1_graph(deps: Deps, checkpointer):
             kind = analysis.classification
             if kind in ("CODE_BUG", "ENV_OR_DRIFT") and analysis.file:
                 head = g["failure"].splitlines()[0]
-                fixes.setdefault(analysis.file, []).append(f"{head}\nCause: {analysis.explanation}\nFix: {analysis.fix}"
-                                                           + "".join(f"\n(Changed in the same step: {a.file} — {a.fix})"
-                                                                     for a in also))
+                texts = {analysis.file: f"{head}\nCause: {analysis.explanation}\nFix: {analysis.fix}" + "".join(
+                    f"\n(Changed in the same step: {a.file} — {a.fix})" for a in also)}
                 for a in also:  # the callers that must change with it (live run 2026-12-03)
-                    fixes.setdefault(a.file, []).append(f"{head}\nCause: {analysis.explanation}\nFix: {a.fix}\n"
-                                                        f"(This goes together with the change of {analysis.file}: "
-                                                        f"{analysis.fix})")
-                files = [analysis.file, *(a.file for a in also)]
-                if len(files) > 1:
-                    entry["together"].append([f"{CODE_DIR}/{f}" for f in files])
+                    texts.setdefault(a.file, f"{head}\nCause: {analysis.explanation}\nFix: {a.fix}\n(This goes "
+                                              f"together with the change of {analysis.file}: {analysis.fix})")
                 ge["also"] = [a.model_dump() for a in also]
-                ge["action"] = "change " + " + ".join(f"{CODE_DIR}/{f}" for f in files)
+                ge["action"] = "change " + " + ".join(f"{CODE_DIR}/{f}" for f in texts)
+                planned.append((ge, texts))
             elif kind == "TEST_BUG" and g.get("rid") and not g.get("regression") and deps.tests:
                 rewrites.setdefault(g["rid"], []).append(f"The tests failed: {analysis.explanation}\nFix: {analysis.fix}")
                 ge["action"] = f"rewrite the tests of {g['rid']}"
@@ -1867,6 +1996,15 @@ def build_p1_graph(deps: Deps, checkpointer):
                     " (a regression test is kept as written)" if g.get("regression") else ""))
             entry["groups"].append(ge)
 
+        # One fix per file where the last round put that file back: several fixes merged into one file are kept or
+        # undone together, and a wrong one took the right ones with it (live run 2026-12-03: the correct load_log
+        # fix went back with a wrong build_page change, round after round). The group with the most failing tests
+        # goes first; the others wait for the next round, so each fix is judged on its own.
+        put_back = {f.removeprefix(f"{CODE_DIR}/") for e in history[-1:] for u in e.get("reverted") or []
+                    for f in u.split(" + ")}
+        fixes, entry["together"], deferred = plan_fixes(planned, put_back)
+        if deferred:
+            entry["deferred"] = deferred
         owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
         notes, code_approvals = dict(state.get("review_notes") or {}), dict(state.get("code_approvals") or {})
         test_approvals, repaired = dict(state.get("test_approvals") or {}), dict(state.get("test_repaired_code") or {})
@@ -1881,8 +2019,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             if cid not in model.classes or not model.classes[cid].operations:
                 continue  # an enum or a class without operations: nothing the CodeAgent fills
             try:
-                source, warnings, _ = _with_retry(state, deps, f"repair {rel}", lambda: deps.code.fill_class(
-                    model, cid, deps.code.adapter.scaffold(model)[rel], feedback), agent=deps.code.name, phase=phase)
+                source, warnings, _ = _with_retry(state, deps, f"repair {rel}", lambda: deps.code.change_class(
+                    model, cid, (code_root / rel).read_text(encoding="utf-8") if (code_root / rel).exists()
+                    else deps.code.adapter.scaffold(model)[rel], feedback), agent=deps.code.name, phase=phase)
             except StepFailed as f:
                 if failed(f, f"The repair of {rel}"):
                     break
@@ -1898,11 +2037,12 @@ def build_p1_graph(deps: Deps, checkpointer):
             out = CodeResult(files={})
             try:
                 _with_retry(state, deps, "repair the entry point", lambda: deps.code.entrypoint(
-                    model, out, "\n\n".join(glue)), agent=deps.code.name, phase=phase)
+                    model, out, "\n\n".join(glue), current=glue_files(code_root, set(deps.code.adapter.scaffold(model)))),
+                    agent=deps.code.name, phase=phase)
                 for rel, content in out.files.items():
                     (code_root / rel).parent.mkdir(parents=True, exist_ok=True)
                     (code_root / rel).write_text(content, encoding="utf-8")
-                    changed[f"{CODE_DIR}/{rel}"] = "the entry point was regenerated"
+                    changed[f"{CODE_DIR}/{rel}"] = "the entry point was changed"
                 for w in out.warnings:
                     log.log(deps.code.name, phase, w, level="warning")
                 if out.entry:
@@ -2007,13 +2147,15 @@ def build_p1_graph(deps: Deps, checkpointer):
         owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
         cid_cls = owner.get(rel)
         if cid_cls in model.classes and model.classes[cid_cls].operations:
-            source, warnings, r = _with_retry(state, deps, f"change {rel}", lambda: deps.code.fill_class(
-                model, cid_cls, deps.code.adapter.scaffold(model)[rel], t.text), agent=deps.code.name, phase="P7")
+            source, warnings, r = _with_retry(state, deps, f"change {rel}", lambda: deps.code.change_class(
+                model, cid_cls, (root / rel).read_text(encoding="utf-8") if (root / rel).exists()
+                else deps.code.adapter.scaffold(model)[rel], t.text), agent=deps.code.name, phase="P7")
             (root / rel).write_text(source, encoding="utf-8")
         elif (root / rel).exists() or rel.startswith("app/"):
             out = CodeResult(files={})
-            _with_retry(state, deps, f"change {rel}", lambda: deps.code.entrypoint(model, out, t.text),
-                        agent=deps.code.name, phase="P7")
+            _with_retry(state, deps, f"change {rel}", lambda: deps.code.entrypoint(
+                model, out, t.text, current=glue_files(root, set(deps.code.adapter.scaffold(model)))),
+                agent=deps.code.name, phase="P7")
             for path, content in out.files.items():
                 (root / path).parent.mkdir(parents=True, exist_ok=True)
                 (root / path).write_text(content, encoding="utf-8")
@@ -2432,14 +2574,16 @@ def build_p1_graph(deps: Deps, checkpointer):
         owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
         cls, feedback = owner.get(analysis.file), f"Bug {cid}: {t.text}\nCause: {analysis.explanation}\nFix: {analysis.fix}"
         if cls in model.classes and model.classes[cls].operations:
-            source, _, _ = _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.fill_class(
-                model, cls, deps.code.adapter.scaffold(model)[analysis.file], feedback), agent=deps.code.name, phase="P7")
+            source, _, _ = _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.change_class(
+                model, cls, (code_root / analysis.file).read_text(encoding="utf-8"), feedback),
+                agent=deps.code.name, phase="P7")
             (code_root / analysis.file).write_text(source, encoding="utf-8")
             _design_gap_ticket(store, model, root, analysis.file, f"The fix for {cid} in {analysis.file}", "P7", log)
         else:
             out = CodeResult(files={})
-            _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.entrypoint(model, out, feedback),
-                        agent=deps.code.name, phase="P7")
+            _with_retry(state, deps, f"fix {analysis.file}", lambda: deps.code.entrypoint(
+                model, out, feedback, current=glue_files(code_root, set(deps.code.adapter.scaffold(model)))),
+                agent=deps.code.name, phase="P7")
             for rel, content in out.files.items():
                 (code_root / rel).parent.mkdir(parents=True, exist_ok=True)
                 (code_root / rel).write_text(content, encoding="utf-8")

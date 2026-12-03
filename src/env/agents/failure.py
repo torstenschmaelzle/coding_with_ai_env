@@ -109,7 +109,8 @@ class FailureAnalyst:
         self.llm, self.adapter = llm, adapter or PythonAdapter()
 
     def analyse(self, model: ProjectModel, project_root: Path | str, failure: str, phase: str = "P6",
-                output: str = "", tools: "ToolContext | None" = None) -> tuple[FailureAnalysis, list[Frame], LLMResult]:
+                output: str = "", tools: "ToolContext | None" = None,
+                tried: str = "") -> tuple[FailureAnalysis, list[Frame], LLMResult]:
         """With `tools`, the analyst may look further than the frames it is given (ADR 0018): other code, the
         element's history, the tests of a requirement, the full run output."""
         from env.agents.registry import toolbox
@@ -129,9 +130,28 @@ class FailureAnalyst:
         text = failure + "\n" + (output or "")
         named = {o.name for c in model.classes.values() for o in c.operations
                  if re.search(rf"\b{re.escape(o.name)}\(", text)} | {f.function for f in frames}
+        # a test that fails on an assertion has no application frame: show the code of the operations it calls,
+        # the most called first (live run 2026-12-03: "I could not read the code", three rounds in a row)
+        structure = self.adapter.extract_structure(root) if root.exists() and len(code) < 3 else None
+        if structure:
+            calls = sorted(named, key=lambda n: -len(re.findall(rf"\.{re.escape(n)}\(", text)))
+            shown = {(f.file, f.symbol) for f in frames}
+            for n in calls:
+                sym = next((x for x in structure.symbols if x.kind != "class" and x.qualname.endswith("." + n)
+                            and (x.file, x.qualname) not in shown), None)
+                if sym is None:
+                    continue
+                lines = (root / sym.file).read_text(encoding="utf-8", errors="replace").splitlines()
+                code.append(f"# {sym.file} lines {sym.line}-{sym.end_line} ({sym.qualname}, called by the test)\n"
+                            + "\n".join(lines[sym.line - 1:min(sym.end_line, sym.line + 39)]))
+                shown.add((sym.file, sym.qualname))
+                if len(code) >= 4:
+                    break
         result = self.llm.call(self.name, load_prompt("failure.analyse"), {
             "failure": failure[-3000:], "code": "\n\n".join(code) or "(no application frame)",
             "callers": "\n".join(callers(root, named, files)) or "(none)",
+            # its own section: prefixed to the failure it was cut off by `failure[-3000:]` (live run 2026-12-03)
+            "tried": tried.strip() or "(nothing yet)",
             "frames": "\n".join(f"{f.file}:{f.line} in {f.function}" + (f" ({f.symbol}, {f.trace_id})" if f.symbol else "")
                                 for f in frames) or "(none)",
             "design": "\n\n".join(design) or "(no traced design element)", "files": "\n".join(files) or "(none)"},
