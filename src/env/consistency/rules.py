@@ -1,14 +1,19 @@
-"""The consistency pass (ADR 0017, project brief §6): Lakeside L1, L2, L4, L5 and coverage, deterministic.
+"""The consistency pass (ADR 0017, project brief §6): Lakeside L1, L2, L4, L5, L6 and coverage, deterministic.
 
 A diagram set describes one system only if its views agree. Each rule only looks at views that have been
 generated (on the first pass, "every use case has a sequence" is not asked before the sequences exist). A finding
 names the elements it is about; the P2 review shows it on every diagram that shows one of them and blocks
 approving that diagram until it is fixed or accepted with a note (`AcceptedDeviation`, DEV-…). L3 ("no diagram
 contradicts a constraint") needs judgement and stays the DesignAgent's requirements check.
+
+L6 (ours, live run 2026-12-03): what a sequence returns for a call is what the class diagram declares the
+operation returns. The expense tracker's design said `add_expense -> Expense` in the class diagram and "return
+PageView" in its sequence; the code followed one view, the tests both, and 22 tests could never pass.
 """
 
 # implements: ENV-24, ENV-22
 
+import re
 from dataclasses import dataclass
 
 from env.artefacts.model import ProjectModel
@@ -18,7 +23,7 @@ DATA_ONLY = ("entity", "dto")  # classes that only carry data: not expected to a
 
 @dataclass(frozen=True)
 class RuleFinding:
-    rule: str  # L1 | L2 | L4 | L5 | COV-SEQ | COV-CMP | COV-UC | COV-REQ
+    rule: str  # L1 | L2 | L4 | L5 | L6 | COV-SEQ | COV-CMP | COV-UC | COV-REQ
     ids: tuple[str, ...]  # the elements it is about (the first one is where it is fixed)
     message: str
 
@@ -77,6 +82,8 @@ def check(model: ProjectModel, generated: list[str] | None = None, accepted: set
         for uid, u in model.use_cases.items():  # coverage: every use case has a sequence
             if uid not in covered:
                 out.append(RuleFinding("COV-UC", (uid,), f"use case {u.name} has no sequence diagram"))
+    if _has(generated, "classes", "sequences"):  # L6: a sequence returns what the operation declares
+        out += _return_types(model)
     if _has(generated, "classes", "sequences"):  # coverage: behaviour is used somewhere
         for cid, c in model.classes.items():
             if c.operations and c.stereotype not in DATA_ONLY and not c.technical and cid not in in_sequences:
@@ -93,6 +100,47 @@ def check(model: ProjectModel, generated: list[str] | None = None, accepted: set
                 out.append(RuleFinding("COV-REQ", (rid,), f"{rid} {r.name} is realised by no design element"))
     accepted = accepted or set()
     return [f for f in out if f.key not in accepted]
+
+
+WORD = re.compile(r"[A-Za-z_]\w*")
+ERROR = re.compile(r"(Error|Exception)$")
+
+
+def _return_types(model: ProjectModel) -> list[RuleFinding]:
+    """L6. A return arrow answers the latest open call between the same two participants; when its label names a
+    model type (a class or an enum), that type must be the one the called operation declares. A label that is a
+    variable ("page", "rejected") names no type, and one that names an error (…Error, …Exception) shows a raise;
+    neither is compared. One finding per operation and sequence."""
+    types = {c.name for c in model.classes.values()} | {e.name for e in model.enums.values()}
+    types = {t for t in types if not ERROR.search(t)}  # a return arrow labelled with an error is a raise, not a value
+    op_of = {o.id: (cid, o) for cid, c in model.classes.items() for o in c.operations}
+    wrong: dict[tuple[str, str, str], tuple[set[str], list[str]]] = {}  # (SEQ, CLS, OP) -> (types said, MSG ids)
+    for sid, s in model.sequences.items():
+        calls: list[tuple[str, str, str]] = []  # (caller, callee, OP-…) still waiting for an answer
+        for msg in s.messages:
+            if msg.kind in ("sync", "async") and msg.op_ref in op_of:
+                calls.append((msg.source, msg.target, msg.op_ref))
+            elif msg.kind == "return":
+                call = next((c for c in reversed(calls) if (c[1], c[0]) == (msg.source, msg.target)), None)
+                said = set(WORD.findall(msg.args)) & types
+                if call and said:
+                    cid, op = op_of[call[2]]
+                    if not said & set(WORD.findall(op.returns.name if op.returns else "None")):
+                        seen = wrong.setdefault((sid, cid, op.id), (set(), []))
+                        seen[0].update(said)
+                        seen[1].append(msg.id)
+    out = []
+    for (sid, cid, oid), (said, msgs) in wrong.items():
+        op = op_of[oid][1]
+        declared = "None" if op.returns is None else \
+            f"{op.returns.collection}[{op.returns.name}]" if op.returns.collection else op.returns.name
+        out.append(RuleFinding("L6", (sid, cid, oid), f"{model.sequences[sid].name}: {model.classes[cid].name}."
+                               f"{op.name} answers its caller with {', '.join(sorted(said))} (message"
+                               f"{'s' if len(msgs) > 1 else ''} {', '.join(msgs)}), but the class diagram declares "
+                               f"{op.name}(…) -> {declared}. Code and tests are built from both views, so they cannot "
+                               "agree: the sequence must return what the operation declares (or the operation must "
+                               "change)"))
+    return out
 
 
 def accepted_keys(model: ProjectModel) -> set[str]:

@@ -75,3 +75,57 @@ def test_only_generated_views_are_checked_and_accepted_findings_stay_quiet(desig
         "no sequence rule before the sequences exist"
     m.deviations["DEV-001"] = AcceptedDeviation(id="DEV-001", name="kept", finding="COV-UC:UC-001", refs=["UC-001"])
     assert ("COV-UC", ("UC-001",)) not in rules(m)
+
+
+def _returns_model(answer: str, declared: str | None = "Expense", collection: str | None = None):
+    """The expense-tracker contradiction (live run 2026-12-03): the class diagram says add_expense -> Expense, the
+    sequence has the service answer the controller with a PageView. Code and tests were built from both."""
+    from env.artefacts.model import (Message, Participant, ProjectModel, SequenceDiagram, TypeRef)
+    m = ProjectModel.empty("expenses")
+    m.classes["CLS-001"] = DesignClass(id="CLS-001", name="Expense", stereotype="entity")
+    m.classes["CLS-007"] = DesignClass(id="CLS-007", name="PageView", stereotype="dto")
+    m.classes["CLS-009"] = DesignClass(id="CLS-009", name="ValidationError", stereotype="dto")
+    m.classes["CLS-005"] = DesignClass(id="CLS-005", name="ExpenseService", stereotype="service", operations=[
+        Operation(id="OP-020", name="add_expense", returns=TypeRef(name=declared, collection=collection) if declared else None),
+        Operation(id="OP-022", name="build_page", returns=TypeRef(name="PageView", ref="CLS-007"))])
+    m.classes["CLS-006"] = DesignClass(id="CLS-006", name="ExpenseController", stereotype="controller", operations=[
+        Operation(id="OP-024", name="add", returns=TypeRef(name="PageView", ref="CLS-007"))])
+    m.sequences["SEQ-001"] = SequenceDiagram(id="SEQ-001", name="Add expense", use_case="UC-001", participants=[
+        Participant(id="PAR-001", ref="ACT-001"), Participant(id="PAR-002", ref="CLS-006"),
+        Participant(id="PAR-003", ref="CLS-005")], messages=[
+        Message(id="MSG-001", source="PAR-001", target="PAR-002", op_ref="OP-024"),
+        Message(id="MSG-002", source="PAR-002", target="PAR-003", op_ref="OP-020"),
+        Message(id="MSG-013", source="PAR-003", target="PAR-003", kind="self", op_ref="OP-022"),
+        Message(id="MSG-019", source="PAR-003", target="PAR-002", kind="return", args=answer, alt_group="g",
+                alt_guard="[invalid]"),
+        Message(id="MSG-082", source="PAR-003", target="PAR-002", kind="return", args=answer),
+        Message(id="MSG-020", source="PAR-002", target="PAR-001", kind="return", args="page")])
+    return m
+
+
+@pytest.mark.req("ENV-23", "ENV-24")
+def test_l6_a_sequence_returns_what_the_class_diagram_declares():
+    found = check(_returns_model("PageView"), ["classes", "sequences"])
+    l6 = [f for f in found if f.rule == "L6"]
+    assert [f.ids for f in l6] == [("SEQ-001", "CLS-005", "OP-020")], "one finding for the operation, not per message"
+    assert "ExpenseService.add_expense" in l6[0].message and "PageView" in l6[0].message
+    assert "-> Expense" in l6[0].message and "MSG-019" in l6[0].message
+
+
+@pytest.mark.req("ENV-23", "ENV-24")
+@pytest.mark.parametrize("answer, declared, collection", [
+    ("Expense", "Expense", None),          # agrees
+    ("expense", "Expense", None),          # a variable name, not a type: nothing to compare
+    ("list[Expense]", "Expense", "list"),  # the declared collection of that type
+    ("", None, None),                      # a plain return arrow of an operation that returns nothing
+    ("ValidationError", "Expense", None),  # an error on the return arrow: the operation raises it
+])
+def test_l6_stays_quiet_when_the_return_agrees_or_names_no_type(answer, declared, collection):
+    assert not [f for f in check(_returns_model(answer, declared, collection), ["classes", "sequences"])
+                if f.rule == "L6"]
+
+
+@pytest.mark.req("ENV-23", "ENV-24")
+def test_l6_an_operation_that_returns_nothing_cannot_answer_with_a_type():
+    l6 = [f for f in check(_returns_model("PageView", None), ["classes", "sequences"]) if f.rule == "L6"]
+    assert len(l6) == 1 and "-> None" in l6[0].message

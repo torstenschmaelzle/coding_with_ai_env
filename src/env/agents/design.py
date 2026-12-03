@@ -686,5 +686,6 @@ def assess_design_change(agent: "DesignAgent", model: ProjectModel, view: str | 
 
 
 # where a consistency finding is fixed (ADR 0017): the view whose revision closes the gap
-FIXED_IN = {"L1": "classes", "L2": "deployment", "L4": "states", "L5": "sequences", "COV-SEQ": "sequences",
+FIXED_IN = {"L1": "classes", "L2": "deployment", "L4": "states", "L5": "sequences", "L6": "sequences",
+            "COV-SEQ": "sequences",
             "COV-UC": "sequences", "COV-CMP": "deployment", "COV-REQ": "use_cases"}
