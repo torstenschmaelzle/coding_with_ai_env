@@ -144,7 +144,7 @@ def test_fixtures_used_in_a_body_become_parameters():
 @pytest.mark.req("ENV-02", "ENV-40")
 def test_test_modules_are_reviewed_one_per_requirement(tmp_path):
     m, run, view, _ = at_p5_gate(tmp_path)
-    items = view.gate["items"]
+    items = [i for i in view.gate["items"] if not i["key"].startswith("03-code/")]  # code files: own group
     assert [(i["key"], i["requirement"]) for i in items] == [
         ("test_req_001.py", "REQ-001"), ("test_req_002.py", "REQ-002"), ("conftest.py", None)]
     for i in items:
@@ -234,7 +234,8 @@ def test_unit_and_scenario_tests_join_their_requirements_module(tmp_path):
     approve_through(m, run, ("P1", "P2", "P4"))
     view = to_gate(m, run, "P5")
     g = view.gate
-    assert [i["key"] for i in g["items"]] == ["test_req_001.py", "test_req_002.py", "conftest.py"], "UI unchanged"
+    assert [i["key"] for i in g["items"] if not i["key"].startswith("03-code/")] == [
+        "test_req_001.py", "test_req_002.py", "conftest.py"], "UI unchanged"
     rows = {r["id"]: r for r in g["rows"]}
     req1 = {x["name"]: x["outcome"] for x in rows["REQ-001"]["tests"]}
     assert req1["cancel two days ahead"] == "passed" and req1["cancel one hour ahead is refused"] == "passed"
@@ -403,7 +404,8 @@ def test_a_p5_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypat
     assert g["counts"] == {"passed": 1, "failed": 1}, "back to the state before the round"
     src = (Path(view.values["project_root"]) / "03-code" / "app" / "booking_service.py").read_text()
     assert "timedelta(hours=2)" in src, "the code from before the round is back"
-    assert not any(i["key"] == "03-code/app/booking_service.py" for i in g["items"]), "nothing left to review"
+    assert next(i for i in g["items"] if i["key"] == "03-code/app/booking_service.py")["status"] == "approved", \
+        "nothing left to review"
 
 
 @pytest.mark.req("ENV-42", "NFR-06")
@@ -586,3 +588,26 @@ def test_a_round_that_died_before_it_was_judged_is_rolled_back(tmp_path):
     (code / "service.py").write_text("judged")
     close_round(tmp_path)  # the round finished: what it kept stays
     assert not rollback_interrupted(tmp_path) and (code / "service.py").read_text() == "judged"
+
+
+@pytest.mark.req("ENV-42", "ENV-05")
+def test_the_developer_can_fix_any_code_file_at_the_p5_gate(tmp_path, monkeypatch):
+    """Live run 2026-12-04 (Kaffeekasse): three repair series left 7 tests red; the bug was in kitty_repository.py,
+    whose repair had been undone — so the file was not offered at P5 and the developer could not fix it there.
+    Every code file is offered; a file nobody touched stays approved by its P4 hash, an edited one is reviewed."""
+    import re as _re
+    worse = _no_limit("raise NotImplementedError")
+    m, run, view, _ = failing_p5(tmp_path, monkeypatch, CODE_FIX, repaired=worse)
+    key = "03-code/app/booking_service.py"
+    item = next(i for i in view.gate["items"] if i["key"] == key)
+    assert item["status"] == "approved", "untouched since P4: nothing to review"
+    src = (Path(view.values["project_root"]) / key).read_text()
+    fixed = _re.sub(r"(def list_bookings\(self[^\n]*\n(?:\s+\"\"\"[^\n]*\n)?)\s+raise NotImplementedError[^\n]*",
+                    r"\1        return getattr(self, '_bookings', [])", src)
+    assert fixed != src
+    m.resume(run, {"action": "edit_item", "item": key, "fields": {"content": fixed}})
+    view = to_gate(m, run, "P5")
+    assert view.gate["counts"] == {"passed": 2}, "the tests ran again on the developer's fix"
+    item = next(i for i in view.gate["items"] if i["key"] == key)
+    assert item["status"] == "pending", "an edited file is reviewed before P5 closes"
+    assert "approve" in view.gate["options"]

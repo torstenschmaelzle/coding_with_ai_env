@@ -1699,14 +1699,16 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {**_run_tests(state, summary), "dropped": dropped}
 
     def _p5_code_items(state: EnvState, model, code_approvals: dict) -> list[dict]:
-        """Code files a P5 repair changed (ADR 0026): reviewed at the P5 gate like P4 files — same item, same
-        content-hash approval in `code_approvals` — so P5 cannot close with unreviewed code."""
+        """Every code file, reviewed at the P5 gate like a P4 file — same item, same content-hash approval in
+        `code_approvals` (ADR 0026) — so P5 cannot close with unreviewed code. A file a P5 repair changed comes first
+        with its note; the others stay approved by their P4 hash until the developer edits one (live run 2026-12-04:
+        the bug sat in a file whose repair had been undone, and the developer could not fix it at P5)."""
         repaired = state.get("test_repaired_code") or {}
-        if not repaired:
-            return []
         items = p4_items(model, Path(state["project_root"]) / CODE_DIR, code_approvals)
-        return [{**i, "key": f"{CODE_DIR}/{i['key']}", "group": "Code repaired in P5", "note": repaired[i["key"]],
-                 "requirement": None} for i in items if i["key"] in repaired]
+        out = [{**i, "key": f"{CODE_DIR}/{i['key']}", "requirement": None,
+                **({"group": "Code repaired in P5", "note": repaired[i["key"]]} if i["key"] in repaired
+                   else {"group": "Code"})} for i in items]
+        return sorted(out, key=lambda i: i["group"] != "Code repaired in P5")
 
     def commit_p5(state: EnvState) -> EnvState:
         store = ArtefactStore(state["project_root"])
