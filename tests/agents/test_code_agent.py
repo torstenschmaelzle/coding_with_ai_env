@@ -2,7 +2,7 @@ import json
 
 import pytest
 
-from env.adapters.python import PythonAdapter
+from env.adapters.python import PythonAdapter, pascal, snake
 from env.agents.code import CodeAgent
 from env.consistency.drift import detect_drift
 from env.llm.transport import Completion
@@ -403,3 +403,57 @@ def test_the_entry_point_never_ships_the_old_template_call(design, tmp_path):
     out = CodeAgent(llm).generate(design)
     assert "T.TemplateResponse(request, 'index.html', {})" in out.files["app/main.py"]
     assert not any("TemplateResponse" in w for w in out.warnings), "fixed before the check, nothing to repair"
+
+
+class Recording(Answer):
+    """Answers like Answer and keeps what it was sent."""
+    def __init__(self, answer):
+        super().__init__(answer)
+        self.sent = []
+
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
+        self.sent.append(messages)
+        return super().complete(model, messages, temperature, json_mode, reasoning)
+
+
+@pytest.mark.req("ENV-42", "ENV-31")
+def test_a_change_edits_the_current_code_and_keeps_every_method_it_does_not_touch(design, tmp_path):
+    """Live run 2026-12-03 (expense tracker): every repair round rewrote the whole class from the EMPTY design
+    skeleton — the CodeAgent never saw the code it was fixing — so methods that worked were written anew and
+    25–30 passing tests broke each round; the round was put back, again and again. A change now starts from the
+    current code; only the methods it returns are replaced."""
+    m, service = _service_with_a_collaborator(design)
+    a = PythonAdapter()
+    path = a.module_of(m, service.id)
+    ops = [o.name for o in m.classes[service.id].operations]
+    current = a.scaffold(m)[path]
+    for op in ops:  # the current, working code: every method implemented
+        current = a.replace_body(current, f"{pascal(m.classes[service.id].name)}.{snake(op)}",
+                                 f"return 'working {op}'")
+    fix = {"imports": ["from typing import TYPE_CHECKING"], "methods": [{"name": ops[0], "body": "return 'fixed'"}]}
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Recording(fix)
+    source, warnings, _ = CodeAgent(llm).change_class(m, service.id, current, "Fix the first method")
+    assert "return 'fixed'" in source and f"return 'working {ops[0]}'" not in source
+    for op in ops[1:]:
+        assert f"return 'working {op}'" in source, f"{op} was not part of the fix and keeps its code"
+    assert source.count("from typing import TYPE_CHECKING") == 1, "an import that is there is not added twice"
+    prompt = llm._transport.sent[0][1]["content"]
+    assert "return 'working" in prompt, "the CodeAgent sees the code it changes"
+    assert "Return ONLY the methods" in prompt
+
+
+@pytest.mark.req("ENV-42")
+def test_a_change_of_the_entry_point_sees_the_current_files_and_keeps_what_it_does_not_return(design, tmp_path):
+    from env.agents.code import CodeResult
+    answer = {"kind": "web", "run": "uvicorn app.main:app --port 8000", "port": 8000, "health": "/health",
+              "files": [{"path": "app/main.py", "content": "# fixed main\n"}], "dependencies": []}
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Recording(answer)
+    out = CodeResult(files={})
+    CodeAgent(llm).entrypoint(design, out, "Add the formatted_total key",
+                              current={"app/main.py": "# current main with _page_json\n",
+                                       "requirements.txt": "fastapi\nuvicorn\n"})
+    assert out.files == {"app/main.py": "# fixed main\n"}, "requirements.txt is kept when no dependency is given"
+    prompt = llm._transport.sent[0][1]["content"]
+    assert "# current main with _page_json" in prompt and "keep everything else" in prompt

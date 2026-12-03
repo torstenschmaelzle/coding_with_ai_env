@@ -18,6 +18,10 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, ident, pascal, snake
+
+CHANGE = ("This is a CHANGE of existing code: the skeleton below is the CURRENT code of the class, with its working "
+          "method bodies. Return ONLY the methods that must change for the request (and the imports they need); "
+          "every method you do not return keeps its current code. Do not rewrite methods that work.\n\n")
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
@@ -177,6 +181,7 @@ class CodeAgent:
                 imports.append(line.strip())
             else:
                 warnings.append(f"{c.name}: import not allowed and dropped: {line.strip()[:80]}")
+        imports = [i for i in imports if i not in source.splitlines()]  # a change starts from code that has them
         if imports:
             lines = source.splitlines()
             at = next(i for i, l in enumerate(lines) if l.startswith("from typing import TYPE_CHECKING")) + 1
@@ -202,8 +207,15 @@ class CodeAgent:
                 else:
                     warnings.append(f"{c.name}.{m.name}: not an operation of the design and no signature given, ignored")
             except (SyntaxError, KeyError, ValueError) as e:
-                warnings.append(f"{c.name}.{name}: body not usable ({type(e).__name__}: {e}), left as a stub")
+                warnings.append(f"{c.name}.{name}: body not usable ({type(e).__name__}: {e}), left as it was")
         return self.adapter.modernise_template_calls(source), warnings, result
+
+    def change_class(self, model: ProjectModel, cid: str, current: str, request: str) -> tuple[str, list[str], LLMResult]:
+        """Change EXISTING code (a repair, a change request, a ticket): the current source is the starting point and
+        only the methods the answer returns are replaced. Live run 2026-12-03: repairs started from the empty
+        design skeleton, so the CodeAgent never saw the code it fixed and rewrote every method — 25–30 passing
+        tests broke each round and every round was put back."""
+        return self.fill_class(model, cid, current, CHANGE + request)
 
     def _constructor(self, source: str, cls: str, body: str, c: DesignClass) -> str:
         """The skeleton's `__init__` with a new body — e.g. build a collaborator nobody passed in. Each attribute
@@ -275,9 +287,17 @@ class CodeAgent:
         for p in problems:
             out.warnings.append(f"{p} — {'still open' if p in left else 'repaired'}")
 
-    def entrypoint(self, model: ProjectModel, out: CodeResult, feedback: str = "") -> LLMResult:
+    def entrypoint(self, model: ProjectModel, out: CodeResult, feedback: str = "",
+                   current: dict[str, str] | None = None) -> LLMResult:
         """The glue the design does not model (CLI or web entry point, dependencies), written into `out`.
-        Also used on its own when the developer asks for a change to `app/main.py` (ADR 0014)."""
+        Also used on its own when the developer asks for a change to `app/main.py` (ADR 0014). With `current`
+        (the glue files as they are) it is a change: it sees them, and what it does not return stays."""
+        if current:
+            feedback = ("This is a CHANGE of the existing entry point. The current files are below: change only what "
+                        "the request needs and keep everything else exactly as it is (every route, function and "
+                        "template that works). Return only the files you change, each one complete.\n\n"
+                        + "\n\n".join(f"--- {rel} (current) ---\n{text}" for rel, text in sorted(current.items()))
+                        + "\n\n--- the request ---\n" + feedback)
         entry = self.llm.call(self.name, load_prompt("code.entrypoint"), {
             "description": model.meta.name, "interfaces": interfaces(model, self.adapter),
             "deployment": deployment_context(model), "use_cases": use_case_context(model),
@@ -294,7 +314,8 @@ class CodeAgent:
                                     "a designed module, dropped")
         deps = [d for d in entry.value.dependencies if re.split(r"[<>=\[ ]", d)[0].lower() in ALLOWED_THIRD_PARTY]
         out.warnings += [f"dependency {d!r} not allowed, dropped" for d in entry.value.dependencies if d not in deps]
-        out.files["requirements.txt"] = "".join(f"{d}\n" for d in deps)
+        if deps or not current:  # a change that names no dependency keeps requirements.txt as it is
+            out.files["requirements.txt"] = "".join(f"{d}\n" for d in deps)
         problem = command_problem(entry.value.run)
         if problem:  # P6 executes this command: only ever the generated app
             fallback = default_command(entry.value.kind, entry.value.port)
