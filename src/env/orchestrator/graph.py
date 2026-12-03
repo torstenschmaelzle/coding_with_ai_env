@@ -94,6 +94,7 @@ class EnvState(TypedDict, total=False):
     review_action: dict | None  # the developer's last decision at a review gate, carried out by *_apply
     resolved: dict  # $handle -> ID of the last applied draft (P1: maps draft keys to REQ IDs)
     conflicts: dict  # P1: REQ -> [{other, kind, reason}] found by the conflict check, until resolved
+    reconciled: dict  # P1: REQ -> {before, kinds, with, conflicts, left} the agent reconciled on its own (ADR 0027)
     review_notes: dict  # item key -> what happened to it last ("changed: …", "kept both", …)
     design_generated: list[str]  # P2 views generated so far, in VIEWS order (one view, then its review)
     design_restart: bool  # "redesign everything": drop the P2 draft and start again from the first view
@@ -203,6 +204,76 @@ def _drop_conflicts(conflicts: dict, rid: str) -> dict:
     """Forget every conflict that involves `rid` (it changed, or the developer accepted it)."""
     return {k: [c for c in cs if c.get("other") != rid] for k, cs in conflicts.items() if k != rid
             and any(c.get("other") != rid for c in cs)}
+
+
+RECONCILE_ASK = ("Resolve these conflicts with the other requirements, keeping what this requirement must say:\n{lines}\n"
+                 "For a duplicate, state the shared behaviour in ONE requirement only: drop it from this one when the "
+                 "other covers it. For a contradiction, keep the side the developer's latest change asked for. Do not "
+                 "add references to other requirements.")
+
+
+def _req_fields(model, rid: str) -> dict:
+    """A requirement as an `update` op takes it — what "undo" writes back, criteria with their own AC- IDs."""
+    r = model.requirements[rid]
+    return {"name": r.name, "description": r.description, "kind": r.kind, "priority": r.priority,
+            "nfr_category": r.nfr_category, "flags": list(r.flags),
+            "acceptance": [{"id": a.id, "given": a.given, "when": a.when, "then": a.then} for a in r.acceptance]}
+
+
+def reconcile(state: dict, deps: "Deps", store: ArtefactStore, conflicts: dict, notes: dict,
+              rids: list[str]) -> tuple[dict, dict, dict, set[str]]:
+    """ADR 0027: after an AGENT's change, each requirement in `rids` that is in conflict is rewritten by the agent
+    once, then checked again. What is still a contradiction stays blocking; a duplicate left is only a note. Never a
+    loop: a second conflict goes to the developer. Returns conflicts, notes, reconciled (rid -> before, kinds,
+    partners, left) and the changed IDs."""
+    agent, log = deps.agent, deps.events(state["run_id"])
+    reconciled, changed = dict(state.get("reconciled") or {}), set()
+    for rid in rids:
+        found = conflicts.get(rid) or []
+        if not found or rid not in store.load().requirements:
+            continue
+        model = store.load()
+        before = _req_fields(model, rid)
+        ask = RECONCILE_ASK.format(lines="\n".join(f"- {c['kind']} with {c['other']}: {c['reason']}" for c in found))
+        log.log(agent.name, "P1", f"Reconciling {rid}: " + ", ".join(f"{c['kind']} with {c['other']}" for c in found),
+                kind="item_changed")
+        try:
+            patch, warnings, res = agent.revise_one(model, state["description"], rid, ask)
+            applied = store.apply(patch)
+        except (LLMError, PatchError) as e:  # the conflict stays with the developer, as before ADR 0027
+            log.log(agent.name, "P1", f"Could not reconcile {rid}: {e}", level="warning")
+            continue
+        store.set_status([rid], "draft")
+        changed |= _changed_ids(applied)
+        conflicts = _drop_conflicts(conflicts, rid)
+        try:
+            left, _ = agent.check(store.load(), rid)
+        except LLMError as e:
+            left = []
+            log.log(agent.name, "P1", f"Conflict check for {rid} failed: {e}", level="warning")
+        blocking = [c.model_dump() for c in left if c.kind == "contradiction"]
+        if blocking:
+            conflicts[rid] = blocking
+        kinds = sorted({c["kind"] for c in found})
+        partners = sorted({c["other"] for c in found})
+        reconciled[rid] = {"before": before, "kinds": kinds, "with": partners, "conflicts": found,
+                           "left": bool(blocking)}
+        note = f"Reconciled automatically ({', '.join(kinds)} with {', '.join(partners)}) — compare and approve, or undo"
+        dup = [c.other for c in left if c.kind == "duplicate"]
+        if dup:
+            note += f"; still overlaps with {', '.join(dup)} (not blocking)"
+        if blocking:
+            note += "; a contradiction is left — decide it below"
+        notes[rid] = note
+        log.log(agent.name, "P1", f"{rid} reconciled" + (" — a contradiction is left" if blocking else ""),
+                tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="conflict")
+        for w in warnings:
+            log.log(agent.name, "P1", w, level="warning")
+    return conflicts, notes, reconciled, changed
+
+
+def _changed_ids(applied) -> set[str]:
+    return {c.id for c in applied.changes if c.kind != "trace"}
 
 
 def _rows(model, ids: list[str]) -> list[dict]:
@@ -573,7 +644,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log(agent.name, "P1", f"Dropped: {w}", level="warning")
         return {"draft": result.draft.model_dump(), "patch": result.patch.model_dump(), "draft_problems": [],
                 "resolved": applied.resolved, "warnings": result.warnings, "feedback": "", "conflicts": {},
-                "review_notes": {}}
+                "review_notes": {}, "reconciled": {}}
 
     def draft_error(state: EnvState) -> EnvState:
         """Error gate for a draft that stayed invalid. Pure interrupt node: nothing is re-run on resume.
@@ -598,10 +669,12 @@ def build_p1_graph(deps: Deps, checkpointer):
                            "ticket": _ticket_card(state),
                            "conflicts": {rid: in_conflict(conflicts, rid) for rid in model.requirements
                                          if in_conflict(conflicts, rid)},
+                           "reconciled": {k: v for k, v in (state.get("reconciled") or {}).items()
+                                          if k in model.requirements},
                            "rules": [{"id": i, "name": b.name, "text": b.condition} for i, b in model.rules.items()],
                            "glossary": [{"id": i, "name": t.name, "text": t.description} for i, t in model.glossary.items()],
                            "warnings": state.get("warnings", []), "provenance": patch["provenance"],
-                           "options": ["approve", "revise", "reject", *ITEM_ACTIONS]})
+                           "options": ["approve", "revise", "reject", *ITEM_ACTIONS, "undo_reconcile"]})
         action = reply.get("action")
         if action == "revise":
             return {"feedback": (reply.get("feedback") or "").strip() or "Improve the draft.", "outcome": "",
@@ -615,14 +688,34 @@ def build_p1_graph(deps: Deps, checkpointer):
         act, log = state.get("review_action") or {}, deps.events(state["run_id"])
         store = ArtefactStore(state["project_root"])
         conflicts, notes = dict(state.get("conflicts") or {}), dict(state.get("review_notes") or {})
+        reconciled = dict(state.get("reconciled") or {})
         action, key, propagated = act.get("action"), act.get("item"), {}
         items = {i["key"]: i for i in p1_items(store.load(), conflicts)}
         item = items.get(key)
+        # A contradiction the agent decided on its own is approved one by one, never in bulk (ADR 0027).
+        chosen = {k for k, v in reconciled.items() if "contradiction" in v.get("kinds", [])}
         if action == "approve":  # everything still open, except what is in conflict
             for i in items.values():
-                if i["status"] != "conflict":
+                if i["status"] != "conflict" and not (set(i["ids"]) & chosen and i["status"] != "approved"):
                     store.set_status(i["ids"], "approved")
-            log.log("developer", "P1", "Approved every remaining requirement", kind="item_approved")
+            log.log("developer", "P1", "Approved every remaining requirement"
+                    + (f" except the reconciled contradiction(s) {', '.join(sorted(chosen))}" if chosen else ""),
+                    kind="item_approved")
+        elif action == "undo_reconcile" and key in reconciled:
+            rec = reconciled.pop(key)
+            try:
+                store.apply(ModelPatch(agent="developer", phase="P1", provenance="EDITED", summary=f"undo reconcile {key}",
+                                       ops=[ModelOp(op="update", kind="requirement", id=key, fields=rec["before"],
+                                                    reason="the developer undid the automatic reconcile")]))
+            except PatchError as e:
+                notes[key] = f"undo failed: {e}"
+                log.log("orchestrator", "P1", notes[key], level="error")
+            else:
+                store.set_status([key], "draft")
+                conflicts = _drop_conflicts(conflicts, key)
+                conflicts[key] = rec["conflicts"]
+                notes[key] = "automatic reconcile undone — decide the conflict"
+                log.log("developer", "P1", f"Undid the automatic reconcile of {key}", kind="item_changed")
         elif item is None:
             log.log("orchestrator", "P1", f"Unknown review item {key!r}", level="warning")
         elif action == "approve_item":
@@ -634,6 +727,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         elif action == "accept_conflict":
             for other in [c["other"] for c in in_conflict(conflicts, key)]:
                 notes[other] = f"conflict with {key} accepted by the developer"
+                reconciled.pop(other, None)  # decided by the developer: no longer the agent's choice
+            reconciled.pop(key, None)
             conflicts = _drop_conflicts(conflicts, key)
             notes[key] = "conflict accepted by the developer"
             log.log("developer", "P1", f"Kept {key} although it conflicts", kind="conflict")
@@ -660,9 +755,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 log.log("orchestrator", "P1", notes[key], level="error")
                 return {"review_notes": notes, "review_action": None}
             store.set_status([key], "draft")  # changed → needs approval again
-            propagated = _propagate({**state, "review_notes": notes}, store, _changed_ids(applied), f"{key} {how}"[:120],
-                                    {key})
-            notes = propagated.get("review_notes", notes)
+            reconciled.pop(key, None)
+            changed = _changed_ids(applied)
             notes[key] = how
             conflicts = _drop_conflicts(conflicts, key)
             try:  # advisory: a failing check never blocks the edit
@@ -673,10 +767,16 @@ def build_p1_graph(deps: Deps, checkpointer):
                             level="warning", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="conflict")
             except LLMError as e:
                 log.log(agent.name, "P1", f"Conflict check for {key} failed: {e}", level="warning")
+            if action == "change_item" and conflicts.get(key):  # the agent's change: it reconciles, once (ADR 0027)
+                conflicts, notes, reconciled, more = reconcile({**state, "reconciled": reconciled}, deps, store,
+                                                               conflicts, notes, [key])
+                changed |= more
+            propagated = _propagate({**state, "review_notes": notes}, store, changed, f"{key} {how}"[:120], {key})
+            notes = {**propagated.get("review_notes", notes), key: notes[key]}
         else:
             log.log("orchestrator", "P1", f"Cannot {action} {key}", level="warning")
         done = complete(p1_items(store.load(), conflicts))
-        return {**propagated, "conflicts": conflicts, "review_notes": notes,
+        return {**propagated, "conflicts": conflicts, "review_notes": notes, "reconciled": reconciled,
                 "review_action": None, "outcome": "approved" if done else ""}
 
     def commit_p1(state: EnvState) -> EnvState:
@@ -804,9 +904,6 @@ def build_p1_graph(deps: Deps, checkpointer):
             "code_suspect": state.get("code_suspect") or {}, "test_suspect": state.get("test_suspect") or {}}),
             encoding="utf-8")
 
-    def _changed_ids(applied) -> set[str]:
-        return {c.id for c in applied.changes if c.kind != "trace"}
-
     def change_request(state: EnvState) -> EnvState:
         """A change to an EARLIER phase, asked for from a later gate (ADR 0014, P7 path): change that one
         requirement or diagram, mark what depends on it suspect, and go back to the earliest phase that now
@@ -876,7 +973,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                     conflicts[target] = [c.model_dump() for c in found]
             except LLMError as e:
                 log.log(agent.name, "P1", f"Conflict check for {target} failed: {e}", level="warning")
-            upd["conflicts"] = conflicts
+            conflicts, rnotes, reconciled, _ = reconcile(state, deps, store, conflicts, upd["review_notes"], [target])
+            upd.update(conflicts=conflicts, review_notes=rnotes, reconciled=reconciled)
         return {"review_notes": notes, **design_upd, **upd, "review_action": None, "back_to": back, "phase": phase,
                 "outcome": ""}
 
@@ -2217,6 +2315,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                     conflicts[rid] = [c.model_dump() for c in found]
             except LLMError as e:
                 log.log(agent.name, "P1", f"Conflict check for {rid} failed: {e}", level="warning")
+        conflicts, rnotes, reconciled, _ = reconcile(state, deps, store, conflicts, {},
+                                                     [k for k, v in marks.items() if v != "removed"])
         counts = {k: list(marks.values()).count(k) for k in ("changed", "new", "removed")}
         tickets.set_state(store, cid, "fixing", f"change set: {counts['changed']} changed, {counts['new']} new, "
                           f"{counts['removed']} removed" + (f"; fundamental — {cs.reason}" if cs.fundamental else ""),
@@ -2226,9 +2326,11 @@ def build_p1_graph(deps: Deps, checkpointer):
         notes = dict(state.get("review_notes") or {})
         for rid, kind in marks.items():
             notes[rid] = f"{cid} · {kind}: " + next((c.reason for c in cs.changes if c.ref == rid), t.text)[:120]
+            if rid in rnotes:
+                notes[rid] += " · " + rnotes[rid]
         log.log("orchestrator", "P1", f"{cid}: review the change set in P1", kind="change_request")
         return {"ticket_next": "gate", "ticket_stage": "requirements", "phase": "P1", "conflicts": conflicts,
-                "review_notes": notes, "ticket_seeds": seeds, "questions": []}
+                "review_notes": notes, "ticket_seeds": seeds, "questions": [], "reconciled": reconciled}
 
     def ticket_ask(state: EnvState) -> EnvState:
         """The change set's open questions, one at a time (the P1 question screen). Pure interrupt node."""

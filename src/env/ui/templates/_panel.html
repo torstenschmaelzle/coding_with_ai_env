@@ -151,7 +151,7 @@
     {% endfor %}
     </div>
     <div class="bar-side">
-      <button type="submit" form="phase-form" class="secondary" name="action" value="approve"{% if gate.conflicts %} disabled title="resolve the conflicts first"{% endif %}>Approve all remaining</button>
+      <button type="submit" form="phase-form" class="secondary" name="action" value="approve"{% if gate.conflicts %} disabled title="Each conflict needs your decision: Keep both, or let the agent reconcile"{% endif %}>{% if gate.conflicts %}Resolve {{ gate.conflicts|length }} conflict(s) first{% else %}Approve all remaining{% endif %}</button>
       <button type="button" class="quiet" data-toggle="phase-all">Redraft or reject…</button>
     </div>
   </footer>
