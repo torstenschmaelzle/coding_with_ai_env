@@ -1,6 +1,6 @@
 # 0016 — Change sets: assess a change, mark its full impact, review only what it touched
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Date:** 2026-11-20
 - **Deciders:** Torsten, Valeria (to confirm)
 - **Discussion:** [2026-11-20 Number Guess run](../discussions/2026-11-20-number-guess-run.md)

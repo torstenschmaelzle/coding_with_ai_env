@@ -334,7 +334,7 @@
       {% else %}{% if "repair" in gate.options %}<button class="primary" name="action" value="repair">Let the FailureAnalyst repair it (round {{ gate.repair_rounds + 1 }} of {{ gate.max_repair_rounds }})</button>{% endif %}
         {% if "ship_anyway" in gate.options %}<button name="action" value="ship_anyway">Ship anyway — opens a bug ticket</button>{% endif %}
         <span class="notice err">The app does not run yet, so it cannot be approved as deployed.{% if "repair" not in gate.options and gate.repair_rounds %} The automatic repairs are used up — change something earlier, ship it with a ticket, or reject.{% endif %}</span>{% endif %}
-      <button name="action" value="retry">Verify again</button>
+      <button name="action" value="retry">Check again</button>
       <button class="danger" name="action" value="reject">Reject</button>
     </div>
   </form>
@@ -350,7 +350,7 @@
   {% if not gate.tickets %}<p class="muted">No tickets yet.</p>{% endif %}
   {% for t in gate.tickets %}
     <article class="ticket {{ 'open' if t.open else 'done' }}">
-      <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|replace("_", " ") }}</span>
+      <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|ticket_state }}</span>
         <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}</span></header>
       <p>{{ t.text }}</p>
       {% if t.impact_summary %}<div class="muted">Impact: {{ t.impact_summary }}{% if t.fundamental %} · fundamental change{% endif %} · {{ t.marks|length }} item(s) marked</div>{% endif %}

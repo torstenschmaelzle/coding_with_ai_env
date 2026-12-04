@@ -219,6 +219,16 @@ def test_tickets_are_opened_and_shown_after_deployment(tmp_path):
     assert "CR-001" in panel and "A booking of 3 h is accepted" in panel and "Work on CR-001" in panel
 
 
+@pytest.mark.req("ENV-60", "ENV-03")
+def test_a_fixed_ticket_says_what_was_checked_not_that_it_was_verified():
+    # "verified" would claim a proof; a passing regression test is a check (glossary: Check)
+    from env.orchestrator.tickets import OPEN_STATES
+    from env.ui.app import ticket_state
+    assert ticket_state("verified") == "fixed · tests pass"
+    assert ticket_state("cannot_reproduce") == "cannot reproduce"
+    assert all("verif" not in ticket_state(s) for s in OPEN_STATES + ("closed", "rejected", "cannot_reproduce"))
+
+
 @pytest.mark.req("ENV-60", "ENV-61", "ENV-03")
 def test_a_change_set_shows_its_ticket_and_only_the_marked_items(tmp_path):
     from tests.orchestrator.test_tickets import GROUPS_3H, deployed

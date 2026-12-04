@@ -28,6 +28,15 @@ PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4",
           ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")]
 
 
+# What a ticket state means for the developer; `verified` stays the stored value (saved projects), but a passing
+# regression test is a check, not a proof, so the UI never says "verified" (glossary: Check).
+TICKET_STATE_LABELS = {"verified": "fixed · tests pass"}
+
+
+def ticket_state(state: str) -> str:
+    return TICKET_STATE_LABELS.get(state, state.replace("_", " "))
+
+
 TRACE_ID = re.compile(r"(?<![\w-])([A-Z]{2,4}-\d{3,})(?![\w-])")
 
 
@@ -72,6 +81,7 @@ def create_app(manager: RunManager) -> FastAPI:
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["tracelinks"] = tracelinks
+    templates.env.filters["ticket_state"] = ticket_state
 
     def _app_context(view) -> dict:
         """What "Try the app" needs: the app's state and how to start it by hand from ANY folder — an absolute

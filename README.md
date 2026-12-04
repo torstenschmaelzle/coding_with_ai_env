@@ -6,8 +6,10 @@ A multi-agent, LLM-based environment that accompanies a developer through a whol
 requirements → UML design → design refinement → code → tests → deployment → maintenance,
 with the developer approving every step and all artefacts kept consistent under change.
 
-> Status: **W1 in progress** — P1 (clarifying questions → requirements → approval) runs end to end. Stack: Python, LangGraph, DeepSeek V4.1 Flash via
-> OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
+> Status: **W4** — P1–P7 run end to end: requirements, design (all views, reviewed one at a time), code, tests per
+> requirement, deployment that must really run, and maintenance tickets with change sets (ADR 0014–0017). P3 is the
+> consistency pass; an LLM design critique and agent tools (`env-tools`) are next. Stack: Python, LangGraph, DeepSeek
+> V4.1 Flash via OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Repository map
 
@@ -74,7 +76,29 @@ Projects are created under `.env-home/projects/<run-id>/` (git-ignored, one git 
 |---|---|---|
 | `LLM_MODE` | `replay` (cache first, live on a miss) · `record` · `live` · `replay-strict` (demo: a miss is an error) | `replay` |
 | `LLM_REASONING` | DeepSeek's hidden reasoning: `off` · `low` · `medium` · `high` · `default` | `low` |
-| `DEPLOY_MODE` | P6 verification: `auto` (Docker if a daemon runs) · `docker` · `local` | `auto` |
+| `DEPLOY_MODE` | P6 run check: `auto` (Docker if a daemon runs) · `docker` · `local` | `auto` |
+
+## Known limits
+
+What our own runs and reviews showed (details in [`failure-log.md`](docs/report-notes/failure-log.md)). We say
+*check* and *test*, never *verify*: nothing here is a proof (see [glossary](docs/glossary.md)).
+
+- **Green tests are not a working program.** In the Number Guess run the generated tests passed while the game looped
+  forever on end of input; only running the app showed it. P6 now feeds a CLI its input and requires it to end, but
+  behaviour no test asks about can still be wrong — try the app.
+- **Tests come from the acceptance criteria.** What the criteria do not say is not tested; P5 shows results per
+  requirement, not coverage of the code.
+- **Drift is structural.** Code is compared with the class design by names, signatures and `# trace:` comments, not
+  by what a method does.
+- **Impact follows trace links.** Code or tests without a trace to the changed element are not reached (seen once in
+  the Number Guess run, fixed for the entry point and tests; untraced hand-written code stays invisible).
+- **Change assessment is an LLM judgement.** Whether a change is *fundamental*, and which requirements it modifies,
+  is proposed by the RequirementsAgent; the impact computed from it is deterministic, and the developer reviews both.
+- **P3 has no LLM critique yet.** Refinement is the rule-based consistency pass (L1, L2, L4, L5, coverage) plus the
+  developer's own changes.
+- **One model.** The lab key allows only DeepSeek V4.1 Flash, so we cannot show how a stronger model changes results.
+- **Generated code runs as you.** Tests and the app run in a subprocess with a timeout and no secrets, not in an
+  isolated sandbox (NFR-02); Docker is used for P6 only when a daemon runs. Generated projects are Python only.
 
 ## Deadlines (from the Project Requirements PDF — "to be confirmed")
 

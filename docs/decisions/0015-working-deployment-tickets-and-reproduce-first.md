@@ -1,6 +1,6 @@
 # 0015 — Only a working app is deployed; maintenance runs on tickets; bugs are reproduced first
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amended by:** [ADR 0016](0016-change-sets.md) (change sets: transitive impact, requirement tickets)
 - **Date:** 2026-11-19
 - **Deciders:** Torsten, Valeria (to confirm)

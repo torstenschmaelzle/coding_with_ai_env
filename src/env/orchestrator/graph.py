@@ -1240,7 +1240,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(content, encoding="utf-8")
         log.log("orchestrator", "P6", f"Rendered {len(files)} deployment file(s) from the deployment view "
-                f"({entry.kind}: `{entry.run}`) — verifying …", kind="phase_started")
+                f"({entry.kind}: `{entry.run}`) — checking …", kind="phase_started")
         smoke = verify_deploy(root, entry, mode=deps.deploy_mode or "auto")
         if (root / TEST_DIR).exists():  # the deployed code against the generated tests: a failing test blocks too
             run = run_tests(root)

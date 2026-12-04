@@ -29,7 +29,7 @@ what C4 graders look for.
 | [0011](0011-showcase-projects.md) | Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board | Accepted | 2026-11-09 |
 | [0012](0012-documentation-and-attribution-workflow.md) | Documentation and attribution workflow: branches, PRs, commit trailers, generated changelog | Accepted | 2026-11-12 |
 | [0013](0013-agent-output-contract.md) | Agent output contract: domain-shaped drafts, code builds the patch, revisions are deltas | Proposed | 2026-11-15 |
-| [0014](0014-review-queue-and-change-propagation.md) | Review one artefact at a time; changes propagate through the trace graph | Proposed | 2026-11-19 |
-| [0015](0015-working-deployment-tickets-and-reproduce-first.md) | Only a working app is deployed; maintenance runs on tickets; bugs are reproduced first | Proposed | 2026-11-19 |
-| [0016](0016-change-sets.md) | Change sets: assess a change, mark its full impact, review only what it touched (amends 0014, 0015) | Proposed | 2026-11-20 |
-| [0017](0017-design-change-sets-and-consistency-pass.md) | A design change keeps the whole design consistent; the consistency pass reviews every view | Proposed | 2026-11-20 |
+| [0014](0014-review-queue-and-change-propagation.md) | Review one artefact at a time; changes propagate through the trace graph | Accepted | 2026-11-19 |
+| [0015](0015-working-deployment-tickets-and-reproduce-first.md) | Only a working app is deployed; maintenance runs on tickets; bugs are reproduced first | Accepted | 2026-11-19 |
+| [0016](0016-change-sets.md) | Change sets: assess a change, mark its full impact, review only what it touched (amends 0014, 0015) | Accepted | 2026-11-20 |
+| [0017](0017-design-change-sets-and-consistency-pass.md) | A design change keeps the whole design consistent; the consistency pass reviews every view | Accepted | 2026-11-20 |

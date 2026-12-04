@@ -1,6 +1,6 @@
 # 0014 — Review one artefact at a time; changes propagate through the trace graph
 
-- **Status:** Proposed
+- **Status:** Accepted
 - **Amended by:** [ADR 0016](0016-change-sets.md) (change sets: transitive impact, requirement tickets)
 - **Date:** 2026-11-19
 - **Deciders:** Torsten, Valeria (to confirm)
