@@ -78,6 +78,19 @@ Projects are created under `.env-home/projects/<run-id>/` (git-ignored, one git 
 | `LLM_REASONING` | DeepSeek's hidden reasoning: `off` · `low` · `medium` · `high` · `default` | `low` |
 | `DEPLOY_MODE` | P6 run check: `auto` (Docker if a daemon runs) · `docker` · `local` | `auto` |
 
+### env-tools over MCP
+
+The agents that analyse failures and assess changes look things up with eleven read-only tools (ADR 0018), and
+reach them through an MCP server that serves only their step's tools (ADR 0019). Any MCP client can use the same
+server for one of your projects, e.g. Claude Code:
+
+```bash
+claude mcp add env-tools -- "$PWD/.venv/bin/python" -m env.mcp --project "$PWD/.env-home/projects/<run-id>"
+```
+
+Then ask it things like "what does REQ-002 affect?" (`query_trace`), "what would changing CLS-003 touch?"
+(`what_if`) or "which tests cover REQ-001 and did they pass?" (`test_results`). The server only reads.
+
 ## Known limits
 
 What our own runs and reviews showed (details in [`failure-log.md`](docs/report-notes/failure-log.md)). We say
