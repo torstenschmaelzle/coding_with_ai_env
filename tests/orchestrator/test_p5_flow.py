@@ -611,3 +611,21 @@ def test_the_developer_can_fix_any_code_file_at_the_p5_gate(tmp_path, monkeypatc
     item = next(i for i in view.gate["items"] if i["key"] == key)
     assert item["status"] == "pending", "an edited file is reviewed before P5 closes"
     assert "approve" in view.gate["options"]
+
+
+@pytest.mark.req("ENV-41", "ENV-42")
+def test_a_skipped_test_is_unresolved_like_a_failing_one(tmp_path):
+    """Live run 2026-12-04 (Jass-Tisch): the TestAgent wrote `pytest.skip("table code not exposed on Player")` into 7
+    tests. Skipped is neither passed nor failed, so P5 could have closed with 7 tests that test nothing."""
+    m, run, view, _ = at_p5_gate(tmp_path)
+    root = Path(view.values["project_root"]) / "04-tests"
+    src = (root / "test_req_002.py").read_text()
+    skipped = src.replace("def test_tst002_rejects_a_3_h_booking():",
+                          "def test_tst002_rejects_a_3_h_booking():\n    pytest.skip('no way to reach the room')", 1)
+    assert skipped != src and "import pytest" in skipped
+    m.resume(run, {"action": "edit_item", "item": "test_req_002.py", "fields": {"content": skipped}})
+    g = to_gate(m, run, "P5").gate
+    assert g["counts"].get("skipped") == 1
+    group = next(x for x in g["failures"] if "TST-002" in x["tests"])
+    assert "skipped" in group["failure"] and "no way to reach the room" in group["failure"]
+    assert "approve" not in g["options"] and "drop_test" in g["options"], "resolve it: fix the test or remove it"

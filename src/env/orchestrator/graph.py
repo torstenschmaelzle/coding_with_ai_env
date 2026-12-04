@@ -220,10 +220,12 @@ def _rows(model, ids: list[str]) -> list[dict]:
 # ------------------------------------------------------------------ repair until green (ADR 0026)
 def failure_groups(model, cases) -> list[dict]:
     """Failing generated tests, grouped per requirement's test module (a regression test on its own, a run that
-    did not happen as one group): one FailureAnalyst call per group, so one round can fix several files."""
+    did not happen as one group): one FailureAnalyst call per group, so one round can fix several files. A skipped
+    generated test counts too: it tests nothing, so it is fixed or removed with a reason like a failing one (live run
+    2026-12-04: the TestAgent skipped 7 tests "table code not exposed", and P5 would have closed with them)."""
     groups: dict[str, dict] = {}
     for c in cases:
-        if c.outcome not in ("failed", "error"):
+        if c.outcome not in ("failed", "error", "skipped"):
             continue
         t = model.tests.get(c.tst or "")
         if t is None:  # pytest could not collect or run: the module it names, if any
