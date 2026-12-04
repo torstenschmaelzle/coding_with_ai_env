@@ -91,6 +91,28 @@ def test_a_requirement_ticket_is_assessed_into_a_change_set_and_closes_when_depl
     assert ticket.impact, "the impact is recorded on the ticket"
 
 
+@pytest.mark.req("ENV-60", "ENV-61")
+def test_a_change_set_that_adds_a_criterion_to_two_requirements_reaches_p1(tmp_path):
+    """Kaffeekasse run 2026-12-04 ("coffee with milk"): two modified requirements, each with one new criterion,
+    both got the handle $ac_1 — "handle $ac_1 is defined twice" stopped the run."""
+    def modify(ref, ac, name):
+        return {"action": "modify", "ref": ref, "reason": "milk costs more", "requirement": {
+            **{k: v for k, v in REVISED_R2.items() if k != "acceptance"}, "name": name, "acceptance": [
+                {"ref": ac, "given": "a member", "when": "a coffee is ticked", "then": "the price is added"},
+                {"ref": None, "given": "a member", "when": "a coffee with milk is ticked",
+                 "then": "the price plus 0.20 is added"}]}}
+    two = {"changes": [modify("REQ-001", "AC-001", "Tick a coffee"), modify("REQ-002", "AC-002", "Tick a coffee with milk")],
+           "questions": [], "fundamental": False, "reason": ""}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [two]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Coffee with milk"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P1")
+    model = ArtefactStore(view.values["project_root"]).load()
+    ids = [a.id for r in ("REQ-001", "REQ-002") for a in model.requirements[r].acceptance]
+    assert len(ids) == 4 and len(set(ids)) == 4, "every new criterion has its own ID"
+
+
 def _change_set_checks(view):
     root = view.values["project_root"]
     model = ArtefactStore(root).load()
@@ -142,14 +164,15 @@ FIX = {"classification": "CODE_BUG", "explanation": "book() never checks the dur
        "file": "app/booking_service.py", "fix": "Raise ValueError when end - start is longer than 2 h"}
 
 
-def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H):
+def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H, **script):
     """A project whose BookingService allows 2 h 30 min instead of 2 h: the generated test (a 3 h booking) still
     passes, so it is deployed — the bug only shows when a developer books 2 h 20 min."""
     import copy
     import tests.fakes_code as fc
     buggy = copy.deepcopy(fc.WORKING_SERVICE)
     buggy["methods"][0]["body"] = buggy["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=30)")
-    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "failure.analyse": [FIX]})
+    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "failure.analyse": [FIX],
+                                                            **script})
     monkeypatch.setattr(fc, "SERVICE", fc.WORKING_SERVICE)  # what the CodeAgent writes when asked to fix the class
     return m, run, view, t
 
@@ -186,6 +209,77 @@ def test_a_bug_is_reproduced_by_a_failing_test_then_fixed_and_the_test_stays(tmp
     assert reg.exists() and tid in ArtefactStore(root).load().tests, "the regression test stays"
     p5 = [e for e in m.events(run) if e["kind"] == "ticket_status"]
     assert any("reproduced" in e["msg"] for e in p5) and any("Closed CR-001" in e["msg"] for e in p5)
+
+
+def _work_bug(m, run, text="A booking of 2 h 20 min is accepted; it must be rejected"):
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug", "target": "REQ-002"}, "feedback": text})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_a_regression_test_the_analyst_calls_wrong_is_corrected_in_place_then_the_bug_is_fixed(tmp_path, monkeypatch):
+    """Kaffeekasse run 2026-12-04: the regression test built its own TestClient, so the app's database never
+    existed and the test could not pass whatever the fix — two right fixes were thrown away."""
+    import re
+    wrong = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'set up wrong'")
+    test_bug = {"classification": "TEST_BUG", "explanation": "the test asserts the service is None; no requirement "
+                "says so", "file": "", "fix": "Book 2 h 20 min and expect a ValueError"}
+
+    def corrected(messages):
+        tid = re.search(r'trace\("(TST-\d+)"\)', messages[1]["content"]).group(1)
+        return {"imports": [], "tests": [{"id": tid, "body": REPRODUCE_3H["body"]}]}
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, regression=wrong,
+                                     **{"failure.analyse": [test_bug, FIX], "test.fix": [corrected]})
+    root = Path(view.values["project_root"])
+    _work_bug(m, run)
+    to_gate(m, run, "P4")  # corrected, still red on the buggy code, then fixed
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    notes = [h.note for h in ticket.history]
+    assert any(n.startswith("regression test corrected") for n in notes), notes
+    assert ticket.state == "verified"
+    reg = (root / "04-tests" / "regression" / "test_cr_001.py").read_text()
+    assert "pytest.raises(ValueError)" in reg and "assert svc is None" not in reg, "corrected in place"
+    assert "minutes=30" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
+    second = [c for c in t.calls if c["prompt"] == "failure.analyse"][1]["messages"][1]["content"]
+    assert "regression test corrected" in second, "the analyst knows the test was corrected"
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_a_failed_fix_attempt_is_put_back_and_the_next_attempt_knows_it(tmp_path, monkeypatch):
+    """Kaffeekasse run 2026-12-04: attempt 2 got the same prompt as attempt 1, so the same (cached) analysis and
+    the same failed fix, 4 s later. An attempt that does not work is put back and named to the next one."""
+    import copy
+    import tests.fakes_code as fc
+    worse = copy.deepcopy(fc.WORKING_SERVICE)
+    worse["methods"][0]["body"] = worse["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=45)")
+    fix2 = dict(FIX, fix="Raise ValueError when end - start is longer than exactly 2 h (not 2 h 45 min)")
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, fix2]})
+    root = Path(view.values["project_root"])
+    answers, orig = [worse, fc.WORKING_SERVICE], t.complete
+
+    def complete(model, messages, *a, **k):
+        if "[prompt:code.class]" in messages[0]["content"] and "class BookingService" in messages[1]["content"]:
+            fc.SERVICE = answers.pop(0) if len(answers) > 1 else answers[0]
+        return orig(model, messages, *a, **k)
+    monkeypatch.setattr(t, "complete", complete)
+    _work_bug(m, run)
+    to_gate(m, run, "P4")
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    [first] = [h.note for h in ticket.history if h.note.startswith("attempt 1:")]
+    assert "did not work, put back" in first and "still fails" in first
+    second = [c for c in t.calls if c["prompt"] == "failure.analyse"][1]["messages"][1]["content"]
+    assert "attempt 1: CODE_BUG" in second, "the next attempt knows what was tried"
+    code = (root / "03-code" / "app" / "booking_service.py").read_text()
+    assert "minutes=45" not in code and "minutes=30" not in code and ticket.state == "verified"
+    assert any("put back" in e["msg"] for e in m.events(run))
+
+
+@pytest.mark.req("ENV-42")
+def test_a_regression_test_gets_the_fixtures_its_body_uses():
+    from env.agents.test import regression_file
+    src = regression_file("TST-157", "buttons_work", "CR-004", "    r = client.get('/')\n    assert r.status_code < 500", [])
+    assert "def test_tst157_buttons_work(client):" in src, "the started app with its database, from the conftest"
 
 
 @pytest.mark.req("ENV-42", "ENV-60")

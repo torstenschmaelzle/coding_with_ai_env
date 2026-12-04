@@ -269,6 +269,21 @@ def test_a_method_the_design_lacks_is_added_and_shows_as_drift_not_dropped(desig
     assert drift == [("missing_in_design", "BookingService.count")]
 
 
+@pytest.mark.req("ENV-31", "ENV-42")
+def test_a_change_may_rewrite_a_helper_the_current_code_already_has(design, tmp_path):
+    """Kaffeekasse run 2026-12-04: the fix of a bug ticket was in `_main_page` (the page every operation
+    returns). It was dropped as "not an operation of the design", so both fix attempts changed nothing."""
+    a = PythonAdapter()
+    service = next(c for c in design.classes.values() if c.name == "BookingService")
+    path = a.module_of(design, service.id)
+    current = a.scaffold(design)[path].rstrip("\n") + "\n\n    def _page(self) -> str:\n        return '/tick/1'\n"
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Answer({"imports": [], "methods": [{"name": "_page", "body": "return '/members/1/tick'"}]})
+    source, warnings, _ = CodeAgent(llm).change_class(design, service.id, current, "the form posts to the wrong URL")
+    assert "return '/members/1/tick'" in source and "'/tick/1'" not in source, "the helper is changed"
+    assert source.count("def _page(") == 1 and not warnings, warnings
+
+
 @pytest.mark.req("ENV-30", "ENV-31")
 @pytest.mark.parametrize("stereotype", ["entity", None])
 def test_a_design_class_named_error_is_a_real_exception(design, tmp_path, stereotype):

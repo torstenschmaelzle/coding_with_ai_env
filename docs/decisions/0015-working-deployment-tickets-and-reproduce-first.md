@@ -138,3 +138,18 @@ Missing, and part of this decision:
 - Order of work: (1) P6 gate without approval on failure + stronger check; (2) typed events + history in
   the project; (3) tickets with the developer as source; (4) FailureAnalyst + repair loop in P6;
   (5) reproduce-first bug path with its automated tests; (6) automatic tickets.
+
+## Addendum 2026-12-04: a wrong regression test is corrected, not obeyed
+
+Live run (Kaffeekasse): the regression test of a bug ticket could not pass for a reason unrelated to the bug
+(it built its own `TestClient`, so the app's database never existed). Red-first held — the test failed — but
+every fix was then judged by a test that no code could satisfy, and two right fixes were thrown away.
+
+- The regression test uses the conftest's `client` fixture like every generated test (prompt v2); the
+  fixtures its body names become its parameters.
+- When the FailureAnalyst classifies the failure as TEST_BUG, the TestAgent corrects that one test in place
+  (`fix_tests`, still without the code), once per ticket. It must fail again on the current code; if it now
+  passes, the ticket is "cannot reproduce" as before. The correction is not a fix attempt.
+- A fix attempt that does not work is put back, so every attempt starts from the deployed code, and it is
+  recorded on the ticket; the next attempt's analysis gets it (the same prompt had returned the same cached
+  answer). An attempt in which the CodeAgent changed nothing says so.

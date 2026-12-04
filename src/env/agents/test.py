@@ -319,6 +319,9 @@ class TestAgent:
         imports += add
         warnings += [f"the regression test uses undefined name(s) {', '.join(undefined)}: a NameError is not a "
                      "reproduction"] if undefined else []
+        if "TestClient(" in body:  # Kaffeekasse run 2026-12-04: "no such table: member" — the app never started
+            warnings.append("the regression test builds its own TestClient: the app's startup (its database) does "
+                            "not run that way — the `client` fixture does")
         fields = {"name": f"{ticket_id}: {r.value.name}"[:120], "verifies": [rid] if rid else [], "level": "regression",
                   "technique": f"reproduces {ticket_id}", "oracle_quote": text[:300]}
         patch = ModelPatch(agent=self.name, phase="P7", summary=f"regression test for {ticket_id}", ops=[
@@ -440,8 +443,13 @@ class Regression:
 def regression_file(tid: str, slug: str, ticket_id: str, body: str, imports: list[str]) -> str:
     """The regression test module: one test, named after its TST- ID so the runner maps the result."""
     num = tid.split("-")[1]
+    try:  # the conftest fixtures the body uses are requested as parameters, like in every generated test
+        used = {n.id for n in ast.walk(ast.parse(f"def f():\n{body}\n")) if isinstance(n, ast.Name)}
+    except SyntaxError:
+        used = set()
+    params = ", ".join(f for f in FIXTURES if f in used)
     return "\n".join([docstring(f"Regression test for {ticket_id} — written to reproduce the bug before it was fixed."),
                       "", "import pytest", *imports, "", "",
-                      f'@pytest.mark.trace("{tid}")', f"def test_tst{num}_{slug}():", docstring(f"{tid}: reproduces {ticket_id}.", "    "),
+                      f'@pytest.mark.trace("{tid}")', f"def test_tst{num}_{slug}({params}):", docstring(f"{tid}: reproduces {ticket_id}.", "    "),
                       body, ""])
 

@@ -275,7 +275,8 @@ def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, pro
     for j, a in enumerate(rev.acceptance):
         if a.ref and a.ref not in existing:
             warnings.append(f"{rid}: criterion {a.ref} does not exist, added as a new one")
-        keep = a.ref if a.ref in existing else f"$ac_{j}"
+        keep = a.ref if a.ref in existing else f"$ac_{rid.lower().replace('-', '_')}_{j}"  # unique per requirement:
+        # a change set modifies several requirements in ONE patch (Kaffeekasse run 2026-12-04: $ac_1 defined twice)
         acceptance.append({"id": keep, "given": a.given, "when": a.when, "then": a.then})
     fields = {"name": rev.name, "description": rev.description, "kind": rev.kind, "priority": rev.priority,
               "nfr_category": rev.nfr_category, "flags": list(rev.flags), "acceptance": acceptance}
