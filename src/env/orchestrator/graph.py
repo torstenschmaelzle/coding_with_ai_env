@@ -2206,6 +2206,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         if action == "reject_ticket":
             tickets.set_state(store, cid, "rejected", act.get("feedback") or "rejected by the developer")
             log.log("developer", "P7", f"Rejected {cid}", kind="ticket_status")
+            if t.kind == "bug" and t.regression_test:
+                # never proved by a deployed fix: it would stay in the suite and fail every later deployment
+                # (Kaffeekasse run 2026-12-04: TST-315 of the rejected CR-009 blocked the fix of CR-010 in P5)
+                _drop_regression(store, Path(state["project_root"]), cid, t.regression_test, f"{cid} was rejected")
+                log.log("orchestrator", "P7", f"Removed {t.regression_test}, the regression test of the rejected "
+                        f"{cid}", kind="ticket_status")
             return {"review_action": None, "p7_next": "p7_gate"}
         if action != "work_ticket":
             return {"review_action": None, "p7_next": "p7_gate"}
@@ -2617,14 +2623,20 @@ def build_p1_graph(deps: Deps, checkpointer):
     def _regression_path(root: Path, cid: str) -> Path:
         return root / TEST_DIR / REGRESSION_DIR / f"test_{cid.lower().replace('-', '_')}.py"
 
+    def _drop_regression(store: ArtefactStore, root: Path, cid: str, tid: str, reason: str) -> None:
+        """A ticket's regression test that never proved a fix goes: its file, its TestCase and its traces."""
+        _regression_path(root, cid).unlink(missing_ok=True)
+        if tid not in store.load().tests:
+            return
+        store.apply(ModelPatch(agent="orchestrator", phase="P7", summary=f"drop {tid}", ops=[
+            *[ModelOp(op="unlink", kind="trace", id=tr.source, reason=reason,
+                      fields={"target": tr.target, "type": tr.type}) for tr in store.load().traces if tr.source == tid],
+            ModelOp(op="remove", kind="test_case", id=tid, reason=reason)]))
+
     def _not_reproduced(store: ArtefactStore, root: Path, cid: str, tid: str, case, output: str, log) -> EnvState:
         """The regression test passes (or does not run): it and its TestCase go, the ticket goes back with a
         request for detail — no fix is attempted on a guess."""
-        _regression_path(root, cid).unlink(missing_ok=True)
-        store.apply(ModelPatch(agent="orchestrator", phase="P7", summary=f"drop {tid}", ops=[
-            *[ModelOp(op="unlink", kind="trace", id=tr.source, reason="did not reproduce",
-                      fields={"target": tr.target, "type": tr.type}) for tr in store.load().traces if tr.source == tid],
-            ModelOp(op="remove", kind="test_case", id=tid, reason="did not reproduce the bug")]))
+        _drop_regression(store, root, cid, tid, "did not reproduce the bug")
         why = "the regression test passes on the current code" if case else \
             "the regression test did not run:\n" + output.strip()[-1500:]
         tickets.set_state(store, cid, "cannot_reproduce", f"{why}\n— describe the steps and the expected result")

@@ -340,6 +340,25 @@ def test_when_every_attempt_fails_the_code_goes_back_to_the_deployed_version(tmp
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == deployed_code, "nothing half-fixed stays"
 
 
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_rejecting_an_unfixed_bug_removes_its_regression_test(tmp_path, monkeypatch):
+    """Kaffeekasse run 2026-12-04: CR-009 was rejected, its regression test TST-315 (a guessed URL) stayed, and
+    blocked P5 of the next ticket — the agents may not change a regression test."""
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [{
+        "classification": "SPEC_AMBIGUITY", "explanation": "unclear", "file": "", "fix": ""}]})
+    root = Path(view.values["project_root"])
+    _work_bug(m, run)
+    to_gate(m, run, "P7")
+    tid = ArtefactStore(root).load().changes["CR-001"].regression_test
+    assert tid and (root / "04-tests" / "regression" / "test_cr_001.py").exists()
+    m.resume(run, {"action": "reject_ticket", "item": "CR-001", "feedback": "superseded"})
+    to_gate(m, run, "P7")
+    model = ArtefactStore(root).load()
+    assert model.changes["CR-001"].state == "rejected"
+    assert tid not in model.tests and not (root / "04-tests" / "regression" / "test_cr_001.py").exists()
+    assert not [tr for tr in model.traces if tr.source == tid]
+
+
 @pytest.mark.req("ENV-42")
 def test_a_regression_test_gets_the_fixtures_its_body_uses():
     from env.agents.test import regression_file

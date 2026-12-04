@@ -157,3 +157,5 @@ every fix was then judged by a test that no code could satisfy, and two right fi
   last attempt fails, the code goes back to the deployed version. An attempt that changed nothing says so.
 - The regression test and the in-place correction get the web app's HTTP routes, as the P5 system tests do:
   without them the test guessed `/tick`, got a 404, and no fix of the real bug could make it pass.
+- Rejecting a bug ticket that no deployment fixed removes its regression test: it never proved a fix, and the
+  agents may not change a regression test in P5, so a wrong one blocked every later deployment.
