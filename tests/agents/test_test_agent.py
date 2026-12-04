@@ -154,3 +154,20 @@ def test_an_assertion_the_design_contradicts_never_reaches_the_test_module(tmp_p
     w = " | ".join(b.warnings)
     assert "'adds' asserted store is None, but the design types it as never None — the assertion was removed" in w
     assert "'only a wrong check' asserted store is None" in w and "the test is dropped" in w
+
+
+@pytest.mark.req("ENV-42")
+def test_a_regression_test_and_a_test_fix_see_the_http_routes(tmp_path):
+    """Kaffeekasse run 2026-12-04: the regression test posted to a guessed `/tick` (the route is
+    `/members/{member_id}/tick`), got a 404, and no fix of the real bug could make it pass."""
+    routes = "POST /members/{member_id}/tick  form: kind"
+    body = "r = client.post('/members/1/tick', data={'kind': 'MILK'})\nassert r.status_code == 200"
+    llm, t = scripted_llm(tmp_path, {"test.regression": [{"name": "milk", "imports": [], "body": body}],
+                                     "test.fix": [{"imports": [], "tests": []}]})
+    agent = Agent(llm)
+    agent.regression(_model(), "CR-009", "milk is not counted", "", None, api=routes)
+    agent.fix_tests(_model(), "", "def test_x():\n    pass\n", [], "use the real route", api=routes)
+    for prompt in ("test.regression", "test.fix"):
+        user = next(c for c in t.calls if c["prompt"] == prompt)["messages"][1]["content"]
+        assert routes in user and "never guess a URL" in user, prompt
+

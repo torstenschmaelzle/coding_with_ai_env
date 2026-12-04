@@ -269,34 +269,75 @@ def test_a_regression_test_the_analyst_calls_wrong_is_corrected_in_place_then_th
     assert "regression test corrected" in second, "the analyst knows the test was corrected"
 
 
-@pytest.mark.req("ENV-42", "ENV-60")
-def test_a_failed_fix_attempt_is_put_back_and_the_next_attempt_knows_it(tmp_path, monkeypatch):
-    """Kaffeekasse run 2026-12-04: attempt 2 got the same prompt as attempt 1, so the same (cached) analysis and
-    the same failed fix, 4 s later. An attempt that does not work is put back and named to the next one."""
-    import copy
+def _code_answers(t, monkeypatch, *answers):
+    """The CodeAgent's BookingService, one answer per fix attempt (the last one repeats)."""
     import tests.fakes_code as fc
-    worse = copy.deepcopy(fc.WORKING_SERVICE)
-    worse["methods"][0]["body"] = worse["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=45)")
-    fix2 = dict(FIX, fix="Raise ValueError when end - start is longer than exactly 2 h (not 2 h 45 min)")
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, fix2]})
-    root = Path(view.values["project_root"])
-    answers, orig = [worse, fc.WORKING_SERVICE], t.complete
+    todo, orig = list(answers), t.complete
 
     def complete(model, messages, *a, **k):
         if "[prompt:code.class]" in messages[0]["content"] and "class BookingService" in messages[1]["content"]:
-            fc.SERVICE = answers.pop(0) if len(answers) > 1 else answers[0]
+            fc.SERVICE = todo.pop(0) if len(todo) > 1 else todo[0]
         return orig(model, messages, *a, **k)
     monkeypatch.setattr(t, "complete", complete)
+
+
+def _service(book_body_from, to):
+    import copy
+    import tests.fakes_code as fc
+    s = copy.deepcopy(fc.WORKING_SERVICE)
+    s["methods"][0]["body"] = s["methods"][0]["body"].replace(book_body_from, to) if book_body_from else to
+    return s
+
+
+FIX2 = dict(FIX, fix="Raise ValueError when end - start is longer than exactly 2 h (not more)")
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_a_failed_attempt_that_breaks_nothing_is_kept_and_the_next_attempt_knows_it(tmp_path, monkeypatch):
+    """Kaffeekasse run 2026-12-04: attempt 1 fixed half the bug (the page), was put back, and attempt 2 — told
+    "the previous change was correct" — fixed only the other half. Attempt 2 also had the same prompt as attempt
+    1 before, so the same cached answer. Now a harmless attempt stays and is named to the next one."""
+    import tests.fakes_code as fc
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, FIX2]})
+    root = Path(view.values["project_root"])
+    _code_answers(t, monkeypatch, _service("timedelta(hours=2)", "timedelta(hours=2, minutes=45)"), fc.WORKING_SERVICE)
     _work_bug(m, run)
     to_gate(m, run, "P4")
     ticket = ArtefactStore(root).load().changes["CR-001"]
     [first] = [h.note for h in ticket.history if h.note.startswith("attempt 1:")]
-    assert "did not work, put back" in first and "still fails" in first
+    assert "KEPT in the code" in first and "still fails" in first
     second = [c for c in t.calls if c["prompt"] == "failure.analyse"][1]["messages"][1]["content"]
-    assert "attempt 1: CODE_BUG" in second, "the next attempt knows what was tried"
-    code = (root / "03-code" / "app" / "booking_service.py").read_text()
-    assert "minutes=45" not in code and "minutes=30" not in code and ticket.state == "verified"
-    assert any("put back" in e["msg"] for e in m.events(run))
+    assert "attempt 1: CODE_BUG" in second and "KEPT in the code" in second, "the next attempt knows what is there"
+    assert "minutes=45" not in (root / "03-code" / "app" / "booking_service.py").read_text()
+    assert ticket.state == "verified"
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_a_failed_attempt_that_breaks_a_passing_test_is_put_back(tmp_path, monkeypatch):
+    import tests.fakes_code as fc
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, FIX2]})
+    root = Path(view.values["project_root"])
+    _code_answers(t, monkeypatch, _service(None, "raise ValueError('never')"), fc.WORKING_SERVICE)  # breaks booking
+    _work_bug(m, run)
+    to_gate(m, run, "P4")
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    [first] = [h.note for h in ticket.history if h.note.startswith("attempt 1:")]
+    assert "PUT BACK" in first and "NOT in the code" in first and "broke" in first
+    assert ticket.state == "verified"
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_when_every_attempt_fails_the_code_goes_back_to_the_deployed_version(tmp_path, monkeypatch):
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, FIX2]})
+    root = Path(view.values["project_root"])
+    deployed_code = (root / "03-code" / "app" / "booking_service.py").read_text()
+    _code_answers(t, monkeypatch, _service("timedelta(hours=2)", "timedelta(hours=2, minutes=45)"),
+                  _service("timedelta(hours=2)", "timedelta(hours=2, minutes=50)"))
+    _work_bug(m, run)
+    view = to_gate(m, run, "P7")
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    assert ticket.state == "reproduced" and "back to the deployed version" in ticket.history[-1].note
+    assert (root / "03-code" / "app" / "booking_service.py").read_text() == deployed_code, "nothing half-fixed stays"
 
 
 @pytest.mark.req("ENV-42")

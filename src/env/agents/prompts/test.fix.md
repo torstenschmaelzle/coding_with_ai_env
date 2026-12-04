@@ -1,5 +1,5 @@
 ---
-version: 1
+version: 2
 ---
 ## system
 You are the TestAgent of a software engineering environment. Some of the tests you wrote are wrong. The
@@ -33,3 +33,7 @@ The tests to change:
 
 The interface of the application (what the tests may call):
 {interface}
+
+The HTTP routes of the web app ("(none)" for a command-line app). Send requests ONLY to these paths, with
+these fields — never guess a URL:
+{api}

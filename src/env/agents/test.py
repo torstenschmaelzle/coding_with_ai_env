@@ -260,7 +260,7 @@ class TestAgent:
         return b
 
     def fix_tests(self, model: ProjectModel, rid: str, source: str, tids: list[str],
-                  instruction: str) -> "TestFix":
+                  instruction: str, api: str = "") -> "TestFix":
         """Change only the given tests of one module, as the FailureAnalyst says (P5 repair). Live run 2026-12-04
         (Jass-Tisch): a TEST_BUG (seat 0 where REQ-002 says seats 1–4) rewrote all tests of REQ-008 from scratch,
         the new ones had new mistakes and were put back, round after round. Still no implementation is shown:
@@ -273,7 +273,8 @@ class TestAgent:
         r = self.llm.call(self.name, load_prompt("test.fix"), {
             "instruction": instruction, "requirement": requirement_text(model, rid) if rid in model.requirements
             else "(none)", "imports": "\n".join(module_imports) or "(none)",
-            "tests": "\n\n".join(shown.values()) or "(none)", "interface": interface(model)}, TestFixDraft,
+            "tests": "\n\n".join(shown.values()) or "(none)", "interface": interface(model),
+            "api": api or "(none)"}, TestFixDraft,
             phase=self.phase)
         unique = list(dict.fromkeys(i.strip() for i in r.value.imports))
         imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
@@ -303,13 +304,15 @@ class TestAgent:
         return out
 
     def regression(self, model: ProjectModel, ticket_id: str, text: str, evidence: str,
-                   rid: str | None) -> "Regression":
-        """ONE test that reproduces a reported bug: it must fail now and pass after the fix (ADR 0015)."""
+                   rid: str | None, api: str = "") -> "Regression":
+        """ONE test that reproduces a reported bug: it must fail now and pass after the fix (ADR 0015). `api`: the
+        web app's routes, as the P5 system tests get them (Kaffeekasse run 2026-12-04: without them the test
+        posted to a guessed `/tick`, got a 404, and no fix of the real bug could make it pass)."""
         from env.agents.requirements import requirement_text
         r = self.llm.call(self.name, load_prompt("test.regression"), {
             "ticket": f"{ticket_id}: {text}", "evidence": evidence[-2500:] or "(none)",
             "requirement": requirement_text(model, rid) if rid else "(not linked to a requirement)",
-            "interface": interface(model)}, RegressionDraft, phase="P7")
+            "interface": interface(model), "api": api or "(none)"}, RegressionDraft, phase="P7")
         unique = list(dict.fromkeys(i.strip() for i in r.value.imports))
         imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
         warnings = [f"import {i!r} not allowed in tests — dropped" for i in unique if not ALLOWED_IMPORT.match(i)]

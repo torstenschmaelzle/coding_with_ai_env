@@ -150,6 +150,10 @@ every fix was then judged by a test that no code could satisfy, and two right fi
 - When the FailureAnalyst classifies the failure as TEST_BUG, the TestAgent corrects that one test in place
   (`fix_tests`, still without the code), once per ticket. It must fail again on the current code; if it now
   passes, the ticket is "cannot reproduce" as before. The correction is not a fix attempt.
-- A fix attempt that does not work is put back, so every attempt starts from the deployed code, and it is
-  recorded on the ticket; the next attempt's analysis gets it (the same prompt had returned the same cached
-  answer). An attempt in which the CodeAgent changed nothing says so.
+- A fix attempt that does not work is recorded on the ticket, and the next attempt's analysis gets it (the
+  same prompt had returned the same cached answer). It stays in the code when no test that passed broke —
+  the next attempt builds on it — and is put back when one did; the record says which, in capitals, because
+  an analyst that assumed a put-back change was still there fixed only the other half of the bug. When the
+  last attempt fails, the code goes back to the deployed version. An attempt that changed nothing says so.
+- The regression test and the in-place correction get the web app's HTTP routes, as the P5 system tests do:
+  without them the test guessed `/tick`, got a 404, and no fix of the real bug could make it pass.

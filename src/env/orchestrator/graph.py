@@ -45,6 +45,7 @@ from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import project_test_plan
 from env.testing.edit import add_imports, remove_test, replace_test_body, traced_tests
+from env.testing.webapi import web_api
 from env.testing.mutants import check_strength
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -2107,7 +2108,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             src = module.read_text(encoding="utf-8")
             try:
                 tf = _with_retry(state, deps, f"fix the tests of {rid}", lambda: deps.tests.fix_tests(
-                    model, rid, src, fx["tids"], "\n\n".join(fx["why"])), agent=deps.tests.name, phase=phase)
+                    model, rid, src, fx["tids"], "\n\n".join(fx["why"]), api=web_api(root / CODE_DIR)),
+                    agent=deps.tests.name, phase=phase)
             except StepFailed as f:
                 if failed(f, f"The fix of the tests of {rid}"):
                     break
@@ -2637,7 +2639,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         t = model.changes[cid]
         log.log(deps.tests.name, "P7", f"Reproducing {cid}: writing a regression test", kind="ticket_status")
         reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
-            model, cid, t.text, t.evidence, _requirement_of(model, t)), agent=deps.tests.name, phase="P7")
+            model, cid, t.text, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR)),
+            agent=deps.tests.name, phase="P7")
         for w in reg.warnings:
             log.log(deps.tests.name, "P7", w, level="warning")
         tid = store.apply(reg.patch).resolved["$reg"]
@@ -2715,24 +2718,31 @@ def build_p1_graph(deps: Deps, checkpointer):
             approvals = {k: v for k, v in (state.get("code_approvals") or {}).items() if k != analysis.file}
             return {"bug_next": "code_gate", "phase": "P4", "fix_rounds": rnd, "review_notes": notes,
                     "code_approvals": approvals, "code_summary": _code_checks(state, dict(state.get("code_summary") or {}))}
+        still = f"{tid} still fails: " + (cases[tid].message if tid in cases else "it did not run")[:600]
         if unchanged:
-            why = f"the CodeAgent changed nothing in {analysis.file}"
-        elif after.get(tid) != "passed":
-            why = f"{tid} still fails: " + (cases[tid].message if tid in cases else "it did not run")[:600]
+            outcome = f"the CodeAgent changed nothing in {analysis.file}"
+        elif broke:
+            # worse: the next attempt starts from the code that was deployed (as a P5 round that made it worse)
+            for p in code_root.rglob("*.py"):
+                if "__pycache__" not in p.parts and p not in kept:
+                    p.unlink()
+            for p, text in kept.items():
+                if not p.exists() or p.read_text(encoding="utf-8") != text:
+                    p.write_text(text, encoding="utf-8")
+            outcome = f"PUT BACK — its change is NOT in the code any more: it broke {', '.join(broke)}"
         else:
-            why = f"the fix broke {', '.join(broke)}"
-        for p in code_root.rglob("*.py"):  # the next attempt starts from the code that was deployed
-            if "__pycache__" not in p.parts and p not in kept:
-                p.unlink()
-        for p, text in kept.items():
-            if not p.exists() or p.read_text(encoding="utf-8") != text:
-                p.write_text(text, encoding="utf-8")
+            # no test that passed broke: the change stays, the next attempt builds on it. Kaffeekasse run
+            # 2026-12-04: attempt 1 fixed the page, was put back, and attempt 2 (assuming it kept) fixed the rest
+            outcome = f"KEPT in the code (no passing test broke), but {still}"
         tickets.set_state(store, cid, "fixing", f"attempt {rnd}: {analysis.classification} — {analysis.explanation[:400]}"
-                          f" → {analysis.file}: {analysis.fix[:300]} — did not work, put back: {why}")
-        log.log("orchestrator", "P7", f"Fix attempt {rnd} for {cid} did not work, put back: {why[:300]}",
+                          f" → {analysis.file}: {analysis.fix[:300]} — did not work; {outcome}")
+        log.log("orchestrator", "P7", f"Fix attempt {rnd} for {cid} did not work; {outcome[:300]}",
                 level="warning", kind="ticket_status")
+        why = outcome
         if rnd >= MAX_FIX_ROUNDS:
-            tickets.set_state(store, cid, "reproduced", f"{MAX_FIX_ROUNDS} fix attempts did not work: {why}")
+            store.reset((CODE_DIR,))  # kept attempts are not deployed: the code goes back to the deployed version
+            tickets.set_state(store, cid, "reproduced", f"{MAX_FIX_ROUNDS} fix attempts did not work: {why} — the code "
+                              "is back to the deployed version")
             return {"bug_next": "p7_gate", "fix_rounds": rnd, "ticket": None}
         return {"bug_next": "bug_fix", "fix_rounds": rnd}
 
@@ -2747,7 +2757,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         src = path.read_text(encoding="utf-8")
         instruction = f"{analysis.explanation}\n{analysis.fix}".strip()
         tf = _with_retry(state, deps, f"correct {tid}", lambda: deps.tests.fix_tests(
-            model, _requirement_of(model, t) or "", src, [tid], instruction), agent=deps.tests.name, phase="P7")
+            model, _requirement_of(model, t) or "", src, [tid], instruction, api=web_api(root / CODE_DIR)),
+            agent=deps.tests.name, phase="P7")
         for w in tf.warnings:
             log.log(deps.tests.name, "P7", w, level="warning")
         new = replace_test_body(add_imports(src, tf.imports), tid, tf.bodies[tid]) if tid in tf.bodies else None
