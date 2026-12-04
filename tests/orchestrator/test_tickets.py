@@ -113,6 +113,30 @@ def test_a_change_set_that_adds_a_criterion_to_two_requirements_reaches_p1(tmp_p
     assert len(ids) == 4 and len(set(ids)) == 4, "every new criterion has its own ID"
 
 
+@pytest.mark.req("ENV-60", "ENV-61")
+def test_a_change_set_that_replaces_a_criterion_lets_its_tests_go_of_it(tmp_path):
+    """Kaffeekasse run 2026-12-04 ("coffee with milk"): the change set rewrote REQ criteria, the tests still named
+    the old one — "TST-108 refers to AC-015, which does not exist" stopped the run."""
+    replaced = {"changes": [{"action": "modify", "ref": "REQ-002", "reason": "new rule", "requirement": {
+        **{k: v for k, v in REVISED_R2.items() if k != "acceptance"}, "acceptance": [
+            {"ref": None, "given": "a free room", "when": "a group books 4 h", "then": "the booking is rejected"}]}}],
+        "questions": [], "fundamental": False, "reason": ""}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [replaced]})
+    root = view.values["project_root"]
+    old = [a.id for a in ArtefactStore(root).load().requirements["REQ-002"].acceptance]
+    users = [x for x, tc in ArtefactStore(root).load().tests.items() if set(old) & {*tc.verifies, tc.oracle_ref}]
+    assert users, "the scripted project has tests on the criteria that go"
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups up to 4 h"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P1")
+    model = ArtefactStore(root).load()
+    assert not set(old) & {a.id for a in model.requirements["REQ-002"].acceptance}
+    for x in users:
+        tc = model.tests[x]
+        assert not set(old) & {*tc.verifies, tc.oracle_ref}, "the test lets go of the dropped criterion"
+
+
 def _change_set_checks(view):
     root = view.values["project_root"]
     model = ArtefactStore(root).load()
