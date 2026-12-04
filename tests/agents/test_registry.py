@@ -9,11 +9,13 @@ from env.tools import TOOLS, ToolContext
 @pytest.mark.req("NFR-01")
 def test_every_agent_of_the_environment_is_registered():
     from env.agents.code import CodeAgent
+    from env.agents.critic import DesignCritic
     from env.agents.design import DesignAgent
     from env.agents.failure import FailureAnalyst
     from env.agents.requirements import RequirementsAgent
     from env.agents.test import TestAgent
-    assert {a.name for a in (CodeAgent, DesignAgent, FailureAnalyst, RequirementsAgent, TestAgent)} == set(REGISTRY)
+    assert {a.name for a in (CodeAgent, DesignAgent, DesignCritic, FailureAnalyst, RequirementsAgent, TestAgent)} \
+        == set(REGISTRY)
 
 
 @pytest.mark.req("NFR-02")

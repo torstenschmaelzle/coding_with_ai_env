@@ -193,6 +193,41 @@
   </details>
   {% include "_change_earlier.html" %}
 
+{% elif view.status == "waiting" and gate.gate == "P3" %}
+  <h2>Design review — round {{ gate.round }} <span class="chip">P3 refinement</span></h2>
+  <p class="muted">Before any code exists, the DesignCritic reviewed the approved design (the rule-based consistency pass first, then the critic with its tools). Tick the findings you agree with and apply them: the DesignAgent changes the affected views as one change set, you review the changed diagrams in P2, and the critic looks again. Or approve the design as it is — the code is generated from it next.</p>
+  {% if gate.notice %}<p class="notice">{{ gate.notice }}</p>{% endif %}
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+    {% if gate.findings %}
+    <ul class="findings">
+      {% for f in gate.findings %}
+      <li class="finding">
+        <label>
+          <input type="checkbox" name="finding" value="{{ f.key }}">
+          <span class="id">{{ f.key }}</span>
+          <span class="chip">{{ f.kind|replace("_", " ") }}</span>
+          {% if f.view %}<span class="chip">{{ f.view|replace("_", " ") }}</span>{% endif %}
+          <span class="chip">{{ "rule" if f.source == "rules" else "critic" }}</span>
+        </label>
+        <p>{{ f.why }}</p>
+        {% if f.suggestion %}<p class="muted">Suggestion: {{ f.suggestion }}</p>{% endif %}
+        {% if f.elements or f.requirements %}<p class="muted">About {% for i in f.elements + f.requirements %}<a href="#{{ i }}" class="id">{{ i }}</a>{{ ", " if not loop.last }}{% endfor %}</p>{% endif %}
+      </li>
+      {% endfor %}
+    </ul>
+    {% else %}
+    <p class="notice">No findings in this round — the critic considers the design sound.</p>
+    {% endif %}
+    <label>Comment for the DesignAgent (optional) <textarea name="feedback" rows="2" placeholder="e.g. keep the class names, only add what is missing"></textarea></label>
+    <div class="actions">
+      {% if gate.findings %}<button name="action" value="apply">Apply the ticked findings</button>{% endif %}
+      <button class="primary" name="action" value="approve">Approve the design — generate the code</button>
+      <button class="danger" name="action" value="reject">Reject</button>
+    </div>
+  </form>
+  <h3>Design</h3>
+  {% include "_design.html" %}
+
 {% elif view.status == "waiting" and gate.gate == "P4" %}
   {% set items = gate["items"] %}
   {% include "_ticket_banner.html" %}

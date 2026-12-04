@@ -6,9 +6,10 @@ A multi-agent, LLM-based environment that accompanies a developer through a whol
 requirements → UML design → design refinement → code → tests → deployment → maintenance,
 with the developer approving every step and all artefacts kept consistent under change.
 
-> Status: **W4** — P1–P7 run end to end: requirements, design (all views, reviewed one at a time), code, tests per
-> requirement, deployment that must really run, and maintenance tickets with change sets (ADR 0014–0017). P3 is the
-> consistency pass; an LLM design critique and agent tools (`env-tools`) are next. Stack: Python, LangGraph, DeepSeek
+> Status: **W4** — P1–P7 run end to end: requirements, design (all views, reviewed one at a time), a P3 design
+> critique whose ticked findings become design change sets (ADR 0020), code, tests per requirement, deployment that
+> must really run, and maintenance tickets with change sets (ADR 0014–0017). The analysis agents look things up with
+> read-only tools over MCP (ADR 0018, 0019). Stack: Python, LangGraph, DeepSeek
 > V4.1 Flash via OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Repository map
@@ -107,8 +108,9 @@ What our own runs and reviews showed (details in [`failure-log.md`](docs/report-
   the Number Guess run, fixed for the entry point and tests; untraced hand-written code stays invisible).
 - **Change assessment is an LLM judgement.** Whether a change is *fundamental*, and which requirements it modifies,
   is proposed by the RequirementsAgent; the impact computed from it is deterministic, and the developer reviews both.
-- **P3 has no LLM critique yet.** Refinement is the rule-based consistency pass (L1, L2, L4, L5, coverage) plus the
-  developer's own changes.
+- **The P3 critique is a judgement, not a check.** It finds real problems (in our runs: a rule attached to the wrong
+  message, a missing repository), but it can miss things or suggest changes that are not needed — the developer
+  ticks what to apply. After P3 is approved, later design changes get the consistency pass, not a new critique.
 - **One model.** The lab key allows only DeepSeek V4.1 Flash, so we cannot show how a stronger model changes results.
 - **Generated code runs as you.** Tests and the app run in a subprocess with a timeout and no secrets, not in an
   isolated sandbox (NFR-02); Docker is used for P6 only when a daemon runs. Generated projects are Python only.

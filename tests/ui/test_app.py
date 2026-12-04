@@ -273,3 +273,22 @@ def test_a_consistency_finding_is_shown_on_its_diagram_with_accept(tmp_path):
     assert uc["status"] == "finding" and {f["rule"] for f in uc["findings"]} >= {"COV-UC", "L5"}
     panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "Consistency COV-UC:" in panel and 'value="accept_finding"' in panel
+
+
+@pytest.mark.req("ENV-23", "ENV-03", "ENV-06")
+def test_p3_gate_lists_the_findings_to_tick_and_applies_the_ticked_ones(tmp_path):
+    import re
+    from tests.orchestrator.test_p3_flow import ASSESS, FINDINGS, NONE, WITH_CANCEL, at_p3
+    from tests.fakes_design import CLASSES
+    m, run, _, _ = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
+                                    "design.classes": [CLASSES, WITH_CANCEL]})
+    c = TestClient(create_app(m))
+    panel = c.get(f"/runs/{run}/panel").text
+    assert "Design review" in panel and "round 1" in panel
+    assert 'name="finding" value="F1"' in panel and 'name="finding" value="F2"' in panel
+    assert "unclear responsibility" in panel and 'href="#CLS-003"' in panel and "cancel_booking" in panel
+    assert 'aria-current="step">P3' in panel, "the phase bar shows P3"
+    url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
+    c.post(url, data={"action": "apply", "finding": ["F1"], "feedback": "small"})
+    v = to_gate(m, run, "P2")
+    assert any(i["status"] != "approved" for i in v.gate["items"]), "F1 was applied and goes to review"

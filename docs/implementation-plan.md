@@ -295,9 +295,9 @@ built. They come first because they are graded (C4, C7, P3) and the rest of W4 d
 
 | # | Task (planned in) | Owner | Done when |
 |---|---|---|---|
-| 0 | ADR 0014–0017 accepted; *check* instead of *verify*; README status + known limits | T | this PR merged |
-| 1 | MCP server `env-tools` + tool loops (W2, ADR 0008): read-only tools over our own functions, permissions from `registry.py` (all 5 agents listed), round cap, self-check round for design and code | T | FailureAnalyst and critique call tools; `env mcp` serves the same tools; tests for permissions and cap |
-| 2 | DesignCritic in P3 (W2): findings from rules first, then the LLM; ticked findings are applied as a design change set (ADR 0017) | T | P3 gate lists findings; applying one keeps untouched IDs; "skip P3" goes to P4 |
+| 0 | ADR 0014–0017 accepted; *check* instead of *verify*; README status + known limits | T | ✓ PR #17 |
+| 1 | MCP server `env-tools` + tool loops (W2, ADR 0008): read-only tools over our own functions, permissions from `registry.py` (all 5 agents listed), round cap, self-check round for design and code | T | ✓ PR #18 (tools, loop, registry) + #19 (agents over MCP, `env mcp`); self-check round still open |
+| 2 | DesignCritic in P3 (W2): findings from rules first, then the LLM; ticked findings are applied as a design change set (ADR 0017) | T | ✓ PR #20 (ADR 0020): P3 gate, apply as change set, rounds, live run |
 | 3 | Test strength per requirement (W3 "demo mutants"): seeded faults in the code each requirement traces to, run that requirement's tests | V | P5 card shows "n of m seeded faults caught"; no LLM call |
 | 4 | Cost per phase and per ticket (ADR 0009 budget) | either | gate and ticket show USD and tokens; replayed calls cost 0 |
 | 5 | Undo a change set through the gate commits (new commit, no rewrite) | V | ticket "undo" restores model and files; refused if a later ticket depends on it |

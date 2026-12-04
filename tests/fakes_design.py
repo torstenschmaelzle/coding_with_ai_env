@@ -90,5 +90,6 @@ def sequences_by_use_case(messages):
 
 NO_CONFLICTS = {"conflicts": []}  # the requirement check after a diagram change (ADR 0016 §5)
 NOTHING_ELSE = {"views": [], "reason": "no other view must change"}  # the design change set (ADR 0017)
-ALL = {"design.check": [NO_CONFLICTS], "design.assess": [NOTHING_ELSE], "design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
+NO_FINDINGS = {"findings": []}  # the P3 design critique (ADR 0020)
+ALL = {"design.critique": [NO_FINDINGS], "design.check": [NO_CONFLICTS], "design.assess": [NOTHING_ELSE], "design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
        "design.sequences": [sequences_by_use_case], "design.states": [STATES], "design.deployment": [DEPLOYMENT]}

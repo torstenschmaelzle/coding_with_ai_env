@@ -23,6 +23,7 @@ from langgraph.types import interrupt
 
 from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent, CodeResult
+from env.agents.critic import DesignCritic
 from env.agents.failure import FailureAnalyst
 from env.agents.design import (FIXED_IN, VIEW_TITLES, VIEWS, DesignAgent, assess_design_change,
                                check_against_requirements, view_diagrams)
@@ -108,6 +109,12 @@ class EnvState(TypedDict, total=False):
     design_origin: dict | None  # a diagram change that became a requirement change: {key, view, request} (ADR 0017)
     ticket_seeds: list[str]  # IDs the approved change set touched: where the impact closure starts
     ticket_origin: str  # the gate a change set came from (p7_gate | design_gate): where a no-op goes back
+    p3_findings: list[dict]  # P3 (ADR 0020): the current critique, each {key, source, kind, view, elements, …}
+    p3_round: int  # P3 rounds so far (a round = one critique; applying findings starts the next)
+    p3_done: bool  # the developer approved P3: later design changes (tickets, change requests) skip the critique
+    p3_ticket: str | None  # the design ticket that applies ticked findings; closed when P2 approves it
+    p3_notice: str  # shown at the P3 gate (e.g. nothing ticked)
+    p3_next: str  # where critique / p3_gate / p3_apply go
     fix_rounds: int  # P7: fix attempts for the current bug
     retry_node: str
 
@@ -121,6 +128,7 @@ class Deps:
     tests: TestAgent | None = None  # None: the graph ends after P4
     deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
     failure: FailureAnalyst | None = None  # P6 repair loop and P7 bug fixes (ADR 0015)
+    critic: DesignCritic | None = None  # P3 design critique (ADR 0020); None: P2 goes straight to P4
 
 
 class StepFailed(Exception):
@@ -1595,6 +1603,106 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {**prop, "review_notes": {**notes, **(prop.get("review_notes") or {})}, "design_conflicts": conflicts,
                 "ticket": cid, "ticket_stage": state.get("ticket_stage") or "review"}
 
+    # ------------------------------------------------------------------ P3 design critique (ADR 0020)
+    def _after_p3() -> str:
+        return "code" if deps.code else "end"
+
+    def critique(state: EnvState) -> EnvState:
+        """Review the committed design before any code: rule findings first (no LLM), then the DesignCritic with
+        its tools. Skipped once P3 is approved, and for tickets that did not come from P3 (they keep ADR 0017's
+        consistency pass)."""
+        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        upd: dict = {}
+        if state.get("p3_ticket"):  # the ticked findings were applied and approved in P2: record, then close
+            cid = state["p3_ticket"]
+            if cid in store.load().changes:
+                tickets.set_state(store, cid, "closed", "applied in P3 and approved in P2")
+            upd = {"ticket": None, "ticket_stage": "", "p3_ticket": None, "code_suspect": {}, "test_suspect": {}}
+        if state.get("p3_done") or (state.get("ticket") and not state.get("p3_ticket")):
+            return {**upd, "p3_next": _after_p3()}
+        model, generated = store.load(), state.get("design_generated") or []
+        rules = _findings(model, generated)
+        rnd = (state.get("p3_round") or 0) + 1
+        log.log(deps.critic.name, "P3", f"Critique round {rnd}: {len(rules)} rule finding(s); the critic reviews the "
+                "whole design", kind="phase_started")
+        found, warnings, r = _with_retry(state, deps, "critique the design", lambda: deps.critic.critique(
+            model, [f"{f.rule} {'+'.join(f.ids)}: {f.message}" for f in rules],
+            tools=ToolContext(state["project_root"])), agent=deps.critic.name, phase="P3")
+        _log_tools(log, deps.critic.name, "P3", r)
+        for w in warnings:
+            log.log(deps.critic.name, "P3", w, level="warning")
+        items = [{"source": "rules", "kind": "inconsistency" if not f.rule.startswith("COV-REQ") else
+                  "uncovered_requirement", "view": FIXED_IN.get(f.rule, ""), "elements": list(f.ids),
+                  "requirements": [i for i in f.ids if i in model.requirements], "why": f"{f.rule}: {f.message}",
+                  "suggestion": ""} for f in rules]
+        items += [{"source": "critic", **f.model_dump()} for f in found]
+        for n, it in enumerate(items, 1):
+            it["key"] = f"F{n}"
+        log.log(deps.critic.name, "P3", f"{len(items)} finding(s) in round {rnd}"
+                + (": " + "; ".join(f"{i['key']} {i['kind']}" for i in items) if items else " — the design looks sound"),
+                tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached, kind="critique")
+        return {**upd, "phase": "P3", "p3_round": rnd, "p3_findings": items, "p3_notice": "", "p3_next": "gate"}
+
+    def p3_gate(state: EnvState) -> EnvState:
+        """P3 gate: the findings of this round; tick some and apply them, or approve the design as it is."""
+        reply = interrupt({"gate": "P3", "phase": "P3", "round": state.get("p3_round") or 1,
+                           "findings": state.get("p3_findings") or [], "notice": state.get("p3_notice") or "",
+                           "options": ["apply", "approve", "reject"]})
+        action = reply.get("action")
+        if action == "reject":
+            return {"outcome": "rejected", "p3_next": "rejected"}
+        if action == "apply":
+            return {"review_action": reply, "p3_next": "apply"}
+        deps.events(state["run_id"]).log("developer", "P3", f"Design approved after {state.get('p3_round') or 1} "
+                                         "critique round(s)", kind="phase_approved")
+        return {"p3_done": True, "review_action": None, "p3_next": _after_p3()}
+
+    def p3_apply(state: EnvState) -> EnvState:
+        """Apply the ticked findings the way a developer's diagram change is applied in P2 (ADR 0017): first the
+        view(s) the findings name are revised as deltas (IDs survive), then the design change set brings every other
+        view in line, runs the consistency pass and the requirements check. Findings without a view go to the change
+        set over the whole design. Recorded as one design ticket; P2 reviews the changed diagrams."""
+        act, log = state.get("review_action") or {}, deps.events(state["run_id"])
+        picked = [f for f in state.get("p3_findings") or [] if f["key"] in set(act.get("items") or [])]
+        if not picked:
+            return {"review_action": None, "p3_notice": "Tick at least one finding to apply, or approve the design.",
+                    "p3_next": "gate"}
+        comment = (act.get("feedback") or "").strip()
+
+        def request_for(found: list[dict]) -> str:
+            lines = [f"- {f['kind']}{' in ' + f['view'] if f['view'] else ''}: {f['why']}"
+                     + (f" → {f['suggestion']}" if f.get("suggestion") else "")
+                     + (f" (about {', '.join(f['elements'] + f['requirements'])})"
+                        if f['elements'] or f['requirements'] else "") for f in found]
+            return ("Apply these design review findings (P3), and only these:\n" + "\n".join(lines)
+                    + (f"\nThe developer adds: {comment}" if comment else ""))
+
+        keys = ", ".join(f["key"] for f in picked)
+        request = request_for(picked)
+        log.log("developer", "P3", f"Apply {len(picked)} finding(s): {keys}", kind="review")
+        store, generated = ArtefactStore(state["project_root"]), state.get("design_generated") or []
+        cid = tickets.open_ticket(store, "design", request, source="developer")
+        tickets.set_state(store, cid, "fixing", f"P3 round {state.get('p3_round') or 1}: findings {keys}")
+        st = {**state, "ticket": cid}
+        changes, first = [], None
+        for view in [v for v in VIEWS if v in generated and any(f["view"] == v for f in picked)]:
+            applied = _revise_view(st, store, view, request_for([f for f in picked if f["view"] == view]),
+                                   f"{cid} (P3 {keys})")
+            if applied and applied.changes:
+                changes += applied.changes
+                first = first or view
+        if changes or any(not f["view"] for f in picked):
+            upd = _design_change_set(st, store, first, request, changes, f"{cid} (P3 {keys})")
+        else:
+            upd = {}
+        if not changes and not upd.get("code_suspect") and not (upd.get("review_notes") or {}):
+            tickets.set_state(store, cid, "rejected", "the DesignAgent changed nothing for these findings")
+            return {"review_action": None, "p3_next": "gate",
+                    "p3_notice": "The DesignAgent changed nothing for these findings — say in the comment what to "
+                                 "change and apply again, or approve the design."}
+        return {**upd, "ticket": cid, "phase": "P2", "p3_ticket": cid, "review_action": None, "design_next": "",
+                "outcome": "", "p3_next": "design_gate"}
+
     def design_ticket(state: EnvState) -> EnvState:
         """A P7 design ticket without a target (ADR 0017): the DesignAgent decides which views change, as a design
         change set over the whole design; the developer reviews the marked diagrams in P2 and goes forward."""
@@ -1792,6 +1900,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         guarded += ["design", "design_apply", "change_request", "ticket_assess"]
         nodes += [("design", design), ("design_error", design_error), ("design_gate", design_gate),
                   ("design_apply", design_apply), ("commit_p2", commit_p2), ("change_request", change_request)]
+    if deps.design and deps.critic:
+        guarded += ["critique", "p3_apply"]  # nodes added below; listed here so llm_error can retry them
     if deps.code:
         guarded += ["code", "code_apply"]
     if deps.code and deps.tests:
@@ -1839,14 +1949,26 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_conditional_edges("design_apply", _or_error(lambda s: {"commit": "commit_p2", "design": "design",
                                                                  "ticket_assess": "ticket_assess"}.get(
         s.get("design_next"), "design_gate")), ["commit_p2", "design", "design_gate", "ticket_assess", "llm_error"])
+    after_p2 = "critique" if deps.critic else ("code" if deps.code else END)
+    if deps.critic:
+        g.add_node("critique", _guarded("critique", critique))
+        g.add_node("p3_gate", p3_gate)
+        g.add_node("p3_apply", _guarded("p3_apply", p3_apply))
+        nxt = {"gate": "p3_gate", "code": "code" if deps.code else END, "end": END}
+        g.add_conditional_edges("critique", _or_error(lambda s: nxt[s.get("p3_next") or "gate"]),
+                                list(dict.fromkeys([*nxt.values(), "llm_error"])))
+        g.add_conditional_edges("p3_gate", lambda s: {"apply": "p3_apply", "rejected": "rejected"}.get(
+            s.get("p3_next"), nxt["code"]), list(dict.fromkeys(["p3_apply", "rejected", nxt["code"]])))
+        g.add_conditional_edges("p3_apply", _or_error(lambda s: {"design_gate": "design_gate"}.get(
+            s.get("p3_next"), "p3_gate")), ["design_gate", "p3_gate", "llm_error"])
     if not deps.code:
-        g.add_edge("commit_p2", END)
+        g.add_edge("commit_p2", after_p2)
         return g.compile(checkpointer=checkpointer)
     g.add_node("code", _guarded("code", code))
     g.add_node("code_gate", code_gate)
     g.add_node("code_apply", _guarded("code_apply", code_apply))
     g.add_node("commit_p4", commit_p4)
-    g.add_edge("commit_p2", "code")
+    g.add_edge("commit_p2", after_p2)
     g.add_conditional_edges("code", _or_error(lambda s: "code_gate"), ["code_gate", "llm_error"])
     g.add_conditional_edges("code_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else "rejected" if s.get("outcome") == "rejected" else
                             "code_apply" if s.get("review_action") else "code",

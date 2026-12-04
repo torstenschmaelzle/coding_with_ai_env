@@ -143,6 +143,17 @@ class LLMClient:
             self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, self.config.model)
         return c, False
 
+    def _recorded_with_tools(self, agent: str, prompt: Prompt, slices: dict, schema: type[BaseModel],
+                             box: "Toolbox", max_rounds: int) -> bool:
+        """Is the FIRST tool round of this call in the cache? (Only asked in replay-strict.) The specs are read
+        in-process: the key uses the same schemas the server lists, and no server is started just to ask."""
+        from env.tools import TOOLS
+        messages = prompt.messages(slices)
+        hint = TOOL_HINT.format(rounds=max_rounds)
+        messages = [{**messages[0], "content": messages[0]["content"] + "\n\n" + hint}, *messages[1:]]
+        key = self._key(agent, prompt, schema, messages, [TOOLS[n].openai() for n in box.allowed])
+        return self.cache.get(key) is not None
+
     def _supports_tools(self) -> bool:
         # no transport yet = the real OpenRouter one, created lazily (replay-strict needs no key)
         return self._transport is None or bool(getattr(self._transport, "supports_tools", False))
@@ -185,7 +196,11 @@ class LLMClient:
              tools: "Toolbox | None" = None, max_rounds: int = 0) -> LLMResult[T]:
         keys: list[str] = []  # the call, its tool rounds and its repairs: replayed together, or forgotten together
         extra: dict = {}
-        if tools is not None and tools.allowed and max_rounds > 0 and self._supports_tools():
+        use_tools = tools is not None and tools.allowed and max_rounds > 0 and self._supports_tools()
+        if use_tools and self.config.mode == "replay-strict" and not self._recorded_with_tools(
+                agent, prompt, slices, schema, tools, max_rounds):
+            use_tools = False  # recorded before the step had tools (or by a transport without them): replay that
+        if use_tools:
             try:
                 messages, answer, rounds, tpt, tct, tcached, stop = self._tool_rounds(
                     agent, phase, prompt, prompt.messages(slices), schema, tools, max_rounds, keys)

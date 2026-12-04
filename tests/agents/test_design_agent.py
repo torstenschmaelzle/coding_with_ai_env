@@ -79,3 +79,26 @@ def test_context_shows_ids_for_the_next_view(store, tmp_path):
     assert "REQ-002 [functional] Booking lasts at most 2 h" in text
     assert "CLS-003 BookingService <<service>>" in text and "book(room, start, end)" in text
     assert "ENM-001 BookingStatus = ACTIVE, CANCELLED" in text
+
+
+@pytest.mark.req("ENV-20", "ENV-22", "ENV-05")
+def test_an_alt_group_label_that_looks_like_an_id_is_not_a_reference(store, tmp_path):
+    # live run 1 Dec: DeepSeek named its alt blocks "ALT-001"; the validator took the label for a reference to a
+    # missing element and refused the whole sequence revision
+    import copy
+    from env.artefacts.validate import validate
+    import tests.fakes_design as fd
+    seqs = copy.deepcopy(fd.SEQUENCES)
+    for msg in seqs["sequences"][0]["messages"]:
+        if msg.get("alt_group"):
+            msg["alt_group"] = "ALT-001"
+    script = {**ALL, "design.sequences": [lambda m: seqs if "UC-001" in m[1]["content"].split("\n", 1)[0]
+                                          else fd.CANCEL]}
+    llm, _ = scripted_llm(tmp_path, script)
+    agent = DesignAgent(llm)
+    for view in VIEWS:
+        store.apply(agent.generate(view, store.load(), "Students book rooms.").patch)
+    m = store.load()
+    groups = {x.alt_group for x in m.sequences["SEQ-001"].messages if x.alt_group}
+    assert len(groups) == 1 and not any(g.startswith("ALT-") for g in groups), "one group, not an ID"
+    assert not [f for f in validate(m) if "ALT-001" in f.message]
