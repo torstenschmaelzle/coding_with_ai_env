@@ -12,7 +12,7 @@ the CodeAgent changes the code, the developer approves.
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Literal
+from typing import TYPE_CHECKING, Literal
 
 from pydantic import BaseModel
 
@@ -24,6 +24,9 @@ from .code import class_context
 from .prompts import load_prompt
 
 FRAME = re.compile(r'File "(?P<path>[^"]+)", line (?P<line>\d+), in (?P<fn>\S+)')
+if TYPE_CHECKING:
+    from env.tools import ToolContext
+
 CODE_DIR = "03-code"
 
 
@@ -76,7 +79,11 @@ class FailureAnalyst:
         self.llm, self.adapter = llm, adapter or PythonAdapter()
 
     def analyse(self, model: ProjectModel, project_root: Path | str, failure: str, phase: str = "P6",
-                output: str = "") -> tuple[FailureAnalysis, list[Frame], LLMResult]:
+                output: str = "", tools: "ToolContext | None" = None) -> tuple[FailureAnalysis, list[Frame], LLMResult]:
+        """With `tools`, the analyst may look further than the frames it is given (ADR 0018): other code, the
+        element's history, the tests of a requirement, the full run output."""
+        from env.agents.registry import toolbox
+        box, rounds = toolbox(self.name, "analyse", tools)
         root = Path(project_root) / CODE_DIR
         frames = locate(output or failure, project_root, self.adapter)
         files = sorted(p.relative_to(root).as_posix() for p in root.rglob("*.py")) if root.exists() else []
@@ -94,7 +101,7 @@ class FailureAnalyst:
             "frames": "\n".join(f"{f.file}:{f.line} in {f.function}" + (f" ({f.symbol}, {f.trace_id})" if f.symbol else "")
                                 for f in frames) or "(none)",
             "design": "\n\n".join(design) or "(no traced design element)", "files": "\n".join(files) or "(none)"},
-            FailureAnalysis, phase=phase)
+            FailureAnalysis, phase=phase, tools=box, max_rounds=rounds)
         analysis = result.value
         if analysis.file not in files:  # the LLM named a file that does not exist: take the innermost frame
             analysis.file = frames[-1].file if frames else ("app/main.py" if "app/main.py" in files else "")

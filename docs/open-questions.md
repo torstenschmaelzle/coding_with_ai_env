@@ -12,12 +12,12 @@ Living list. When a question is resolved, link the ADR and move it to *Resolved*
 | Q20 | Spike B numbers (DeepSeek first-try validity, tokens) — run `scripts/spike_b.py` on a laptop | Decides P2 call granularity | — | Torsten | open |
 | Q21 | Plan §1 says IDs are "never reused"; IDs of a *discarded, never committed* draft are handed out again after reset/undo. Keep that? | Reusing keeps regenerated drafts and the replay cache stable; burning them would make every revision shift all IDs (REQ-004 in the demo) | (a) keep: never reused once committed (current code, documented in `artefacts/ids.py`); (b) counters outside the model so nothing is ever reused. Proposal: (a) | both | open |
 | Q22 | Which P2 diagrams do we keep? The assignment needs use case, class, sequence/activity, component/deployment; we also generate a domain model and state machines | Review time per run vs. Lakeside L4 and the lecture's analysis/design class levels | (a) keep all, grouped (ADR 0014 order); (b) drop the domain model (fold into classes); (c) state machines only for classes with a status enum. Proposal: (a)+(c) | both | open |
-| Q27 | Does DeepSeek V4.1 Flash call tools when a JSON schema is requested in the same call? | Decides how the `env-tools` loop is built (W4 #1) | tool round with schema / tool round without schema, then a structured round | Torsten | open |
 
 ## Resolved
 
 | # | Question | Resolution |
 |---|---|---|
+| Q27 | Does DeepSeek V4.1 Flash call tools when a JSON schema is requested in the same call? | No — measured 1 Dec: in JSON mode it writes the tool arguments as its answer; without JSON mode it calls tools (several per round). Tool rounds run without JSON mode, then one structured answer without tools — [ADR 0018](decisions/0018-env-tools-and-tool-loop.md) |
 | Q23 | Accept ADR 0014 (review one artefact at a time, change propagation via impact analysis)? | Accepted — [ADR 0014](decisions/0014-review-queue-and-change-propagation.md), merged in PR #13–#16 ([discussion](discussions/2026-12-01-w4-plan.md)) |
 | Q24 | Accept ADR 0015 (only a working app is deployed, P6 repair loop, tickets for P7, reproduce-first bug fixes, typed events)? | Accepted — [ADR 0015](decisions/0015-working-deployment-tickets-and-reproduce-first.md), merged in PR #13–#16 ([discussion](discussions/2026-12-01-w4-plan.md)) |
 | Q25 | Accept ADR 0016 (change sets: assess, transitive impact, fundamental → redesign of affected views, marks, diagram changes checked against requirements)? | Accepted — [ADR 0016](decisions/0016-change-sets.md), merged in PR #13–#16 ([discussion](discussions/2026-12-01-w4-plan.md)) |

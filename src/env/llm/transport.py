@@ -9,7 +9,7 @@ hiccup of the provider, but a real outage still surfaces quickly as an `LLMError
 # implements: NFR-03, ENV-05
 
 import time
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from typing import Callable, Protocol
 
 import httpx
@@ -28,17 +28,21 @@ class Completion:
     text: str
     prompt_tokens: int
     completion_tokens: int
+    tool_calls: list[dict] = field(default_factory=list)  # [{id, type, function: {name, arguments}}] (ADR 0018)
 
 
 class Transport(Protocol):
     def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
                  reasoning: str | None = None) -> Completion: ...
+    # A transport that can send tools sets `supports_tools = True` and accepts `tools=[...]` (ADR 0018).
 
 
 RETRY_STATUS = {408, 429, 500, 502, 503, 504}
 
 
 class OpenRouterTransport:
+    supports_tools = True
+
     def __init__(self, base_url: str, api_key: str, client: httpx.Client | None = None, timeout: float = 120,
                  retries: int = 3, backoff: float = 1.0, sleep: Callable[[float], None] = time.sleep):
         self._url = base_url.rstrip("/") + "/chat/completions"
@@ -57,8 +61,10 @@ class OpenRouterTransport:
         self._sleep(delay)
 
     def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
-                 reasoning: str | None = None) -> Completion:
+                 reasoning: str | None = None, tools: list[dict] | None = None) -> Completion:
         body: dict = {"model": model, "messages": messages, "temperature": temperature}
+        if tools:
+            body["tools"] = tools
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         if reasoning == "off":  # OpenRouter unified reasoning parameter
@@ -84,14 +90,19 @@ class OpenRouterTransport:
                 raise LLMError(f"LLM provider error {r.status_code}: {_message(r)}")
             data = r.json()
             choices = data.get("choices") or []
-            text = (choices[0].get("message") or {}).get("content") if choices else None
-            if not text and not last:  # providers occasionally return an empty completion
+            message = (choices[0].get("message") or {}) if choices else {}
+            text, calls = message.get("content"), message.get("tool_calls") or []
+            if not text and not calls and not last:  # providers occasionally return an empty completion
                 self._wait(attempt, None)
                 continue
             usage = data.get("usage") or {}
             return Completion(text=text or "",
                               prompt_tokens=int(usage.get("prompt_tokens", 0)),
-                              completion_tokens=int(usage.get("completion_tokens", 0)))
+                              completion_tokens=int(usage.get("completion_tokens", 0)),
+                              tool_calls=[{"id": c.get("id", f"call_{i}"), "type": "function",
+                                           "function": {"name": c["function"]["name"],
+                                                        "arguments": c["function"].get("arguments") or "{}"}}
+                                          for i, c in enumerate(calls) if c.get("function")])
         raise AssertionError("unreachable")
 
 

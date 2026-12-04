@@ -1,12 +1,26 @@
-"""AgentSpec registry: the single description of every agent (ADR 0008).
+"""AgentSpec registry: the single description of every agent (ADR 0008, ADR 0018).
 
 The architecture docs and the C4 slide are generated from this table, so it must stay truthful:
 an agent may only read the slices and call the tools listed here (least privilege, NFR-01/NFR-02).
+Tools are granted per STEP, not per agent: a step that must find its own context gets tools, a step whose
+context the orchestrator already knows gets a curated slice (cheaper, reproducible) and no tools.
 """
 
-# implements: NFR-01
+# implements: NFR-01, NFR-02
 
 from dataclasses import dataclass
+
+from env.tools import ToolContext, Toolbox
+
+# Safety net, not the normal stop: the model normally ends the loop by answering. The industry defaults lie at
+# 10-25 turns for open-ended agents; our steps are narrow, so 8 is generous. Measured rounds are logged.
+DEFAULT_MAX_ROUNDS = 8
+
+
+@dataclass(frozen=True)
+class ToolStep:
+    tools: tuple[str, ...]
+    max_rounds: int = DEFAULT_MAX_ROUNDS
 
 
 @dataclass(frozen=True)
@@ -17,21 +31,58 @@ class AgentSpec:
     reads: tuple[str, ...]
     writes: str
     prompts: tuple[str, ...]
-    tools: tuple[str, ...] = ()
+    steps: tuple[tuple[str, ToolStep], ...] = ()  # step name -> the tools it may call (empty: no tools)
     loop_cap: str = ""
+
+    @property
+    def tools(self) -> tuple[str, ...]:
+        return tuple(sorted({t for _, s in self.steps for t in s.tools}))
 
 
 REGISTRY: dict[str, AgentSpec] = {
     "RequirementsAgent": AgentSpec(
         name="RequirementsAgent",
-        phase="P1",
-        responsibility="Description → requirements with acceptance criteria; asks clarifying questions instead of guessing",
-        reads=("description", "clarifications", "previous draft", "developer feedback"),
-        writes="ModelPatch (REQ, AC, CLR, BR, TRM) + questions",
+        phase="P1, P7",
+        responsibility="Description → requirements with acceptance criteria; asks clarifying questions instead of "
+                       "guessing; assesses a requirement change into a change set (ADR 0016)",
+        reads=("description", "clarifications", "previous draft", "developer feedback", "requirements (assess)"),
+        writes="ModelPatch (REQ, AC, CLR, BR, TRM) + questions; ChangeSet",
         prompts=("requirements.clarify", "requirements.draft", "requirements.revise", "requirements.check",
                  "requirements.assess"),
-        tools=(),  # read_element via MCP arrives with the MCP server (W2)
-        loop_cap="≤ 2 question rounds",
+        steps=(("assess", ToolStep(("search_model", "read_element", "query_trace", "what_if", "tickets"))),),
+        loop_cap="≤ 2 question rounds; assess: tool rounds ≤ 8",
+    ),
+    "DesignAgent": AgentSpec(
+        name="DesignAgent",
+        phase="P2, P3",
+        responsibility="Requirements → the design views (use cases, domain, classes, sequences, states, deployment) "
+                       "view by view; revises a view as a delta; assesses which other views a design change needs",
+        reads=("approved requirements", "earlier views", "the view's current PlantUML (revise)", "consistency findings"),
+        writes="ModelPatch per view (IDs kept by reconcile); ViewRequests (assess)",
+        prompts=("design.use_cases", "design.domain", "design.classes", "design.sequences", "design.states",
+                 "design.deployment", "design.check", "design.assess"),
+        steps=(("assess", ToolStep(("read_view", "read_element", "query_trace", "what_if", "run_checks", "tickets"))),),
+        loop_cap="sequences in parallel per use case; assess: tool rounds ≤ 8",
+    ),
+    "CodeAgent": AgentSpec(
+        name="CodeAgent",
+        phase="P4",
+        responsibility="Method bodies for the skeleton the adapter generated from the design, one class per call, "
+                       "plus the entry point",
+        reads=("one design class with its operations, associations and requirements", "skeleton", "developer feedback"),
+        writes="method bodies (never signatures: those come from the design)",
+        prompts=("code.class", "code.entrypoint"),
+        loop_cap="one call per class, in parallel",
+    ),
+    "TestAgent": AgentSpec(
+        name="TestAgent",
+        phase="P5, P7",
+        responsibility="Tests per requirement from its acceptance criteria (never from the code); the regression "
+                       "test that reproduces a bug",
+        reads=("one requirement with its criteria", "the design interface (signatures only)", "bug evidence"),
+        writes="TestCase elements + test files",
+        prompts=("test.cases", "test.regression"),
+        loop_cap="one call per requirement, in parallel",
     ),
     "FailureAnalyst": AgentSpec(
         name="FailureAnalyst",
@@ -41,6 +92,20 @@ REGISTRY: dict[str, AgentSpec] = {
                "class design and requirements"),
         writes="FailureAnalysis (classification, explanation, file, fix) — never code",
         prompts=("failure.analyse",),
-        loop_cap="≤ 2 repair rounds per deployment, then the developer decides",
+        steps=(("analyse", ToolStep(("locate_symbol", "read_element", "test_results", "run_output", "history",
+                                     "query_trace"))),),
+        loop_cap="≤ 2 repair rounds per deployment, then the developer decides; tool rounds ≤ 8",
     ),
 }
+
+
+def tool_step(agent: str, step: str) -> ToolStep | None:
+    return dict(REGISTRY[agent].steps).get(step)
+
+
+def toolbox(agent: str, step: str, ctx: ToolContext | None) -> tuple[Toolbox | None, int]:
+    """The tools one agent step may call and its round cap, or (None, 0) for a step without tools."""
+    spec = tool_step(agent, step)
+    if spec is None or ctx is None:
+        return None, 0
+    return Toolbox(ctx, spec.tools), spec.max_rounds
