@@ -329,15 +329,26 @@ def test_failing_tests_are_repaired_automatically_before_the_p5_gate(tmp_path, m
 
 @pytest.mark.req("ENV-42", "NFR-06")
 def test_one_repair_round_fixes_code_and_tests_of_several_requirements(tmp_path, monkeypatch):
+    import re as _re
     analyse = by_requirement({"REQ-001": CODE_FIX, "REQ-002": TEST_FIX})
-    m, run, view, t = failing_p5(tmp_path, monkeypatch, analyse, broken=_no_limit("raise NotImplementedError"))
+
+    def fixed(messages):  # the TestAgent changes only the failing test it is shown (live run 2026-12-04)
+        tid = _re.search(r'trace\("(TST-\d+)"\)', messages[1]["content"]).group(1)
+        return {"imports": [], "tests": [{"id": tid, "body":
+                "svc = BookingService()\nwith pytest.raises(Exception):\n    svc.book(Room(name='A', capacity=2), "
+                "datetime(2026, 12, 1, 10), datetime(2026, 12, 1, 13))\nassert svc.list_bookings() == []"}]}
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, analyse, broken=_no_limit("raise NotImplementedError"),
+                                 **{"test.fix": [fixed]})
     rep = view.gate["repair"]
     assert rep["rounds"] == 1 and view.gate["counts"] == {"passed": 2}, "one round, both requirements green"
     entry = rep["entries"][0]
     assert {g["rid"]: g["classification"] for g in entry["groups"]} == {"REQ-001": "CODE_BUG", "REQ-002": "TEST_BUG"}
     assert entry["changed"] == ["03-code/app/booking_service.py", "04-tests/test_req_002.py"]
-    rewrite = [c for c in t.calls if c["prompt"] == "test.cases"][-1]["messages"][1]["content"]
-    assert "REQ-002" in rewrite and "Expect a ValueError for a 3 h booking" in rewrite, "the analysis is the feedback"
+    fix = [c for c in t.calls if c["prompt"] == "test.fix"][-1]["messages"][1]["content"]
+    assert "REQ-002" in fix and "Expect a ValueError for a 3 h booking" in fix, "the analysis is the instruction"
+    assert not [c for c in t.calls if c["prompt"] == "test.cases"][2:], "no module was rewritten"
+    src = (Path(view.values["project_root"]) / "04-tests" / "test_req_002.py").read_text()
+    assert "assert svc.list_bookings() == []" in src
     item = next(i for i in view.gate["items"] if i["key"] == "test_req_002.py")
     assert item["status"] == "pending" and "repaired in P5" in item["note"]
 
@@ -629,3 +640,49 @@ def test_a_skipped_test_is_unresolved_like_a_failing_one(tmp_path):
     group = next(x for x in g["failures"] if "TST-002" in x["tests"])
     assert "skipped" in group["failure"] and "no way to reach the room" in group["failure"]
     assert "approve" not in g["options"] and "drop_test" in g["options"], "resolve it: fix the test or remove it"
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_targeted_test_fix_is_kept_or_put_back_module_by_module(tmp_path):
+    """Live run 2026-12-04: all test changes of a round were one unit with the model, so one bad test change took
+    every good one with it. A targeted fix leaves the model alone: each changed module is judged on its own."""
+    from env.orchestrator.graph import salvage_repair, save_before_repair
+    tests, model = tmp_path / "04-tests", tmp_path / "model"
+    (tmp_path / "03-code" / "app").mkdir(parents=True)
+    for d in (tests, model):
+        d.mkdir(parents=True)
+    (tests / "test_req_001.py").write_text("wrong")
+    (tests / "test_req_002.py").write_text("fine")
+    (model / "model.json").write_text("{}")
+    save_before_repair(tmp_path)
+    (tests / "test_req_001.py").write_text("fixed")  # the good fix: one failure less
+    (tests / "test_req_002.py").write_text("broken")  # the bad one: two failures more
+
+    def score():
+        return [0, ((tests / "test_req_001.py").read_text() == "wrong")
+                + 2 * ((tests / "test_req_002.py").read_text() == "broken")]
+
+    kept, reverted = salvage_repair(tmp_path, score)
+    assert kept == [0, 0] and reverted == ["04-tests/test_req_002.py"]
+    assert (tests / "test_req_001.py").read_text() == "fixed", "the good test fix stays"
+
+
+@pytest.mark.req("ENV-42")
+def test_repair_again_tells_the_analyst_what_the_last_series_decided(tmp_path, monkeypatch):
+    """Live run 2026-12-04 (Jass-Tisch): the same four tests were a code bug, a test bug, a code bug, a design
+    conflict and a code bug — each series judged from scratch. Now the earlier verdicts and what came of them are
+    shown, and a verdict is changed only with a reason."""
+    import re as _re
+
+    def same(messages):  # a test fix that does not help: the test stays red
+        tid = _re.search(r'trace\("(TST-\d+)"\)', messages[1]["content"]).group(1)
+        return {"imports": [], "tests": [{"id": tid, "body": "assert BookingService().list_bookings() == [1]"}]}
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, TEST_FIX, repaired=_no_limit("raise NotImplementedError"),
+                                 **{"test.fix": [same, same]})
+    assert "no progress" in view.gate["repair"]["stopped"]
+    m.resume(run, {"action": "repair"})
+    to_gate(m, run, "P5")
+    last = [c for c in t.calls if c["prompt"] == "failure.analyse"][-1]["messages"][1]["content"]
+    assert "earlier round 1: TEST_BUG — the test expects the wrong exception" in last
+    first = [c for c in t.calls if c["prompt"] == "failure.analyse"][0]["messages"][1]["content"]
+    assert "(none: this is the first analysis)" in first

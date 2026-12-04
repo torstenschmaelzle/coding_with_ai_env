@@ -44,7 +44,7 @@ from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import project_test_plan
-from env.testing.edit import remove_test
+from env.testing.edit import add_imports, remove_test, replace_test_body, traced_tests
 from env.testing.mutants import check_strength
 from env.testing.runner import TEST_DIR, req_status, run_tests
 
@@ -391,7 +391,11 @@ def salvage_repair(root: Path, score: Callable[[], list[int]],
         units.append(sorted(x for x in group if old.get(x) != new.get(x)))
     tests_old = {**files(snap, TEST_DIR), "model/model.json": (snap / "model" / "model.json").read_bytes()}
     tests_new = {**files(root, TEST_DIR), "model/model.json": (root / "model" / "model.json").read_bytes()}
-    if tests_old != tests_new:
+    if tests_old != tests_new and tests_old["model/model.json"] == tests_new["model/model.json"]:
+        # targeted test fixes leave the model alone: each module is kept or put back on its own (live run
+        # 2026-12-04: one bad rewrite took every other test fix of the round with it)
+        units += [[f] for f in sorted(tests_old.keys() | tests_new.keys()) if tests_old.get(f) != tests_new.get(f)]
+    elif tests_old != tests_new:
         units.append(sorted(tests_old.keys() | tests_new.keys()))
     reference = {**old, **tests_old}
 
@@ -429,7 +433,7 @@ def salvage_repair(root: Path, score: Callable[[], list[int]],
                     (kept / f).parent.mkdir(parents=True, exist_ok=True)
                     (kept / f).write_bytes(mine[f])
             put(reference, choice)
-            reverted.append("the rewritten tests" if f"{TEST_DIR}/" in choice[0] or choice[0].startswith("model/")
+            reverted.append("the rewritten tests" if any(f.startswith("model/") for f in choice)
                             else " + ".join(choice))
     return best, reverted
 
@@ -442,6 +446,13 @@ def _forget_reverted(state: dict, updates: dict, entry: dict, reverted: list[str
             entry["changed"] = [c for c in entry.get("changed", []) if not c.startswith(f"{TEST_DIR}/")]
             if "test_approvals" in updates:
                 updates["test_approvals"] = dict(state.get("test_approvals") or {})
+            continue
+        if path.startswith(f"{TEST_DIR}/"):  # one test module a targeted fix changed
+            module = path.removeprefix(f"{TEST_DIR}/")
+            entry["changed"] = [c for c in entry.get("changed", []) if c != path]
+            updates.get("review_notes", {}).pop(module, None)
+            if "test_approvals" in updates and module in (state.get("test_approvals") or {}):
+                updates["test_approvals"][module] = state["test_approvals"][module]
             continue
         rel = path.removeprefix(f"{CODE_DIR}/")
         entry["changed"] = [c for c in entry.get("changed", []) if c != path]
@@ -1894,10 +1905,27 @@ def build_p1_graph(deps: Deps, checkpointer):
                              if f"{CODE_DIR}/{g['file']}" in u.split(" + ") and broke)
                    for e in history for g in e.get("groups", [])
                    if g.get("key") == key and g.get("file") and any(
-                       f"{CODE_DIR}/{g['file']}" in u.split(" + ") for u in e.get("reverted") or [])]
+                       f"{CODE_DIR}/{g['file']}" in u.split(" + ") or g.get("test_file") in u.split(" + ")
+                       for u in e.get("reverted") or [])]
             return ("Already tried for these failures and put back, because MORE tests failed with it — do not propose "
                     "it again; read the code and find what it got wrong:\n" + "\n".join(dict.fromkeys(out[-6:]))
                     + "\n\n") if out else ""
+        def verdicts(key: str) -> str:
+            """What earlier rounds decided about this failure group and what came of it — so a verdict is not
+            thrown over without a reason (live run 2026-12-04: CODE_BUG, TEST_BUG, CODE_BUG, DESIGN_CONFLICT,
+            CODE_BUG for the same four tests)."""
+            out = []
+            for n, e in enumerate(history, 1):
+                for g in e.get("groups", []):
+                    if g.get("key") != key or not g.get("classification"):
+                        continue
+                    units = [u for x in e.get("reverted") or [] for u in x.split(" + ")]
+                    fate = ("its change was put back (more tests failed)" if f"{CODE_DIR}/{g.get('file')}" in units
+                            or g.get("test_file") in units else f"opened ticket {g['ticket']}" if g.get("ticket")
+                            else "its change was kept, but tests of this group still fail")
+                    out.append(f"- earlier round {n}: {g['classification']} — {g['explanation'][:400]} → {fate}")
+            return "\n".join(out[-6:])
+
         undone_note = (f"Note: in the last repair round the change to {', '.join(undone)} was undone because it made MORE "
                        "tests fail — most likely it changed what a caller relies on. Change the callers with it "
                        "(\"also\"), or fix it differently.\n\n") if undone else ""
@@ -1915,7 +1943,8 @@ def build_p1_graph(deps: Deps, checkpointer):
 
         fixes: dict[str, list[str]] = {}  # code file -> the fixes of every group that points at it
         planned: list[tuple[dict, dict[str, str]]] = []  # (group, file -> its fix): which of them run is decided below
-        rewrites: dict[str, list[str]] = {}  # requirement -> why its tests are wrong
+        rewrites: dict[str, list[str]] = {}  # requirement -> why its tests are wrong (a module that does not import)
+        test_fixes: dict[str, dict] = {}  # requirement -> {"tids": the failing tests to change, "why": [...]}
         broken_of = [collection_error(g) if g.get("rid") and not g.get("regression") and deps.tests else None
                      for g in todo]
 
@@ -1924,6 +1953,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             try:
                 return _with_retry(state, deps, f"analyse {g['key']}", lambda: deps.failure.analyse(
                     model, root, g["failure"], phase, output=out, tried=tried(g["key"]) + undone_note,
+                    verdicts=verdicts(g["key"]),
                     tools=ToolContext(root, run_output={"p6" if g["key"] == "deployment" else "tests": out})),
                     agent=deps.failure.name, phase=phase)
             except StepFailed as f:
@@ -1980,8 +2010,18 @@ def build_p1_graph(deps: Deps, checkpointer):
                 ge["action"] = "change " + " + ".join(f"{CODE_DIR}/{f}" for f in texts)
                 planned.append((ge, texts))
             elif kind == "TEST_BUG" and g.get("rid") and not g.get("regression") and deps.tests:
-                rewrites.setdefault(g["rid"], []).append(f"The tests failed: {analysis.explanation}\nFix: {analysis.fix}")
-                ge["action"] = f"rewrite the tests of {g['rid']}"
+                module = root / TEST_DIR / requirement_module(g["rid"])
+                traced = traced_tests(module.read_text(encoding="utf-8")) if module.is_file() else {}
+                mine = [t for t in g.get("tests", []) if t in traced]
+                if mine:  # change only these tests (live run 2026-12-04: a seat 0 → 1 fix rewrote the module)
+                    fx = test_fixes.setdefault(g["rid"], {"tids": [], "why": []})
+                    fx["tids"] += [t for t in mine if t not in fx["tids"]]
+                    fx["why"].append(f"{analysis.explanation}\nFix: {analysis.fix}")
+                    ge["test_file"] = f"{TEST_DIR}/{requirement_module(g['rid'])}"
+                    ge["action"] = f"fix {', '.join(mine)} in {requirement_module(g['rid'])}"
+                else:
+                    rewrites.setdefault(g["rid"], []).append(f"The tests failed: {analysis.explanation}\nFix: {analysis.fix}")
+                    ge["action"] = f"rewrite the tests of {g['rid']}"
             elif kind == "SPEC_AMBIGUITY":  # code and tests cannot be right until the requirement is clear
                 rid = g.get("rid") or next((t.target for f in frames for t in model.traces if f.trace_id
                                             and t.source == f.trace_id and t.target in model.requirements), None)
@@ -2062,6 +2102,32 @@ def build_p1_graph(deps: Deps, checkpointer):
                     code_summary["entry"] = _entry(out.entry)
             except StepFailed as f:
                 failed(f, "The repair of the entry point")
+        for rid, fx in sorted(test_fixes.items()) if not entry["stopped"] else []:
+            module = root / TEST_DIR / requirement_module(rid)
+            src = module.read_text(encoding="utf-8")
+            try:
+                tf = _with_retry(state, deps, f"fix the tests of {rid}", lambda: deps.tests.fix_tests(
+                    model, rid, src, fx["tids"], "\n\n".join(fx["why"])), agent=deps.tests.name, phase=phase)
+            except StepFailed as f:
+                if failed(f, f"The fix of the tests of {rid}"):
+                    break
+                continue
+            for w in tf.warnings:
+                log.log(deps.tests.name, phase, w, level="warning")
+            new, done = add_imports(src, tf.imports), []
+            for tid, body in tf.bodies.items():
+                out = replace_test_body(new, tid, body)
+                if out is not None:
+                    new, done = out, [*done, tid]
+            if not done:
+                log.log(deps.tests.name, phase, f"No test of {rid} could be changed", level="warning")
+                continue
+            module.write_text(new, encoding="utf-8")
+            name = requirement_module(rid)
+            changed[f"{TEST_DIR}/{name}"] = f"changed {', '.join(done)}: " + "; ".join(fx["why"])
+            test_approvals.pop(name, None)  # changed: reviewed again
+            notes[name] = f"repaired in {phase}, round {rnd}: changed {', '.join(done)}"[:200]
+            log.log(deps.tests.name, phase, f"Changed {', '.join(done)} in {name}", kind="item_changed")
         for rid, why in sorted(rewrites.items()) if not entry["stopped"] else []:
             try:
                 _rewrite_tests(state, store, rid, "\n".join(why))

@@ -259,6 +259,49 @@ class TestAgent:
                              summary=f"{len(b.functions)} test(s) for {len(plan)} requirement(s)")
         return b
 
+    def fix_tests(self, model: ProjectModel, rid: str, source: str, tids: list[str],
+                  instruction: str) -> "TestFix":
+        """Change only the given tests of one module, as the FailureAnalyst says (P5 repair). Live run 2026-12-04
+        (Jass-Tisch): a TEST_BUG (seat 0 where REQ-002 says seats 1–4) rewrote all tests of REQ-008 from scratch,
+        the new ones had new mistakes and were put back, round after round. Still no implementation is shown:
+        the analyst's instruction, the requirement and the interface decide."""
+        from env.agents.requirements import requirement_text
+        from env.testing.edit import traced_source
+        tree = ast.parse(source)
+        module_imports = [ast.unparse(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+        shown = {t: s for t in tids if (s := traced_source(source, t))}
+        r = self.llm.call(self.name, load_prompt("test.fix"), {
+            "instruction": instruction, "requirement": requirement_text(model, rid) if rid in model.requirements
+            else "(none)", "imports": "\n".join(module_imports) or "(none)",
+            "tests": "\n\n".join(shown.values()) or "(none)", "interface": interface(model)}, TestFixDraft,
+            phase=self.phase)
+        unique = list(dict.fromkeys(i.strip() for i in r.value.imports))
+        imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
+        out = TestFix(result=r, warnings=[f"import {i!r} not allowed in tests — dropped"
+                                          for i in unique if not ALLOWED_IMPORT.match(i)])
+        for t in r.value.tests:
+            if t.id not in shown:
+                out.warnings.append(f"{t.id}: not one of the tests to change — ignored")
+                continue
+            body = _indent(t.body)
+            try:
+                ast.parse(f"def f():\n{body}\n")
+            except SyntaxError as e:
+                out.warnings.append(f"{t.id}: the new body is not valid Python ({e.msg}) — kept as it was")
+                continue
+            if "03-code" in body or "pytest.skip" in body or not checks_something(body):
+                out.warnings.append(f"{t.id}: the new body reads the implementation, skips or checks nothing — "
+                                    "kept as it was")
+                continue
+            add, undefined = check_names(body, [*module_imports, *imports])
+            if undefined:
+                out.warnings.append(f"{t.id}: the new body uses undefined name(s) {', '.join(undefined)} — kept as it was")
+                continue
+            imports += [a for a in add if a not in imports]
+            out.bodies[t.id] = body
+        out.imports = imports
+        return out
+
     def regression(self, model: ProjectModel, ticket_id: str, text: str, evidence: str,
                    rid: str | None) -> "Regression":
         """ONE test that reproduces a reported bug: it must fail now and pass after the fix (ADR 0015)."""
@@ -360,6 +403,24 @@ def write_test_files(build: TestBuild, resolved: dict[str, str], model: ProjectM
 
 
 # ---------------------------------------------------------------- reproduce-first (ADR 0015)
+class DTestFix(BaseModel):
+    id: str  # the TestCase id, e.g. "TST-091"
+    body: str
+
+
+class TestFixDraft(BaseModel):
+    imports: list[str] = []
+    tests: list[DTestFix]
+
+
+@dataclass
+class TestFix:
+    result: LLMResult
+    bodies: dict[str, str] = field(default_factory=dict)  # TST id -> new body (indented)
+    imports: list[str] = field(default_factory=list)
+    warnings: list[str] = field(default_factory=list)
+
+
 class RegressionDraft(BaseModel):
     name: str
     imports: list[str] = []

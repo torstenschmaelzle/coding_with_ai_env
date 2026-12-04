@@ -97,7 +97,7 @@ REGISTRY: dict[str, AgentSpec] = {
         reads=("one requirement with its planned cases", "the design interface (signatures only)",
                "the web app's routes (system cases)", "bug evidence"),
         writes="TestCase elements + test files",
-        prompts=("test.cases", "test.unit", "test.scenario", "test.system", "test.regression"),
+        prompts=("test.cases", "test.unit", "test.scenario", "test.system", "test.regression", "test.fix"),
         loop_cap="one call per requirement and case kind, at most 8 cases each, in parallel",
     ),
     "FailureAnalyst": AgentSpec(
