@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, ident, pascal, snake
+from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, enum_member, ident, pascal, snake
 
 CHANGE = ("This is a CHANGE of existing code: the skeleton below is the CURRENT code of the class, with its working "
           "method bodies. Return ONLY the methods that must change for the request (and the imports they need); "
@@ -145,7 +145,9 @@ def interfaces(model: ProjectModel, adapter: PythonAdapter) -> str:
     sources = adapter.scaffold(model)
     out = []
     for eid, e in sorted(model.enums.items()):
-        out.append(f"from {adapter.import_of(model, eid)} import {pascal(e.name)}  # enum: {', '.join(e.literals)}")
+        out.append(f"from {adapter.import_of(model, eid)} import {pascal(e.name)}  # enum members: "
+                   + ", ".join(f'{enum_member(lit)} = "{lit}"' for lit in e.literals)
+                   + " (use the member name in code, show the value; parsing accepts both)")
     for cid, c in sorted(model.classes.items()):
         name = pascal(c.name)  # exactly the names the skeleton uses
         out.append(f"from {adapter.import_of(model, cid)} import {name}  # <<{c.stereotype or 'class'}>>")

@@ -56,6 +56,20 @@ def ident(name: str) -> str:
     return s
 
 
+def enum_member(literal: str) -> str:
+    """The constant name of an enum value: "In progress" -> IN_PROGRESS (the value stays "In progress")."""
+    return re.sub(r"[^A-Z0-9_]", "_", literal.upper()) or "X"
+
+
+# Every generated enum accepts its value, its name and any letter case ("food" / "FOOD" / "Food").
+MISSING = ["", "    @classmethod", "    def _missing_(cls, value):",
+           "        text = str(value).strip().casefold()",
+           "        for member in cls:",
+           "            if text in (member.value.casefold(), member.name.casefold()):",
+           "                return member",
+           "        return None"]
+
+
 class PythonAdapter:
     language = "python"
     package = "app"
@@ -176,9 +190,11 @@ class PythonAdapter:
         return "\n".join(src).replace('"""\n\n\n', '"""\n\n') + "\n"
 
     def _enum(self, eid: str, e) -> str:
-        members = [f'    {re.sub(r"[^A-Z0-9_]", "_", lit.upper()) or "X"} = "{lit}"' for lit in e.literals] or ["    pass"]
+        """`Category("food")`, `Category("FOOD")` and `Category("Food")` are the same member: users and requirements
+        write display names, code had UPPER_CASE (live runs 2026-12-03: "Unknown category" for "Food")."""
+        members = [f'    {enum_member(lit)} = "{lit}"' for lit in e.literals] or ["    pass"]
         return "\n".join([docstring(f"{e.name} (status values)."), "", "from enum import Enum", "", "",
-                          f"class {pascal(e.name)}(str, Enum):  # trace: {eid}", *members]) + "\n"
+                          f"class {pascal(e.name)}(str, Enum):  # trace: {eid}", *members, *MISSING]) + "\n"
 
     def scaffold(self, model: ProjectModel) -> dict[str, str]:
         files = {f"{self.package}/__init__.py": docstring(f"{model.meta.name} — generated from the design model.") + "\n"}
