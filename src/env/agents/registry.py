@@ -22,6 +22,8 @@ DEFAULT_MAX_ROUNDS = 8
 class ToolStep:
     tools: tuple[str, ...]
     max_rounds: int = DEFAULT_MAX_ROUNDS
+    token_budget: int | None = None  # None: the config's tool_token_budget
+    timeout: float | None = None  # None: the config's tool_timeout
 
 
 @dataclass(frozen=True)
@@ -51,7 +53,7 @@ REGISTRY: dict[str, AgentSpec] = {
         prompts=("requirements.clarify", "requirements.draft", "requirements.revise", "requirements.check",
                  "requirements.assess"),
         steps=(("assess", ToolStep(("search_model", "read_element", "query_trace", "what_if", "tickets"))),),
-        loop_cap="≤ 2 question rounds; assess: tool rounds ≤ 8",
+        loop_cap="≤ 4 question rounds; assess: tool rounds ≤ 8",
     ),
     "DesignAgent": AgentSpec(
         name="DesignAgent",
@@ -110,7 +112,23 @@ REGISTRY: dict[str, AgentSpec] = {
         prompts=("failure.analyse",),
         steps=(("analyse", ToolStep(("locate_symbol", "read_element", "test_results", "run_output", "history",
                                      "query_trace"))),),
-        loop_cap="≤ 2 repair rounds per deployment, then the developer decides; tool rounds ≤ 8",
+        loop_cap="P7 bug fixes without a RepairAgent; tool rounds ≤ 8",
+    ),
+    "RepairAgent": AgentSpec(
+        name="RepairAgent",
+        phase="P5, P6, P7",
+        responsibility="Makes the failing tests pass the way a developer at a terminal would: reads the failing tests, "
+                       "the error and every app file, changes code or tests, runs the tests itself, and repeats; sets a "
+                       "test that asserts more than its criterion aside as a proposal; reports what it cannot fix "
+                       "(a contradiction in the design, an unclear requirement) (ADR 0028)",
+        reads=("the failures with their messages", "requirements with acceptance criteria", "design interfaces",
+               "any file of 03-code, 04-tests, 05-deploy (tool)", "earlier repair rounds"),
+        writes="files in 03-code/ and 04-tests/ (reviewed at the gate); set-aside proposals; RepairReport",
+        prompts=("repair.session",),
+        steps=(("repair", ToolStep(("list_files", "read_file", "write_file", "run_tests", "set_aside_test",
+                                    "read_element", "locate_symbol", "query_trace"),
+                                   max_rounds=40, token_budget=600_000, timeout=900.0)),),
+        loop_cap="one session per repair round: ≤ 40 tool rounds, 600k tokens, 15 min; rounds as in ADR 0026",
     ),
 }
 
@@ -119,7 +137,7 @@ def tool_step(agent: str, step: str) -> ToolStep | None:
     return dict(REGISTRY[agent].steps).get(step)
 
 
-def toolbox(agent: str, step: str, ctx: ToolContext | None) -> tuple[Toolbox | None, int]:
+def toolbox(agent: str, step: str, ctx: ToolContext | None, backend: str | None = None) -> tuple[Toolbox | None, int]:
     """The tools one agent step may call and its round cap, or (None, 0) for a step without tools.
 
     The box reaches the tools over MCP (ADR 0019): it starts an env-tools server with exactly these tools when
@@ -127,4 +145,4 @@ def toolbox(agent: str, step: str, ctx: ToolContext | None) -> tuple[Toolbox | N
     spec = tool_step(agent, step)
     if spec is None or ctx is None:
         return None, 0
-    return Toolbox(ctx, spec.tools, backend=os.environ.get("ENV_TOOLS", "mcp")), spec.max_rounds
+    return Toolbox(ctx, spec.tools, backend=backend or os.environ.get("ENV_TOOLS", "mcp")), spec.max_rounds

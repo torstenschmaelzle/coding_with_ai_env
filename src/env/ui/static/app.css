@@ -131,6 +131,7 @@ a.id:hover { background: #dcefe3; }
 .cost { font-variant-numeric: tabular-nums; }
 .notice { border-left: 3px solid var(--warn); padding: 9px 13px; background: var(--warn-soft); border-radius: 0 8px 8px 0; font-size: 13.5px; }
 .notice.err { border-color: var(--err); background: var(--err-soft); }
+.notice.proposal { margin-top: 6px; }
 .notice.reconciled { border-color: var(--accent); background: var(--tint); margin-top: 8px; }
 .notice .diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 8px 0; }
 .notice .diff > div { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }

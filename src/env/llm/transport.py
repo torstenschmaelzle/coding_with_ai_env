@@ -37,6 +37,9 @@ class Completion:
     # the provider's own content blocks of a tool round (Anthropic: thinking + tool_use), sent back unchanged in the
     # next round; None for providers that need nothing beyond text and tool_calls
     provider_content: list[dict] | None = None
+    # prompt tokens served from the provider's prompt cache (part of prompt_tokens): they cost a tenth (Anthropic),
+    # so the tool budget and the cost count them that way (ADR 0028; live run 2026-12-05)
+    cache_read_tokens: int = 0
 
 
 class Transport(Protocol):

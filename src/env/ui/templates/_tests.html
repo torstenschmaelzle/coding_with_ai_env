@@ -16,6 +16,17 @@
         <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
           {{ t.name }}<div class="muted">{{ t.oracle }}</div>
           {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}
+          {% if t.proposal %}
+          <div class="notice proposal"><strong>The RepairAgent proposes to drop {{ t.id }}</strong> — it goes beyond
+            <span class="id">{{ t.proposal.criterion }}</span>: {{ t.proposal.reason }}
+            <div class="muted">Not run until you decide; {{ r.id }} counts as partly tested meanwhile.</div>
+            {% if gate is defined and gate and "drop_set_aside" in (gate.options or []) %}
+            <form class="inline" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+              <input type="hidden" name="item" value="{{ r.module }}"><input type="hidden" name="test" value="{{ t.id }}">
+              <button class="danger" name="action" value="drop_set_aside">Drop {{ t.id }}</button>
+              <button class="quiet" name="action" value="keep_test">Keep it — it runs again</button>
+            </form>{% endif %}
+          </div>{% endif %}
           {% if gate is defined and gate and "drop_test" in (gate.options or []) and t.outcome in ("failed", "error") %}
           <details class="drop-test"><summary>This test is wrong — remove it</summary>
             <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">

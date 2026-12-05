@@ -26,6 +26,7 @@ from typing import TYPE_CHECKING, Generic, TypeVar
 
 from pydantic import BaseModel, ValidationError
 
+from . import usage
 from .cache import Ledger, ResponseCache
 from .config import LLMConfig
 from .providers import PROVIDERS, provider_of, wire_name
@@ -124,7 +125,7 @@ class LLMClient:
 
     def _key(self, agent: str, prompt: Prompt, schema: type[BaseModel], messages: list[dict],
              tools: list[dict] | None = None) -> str:
-        payload = {"model": self.config.model, "reasoning": self.config.reasoning, "agent": agent, "template": prompt.name, "template_v": prompt.version,
+        payload = {"model": self.config.model, "reasoning": self.config.reasoning_for(agent), "agent": agent, "template": prompt.name, "template_v": prompt.version,
                    "schema": schema.model_json_schema(), "messages": messages}
         if tools:
             payload["tools"] = tools
@@ -151,14 +152,15 @@ class LLMClient:
         limit = self.config.daily_token_limit
         if limit is not None and self.ledger.tokens_today() >= limit:
             raise BudgetExhausted(f"daily token limit of {limit} reached — resume tomorrow or use replay")
-        reasoning = None if self.config.reasoning == "default" else self.config.reasoning
+        effort = self.config.reasoning_for(agent)
+        reasoning = None if effort == "default" else effort
         model, start = self.config.model, time.monotonic()
         if tools:
             c = self.transport.complete(wire_name(model), messages, 0, False, reasoning, tools=tools)
         else:
             c = self.transport.complete(wire_name(model), messages, 0, True, reasoning)
         self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens, model=model,
-                           seconds=time.monotonic() - start)
+                           seconds=time.monotonic() - start, cache_read=c.cache_read_tokens)
         if mode != "live":
             self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, self.config.model)
         return c, False
@@ -179,22 +181,25 @@ class LLMClient:
         return self._transport is None or bool(getattr(self._transport, "supports_tools", False))
 
     def _tool_rounds(self, agent: str, phase: str, prompt: Prompt, messages: list[dict], schema: type[BaseModel],
-                     box: "Toolbox", max_rounds: int, keys: list[str]):
+                     box: "Toolbox", max_rounds: int, keys: list[str], budget: int | None = None,
+                     timeout: float | None = None):
         """Run tool rounds; returns (messages for the final answer, a valid answer if the model already gave one,
         rounds, prompt tokens, completion tokens, all cached?, stop reason)."""
         hint = TOOL_HINT.format(rounds=max_rounds)
         messages = [{**messages[0], "content": messages[0]["content"] + "\n\n" + hint}, *messages[1:]]
         specs, rounds, pt, ct, cached, start = box.specs(), 0, 0, 0, True, time.monotonic()
+        spent = 0.0  # the budget counts a prompt-cache read like its price (ADR 0028)
         stop = "round_cap"
         while rounds < max_rounds:
-            if pt + ct >= self.config.tool_token_budget:
+            if spent >= (budget or self.config.tool_token_budget):
                 stop = "token_budget"
                 break
-            if time.monotonic() - start >= self.config.tool_timeout:
+            if time.monotonic() - start >= (timeout or self.config.tool_timeout):
                 stop = "timeout"
                 break
             c, hit = self._send(agent, phase, prompt, messages, schema, keys, tools=specs)
             rounds, pt, ct, cached = rounds + 1, pt + c.prompt_tokens, ct + c.completion_tokens, cached and hit
+            spent += usage.weighted(c.prompt_tokens, c.completion_tokens, c.cache_read_tokens)
             if not c.tool_calls:
                 stop = "answered"
                 try:  # the model may already have answered with the JSON: no extra call needed
@@ -213,7 +218,9 @@ class LLMClient:
         return messages + [{"role": "user", "content": FINAL}], None, rounds, pt, ct, cached, stop
 
     def call(self, agent: str, prompt: Prompt, slices: dict, schema: type[T], phase: str = "",
-             tools: "Toolbox | None" = None, max_rounds: int = 0) -> LLMResult[T]:
+             tools: "Toolbox | None" = None, max_rounds: int = 0, token_budget: int | None = None,
+             timeout: float | None = None) -> LLMResult[T]:
+        """`token_budget` / `timeout`: the tool loop's limits for this step, if not the config's (ADR 0028)."""
         keys: list[str] = []  # the call, its tool rounds and its repairs: replayed together, or forgotten together
         extra: dict = {}
         use_tools = tools is not None and tools.allowed and max_rounds > 0 and self._supports_tools()
@@ -223,10 +230,13 @@ class LLMClient:
         if use_tools:
             try:
                 messages, answer, rounds, tpt, tct, tcached, stop = self._tool_rounds(
-                    agent, phase, prompt, prompt.messages(slices), schema, tools, max_rounds, keys)
+                    agent, phase, prompt, prompt.messages(slices), schema, tools, max_rounds, keys, token_budget,
+                    timeout)
             finally:
                 tools.close()  # the final answer needs no tools: stop the env-tools server now
-            extra = {"rounds": rounds, "tool_calls": list(tools.calls), "stop": stop}
+            extra = {"rounds": rounds, "tool_calls": list(tools.calls),
+                     "stop": stop + (" · the MCP tool server did not start, the tools ran in-process"
+                                     if getattr(tools, "fallback", "") else "")}
             if answer is not None:
                 return LLMResult(answer, tcached, 0, tpt, tct, **extra)
             c, cached = self._send(agent, phase, prompt, messages, schema, keys)

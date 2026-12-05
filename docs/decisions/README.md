@@ -43,3 +43,4 @@ what C4 graders look for.
 | [0025](0025-test-plan-from-requirements-and-design.md) | Test plan from requirements and design: boundary, negative, unit, scenario and system cases | Proposed | 2026-12-02 |
 | [0026](0026-repair-until-green.md) | Repair until green: P5 and P6 repair on their own, several files per round, with stopping conditions (amends 0015) | Proposed | 2026-12-02 |
 | [0027](0027-agent-reconciles-conflicts-first.md) | The agent reconciles a requirement conflict first; the developer reviews before → after, with undo (amends 0014) | Proposed | 2026-12-03 |
+| [0028](0028-one-repair-agent-with-workspace-tools.md) | One RepairAgent that reads, changes and runs the tests; wrong tests only set aside as a proposal; reasoning per agent (amends 0015, 0018, 0026) | Proposed | 2026-12-05 |

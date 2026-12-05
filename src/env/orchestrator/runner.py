@@ -23,6 +23,7 @@ from env.agents.code import CodeAgent
 from env.agents.critic import DesignCritic
 from env.agents.design import DesignAgent
 from env.agents.failure import FailureAnalyst
+from env.agents.repair import RepairAgent
 from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
@@ -71,7 +72,9 @@ def _slug(name: str) -> str:
 
 class RunManager:
     def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P3", "P4", "P5", "P6"),
-                 deploy_mode: str = "auto", seeded_faults: int = 0):
+                 deploy_mode: str = "auto", seeded_faults: int = 0, repair: str = "split"):
+        """`repair`: "agent" — one RepairAgent reads, changes and runs the tests (ADR 0028); "split" — the
+        FailureAnalyst diagnoses and the CodeAgent changes one class (ADR 0026)."""
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.llm = llm
@@ -83,7 +86,8 @@ class RunManager:
                     deploy_mode=deploy_mode if "P6" in phases else None,
                     failure=FailureAnalyst(llm) if "P6" in phases else None,
                     critic=DesignCritic(llm) if "P2" in phases and "P3" in phases else None,
-                    seeded_faults=seeded_faults)
+                    seeded_faults=seeded_faults,
+                    repair=RepairAgent(llm) if repair == "agent" and "P5" in phases else None)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run

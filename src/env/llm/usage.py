@@ -48,6 +48,15 @@ class ScopedPool(ThreadPoolExecutor):
         return super().submit(contextvars.copy_context().run, fn, *args, **kwargs)
 
 
-def usd(prompt_tokens: int, completion_tokens: int, price_in: float, price_out: float) -> float:
-    """Prices are USD per million tokens."""
-    return (prompt_tokens * price_in + completion_tokens * price_out) / 1_000_000
+CACHE_READ_SHARE = 0.1  # a prompt token read from the provider's cache costs a tenth of the input price (Anthropic)
+
+
+def usd(prompt_tokens: int, completion_tokens: int, price_in: float, price_out: float, cache_read: int = 0) -> float:
+    """Prices are USD per million tokens; `cache_read` of the prompt tokens came from the provider's cache."""
+    full = prompt_tokens - cache_read
+    return (full * price_in + cache_read * price_in * CACHE_READ_SHARE + completion_tokens * price_out) / 1_000_000
+
+
+def weighted(prompt_tokens: int, completion_tokens: int, cache_read: int = 0) -> float:
+    """Tokens as they weigh on a budget: a cache read counts like its price."""
+    return prompt_tokens - cache_read * (1 - CACHE_READ_SHARE) + completion_tokens

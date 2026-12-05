@@ -75,7 +75,7 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 - **Related ADRs:** [0008](decisions/0008-agent-roster-and-orchestration.md)
 
 ### `src/env/tools`
-- **Purpose:** the env-tools (ADR 0018): eleven read-only lookups an agent step may call in its tool loop — by stable ID, never by browsing files, never writing.
+- **Purpose:** the env-tools (ADR 0018): eleven read-only lookups an agent step may call in its tool loop — by stable ID, never by browsing files, never writing. `tools/workspace.py` adds the RepairAgent's five workspace tools (read, write code and tests, run the tests, set a test aside; ADR 0028).
 - **Main types / functions:** `catalog.py` `ToolContext(project_root, run_output)` (model and code structure loaded once), `ToolSpec.run(ctx, args) -> str` (validates arguments, clips to 3000 characters, errors as text), `TOOLS`: `read_element`, `read_view`, `search_model`, `query_trace` (why / affects), `what_if`, `locate_symbol` (ID → source, file → symbols, `file:line` → design), `run_checks`, `test_results`, `run_output`, `history` (gate commits), `tickets` · `box.py` `Toolbox(ctx, allowed, backend)` — `mcp` (default for agent steps: starts an env-tools server with exactly `allowed`, lazily, without the API key in its environment; `close()` stops it) or `inprocess` (`ENV_TOOLS=inprocess`, tests); permission check, `calls`, repeated call named, `stuck` on the third — in front of either backend.
 - **Depends on:** `env.artefacts`, `env.consistency`, `env.adapters.python`, `env.testing` (junit), `env.agents.design.VIEW_KINDS` (lazily).
 - **Used by:** `env.agents.registry.toolbox(agent, step, ctx)` → `LLMClient.call(..., tools, max_rounds)`; `env.mcp.server`.

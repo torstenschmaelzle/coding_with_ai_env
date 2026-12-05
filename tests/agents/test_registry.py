@@ -12,10 +12,11 @@ def test_every_agent_of_the_environment_is_registered():
     from env.agents.critic import DesignCritic
     from env.agents.design import DesignAgent
     from env.agents.failure import FailureAnalyst
+    from env.agents.repair import RepairAgent
     from env.agents.requirements import RequirementsAgent
     from env.agents.test import TestAgent
-    assert {a.name for a in (CodeAgent, DesignAgent, DesignCritic, FailureAnalyst, RequirementsAgent, TestAgent)} \
-        == set(REGISTRY)
+    assert {a.name for a in (CodeAgent, DesignAgent, DesignCritic, FailureAnalyst, RepairAgent, RequirementsAgent,
+                             TestAgent)} == set(REGISTRY)
 
 
 @pytest.mark.req("NFR-02")
@@ -24,7 +25,12 @@ def test_generation_steps_get_no_tools_and_every_granted_tool_exists():
     for spec in REGISTRY.values():
         assert set(spec.tools) <= set(TOOLS), spec.name
         for _, step in spec.steps:
-            assert 0 < step.max_rounds <= DEFAULT_MAX_ROUNDS
+            writes = {t for t in step.tools if TOOLS[t].writes}
+            if spec.name == "RepairAgent":  # the one step that works like a developer at a terminal (ADR 0028)
+                assert writes == {"write_file", "set_aside_test"} and step.max_rounds <= 40 and step.timeout
+            else:
+                assert not writes, f"{spec.name} may not change the project"
+                assert 0 < step.max_rounds <= DEFAULT_MAX_ROUNDS
 
 
 @pytest.mark.req("NFR-02")

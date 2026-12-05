@@ -52,6 +52,8 @@ class ToolSpec:
     description: str
     args: type[BaseModel]
     handler: Callable[[ToolContext, BaseModel], str]
+    writes: bool = False  # changes the project: earlier answers of the same call may be stale now (ADR 0028)
+    clip: int = CLIP
 
     def openai(self) -> dict:
         """The tool as the chat completions API expects it."""
@@ -70,7 +72,7 @@ class ToolSpec:
             out = self.handler(ctx, parsed)
         except Exception as e:  # a tool must never break the agent's loop; the model sees what went wrong
             return f"{self.name} failed: {type(e).__name__}: {e}"[:500]
-        return out if len(out) <= CLIP else out[:CLIP] + f"\n… (cut at {CLIP} characters)"
+        return out if len(out) <= self.clip else out[:self.clip] + f"\n… (cut at {self.clip} characters)"
 
 
 # ---------------------------------------------------------------- helpers over the model

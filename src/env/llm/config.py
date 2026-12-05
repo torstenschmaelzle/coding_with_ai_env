@@ -38,6 +38,21 @@ def _read_dotenv(path: Path) -> dict[str, str]:
     return values
 
 
+AGENT_REASONING = {"RepairAgent": "high", "DesignAgent": "high", "DesignCritic": "high"}
+
+
+def parse_agent_reasoning(text: str | None) -> dict[str, str]:
+    """`RepairAgent=high,DesignAgent=medium` → dict; None → the defaults; "" → none."""
+    if text is None:
+        return dict(AGENT_REASONING)
+    out = {}
+    for part in text.split(","):
+        name, _, level = part.partition("=")
+        if name.strip() and level.strip():
+            out[name.strip()] = level.strip()
+    return out
+
+
 @dataclass
 class LLMConfig:
     api_key: str = field(default="", repr=False)  # OpenRouter
@@ -55,12 +70,22 @@ class LLMConfig:
     # Hidden reasoning tokens were ~95 % of DeepSeek's completion tokens (live run 2026-11-15): a 700-token
     # answer cost 11.8k tokens and minutes. "off" disables reasoning, "default" sends nothing.
     reasoning: Reasoning = "low"
+    # Per agent (ADR 0028): the steps where thinking pays get more of it. "agent=level,agent=level"
+    # in LLM_REASONING_AGENTS; an empty string turns it off (every agent uses `reasoning`).
+    agent_reasoning: dict = field(default_factory=lambda: dict(AGENT_REASONING))
     # USD per million tokens, for the cost shown per phase and ticket (ADR 0021). Default: OpenRouter's list
     # price of deepseek-v4.1-flash-1017 on 2026-12-01; set LLM_PRICE_IN / LLM_PRICE_OUT for another model.
     price_in: float = 0.02  # used for a model that is not in the catalog (LLM_PRICE_IN / LLM_PRICE_OUT)
     price_out: float = 0.20
 
+    def reasoning_for(self, agent: str) -> str:
+        """The effort of one agent's calls; its JSON repairs (`Agent/json_repair`) think as much as the agent."""
+        return self.agent_reasoning.get(agent.split("/")[0], self.reasoning)
+
     def __post_init__(self) -> None:
+        for level in [*self.agent_reasoning.values()]:
+            if level not in get_args(Reasoning):
+                raise ValueError(f"LLM reasoning must be one of {get_args(Reasoning)}, got {level!r}")
         if self.reasoning not in get_args(Reasoning):
             raise ValueError(f"LLM reasoning must be one of {get_args(Reasoning)}, got {self.reasoning!r}")
         if self.mode not in get_args(Mode):
@@ -102,6 +127,7 @@ class LLMConfig:
             cache_path=Path(get("LLM_CACHE_PATH", ".env-cache/llm.sqlite")),
             daily_token_limit=int(limit) if limit else None,
             reasoning=get("LLM_REASONING", "low"),
+            agent_reasoning=parse_agent_reasoning(get("LLM_REASONING_AGENTS")),
             price_in=float(get("LLM_PRICE_IN", "0.02")),
             price_out=float(get("LLM_PRICE_OUT", "0.20")),
         )

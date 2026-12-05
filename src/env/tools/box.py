@@ -35,9 +35,12 @@ class Toolbox:
         self.calls: list[str] = []  # "name(args)" in call order, for the event log and the report
         self._seen: dict[str, int] = {}
         self._conn: _MCPConnection | None = None
+        self.fallback = ""  # why the MCP server is not used (it did not start), else empty
 
     # ------------------------------------------------------------ what the tool loop uses
     def specs(self) -> list[dict]:
+        if self.backend == "mcp" and self._connection() is None:
+            self.backend = "inprocess"  # the server did not start: the same functions, called directly
         if self.backend == "inprocess":
             return [TOOLS[n].openai() for n in self.allowed]
         listed = self._connection().list_tools()
@@ -63,7 +66,12 @@ class Toolbox:
             return f"tool {name!r} is not available to you; available: {', '.join(self.allowed)}"
         if not isinstance(args, dict):
             return f"invalid arguments for {name}: expected a JSON object"
+        if self.backend == "mcp" and self._connection() is None:
+            self.backend = "inprocess"
         result = TOOLS[name].run(self.ctx, args) if self.backend == "inprocess" else self._connection().call(name, args)
+        if TOOLS[name].writes:  # the project changed: the same read or test run may now answer differently
+            self._seen = {}
+            return result
         if self._seen[sig] > 1:  # the project did not change during this call: say so instead of looping silently
             return f"You already called {sig} in this task; the answer is unchanged. Use it and move on.\n{result}"
         return result
@@ -75,9 +83,15 @@ class Toolbox:
             self._conn = None
 
     # ------------------------------------------------------------ MCP backend
-    def _connection(self) -> "_MCPConnection":
-        if self._conn is None:
-            self._conn = _MCPConnection(self.ctx, self.allowed)
+    def _connection(self) -> "_MCPConnection | None":
+        """The server connection, started on first use. If the server does not start, None: the step goes on with
+        the same tools in-process instead of failing the whole run (live run 2026-12-05: a server that could not
+        import the new tools stopped the run). `fallback` says why, for the log."""
+        if self._conn is None and not self.fallback:
+            try:
+                self._conn = _MCPConnection(self.ctx, self.allowed)
+            except RuntimeError as e:
+                self.fallback = f"{e} — the tools run in-process instead"
         return self._conn
 
 
@@ -109,8 +123,12 @@ class _MCPConnection:
             raise RuntimeError(f"env-tools MCP server did not start: {self._error or 'timeout'}")
 
     def server_env(self) -> dict[str, str]:
+        """HOME, LOGNAME, PATH, SHELL, TERM, USER — never the API key — plus PYTHONPATH pointing at the code that
+        starts the server, so it serves the same tools (a checkout run with PYTHONPATH imported another copy)."""
         from mcp.client.stdio import get_default_environment
-        return get_default_environment()  # only HOME, LOGNAME, PATH, SHELL, TERM, USER: never the API key
+        import env
+        src = str(Path(env.__file__).resolve().parent.parent)
+        return {**get_default_environment(), "PYTHONPATH": src}
 
     async def _run(self) -> None:
         from mcp import ClientSession

@@ -68,6 +68,7 @@ class AnthropicTransport:
         prompt = (u.input_tokens or 0) + (getattr(u, "cache_creation_input_tokens", 0) or 0) + \
             (getattr(u, "cache_read_input_tokens", 0) or 0)
         return Completion(text=text, prompt_tokens=prompt, completion_tokens=u.output_tokens or 0, tool_calls=calls,
+                          cache_read_tokens=getattr(u, "cache_read_input_tokens", 0) or 0,
                           provider_content=[b.to_dict() for b in r.content] if tools else None)
 
 
