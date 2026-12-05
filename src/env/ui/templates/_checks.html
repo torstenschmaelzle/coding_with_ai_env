@@ -1,0 +1,2 @@
+{# Deployment checks (P6, P7, project complete, P6 browsed): blocking ones fail the gate, the others are reported. #}
+<ul class="checks">{% for c in checks or [] %}<li class="{{ 'ok' if c.ok else ('bad' if c.blocking != false else 'warn') }}">{{ "✓" if c.ok else ("✗" if c.blocking != false else "⚠") }} {{ c.name }} <span class="muted">— {{ c.detail }}{% if c.blocking == false %} (reported, not blocking){% endif %}</span></li>{% endfor %}</ul>

@@ -1,16 +1,26 @@
 {% extends "base.html" %}
 {% block title %}{{ view.name }} · SE Environment{% endblock %}
+{% block main_class %}workspace{% endblock %}
 {% block main %}
-<h1>{{ view.name }}</h1>
-<p class="muted">{{ description }}</p>
-{% include "_stepper.html" %}
-<div class="grid" hx-ext="sse" sse-connect="/runs/{{ view.run_id }}/stream">
-  <section class="card" id="panel" hx-get="/runs/{{ view.run_id }}/panel" hx-trigger="load, sse:panel" hx-swap="innerHTML">
-    <span class="spinner"></span>Loading…
-  </section>
-  <aside class="card">
-    <h2>Activity</h2>
-    <ul class="feed" sse-swap="activity" hx-swap="beforeend"></ul>
+{# Left: project, phases (current / done / not reached; click a done phase to browse it), activity feed.
+   Right: the live gate (#panel) — or, while browsing, a read-only phase (#browse) on top of it. #}
+<div class="shell" hx-ext="sse" sse-connect="/runs/{{ view.run_id }}/stream">
+  <aside class="side">
+    <div class="project">
+      <h1>{{ view.name }}</h1>
+      {% if description %}<p class="desc" title="{{ description }}">{{ description }}</p>{% endif %}
+    </div>
+    {% include "_stepper.html" %}
+    <section class="activity">
+      <h2>Activity</h2>
+      <ul class="feed" sse-swap="activity" hx-swap="beforeend"></ul>
+    </section>
   </aside>
+  <div class="stage">
+    <section id="panel" hx-get="/runs/{{ view.run_id }}/panel" hx-trigger="load, sse:panel" hx-swap="innerHTML">
+      <div class="gate"><div class="viewer"><div class="empty"><span class="spinner big"></span><p>Loading…</p></div></div></div>
+    </section>
+    <section id="browse" hidden></section>
+  </div>
 </div>
 {% endblock %}

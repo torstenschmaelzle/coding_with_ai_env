@@ -1,0 +1,18 @@
+{# One P7 ticket with its state, cost and history; at the P7 gate an open ticket can be worked on or rejected, a closed one undone (ADR 0023). #}
+<article class="ticket {{ 'open' if t.open else 'done' }}">
+  <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|ticket_state }}</span>
+    <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}{% set c = cost.tickets.get(t.id) %}{% if c %} · <span class="cost" title="{{ c.title }}">{{ c.label }}</span>{% endif %}</span></header>
+  <p>{{ t.text }}</p>
+  {% if t.impact_summary %}<div class="muted">Impact: {{ t.impact_summary }}{% if t.fundamental %} · fundamental change{% endif %} · {{ t.marks|length }} item(s) marked</div>{% endif %}
+  {% if t.evidence %}<details><summary>Evidence</summary><pre>{{ t.evidence }}</pre></details>{% endif %}
+  <details><summary>History</summary><ul class="ac">{% for h in t.history %}<li>{{ h.ts }} · <strong>{{ h.state|replace("_", " ") }}</strong>{% if h.note %} — {{ h.note }}{% endif %}</li>{% endfor %}</ul></details>
+  {% if t.open and not readonly %}
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><input type="hidden" name="item" value="{{ t.id }}">
+    <div class="actions"><button class="primary" name="action" value="work_ticket">Work on {{ t.id }}</button>
+      <button name="action" value="reject_ticket" class="quiet">Reject</button></div></form>
+  {% elif t.state == "closed" and not readonly %}
+  <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"
+        hx-confirm="Undo {{ t.id }}? The project goes back to where it was before this change set (a new commit; the history is kept), then the deployment is checked again."><input type="hidden" name="item" value="{{ t.id }}">
+    <div class="actions"><button name="action" value="undo_ticket" class="quiet">Undo {{ t.id }}</button></div></form>
+  {% endif %}
+</article>

@@ -1,0 +1,54 @@
+{# What one phase produced in this run, read-only (GET /runs/{id}/phase/{code}). Shown in #browse next to the live
+   panel, which keeps updating underneath; the banner and the bar lead back to it. #}
+{% set rid = view.run_id %}
+{% set back %}{% if live and waiting %}Back to the live {{ live.code }} gate{% elif live %}Back to the live {{ live.code }} view{% else %}Back to the run{% endif %}{% endset %}
+<div class="gate browsing" data-phase="{{ code }}">
+  <header class="gate-head">
+    <div class="browse-banner" role="status">
+      <span class="eyebrow">Viewing {{ code }} {{ label }} · read-only</span>
+      <span class="muted">{% if live and waiting %}The {{ live.code }} {{ live.label }} gate is still waiting for you.{% elif live %}{{ live.code }} {{ live.label }} is the current phase.{% endif %}</span>
+      <button type="button" class="link" data-back>← {{ back }}</button>
+    </div>
+    <h2>What {{ code }} {{ label }} produced in this run{% if commit and commit is string %} <span class="id" title="commit">{{ commit[:7] }}</span>{% endif %}</h2>
+  </header>
+  <div class="viewer">
+  {% if code == "P1" %}
+    {% if not requirements %}<p class="muted">No requirements yet.</p>{% endif %}
+    <div class="artefact-list">{% for r in requirements or [] %}{% include "_req_card.html" %}{% endfor %}</div>
+    {% for title, rows in terms or [] if rows %}
+      <article class="review-card"><h3 class="card-title">{{ title }}</h3>
+        <dl class="terms">{% for id, name, text in rows %}<dt><span class="id">{{ id }}</span> {{ name }}</dt><dd>{{ text }}</dd>{% endfor %}</dl></article>
+    {% endfor %}
+  {% elif code == "P2" %}
+    <section class="artefact"><p class="muted">Every diagram of the current model. Click an element to see what it is traced to.</p>{% include "_design.html" %}</section>
+  {% elif code == "P3" %}
+    <section class="artefact design" data-rid="{{ rid }}">
+      <p class="muted">The DesignCritic's findings of the last round{% if round %} (round {{ round }}){% endif %}. Ticked findings were applied as a design change set; the rest were left as they are.</p>
+      {% if findings %}<ul class="findings">{% for f in findings %}{% include "_finding.html" %}{% endfor %}</ul>
+      {% else %}<p class="notice">No findings recorded{% if round %} — the critic considered the design sound{% endif %}.</p>{% endif %}
+      <aside id="element" class="element"></aside>
+    </section>
+  {% elif code == "P4" %}
+    <section class="artefact">{% if code_files %}{% include "_codeview.html" %}{% else %}<p class="muted">No code yet.</p>{% endif %}</section>
+  {% elif code == "P5" %}
+    {% set c = counts or {} %}
+    {% if tests %}<ul class="checks"><li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ tests }} test(s)</li></ul>{% endif %}
+    <section class="artefact design" data-rid="{{ rid }}">
+      {% if rows %}{% include "_tests.html" %}{% else %}<p class="muted">No test results yet.</p>{% endif %}
+      <aside id="element" class="element"></aside>
+    </section>
+  {% elif code == "P6" %}
+    {% set gate = deploy %}
+    {% if deploy %}{% set checks = deploy.checks %}{% include "_checks.html" %}
+      <section class="artefact"><h3>Deployment files</h3>{% include "_deploy.html" %}</section>
+    {% else %}<p class="muted">No deployment yet.</p>{% endif %}
+  {% elif code == "P7" %}
+    <section class="artefact"><h3>Tickets</h3>
+      {% for t in tickets or [] %}{% include "_ticket.html" %}{% else %}<p class="muted">No tickets yet.</p>{% endfor %}</section>
+  {% endif %}
+  </div>
+  <footer class="actionbar">
+    <div class="bar-main"><button type="button" class="primary" data-back>{{ back }}</button></div>
+    <span class="bar-note">Read-only — nothing here changes the run.</span>
+  </footer>
+</div>
