@@ -443,6 +443,31 @@ def undo_repair(root: Path) -> None:
         shutil.copy2(snap / "set-aside.json", Path(root) / SET_ASIDE)
 
 
+def carry_methods(old: str, new: str) -> str:
+    """`new` (a class skeleton) with the methods the same class had in `old` but `new` lacks — what a repair added to
+    a data class (e.g. `__bool__`, a helper) survives a regeneration from the changed design (ADR 0028)."""
+    import ast
+    try:
+        a, b = ast.parse(old), ast.parse(new)
+    except SyntaxError:
+        return new
+    cls_new = next((n for n in b.body if isinstance(n, ast.ClassDef)), None)
+    cls_old = next((n for n in a.body if isinstance(n, ast.ClassDef) and cls_new and n.name == cls_new.name), None)
+    if cls_new is None or cls_old is None:
+        return new
+    fns = (ast.FunctionDef, ast.AsyncFunctionDef)
+    have = {n.name for n in cls_new.body if isinstance(n, fns)}
+    old_lines, extra = old.splitlines(), []
+    for n in cls_old.body:
+        if isinstance(n, fns) and n.name not in have:
+            first = min([n.lineno, *(d.lineno for d in n.decorator_list)]) - 1
+            extra += ["", *old_lines[first:n.end_lineno]]
+    if not extra:
+        return new
+    lines = new.splitlines()
+    return "\n".join(lines[:cls_new.end_lineno] + extra + lines[cls_new.end_lineno:]) + "\n"
+
+
 TRACE_MARK = re.compile(r"""trace\(\s*["'](TST-\d+)["']""")
 
 
@@ -1368,6 +1393,27 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"phase": "P4", "code_summary": _code_checks(state, summary), "code_approvals": {},
                 "code_suspect": {}, "review_notes": {}}
 
+    def _regenerate(state: EnvState, model, eid: str, rel: str, root: Path, skeleton: str, why: str):
+        """A class the design changed. Its current code is the starting point (ADR 0028): repairs live only in the
+        code — constructors that build collaborators, helpers, fixed bodies — and regenerating from the bare skeleton
+        threw them away (live run 2026-12-05: CR-001 brought back the missing constructors the RepairAgent had
+        added). If the result lacks an operation of the changed design, the skeleton is filled instead, with the
+        old code as the behaviour to keep."""
+        current = (root / rel).read_text(encoding="utf-8") if (root / rel).exists() else ""
+        ops = [o.id for o in model.classes[eid].operations]
+        if current:
+            source, warnings, r = _with_retry(state, deps, f"regenerate {rel}", lambda: deps.code.change_class(
+                model, eid, current, f"The design of this class changed: {why}. Bring the code in line with the "
+                "changed design (operations, signatures, attributes). Keep what the code already does beyond the "
+                "design — constructors that build their collaborators, helper methods, fixes from earlier repairs."),
+                agent=deps.code.name, phase="P4")
+            if all(f"# trace: {op}" in source for op in ops):
+                return source, warnings, r
+        keep = (f"Keep the behaviour of the earlier version where the design did not change (its constructor, "
+                f"helpers and fixes):\n```python\n{current[-12000:]}\n```") if current else ""
+        return _with_retry(state, deps, f"regenerate {rel}", lambda: deps.code.fill_class(
+            model, eid, skeleton, keep), agent=deps.code.name, phase="P4")
+
     def _code_update(state: EnvState, store: ArtefactStore, model) -> EnvState:
         """A pass after a change (ADR 0014): regenerate only suspect and new modules from the changed design,
         drop modules of removed elements; every other file keeps its approval."""
@@ -1391,13 +1437,14 @@ def build_p1_graph(deps: Deps, checkpointer):
             c = model.classes.get(eid)
             if c is not None and c.operations and c.stereotype != "interface":
                 log.log(deps.code.name, "P4", f"Regenerating {rel}: {why}")
-                source, warnings, r = _with_retry(state, deps, f"regenerate {rel}", lambda: deps.code.fill_class(
-                    model, eid, scaffold[rel]), agent=deps.code.name, phase="P4")
+                source, warnings, r = _regenerate(state, model, eid, rel, root, scaffold[rel], why)
                 tokens += r.prompt_tokens + r.completion_tokens
                 for w in warnings:
                     log.log(deps.code.name, "P4", w, level="warning")
-            else:
+            else:  # no operations: the skeleton is the code — plus the methods a repair added (ADR 0028)
                 source = scaffold[rel]
+                if (root / rel).exists():
+                    source = carry_methods((root / rel).read_text(encoding="utf-8"), source)
             (root / rel).parent.mkdir(parents=True, exist_ok=True)
             (root / rel).write_text(source, encoding="utf-8")
             notes[rel], _ = f"regenerated: {why}", suspect.pop(rel, None)

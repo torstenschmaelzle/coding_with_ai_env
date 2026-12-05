@@ -138,6 +138,9 @@ class OpenRouterTransport:
             return Completion(text=text or "",
                               prompt_tokens=int(usage.get("prompt_tokens", 0)),
                               completion_tokens=int(usage.get("completion_tokens", 0)),
+                              # OpenAI and OpenRouter report cache hits here (DeepSeek caches automatically)
+                              cache_read_tokens=int((usage.get("prompt_tokens_details") or {}).get("cached_tokens")
+                                                    or 0),
                               tool_calls=[{"id": c.get("id", f"call_{i}"), "type": "function",
                                            "function": {"name": c["function"]["name"],
                                                         "arguments": c["function"].get("arguments") or "{}"}}

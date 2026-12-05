@@ -52,3 +52,29 @@ def test_cache_reads_do_not_use_up_the_tool_budget(tmp_path):
     r = c.call("RepairAgent", Prompt(name="p", version=1, system="s", user="u"), {}, Out, tools=box, max_rounds=10,
                token_budget=100_000)
     assert r.stop == "answered" and r.rounds == 6, "250k counted 250k would stop at round 2; weighted it is ~48k"
+
+
+@pytest.mark.req("NFR-04")
+def test_openrouter_reports_its_cache_hits():
+    """Live run 2026-12-05: DeepSeek via OpenRouter cached, but the ledger recorded 0 cache reads."""
+    import httpx
+    from env.llm.transport import OpenRouterTransport
+    body = {"choices": [{"message": {"content": "{}"}}],
+            "usage": {"prompt_tokens": 1000, "completion_tokens": 5, "prompt_tokens_details": {"cached_tokens": 900}}}
+    t = OpenRouterTransport("https://openrouter.test/api/v1", "k", sleep=lambda s: None,
+                            client=httpx.Client(transport=httpx.MockTransport(lambda r: httpx.Response(200, json=body))))
+    assert t.complete("m", [{"role": "user", "content": "x"}], 0, True).cache_read_tokens == 900
+
+
+@pytest.mark.req("NFR-06")
+def test_an_agent_that_writes_may_reread_before_it_counts_as_stuck(tmp_path):
+    from env.tools import ToolContext, Toolbox
+    (tmp_path / "03-code").mkdir()
+    reader, writer = Toolbox(ToolContext(tmp_path), ("list_files",)), Toolbox(ToolContext(tmp_path), ("list_files", "write_file"))
+    for box in (reader, writer):
+        for _ in range(3):
+            box.run("list_files", '{"folder": "03-code"}')
+    assert reader.stuck and not writer.stuck
+    for _ in range(2):
+        writer.run("list_files", '{"folder": "03-code"}')
+    assert writer.stuck

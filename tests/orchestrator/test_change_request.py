@@ -94,3 +94,32 @@ def test_a_design_change_from_the_code_gate_regenerates_only_affected_files(tmp_
     # are reviewed again; the status enum depends on nothing that changed and keeps its approval
     assert by["app/booking_service.py"]["status"] == "pending"
     assert by["app/booking_status.py"]["status"] == "approved", "untouched files keep their approval"
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "ENV-42")
+def test_a_regenerated_class_keeps_what_a_repair_added(tmp_path):
+    """ADR 0028, live run 2026-12-05: CR-001 regenerated the crossword's classes from the bare design skeleton and
+    lost the constructors the RepairAgent had added; the next repair had to add them again."""
+    import copy
+    from tests.fakes_design import CLASSES
+    revised = copy.deepcopy(CLASSES)
+    revised["classes"][0]["attributes"].append({"name": "floor", "type": "int"})
+    m, run, t = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"), **{"design.classes": [CLASSES, revised]})
+    view = to_gate(m, run, "P4")
+    root = Path(view.values["project_root"]) / "03-code"
+    for i in view.gate["items"][:-1]:  # the run stays at the P4 gate
+        m.resume(run, {"action": "approve_item", "item": i["key"]})
+        view = to_gate(m, run, "P4")
+    service = root / "app" / "booking_service.py"
+    service.write_text(service.read_text() + "\n    def _repaired_helper(self):\n        return 'added by a repair'\n")
+    room = root / "app" / "room.py"
+    room.write_text(room.read_text() + "\n    def _room_helper(self):\n        return 'kept'\n")
+    m.resume(run, {"action": "change_earlier", "fields": {"target": "class"}, "feedback": "Rooms have a floor"})
+    to_gate(m, run, "P2")
+    approve_design(m, run)
+    view = to_gate(m, run, "P4")
+    assert "floor" in room.read_text(), "the design change is in the code"
+    assert "_room_helper" in room.read_text() and "_repaired_helper" in service.read_text(), \
+        "what the repair added survives the regeneration"
+    regen = [c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.class"][-1]
+    assert "This is a CHANGE of existing code" in regen and "The design of this class changed" in regen

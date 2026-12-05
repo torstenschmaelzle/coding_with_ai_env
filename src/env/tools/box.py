@@ -51,8 +51,11 @@ class Toolbox:
 
     @property
     def stuck(self) -> bool:
-        """The same call a third time: the model is going in circles, end the loop."""
-        return any(n >= 3 for n in self._seen.values())
+        """The same call a third time: the model is going in circles, end the loop. A step that changes files
+        (the RepairAgent) re-reads more: it gets five (live run 2026-12-05: stopped right after its diagnosis,
+        before the fix, for reading one test file a third time)."""
+        limit = 5 if any(TOOLS[n].writes for n in self.allowed) else 3
+        return any(n >= limit for n in self._seen.values())
 
     def run(self, name: str, arguments: str) -> str:
         try:
