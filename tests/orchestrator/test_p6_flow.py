@@ -90,7 +90,8 @@ def test_local_smoke_test_starts_a_real_web_app_and_probes_it(tmp_path, monkeypa
     port = _free_port()
     ok = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
     assert ok.ok, ok.checks
-    assert [c.name for c in ok.checks] == ["app answers its health check", "home page loads"]
+    assert [c.name for c in ok.checks] == ["app answers its health check", "home page loads",
+                                           "home page is a web page (HTML) in the browser"]
 
     (app / "main.py").write_text("raise SystemExit('boom')\n")
     broken = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"),
@@ -560,3 +561,26 @@ def test_repair_again_is_offered_in_p5_where_failing_tests_are_repaired(tmp_path
     rep = view.gate["repair"]
     assert len(rep["earlier"]) == first and rep["rounds"] >= 1, "a new series, the old one kept for the record"
     assert not view.gate["failures"] and "repair" not in view.gate["options"], "every test passes now"
+
+
+@pytest.mark.req("ENV-51")
+@pytest.mark.parametrize("home, makes_pages, ok", [
+    ("return HTMLResponse('<!DOCTYPE html><html><body><h1>Rätsel</h1></body></html>')", True, True),
+    # the crossword app (live run 2026-12-05): the page packed into JSON — green tests, nothing a browser can show
+    ("return {'html': '<!DOCTYPE html><html><body>grid</body></html>', 'status': 'IN_PROGRESS'}", True, False),
+    ("return {'rooms': []}", False, True),  # a pure JSON API has no pages: its home may answer JSON
+])
+def test_an_app_with_pages_must_show_a_page_in_the_browser(tmp_path, home, makes_pages, ok):
+    _web_app(tmp_path, "from fastapi import FastAPI\nfrom fastapi.responses import HTMLResponse\napp = FastAPI()\n\n"
+                       "@app.get('/health')\ndef health():\n    return {'ok': True}\n\n"
+                       f"@app.get('/')\ndef home():\n    {home}\n")
+    if not makes_pages:  # no HTML anywhere in this app
+        main = tmp_path / "03-code" / "app" / "main.py"
+        main.write_text(main.read_text().replace("from fastapi.responses import HTMLResponse\n", ""))
+    port = _free_port()
+    res = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
+    page = [c for c in res.checks if c.name.startswith("home page is a web page")]
+    assert bool(page) == makes_pages
+    assert res.ok == ok, res.checks
+    if not ok:
+        assert "application/json" in page[0].detail and "text/html" in page[0].detail

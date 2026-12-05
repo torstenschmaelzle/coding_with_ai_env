@@ -161,6 +161,43 @@ def start_app(project_root: Path | str, entry: Entry) -> RunningApp:
     return RunningApp(p, port, log)
 
 
+PAGE_MARKS = re.compile(r"<!doctype html|<html|HTMLResponse|TemplateResponse", re.I)
+
+
+def makes_pages(code: Path) -> bool:
+    """Does the app show pages to people (HTML in its code or templates)? A pure JSON API does not, and may answer
+    its home page with JSON."""
+    for f in Path(code).rglob("*"):
+        if "__pycache__" in f.parts or not f.is_file():
+            continue
+        if f.suffix in (".html", ".htm", ".jinja", ".j2"):
+            return True
+        if f.suffix == ".py" and PAGE_MARKS.search(f.read_text(encoding="utf-8", errors="replace")):
+            return True
+    return False
+
+
+def page_check(url: str, timeout: float = 5) -> Check:
+    """What a person gets who opens the home page in a browser: an HTML page, not JSON with HTML inside it (live run
+    2026-12-05: every page of the crossword app answered {"html": "<!DOCTYPE html>…"} — 151 green tests, unusable)."""
+    name = "home page is a web page (HTML) in the browser"
+    try:
+        req = urllib.request.Request(url, headers={"Accept": "text/html,application/xhtml+xml"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            kind, body = r.headers.get("Content-Type", ""), r.read(4000).decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return Check(name, False, f"HTTP {e.code}")
+    except Exception as e:  # noqa: BLE001
+        return Check(name, False, f"{type(e).__name__}: {e}")
+    if not kind.startswith("text/html"):
+        return Check(name, False, f"the browser gets {kind or 'no content type'}, not a page: {body[:120]!r} — "
+                                  "pages people open must answer text/html; data for tests and scripts can be JSON "
+                                  "(e.g. under /api/, or when the request asks for application/json)")
+    if not re.search(r"<(html|body|main|div|h1|form|table|p)\b", body, re.I):
+        return Check(name, False, f"text/html, but no HTML in it: {body[:120]!r}")
+    return Check(name, True, kind)
+
+
 def _get(url: str, timeout: float = 5) -> tuple[int | None, str]:
     """One GET: (status, body or error). A 4xx/5xx is an answer, not an exception."""
     try:
@@ -246,6 +283,8 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             if ok:
                 ok2, detail2 = _probe_http(f"http://127.0.0.1:{port}/", 5)
                 res.checks.append(Check("home page loads", ok2, detail2))
+                if ok2 and makes_pages(code):
+                    res.checks.append(page_check(f"http://127.0.0.1:{port}/"))
                 for path in [r for r in _routes(root, entry) if r not in ("/", entry.health)][:20]:
                     status, body = _get(f"http://127.0.0.1:{port}{path}")
                     res.checks.append(Check(f"GET {path}", status is not None and status < 500,
@@ -300,6 +339,8 @@ def _docker(root: Path, entry: Entry, timeout: float) -> SmokeResult:
         if up.returncode == 0:
             ok, detail = _probe_http(f"http://127.0.0.1:{host_port}{entry.health or '/'}", timeout)
             res.checks.append(Check("app answers its health check", ok, detail))
+            if ok and makes_pages(root / "03-code"):
+                res.checks.append(page_check(f"http://127.0.0.1:{host_port}/"))
             res.log += subprocess.run(["docker", "logs", name], capture_output=True, text=True).stdout[-2000:]
         subprocess.run(["docker", "rm", "-f", name], capture_output=True)
     else:
