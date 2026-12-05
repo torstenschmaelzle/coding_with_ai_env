@@ -23,7 +23,9 @@ h3 { font-size: 15px; margin: 16px 0 8px; }
 header.top { position: sticky; top: 0; z-index: 20; height: var(--top); display: flex; align-items: center; gap: 16px; padding: 0 24px; border-bottom: 1px solid var(--line); background: rgba(255,255,255,.94); backdrop-filter: blur(6px); }
 header.top .brand { display: flex; align-items: center; gap: 10px; font-weight: 680; text-decoration: none; color: var(--ink); }
 header.top .logo { width: 22px; height: 22px; border-radius: 7px; background: linear-gradient(135deg, #22a356, var(--green)); box-shadow: inset 0 0 0 5px rgba(255,255,255,.0), 0 1px 3px rgba(21,128,61,.35); }
-header.top .budget { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+header.top .budget { margin-left: auto; color: var(--muted); font-size: 13px; font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+header.top .budget select { font: inherit; color: var(--text, inherit); border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; background: #fff; transition: border-color .15s ease; }
+header.top .budget select:hover, header.top .budget select:focus { border-color: var(--accent); outline: none; }
 main.page { max-width: 1240px; margin: 0 auto; padding: 28px 24px; }
 
 /* ---------- run workspace */

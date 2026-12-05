@@ -21,9 +21,10 @@ def test_calls_are_booked_to_the_run_and_ticket_in_scope(tmp_path):
         ledger.record("DesignCritic", "P3", "design.critique", False, 500, 50)
     ledger.record("PingAgent", "", "ping", False, 1, 1)  # outside any run
     u = ledger.run_usage("run-1")
-    assert u["total"] == {"calls": 3, "cached": 1, "prompt_tokens": 3500, "completion_tokens": 350}
+    assert u["total"] == {"calls": 3, "cached": 1, "prompt_tokens": 3500, "completion_tokens": 350, "models": []}
     assert u["phases"]["P2"]["calls"] == 2 and u["phases"]["P3"]["prompt_tokens"] == 500
-    assert u["tickets"] == {"CR-001": {"calls": 2, "cached": 1, "prompt_tokens": 2500, "completion_tokens": 250}}
+    assert u["tickets"] == {"CR-001": {"calls": 2, "cached": 1, "prompt_tokens": 2500, "completion_tokens": 250,
+                                       "models": []}}
     assert usage.current() == usage.Scope(), "the scope ends with the block"
 
 

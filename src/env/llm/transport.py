@@ -1,4 +1,5 @@
-"""HTTP transport to OpenRouter's OpenAI-compatible chat completions API.
+"""HTTP transport to OpenAI-compatible chat completions APIs: OpenRouter (the lab key) and OpenAI (ADR 0024).
+Anthropic has its own transport (`anthropic_transport.py`, official SDK).
 
 Transient failures (timeouts, connection errors, 429 rate limits, 5xx, an empty body) are retried with
 exponential backoff, at most `retries` times, honouring `Retry-After`. A live demo must not die on one
@@ -29,6 +30,9 @@ class Completion:
     prompt_tokens: int
     completion_tokens: int
     tool_calls: list[dict] = field(default_factory=list)  # [{id, type, function: {name, arguments}}] (ADR 0018)
+    # the provider's own content blocks of a tool round (Anthropic: thinking + tool_use), sent back unchanged in the
+    # next round; None for providers that need nothing beyond text and tool_calls
+    provider_content: list[dict] | None = None
 
 
 class Transport(Protocol):
@@ -60,17 +64,22 @@ class OpenRouterTransport:
         self.retried += 1
         self._sleep(delay)
 
-    def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
-                 reasoning: str | None = None, tools: list[dict] | None = None) -> Completion:
+    def _body(self, model: str, messages: list[dict], temperature: float, reasoning: str | None) -> dict:
         body: dict = {"model": model, "messages": messages, "temperature": temperature}
-        if tools:
-            body["tools"] = tools
-        if json_mode:
-            body["response_format"] = {"type": "json_object"}
         if reasoning == "off":  # OpenRouter unified reasoning parameter
             body["reasoning"] = {"enabled": False}
         elif reasoning in ("low", "medium", "high"):
             body["reasoning"] = {"effort": reasoning}
+        return body
+
+    def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
+                 reasoning: str | None = None, tools: list[dict] | None = None) -> Completion:
+        messages = [{k: v for k, v in m.items() if k != "provider_content"} for m in messages]
+        body = self._body(model, messages, temperature, reasoning)
+        if tools:
+            body["tools"] = tools
+        if json_mode:
+            body["response_format"] = {"type": "json_object"}
         for attempt in range(self._retries + 1):
             last = attempt == self._retries
             try:
@@ -104,6 +113,17 @@ class OpenRouterTransport:
                                                         "arguments": c["function"].get("arguments") or "{}"}}
                                           for i, c in enumerate(calls) if c.get("function")])
         raise AssertionError("unreachable")
+
+
+class OpenAITransport(OpenRouterTransport):
+    """OpenAI's own API: same request shape; reasoning models take no `temperature` (only the default) and set their
+    depth with `reasoning_effort`. 402 does not occur; an exhausted quota is a 429 with `insufficient_quota`."""
+
+    def _body(self, model: str, messages: list[dict], temperature: float, reasoning: str | None) -> dict:
+        body: dict = {"model": model, "messages": messages}
+        if reasoning in ("off", "low", "medium", "high"):
+            body["reasoning_effort"] = "minimal" if reasoning == "off" else reasoning
+        return body
 
 
 def _message(r: httpx.Response) -> str:

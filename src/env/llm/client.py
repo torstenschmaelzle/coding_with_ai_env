@@ -28,7 +28,8 @@ from pydantic import BaseModel, ValidationError
 
 from .cache import Ledger, ResponseCache
 from .config import LLMConfig
-from .transport import BudgetExhausted, Completion, LLMError, OpenRouterTransport, Transport
+from .providers import PROVIDERS, provider_of, wire_name
+from .transport import BudgetExhausted, Completion, LLMError, OpenAITransport, OpenRouterTransport, Transport
 
 if TYPE_CHECKING:
     from env.tools import Toolbox
@@ -94,15 +95,32 @@ def _parse(text: str, schema: type[T]) -> T:
 class LLMClient:
     def __init__(self, config: LLMConfig, transport: Transport | None = None):
         self.config = config
-        self._transport = transport
+        self._transport = transport  # injected (tests): used for every provider
+        self._transports: dict[str, Transport] = {}
         self.cache = ResponseCache(config.cache_path)
         self.ledger = Ledger(config.cache_path)
 
     @property
     def transport(self) -> Transport:
-        if self._transport is None:  # created lazily: replay-strict runs need no key at all
-            self._transport = OpenRouterTransport(self.config.base_url, self.config.require_key())
-        return self._transport
+        """The transport of the current model's provider, created lazily: replay-strict runs need no key at all."""
+        if self._transport is not None:
+            return self._transport
+        provider = self.config.provider
+        if provider not in self._transports:
+            key = self.config.require_key(provider)
+            if provider == "anthropic":
+                from .anthropic_transport import AnthropicTransport
+                self._transports[provider] = AnthropicTransport(key)
+            elif provider == "openai":
+                self._transports[provider] = OpenAITransport(PROVIDERS["openai"].base_url, key)
+            else:
+                self._transports[provider] = OpenRouterTransport(self.config.base_url, key)
+        return self._transports[provider]
+
+    def use_model(self, model: str) -> None:
+        """Switch the model for every following call (ADR 0024); refused when its provider has no key."""
+        self.config.require_key(provider_of(model))
+        self.config.model = model
 
     def _key(self, agent: str, prompt: Prompt, schema: type[BaseModel], messages: list[dict],
              tools: list[dict] | None = None) -> str:
@@ -126,7 +144,7 @@ class LLMClient:
             hit = self.cache.get(key)
             if hit:
                 text, pt, ct = hit
-                self.ledger.record(agent, phase, name, True, pt, ct)
+                self.ledger.record(agent, phase, name, True, pt, ct, model=self.config.model)
                 return _decode(text, pt, ct), True
             if mode == "replay-strict":
                 raise CacheMiss(f"replay-strict: no recorded response for {agent}/{name} v{prompt.version}")
@@ -134,11 +152,12 @@ class LLMClient:
         if limit is not None and self.ledger.tokens_today() >= limit:
             raise BudgetExhausted(f"daily token limit of {limit} reached — resume tomorrow or use replay")
         reasoning = None if self.config.reasoning == "default" else self.config.reasoning
+        model = self.config.model
         if tools:
-            c = self.transport.complete(self.config.model, messages, 0, False, reasoning, tools=tools)
+            c = self.transport.complete(wire_name(model), messages, 0, False, reasoning, tools=tools)
         else:
-            c = self.transport.complete(self.config.model, messages, 0, True, reasoning)
-        self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens)
+            c = self.transport.complete(wire_name(model), messages, 0, True, reasoning)
+        self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens, model=model)
         if mode != "live":
             self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, self.config.model)
         return c, False
@@ -180,9 +199,9 @@ class LLMClient:
                 try:  # the model may already have answered with the JSON: no extra call needed
                     return messages, _parse(c.text, schema), rounds, pt, ct, cached, stop
                 except (ValidationError, ValueError):
-                    messages.append({"role": "assistant", "content": c.text})
+                    messages.append(_assistant(c))
                     break
-            messages.append({"role": "assistant", "content": c.text, "tool_calls": c.tool_calls})
+            messages.append(_assistant(c))
             for call in c.tool_calls:
                 fn = call.get("function") or {}
                 messages.append({"role": "tool", "tool_call_id": call.get("id", ""),
@@ -234,11 +253,24 @@ class LLMClient:
         raise AssertionError("unreachable")
 
 
+def _assistant(c: Completion) -> dict:
+    """A tool round as the next request carries it; the provider's own blocks travel along (Anthropic, ADR 0024)."""
+    m: dict = {"role": "assistant", "content": c.text}
+    if c.tool_calls:
+        m["tool_calls"] = c.tool_calls
+    if c.provider_content:
+        m["provider_content"] = c.provider_content
+    return m
+
+
 def _encode(c: Completion) -> str:
     """A tool round is cached with its tool calls; a plain answer as its text (old caches stay valid)."""
-    if not c.tool_calls:
+    if not c.tool_calls and not c.provider_content:
         return c.text
-    return json.dumps({TOOL_ROUND: True, "content": c.text, "tool_calls": c.tool_calls}, ensure_ascii=False)
+    d = {TOOL_ROUND: True, "content": c.text, "tool_calls": c.tool_calls}
+    if c.provider_content:
+        d["provider_content"] = c.provider_content
+    return json.dumps(d, ensure_ascii=False)
 
 
 def _decode(text: str, pt: int, ct: int) -> Completion:
@@ -246,7 +278,8 @@ def _decode(text: str, pt: int, ct: int) -> Completion:
         try:
             d = json.loads(text)
             if d.get(TOOL_ROUND):
-                return Completion(d.get("content", ""), pt, ct, tool_calls=d.get("tool_calls") or [])
+                return Completion(d.get("content", ""), pt, ct, tool_calls=d.get("tool_calls") or [],
+                                  provider_content=d.get("provider_content"))
         except ValueError:
             pass
     return Completion(text, pt, ct)

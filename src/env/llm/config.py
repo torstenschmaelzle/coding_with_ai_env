@@ -1,7 +1,8 @@
 """LLM configuration from environment variables and an optional `.env` file.
 
-The key is the OpenRouter key the lab gave our group (ADR 0004). It is read from `OPENROUTER_API_KEY`
-and never printed: it is excluded from repr/str and never put into error messages.
+The default key is the OpenRouter key the lab gave our group (ADR 0004), read from `OPENROUTER_API_KEY`;
+`ANTHROPIC_API_KEY` and `OPENAI_API_KEY` add those providers (ADR 0024, `providers.py`). Keys are never printed:
+they are excluded from repr/str and never put into error messages.
 """
 
 # implements: NFR-03
@@ -11,6 +12,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Literal, get_args
 
+from .providers import CATALOG, PROVIDERS, default_model, provider_of
 from .transport import LLMError
 
 Mode = Literal["live", "record", "replay", "replay-strict"]
@@ -38,7 +40,9 @@ def _read_dotenv(path: Path) -> dict[str, str]:
 
 @dataclass
 class LLMConfig:
-    api_key: str = field(default="", repr=False)
+    api_key: str = field(default="", repr=False)  # OpenRouter
+    anthropic_api_key: str = field(default="", repr=False)
+    openai_api_key: str = field(default="", repr=False)
     model: str = DEFAULT_MODEL
     base_url: str = DEFAULT_BASE_URL
     mode: Mode = "replay"
@@ -53,7 +57,7 @@ class LLMConfig:
     reasoning: Reasoning = "low"
     # USD per million tokens, for the cost shown per phase and ticket (ADR 0021). Default: OpenRouter's list
     # price of deepseek-v4.1-flash-1017 on 2026-12-01; set LLM_PRICE_IN / LLM_PRICE_OUT for another model.
-    price_in: float = 0.02
+    price_in: float = 0.02  # used for a model that is not in the catalog (LLM_PRICE_IN / LLM_PRICE_OUT)
     price_out: float = 0.20
 
     def __post_init__(self) -> None:
@@ -64,8 +68,22 @@ class LLMConfig:
         self.cache_path = Path(self.cache_path)
 
     def __str__(self) -> str:
+        keys = ", ".join(p for p, k in self.keys.items() if k) or "none"
         return (f"LLMConfig(model={self.model}, mode={self.mode}, reasoning={self.reasoning}, "
-                f"key={'set' if self.api_key else 'missing'})")
+                f"key={'set' if self.keys.get(self.provider) else 'missing'}, providers with a key: {keys})")
+
+    @property
+    def keys(self) -> dict[str, str]:
+        return {"openrouter": self.api_key, "anthropic": self.anthropic_api_key, "openai": self.openai_api_key}
+
+    @property
+    def provider(self) -> str:
+        return provider_of(self.model)
+
+    def price(self, model: str | None = None) -> tuple[float, float]:
+        """USD per million input / output tokens of `model` (default: the current one)."""
+        m = CATALOG.get(model or self.model)
+        return (m.price_in, m.price_out) if m else (self.price_in, self.price_out)
 
     @classmethod
     def from_env(cls, dotenv: Path | str = ".env") -> "LLMConfig":
@@ -75,9 +93,10 @@ class LLMConfig:
             return os.environ.get(key, file.get(key, default))
 
         limit = get("LLM_DAILY_TOKEN_LIMIT")
+        keys = {name: get(p.key_env, "") or "" for name, p in PROVIDERS.items()}
         return cls(
-            api_key=get("OPENROUTER_API_KEY", "") or "",
-            model=get("LLM_MODEL", DEFAULT_MODEL),
+            api_key=keys["openrouter"], anthropic_api_key=keys["anthropic"], openai_api_key=keys["openai"],
+            model=get("LLM_MODEL") or default_model(keys),
             base_url=get("OPENROUTER_BASE_URL", DEFAULT_BASE_URL),
             mode=get("LLM_MODE", "replay"),
             cache_path=Path(get("LLM_CACHE_PATH", ".env-cache/llm.sqlite")),
@@ -87,7 +106,10 @@ class LLMConfig:
             price_out=float(get("LLM_PRICE_OUT", "0.20")),
         )
 
-    def require_key(self) -> str:
-        if not self.api_key:
-            raise MissingApiKey("OPENROUTER_API_KEY is not set — copy .env.example to .env and add the lab key")
-        return self.api_key
+    def require_key(self, provider: str | None = None) -> str:
+        provider = provider or self.provider
+        key = self.keys.get(provider, "")
+        if not key:
+            hint = " — copy .env.example to .env and add the lab key" if provider == "openrouter" else ""
+            raise MissingApiKey(f"{PROVIDERS[provider].key_env} is not set{hint}")
+        return key

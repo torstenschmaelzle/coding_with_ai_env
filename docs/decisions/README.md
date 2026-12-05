@@ -39,3 +39,4 @@ what C4 graders look for.
 | [0021](0021-cost-per-phase-and-ticket.md) | Cost per phase and per ticket: the ledger books every call to its run and ticket | Proposed | 2026-12-01 |
 | [0022](0022-test-strength-by-seeded-faults.md) | Test strength per requirement: faults seeded automatically into the code a requirement traces to | Proposed | 2026-12-01 |
 | [0023](0023-undo-a-change-set.md) | Undo a change set: back to the commit before the ticket, as a new commit | Proposed | 2026-12-02 |
+| [0024](0024-any-provider-switchable-models.md) | Any API key: OpenRouter, Anthropic or OpenAI, models switchable at run time | Proposed | 2026-12-02 |

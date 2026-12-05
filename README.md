@@ -51,7 +51,7 @@ Run the environment (needs Python ≥ 3.12 and Java ≥ 11 for diagrams):
 python -m venv .venv && source .venv/bin/activate
 python -m pip install -e ".[dev]"
 python scripts/fetch_plantuml.py   # pinned PlantUML jar into .tools/ (no Graphviz needed)
-env ping               # one live call: is the lab key working?
+env ping               # one live call: is the key working? (any of OPENROUTER_/ANTHROPIC_/OPENAI_API_KEY, ADR 0024)
 env serve              # web UI on http://127.0.0.1:8000 — P1 requirements → P6 deployment
                        # (--seeded-faults 0 turns off the P5 test-strength check, ADR 0022)
 python -m pytest       # tests of the environment
@@ -112,7 +112,7 @@ What our own runs and reviews showed (details in [`failure-log.md`](docs/report-
 - **The P3 critique is a judgement, not a check.** It finds real problems (in our runs: a rule attached to the wrong
   message, a missing repository), but it can miss things or suggest changes that are not needed — the developer
   ticks what to apply. After P3 is approved, later design changes get the consistency pass, not a new critique.
-- **One model.** The lab key allows only DeepSeek V4.1 Flash, so we cannot show how a stronger model changes results.
+- **One model by default.** The lab key allows only DeepSeek V4.1 Flash. With an Anthropic or OpenAI key the header switches to Claude or GPT (ADR 0024), but the showcases and the demo cache are recorded with DeepSeek.
 - **Generated code runs as you.** Tests and the app run in a subprocess with a timeout and no secrets, not in an
   isolated sandbox (NFR-02); Docker is used for P6 only when a daemon runs. Generated projects are Python only.
 

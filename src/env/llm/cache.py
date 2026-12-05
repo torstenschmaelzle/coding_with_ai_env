@@ -12,9 +12,9 @@ SCHEMA = """
 create table if not exists responses (key text primary key, text text, prompt_tokens int, completion_tokens int,
                                       model text, created text);
 create table if not exists calls (ts text, agent text, phase text, prompt text, cached int,
-                                  prompt_tokens int, completion_tokens int, run text, ticket text);
+                                  prompt_tokens int, completion_tokens int, run text, ticket text, model text);
 """
-CALL_COLUMNS = {"run": "text", "ticket": "text"}  # added by ADR 0021; older cache files get them on open
+CALL_COLUMNS = {"run": "text", "ticket": "text", "model": "text"}  # ADR 0021, 0024; added to older cache files on open
 
 
 def _db(path: Path) -> sqlite3.Connection:
@@ -57,12 +57,14 @@ class Ledger:
     def __init__(self, path: Path):
         self.path = path
 
-    def record(self, agent: str, phase: str, prompt: str, cached: bool, prompt_tokens: int, completion_tokens: int) -> None:
+    def record(self, agent: str, phase: str, prompt: str, cached: bool, prompt_tokens: int, completion_tokens: int,
+               model: str | None = None) -> None:
         s = usage.current()  # the run and ticket this call is made for (ADR 0021)
         with _db(self.path) as con:
             con.execute("insert into calls (ts, agent, phase, prompt, cached, prompt_tokens, completion_tokens, run, "
-                        "ticket) values (?,?,?,?,?,?,?,?,?)",
-                        (_now(), agent, phase, prompt, int(cached), prompt_tokens, completion_tokens, s.run, s.ticket))
+                        "ticket, model) values (?,?,?,?,?,?,?,?,?,?)",
+                        (_now(), agent, phase, prompt, int(cached), prompt_tokens, completion_tokens, s.run, s.ticket,
+                         model))
 
     def tokens_today(self) -> int:
         today = dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -82,22 +84,29 @@ class Ledger:
         keys = ("agent", "phase", "calls", "cached", "prompt_tokens", "completion_tokens")
         return [dict(zip(keys, r)) for r in rows]
 
-    def run_usage(self, run: str) -> dict:
+    def run_usage(self, run: str, price=None) -> dict:
         """Tokens of one run by phase (the phase of the agent that made the call) and by ticket. Replayed calls
-        count with the tokens they cost when they were recorded; `cached` says how many were replayed."""
+        count with the tokens they cost when they were recorded; `cached` says how many were replayed. With
+        `price(model) -> (USD in, USD out per million)`, each bucket also gets `usd` — per model, so a run that
+        switched models mid-way is priced right (ADR 0024) — and the `models` it used."""
         with _db(self.path) as con:
-            rows = con.execute("select phase, ticket, count(*), sum(cached), sum(prompt_tokens), "
-                               "sum(completion_tokens) from calls where run = ? group by phase, ticket",
+            rows = con.execute("select phase, ticket, model, count(*), sum(cached), sum(prompt_tokens), "
+                               "sum(completion_tokens) from calls where run = ? group by phase, ticket, model",
                                (run,)).fetchall()
         out: dict = {"phases": {}, "tickets": {}, "total": _zero()}
-        for phase, ticket, n, cached, pt, ct in rows:
+        for phase, ticket, model, n, cached, pt, ct in rows:
             row = {"calls": n, "cached": cached or 0, "prompt_tokens": pt or 0, "completion_tokens": ct or 0}
+            if price:
+                pin, pout = price(model)
+                row["usd"] = usage.usd(pt or 0, ct or 0, pin, pout)
             for bucket in [out["phases"].setdefault(phase or "", _zero()), out["total"]] + \
                     ([out["tickets"].setdefault(ticket, _zero())] if ticket else []):
                 for k, v in row.items():
-                    bucket[k] += v
+                    bucket[k] = bucket.get(k, 0) + v
+                if model and model not in bucket["models"]:
+                    bucket["models"].append(model)
         return out
 
 
 def _zero() -> dict:
-    return {"calls": 0, "cached": 0, "prompt_tokens": 0, "completion_tokens": 0}
+    return {"calls": 0, "cached": 0, "prompt_tokens": 0, "completion_tokens": 0, "models": []}
