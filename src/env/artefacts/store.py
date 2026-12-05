@@ -131,7 +131,9 @@ class ArtefactStore:
             self.save(model)
         return changed
 
-    def commit(self, gate: str, ids: list[str], message: str = "") -> str:
+    def commit(self, gate: str, ids: list[str], message: str = "", ticket: str | None = None) -> str:
+        """Approve `ids` and commit the project. `ticket`: the ticket(s) this step was made for, as a `Ticket:`
+        trailer — what an undo of that ticket looks for (W4 #5)."""
         model = self.load()
         approved = []
         for coll, _ in KINDS.values():
@@ -142,8 +144,29 @@ class ArtefactStore:
         self.save(model)
         self._git("add", "-A", ".")
         body = f"{gate}: approve {len(approved)} element(s)" + (f" — {message}" if message else "")
-        self._git("commit", "-q", "--allow-empty", "-m", body, "-m", f"Gate: {gate}\nElements: {', '.join(approved) or 'none'}")
+        return self.record(body, {"Gate": gate, "Elements": ", ".join(approved) or "none", "Ticket": ticket})
+
+    def record(self, subject: str, trailers: dict[str, str | None]) -> str:
+        """Commit the whole project folder as it is now; trailers with a value go into the last paragraph."""
+        self._git("add", "-A", ".")
+        lines = "\n".join(f"{k}: {v}" for k, v in trailers.items() if v)
+        self._git("commit", "-q", "--allow-empty", "-m", subject, *(["-m", lines] if lines else []))
         return self._git("rev-parse", "HEAD").strip()
+
+    def history(self) -> list[tuple[str, str, list[str]]]:
+        """Commits, newest first: (sha, subject, tickets from the `Ticket:` trailer)."""
+        out = self._git("log", "--format=%H%x1f%s%x1f%(trailers:key=Ticket,valueonly,separator=%x2C)%x1e")
+        rows = []
+        for rec in out.split("\x1e"):
+            if rec.strip():
+                sha, subject, tks = rec.strip("\n").split("\x1f")
+                rows.append((sha, subject, [t.strip() for t in tks.split(",") if t.strip()]))
+        return rows
+
+    def restore(self, sha: str) -> None:
+        """Make the project folder (tracked files: model, code, tests, deployment) what it was at `sha`; files
+        added since are removed. Nothing is committed and no history is rewritten."""
+        self._git("read-tree", "--reset", "-u", sha)
 
     def reset(self, paths: tuple[str, ...] = ("model",)) -> None:
         """Drop everything since the last approval under `paths` (the model, and e.g. `03-code`)."""

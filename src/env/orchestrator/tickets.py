@@ -17,6 +17,10 @@ from env.llm import usage
 OPEN_STATES = ("open", "reproduced", "fixing", "verified")
 
 
+class UndoRefused(Exception):
+    """The change set cannot be undone on its own; the message says why, in words for the developer."""
+
+
 def _now() -> str:
     return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
 
@@ -78,3 +82,40 @@ def add_marks(store: ArtefactStore, cid: str | None, marks: dict[str, str], **fi
 def active_marks(store: ArtefactStore, cid: str | None) -> dict[str, str]:
     t = store.load().changes.get(cid or "")
     return dict(t.marks) if t and t.state in OPEN_STATES else {}
+
+
+def undo_base(store: ArtefactStore, cid: str) -> str:
+    """The commit the project goes back to when `cid` is undone: the one before its first commit. Commits of
+    tickets already undone are passed over (their content is gone already); any other commit on top builds on
+    `cid` and refuses the undo — undo the later change first."""
+    model = store.load()
+    undone = {k for k, t in model.changes.items() if t.state == "undone"}
+    mine = False
+    for sha, subject, tks in store.history():
+        if cid in tks:
+            mine = True
+            continue
+        if tks and set(tks) <= undone:
+            if mine:
+                raise UndoRefused(f"{cid}'s commits are interleaved with {', '.join(tks)}")
+            continue
+        if mine:
+            return sha
+        raise UndoRefused(f"“{subject}” ({sha[:7]}) came after {cid} and builds on it — undo that change first")
+    raise UndoRefused(f"{cid} has no recorded commits (worked on before tickets were recorded in commits)")
+
+
+def undo(store: ArtefactStore, cid: str) -> str:
+    """Undo a change set (W4 #5): the project goes back to the commit before the ticket's first commit, as a NEW
+    commit (history is kept). Tickets are kept as they are now — they are the record — and `cid` becomes `undone`."""
+    t = store.load().changes.get(cid)
+    if t is None or t.state != "closed":
+        raise UndoRefused(f"only a closed ticket can be undone; {cid} is {t.state if t else 'unknown'}")
+    base = undo_base(store, cid)
+    changes = store.load().changes
+    store.restore(base)
+    model = store.load()
+    model.changes = changes
+    store.save(model)
+    set_state(store, cid, "undone", f"change set undone: back to {base[:7]}")
+    return store.record(f"P7: undo {cid} — back to {base[:7]}", {"Gate": "P7", "Ticket": cid, "Undoes": cid})

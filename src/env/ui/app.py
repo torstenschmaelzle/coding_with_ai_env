@@ -53,7 +53,7 @@ PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4",
 
 # What a ticket state means for the developer; `verified` stays the stored value (saved projects), but a passing
 # regression test is a check, not a proof, so the UI never says "verified" (glossary: Check).
-TICKET_STATE_LABELS = {"verified": "fixed · tests pass"}
+TICKET_STATE_LABELS = {"verified": "fixed · tests pass", "undone": "undone · change set reverted"}
 
 
 def ticket_state(state: str) -> str:

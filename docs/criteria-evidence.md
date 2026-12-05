@@ -6,12 +6,12 @@ Status: ✅ every requirement of the criterion is implemented and tested · 🟨
 
 | Criterion | Requirements | Implemented | Tested | Tests | Status |
 |---|---|---|---|---|---|
-| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 154 | 🟨 |
-| [C2](#c2) Alignment under change | 6 | 4 | 4 | 39 | 🟨 |
-| [C3](#c3) Usability | 5 | 5 | 5 | 80 | ✅ |
+| [C1](#c1) Phases beyond coding, connected | 20 | 19 | 19 | 160 | 🟨 |
+| [C2](#c2) Alignment under change | 6 | 4 | 4 | 45 | 🟨 |
+| [C3](#c3) Usability | 5 | 5 | 5 | 82 | ✅ |
 | [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 31 | ✅ |
 | [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 54 | ✅ |
-| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 203 | 🟨 |
+| [C6](#c6) End-to-end showcases, scalability | 31 | 29 | 28 | 209 | 🟨 |
 | [C7](#c7) Artefact quality | 6 | 6 | 6 | 42 | ✅ |
 
 ## C1
@@ -22,7 +22,7 @@ Gaps: ENV-64 (neither implemented nor tested)
 
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
-| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 28 | ✅ |
+| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 29 | ✅ |
 | ENV-10 | `agents/requirements.py` | 1 | ✅ |
 | ENV-11 | `agents/requirements.py`, `orchestrator/graph.py` | 7 | ✅ |
 | ENV-12 | `artefacts/ops.py`, `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/review.py`, `ui/app.py` | 23 | ✅ |
@@ -37,9 +37,9 @@ Gaps: ENV-64 (neither implemented nor tested)
 | ENV-42 | `agents/failure.py` | 8 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 4 | ✅ |
 | ENV-51 | `agents/failure.py`, `deploy/verify.py` | 17 | ✅ |
-| ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 23 | ✅ |
+| ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 25 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
-| ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 16 | ✅ |
+| ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 22 | ✅ |
 | ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 8 | ✅ |
 | ENV-64 | — | 0 | ⬜ |
 
@@ -53,7 +53,7 @@ Gaps: ENV-64 (neither implemented nor tested), ENV-65 (neither implemented nor t
 |---|---|---|---|
 | ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 15 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
-| ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 16 | ✅ |
+| ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 22 | ✅ |
 | ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 8 | ✅ |
 | ENV-64 | — | 0 | ⬜ |
 | ENV-65 | — | 0 | ⬜ |
@@ -66,8 +66,8 @@ Gaps: none
 
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
-| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 28 | ✅ |
-| ENV-03 | `ui/app.py` | 8 | ✅ |
+| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 29 | ✅ |
+| ENV-03 | `ui/app.py` | 9 | ✅ |
 | ENV-04 | `orchestrator/events.py`, `ui/app.py` | 7 | ✅ |
 | ENV-05 | `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 33 | ✅ |
 | ENV-21 | `render/svg.py` | 7 | ✅ |
@@ -105,8 +105,8 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | Requirement | Implemented in | Tests | Status |
 |---|---|---|---|
 | ENV-01 | `orchestrator/headless.py`, `orchestrator/runner.py`, `ui/app.py` | 4 | ✅ |
-| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 28 | ✅ |
-| ENV-03 | `ui/app.py` | 8 | ✅ |
+| ENV-02 | `artefacts/store.py`, `orchestrator/graph.py`, `orchestrator/headless.py`, `orchestrator/review.py`, `orchestrator/runner.py`, `ui/app.py` | 29 | ✅ |
+| ENV-03 | `ui/app.py` | 9 | ✅ |
 | ENV-04 | `orchestrator/events.py`, `ui/app.py` | 7 | ✅ |
 | ENV-05 | `llm/client.py`, `llm/transport.py`, `llm/usage.py`, `orchestrator/graph.py`, `ui/app.py` | 33 | ✅ |
 | ENV-06 | `artefacts/ids.py`, `artefacts/model.py`, `artefacts/ops.py`, `artefacts/reconcile.py`, `tools/__init__.py`, `tools/catalog.py` | 26 | ✅ |
@@ -129,9 +129,9 @@ Gaps: ENV-32 (untested), ENV-64 (neither implemented nor tested), ENV-65 (neithe
 | ENV-44 | `testing/mutants.py` | 3 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 4 | ✅ |
 | ENV-51 | `agents/failure.py`, `deploy/verify.py` | 17 | ✅ |
-| ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 23 | ✅ |
+| ENV-60 | `consistency/impact.py`, `orchestrator/tickets.py` | 25 | ✅ |
 | ENV-61 | `consistency/impact.py` | 9 | ✅ |
-| ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 16 | ✅ |
+| ENV-62 | `consistency/impact.py`, `orchestrator/tickets.py`, `tools/catalog.py` | 22 | ✅ |
 | ENV-63 | `consistency/drift.py`, `tools/catalog.py` | 8 | ✅ |
 | ENV-64 | — | 0 | ⬜ |
 | ENV-65 | — | 0 | ⬜ |

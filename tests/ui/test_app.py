@@ -324,3 +324,23 @@ def test_cost_labels_round_small_amounts_without_hiding_them():
     assert big["label"] == "2.51M tok · $2.52"
     replay = cost_view({**u, "phases": {"P5": {**u["total"], "cached": 3}}}, 0.02, 0.20)["phases"]["P5"]
     assert replay["label"].endswith(" · replayed"), "a replayed demo says so instead of showing $0"
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "ENV-03")
+def test_a_closed_ticket_offers_undo_and_an_undone_one_says_so(tmp_path):
+    from tests.fakes_code import WORKING_SERVICE, using
+    from tests.orchestrator.test_tickets import deployed, forward
+    m, run, _, _ = deployed(tmp_path)
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": "app/booking.py"},
+                   "feedback": "cancel() must log the reason"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    with using(WORKING_SERVICE):
+        forward(m, run)
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert 'value="undo_ticket"' in panel and "Undo CR-001" in panel and "hx-confirm=" in panel
+    m.resume(run, {"action": "undo_ticket", "item": "CR-001"})
+    with using(WORKING_SERVICE):
+        forward(m, run)
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "undone · change set reverted" in panel and "Undo CR-001" not in panel

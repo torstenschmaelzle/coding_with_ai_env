@@ -103,7 +103,8 @@ class EnvState(TypedDict, total=False):
     repair_rounds: int  # P6: repair rounds used for the current deployment
     repairs: list[dict]  # P6: what each repair round found and changed
     ticket: str | None  # P7: the ticket being worked on (CR-…)
-    p7_next: str  # where p7_apply goes: p7_gate | change_request | code_gate | bug_reproduce
+    p7_next: str  # where p7_apply goes: p7_gate | change_request | code_gate | bug_reproduce | deploy (after undo)
+    p7_notice: str  # why the last P7 action was refused (an undo that would drop later work), shown at the gate
     bug_next: str  # where the bug path goes: bug_fix | code_gate | p7_gate
     ticket_stage: str  # ADR 0016: "" | requirements (change set in P1) | design (marked, P2 onwards)
     ticket_answers: list[dict]  # answers to the change set's questions
@@ -381,15 +382,17 @@ def build_p1_graph(deps: Deps, checkpointer):
         deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})", kind="phase_approved")
         return {**extra, "commit": sha, "phase": "P2"}
 
-    def _commit(state: EnvState, store: ArtefactStore, gate: str, ids: list[str], message: str) -> str:
+    def _commit(state: EnvState, store: ArtefactStore, gate: str, ids: list[str], message: str,
+                ticket: str | None = None) -> str:
         """Commit an approved phase together with the run's history so far (ADR 0015): the project folder —
-        and so a showcase in `showcases/` — carries its own record of what happened, not only `.env-home/`."""
+        and so a showcase in `showcases/` — carries its own record of what happened, not only `.env-home/`.
+        The ticket being worked on goes into the commit, so its change set can be undone later."""
         events = deps.events(state["run_id"]).path
         if events.exists():
             target = store.root / "history" / "events.jsonl"
             target.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(events, target)
-        return store.commit(gate, ids, message=message)
+        return store.commit(gate, ids, message=message, ticket=ticket or state.get("ticket"))
 
     # ------------------------------------------------------------------ change propagation (ADR 0014)
     def _item_of(model, generated: list[str], eid: str) -> str | None:
@@ -1380,8 +1383,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         store = ArtefactStore(state["project_root"])
         reply = interrupt({"gate": "P7", "phase": "P7", "tickets": tickets.rows(store),
                            "deploy": state.get("deploy_summary") or {}, "earlier": _earlier(state, True),
-                           "options": ["open_ticket", "work_ticket", "reject_ticket"]})
-        return {"review_action": reply, "outcome": ""}
+                           "notice": state.get("p7_notice") or "",
+                           "options": ["open_ticket", "work_ticket", "reject_ticket", "undo_ticket"]})
+        return {"review_action": reply, "outcome": "", "p7_notice": ""}
 
     def p7_apply(state: EnvState) -> EnvState:
         """Open, reject or start working on a ticket. Requirement and design tickets are change requests on
@@ -1399,6 +1403,17 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("developer", "P7", f"Opened {cid} ({kind}): {text[:100]}", kind="ticket_opened")
             return {"review_action": None, "p7_next": "p7_gate"}
         cid = act.get("item") or fields.get("ticket")
+        if action == "undo_ticket":
+            try:
+                sha = tickets.undo(store, cid or "")
+            except tickets.UndoRefused as e:
+                log.log("orchestrator", "P7", f"Cannot undo {cid}: {e}", level="warning")
+                return {"review_action": None, "p7_next": "p7_gate", "p7_notice": f"Cannot undo {cid}: {e}"}
+            log.log("developer", "P7", f"Undid {cid}: the project is back where it was before the change set "
+                    f"({sha[:7]}, a new commit — nothing rewritten); checking the deployment again", kind="ticket_status")
+            # the restored version must prove it runs; the re-check is part of the undo, so it carries the ticket
+            return {"review_action": None, "ticket": cid, "ticket_stage": "", "p7_next": "deploy",
+                    "code_suspect": {}, "test_suspect": {}}
         t = store.load().changes.get(cid or "")
         if t is None or t.state not in tickets.OPEN_STATES:
             log.log("orchestrator", "P7", f"No open ticket {cid!r}", level="warning")
@@ -1907,7 +1922,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             tickets.set_state(store, cid, "closed", f"deployed and running ({sha[:7]})", commit=sha)
             log.log("orchestrator", "P7", f"Closed {cid}: its fix is deployed and the app runs", kind="ticket_status")
         if done:
-            _commit(state, store, "P7", done, "close " + ", ".join(done))
+            _commit(state, store, "P7", done, "close " + ", ".join(done), ticket=", ".join(done))
         return {"deploy_commit": sha, "phase": "P7", "ticket": None, "ticket_stage": ""}
 
     g = StateGraph(EnvState)
@@ -2027,7 +2042,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_edge("p7_gate", "p7_apply")
     g.add_conditional_edges("p7_apply", _or_error(lambda s: s.get("p7_next") or "p7_gate"),
                             ["p7_gate", "change_request", "code_gate", "bug_reproduce", "ticket_assess",
-                             "design_ticket", "llm_error"])
+                             "design_ticket", "deploy", "llm_error"])
     g.add_node("design_ticket", _guarded("design_ticket", design_ticket))
     g.add_conditional_edges("design_ticket", _or_error(lambda s: "design_gate"), ["design_gate", "llm_error"])
     g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
