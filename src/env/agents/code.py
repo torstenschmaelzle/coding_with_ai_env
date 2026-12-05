@@ -10,6 +10,7 @@ restricted to an allowlist of paths and traced to the components.
 # implements: ENV-30, ENV-31
 
 import ast
+import copy
 import re
 import sys
 import textwrap
@@ -20,8 +21,10 @@ from pydantic import BaseModel
 from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, dedent_body, enum_member, ident, pascal, snake
 
 CHANGE = ("This is a CHANGE of existing code: the skeleton below is the CURRENT code of the class, with its working "
-          "method bodies. Return ONLY the methods that must change for the request (and the imports they need); "
-          "every method you do not return keeps its current code. Do not rewrite methods that work.\n\n")
+          "method bodies. Return the whole file with only the changes the request needs; keep every method that "
+          "works exactly as it is.\n\n")
+RULES_BROKEN = ("Your file broke these rules of the design. Return the WHOLE file again with them fixed (a helper the "
+                "design does not have must be private, `_name`):\n")
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
@@ -36,6 +39,7 @@ class MethodBody(BaseModel):
 
 
 class ClassCode(BaseModel):
+    source: str = ""  # the whole class file (prompt v8); `imports` + `methods` is the older body-by-body answer
     imports: list[str] = []
     methods: list[MethodBody] = []
     notes: str = ""
@@ -181,11 +185,31 @@ class CodeAgent:
         self.adapter = adapter or PythonAdapter()
         self.workers = workers
 
-    def fill_class(self, model: ProjectModel, cid: str, skeleton: str, feedback: str = "") -> tuple[str, list[str], LLMResult]:
-        c = model.classes[cid]
-        result = self.llm.call(self.name, load_prompt("code.class"), {
+    def _ask(self, model: ProjectModel, cid: str, skeleton: str, feedback: str) -> LLMResult:
+        return self.llm.call(self.name, load_prompt("code.class"), {
             "context": class_context(model, cid), "interfaces": interfaces(model, self.adapter),
             "skeleton": skeleton, "feedback": feedback or "(none)"}, ClassCode, phase=self.phase)
+
+    def fill_class(self, model: ProjectModel, cid: str, skeleton: str, feedback: str = "",
+                   change: bool = False) -> tuple[str, list[str], LLMResult]:
+        c = model.classes[cid]
+        result = self._ask(model, cid, skeleton, feedback)
+        if result.value.source.strip():
+            # The model wrote the whole file as plain Python; the parser holds it to the design. What breaks a rule
+            # goes back once with every problem named; what is still wrong after that is dropped and said.
+            source, problems = merge_class_file(self.adapter, model, cid, skeleton, result.value.source,
+                                                complete=not change, constructor=self._constructor)
+            if problems:
+                again = self._ask(model, cid, skeleton, (feedback + "\n\n" if feedback else "") + RULES_BROKEN
+                                  + "\n".join(f"- {p}" for p in problems) + "\n\nYour file was:\n" + result.value.source)
+                again.prompt_tokens += result.prompt_tokens
+                again.completion_tokens += result.completion_tokens
+                result = again
+                if result.value.source.strip():
+                    source, problems = merge_class_file(self.adapter, model, cid, skeleton, result.value.source,
+                                                        complete=not change, constructor=self._constructor)
+            return (self.adapter.modernise_template_calls(source),
+                    [f"{c.name}: {p} — left out" for p in problems], result)
         source, warnings = skeleton, []
         imports = []
         for line in result.value.imports:
@@ -232,7 +256,7 @@ class CodeAgent:
         only the methods the answer returns are replaced. Live run 2026-12-03: repairs started from the empty
         design skeleton, so the CodeAgent never saw the code it fixed and rewrote every method — 25–30 passing
         tests broke each round and every round was put back."""
-        return self.fill_class(model, cid, current, CHANGE + request)
+        return self.fill_class(model, cid, current, CHANGE + request, change=True)
 
     def _constructor(self, source: str, cls: str, body: str, c: DesignClass) -> str:
         """The skeleton's `__init__` with a new body — e.g. build a collaborator nobody passed in. Each attribute
@@ -340,6 +364,140 @@ class CodeAgent:
             entry.value.run = fallback
         out.entry = entry.value
         return entry
+
+
+def _params(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
+    a = fn.args
+    names = [x.arg for x in [*a.posonlyargs, *a.args, *a.kwonlyargs]]
+    return names + ([f"*{a.vararg.arg}"] if a.vararg else []) + ([f"**{a.kwarg.arg}"] if a.kwarg else [])
+
+
+def _body_text(text: str, fn: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    """The statements of `fn` as written (comments kept), without its docstring."""
+    stmts = fn.body
+    if len(stmts) > 1 and isinstance(stmts[0], ast.Expr) and isinstance(getattr(stmts[0], "value", None), ast.Constant) \
+            and isinstance(stmts[0].value.value, str):
+        stmts = stmts[1:]
+    lines = text.splitlines()
+    return textwrap.dedent("\n".join(lines[stmts[0].lineno - 1:fn.end_lineno]))
+
+
+def _public(name: str) -> bool:
+    return not name.startswith("_")
+
+
+def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base: str, text: str, complete: bool,
+                     constructor) -> tuple[str, list[str]]:
+    """Put a class file the model wrote freely into `base` (the design skeleton, or the current code for a change).
+
+    The design keeps the structure: class header, fields, every designed signature and its `# trace:` comment come
+    from `base`; the file gives the method bodies, private helper methods, private module helpers and constants,
+    and imports. Returns the merged source and the problems: public members the design does not have, imports not
+    allowed, a designed signature changed, a designed method missing (only when `complete`)."""
+    c = model.classes[cid]
+    cls = pascal(c.name)
+    try:
+        tree = ast.parse(text)
+    except SyntaxError as e:
+        return base, [f"the file is not valid Python ({e.msg}, line {e.lineno})"]
+    problems: list[str] = []
+    out = base
+    base_tree = ast.parse(base)
+    base_cls = next((n for n in base_tree.body if isinstance(n, ast.ClassDef) and n.name == cls), None)
+    have = {n.name: n for n in (base_cls.body if base_cls else [])
+            if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))}
+    fields = {n.target.id for n in (base_cls.body if base_cls else [])
+              if isinstance(n, ast.AnnAssign) and isinstance(n.target, ast.Name)}
+    designed = {snake(o.name) for o in c.operations}
+    imports, helpers = [], []
+    for n in tree.body:
+        seg = ast.get_source_segment(text, n) or ""
+        if isinstance(n, (ast.Import, ast.ImportFrom)):
+            if isinstance(n, ast.ImportFrom) and n.module == "__future__":
+                continue
+            if _import_ok(seg):
+                imports.append(seg.strip())
+            else:
+                problems.append(f"import not allowed: `{seg.strip()[:80]}` (only app.*, the standard library and "
+                                "the platform's packages)")
+        elif isinstance(n, ast.ClassDef):
+            if n.name != cls:
+                problems.append(f"class {n.name} is not in the design of this file (only {cls} belongs here)")
+        elif isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            if _public(n.name):
+                problems.append(f"module function {n.name} is not in the design: make it private (_{n.name})")
+            else:
+                helpers.append("\n".join(text.splitlines()[(n.decorator_list[0].lineno if n.decorator_list
+                                                             else n.lineno) - 1:n.end_lineno]))
+        elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+            targets = n.targets if isinstance(n, ast.Assign) else [n.target]
+            names = [t.id for t in targets if isinstance(t, ast.Name)]
+            if names and all(not _public(x) or x.isupper() for x in names):
+                helpers.append(seg)
+            else:
+                problems.append(f"module variable {', '.join(names) or '?'} is not in the design: make it a constant "
+                                "(UPPER_CASE) or private (_name)")
+    klass = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls), None)
+    if klass is None:
+        return base, problems + [f"class {cls} is missing from the file"]
+    seen = set()
+    for item in klass.body:
+        if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
+            name = item.name
+            seen.add(name)
+            body = _body_text(text, item)
+            try:
+                if name == "__init__" and name not in have:
+                    out = constructor(out, cls, body, c)
+                elif name in have:
+                    if _params(item) != _params(have[name]) and name != "__init__":
+                        problems.append(f"{name}: keep the designed signature ({', '.join(_params(have[name]))}); "
+                                        f"the file has ({', '.join(_params(item))})")
+                        continue
+                    if name == "__init__":
+                        out = constructor(out, cls, body, c)
+                    else:
+                        out = adapter.replace_body(out, f"{cls}.{name}", body)
+                elif _public(name) and not (name.startswith("__") and name.endswith("__")):
+                    problems.append(f"{cls}.{name} is public but not in the class diagram: make it private "
+                                    f"(_{name}) or leave it out")
+                elif item.decorator_list:
+                    problems.append(f"{cls}.{name}: an added method may not have decorators")
+                else:
+                    stub = copy.copy(item)
+                    stub.body, stub.decorator_list = [ast.Pass()], []
+                    header = ast.unparse(ast.fix_missing_locations(stub)).splitlines()[0].rstrip(":")
+                    out = adapter.add_method(out, cls, header, body)
+            except (SyntaxError, KeyError, ValueError) as e:
+                problems.append(f"{name}: not usable ({type(e).__name__}: {e})")
+        elif isinstance(item, (ast.AnnAssign, ast.Assign)):
+            targets = item.targets if isinstance(item, ast.Assign) else [item.target]
+            new = [t.id for t in targets if isinstance(t, ast.Name) and t.id not in fields and _public(t.id)
+                   and not t.id.isupper()]
+            if new:
+                problems.append(f"{cls}: field {', '.join(new)} is not in the class diagram (use a private _name)")
+    if complete:
+        for name in sorted(designed - seen):
+            if name in have:
+                problems.append(f"method {name} is missing: implement every method of the design")
+    lines = out.splitlines()
+    new_imports = [i for i in dict.fromkeys(imports) if i not in lines]
+    if new_imports:
+        at = next((k for k, line in enumerate(lines) if line.startswith("from typing import TYPE_CHECKING")), None)
+        at = at + 1 if at is not None else next(
+            (k for k, line in enumerate(lines) if line.startswith(("import ", "from "))), 0)
+        lines = lines[:at] + new_imports + lines[at:]
+    fresh = [h for h in helpers if h.strip() and h.strip() not in "\n".join(lines)]
+    if fresh:
+        cls_node = next(n for n in ast.parse("\n".join(lines)).body if isinstance(n, ast.ClassDef) and n.name == cls)
+        at = (cls_node.decorator_list[0].lineno if cls_node.decorator_list else cls_node.lineno) - 1
+        lines = lines[:at] + [*(x for h in fresh for x in (*h.splitlines(), "", "")), *lines[at:]]
+    merged = "\n".join(lines) + "\n"
+    try:
+        ast.parse(merged)
+    except SyntaxError as e:  # never return broken code
+        return out, problems + [f"imports or helpers did not fit ({e.msg})"]
+    return merged, problems
 
 
 def deployment_context(model: ProjectModel) -> str:

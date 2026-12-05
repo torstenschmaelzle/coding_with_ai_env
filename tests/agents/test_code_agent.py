@@ -455,7 +455,7 @@ def test_a_change_edits_the_current_code_and_keeps_every_method_it_does_not_touc
     assert source.count("from typing import TYPE_CHECKING") == 1, "an import that is there is not added twice"
     prompt = llm._transport.sent[0][1]["content"]
     assert "return 'working" in prompt, "the CodeAgent sees the code it changes"
-    assert "Return ONLY the methods" in prompt
+    assert "keep every method that works exactly as it is" in prompt
 
 
 @pytest.mark.req("ENV-42")

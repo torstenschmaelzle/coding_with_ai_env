@@ -1,0 +1,174 @@
+"""The CodeAgent writes the whole class file as plain Python; the parser holds it to the design.
+
+Room booking run 2026-12-05 (DeepSeek): method bodies sent one by one inside JSON came back with a flush first
+line and the rest indented, and `Equipment.is_valid` stayed a stub. A whole file is ordinary Python; what the
+design fixes (class, signatures, trace comments) is checked afterwards instead of being the only thing the model
+may not touch."""
+import json
+
+import pytest
+
+from env.adapters.python import PythonAdapter
+from env.agents.code import CodeAgent
+from env.consistency.drift import detect_drift
+from env.llm.transport import Completion
+from tests.fakes import scripted_llm
+from tests.fakes_code import ENTRY
+from tests.render.test_views import design  # noqa: F401  (fixture)
+
+BOOKING_FILE = '''"""Booking."""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+
+CANCEL_BEFORE = timedelta(hours=24)
+
+
+def _too_late(start: datetime, now: datetime) -> bool:
+    return start - now < CANCEL_BEFORE
+
+
+@dataclass
+class Booking:
+    start: datetime
+    end: datetime
+    status: object
+    room: object
+
+    def cancel(self, now: datetime) -> bool:
+        """Cancel if early enough."""
+        if _too_late(self.start, now):
+            return False
+        from app.booking_status import BookingStatus
+        self.status = BookingStatus.CANCELLED
+        return True
+'''
+
+SERVICE_FILE = '''from datetime import datetime, timedelta
+
+from app.booking import Booking
+from app.booking_status import BookingStatus
+
+
+class BookingService:
+    def book(self, room, start: datetime, end: datetime) -> Booking:
+        self._check_length(start, end)
+        b = Booking(start=start, end=end, status=BookingStatus.ACTIVE, room=room)
+        self._bookings = getattr(self, "_bookings", []) + [b]
+        return b
+
+    def list_bookings(self) -> list[Booking]:
+        return list(getattr(self, "_bookings", []))
+
+    def _check_length(self, start, end):
+        if end - start > timedelta(hours=2):
+            raise ValueError("a booking lasts at most 2 h")
+'''
+
+# breaks the rules: a public method and a public function the design does not have, a forbidden import,
+# a renamed parameter, and list_bookings left out
+SERVICE_BAD = '''import requests
+from datetime import timedelta
+
+from app.booking import Booking
+
+
+def helper():
+    return 1
+
+
+class BookingService:
+    def book(self, room, begin, end) -> Booking:
+        return Booking(start=begin, end=end, status=None, room=room)
+
+    def fly_to_moon(self):
+        return 1
+'''
+
+
+class Files:
+    """Answers the class prompt with whole files; `service` is a list of answers given in turn."""
+
+    def __init__(self, service, booking=BOOKING_FILE):
+        self.service, self.booking, self.calls = list(service), booking, []
+
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
+        system, user = messages[0]["content"], messages[1]["content"]
+        self.calls.append(user)
+        if "[prompt:code.entrypoint]" in system:
+            return Completion(json.dumps(ENTRY), 10, 10)
+        if "class BookingService" in user:
+            text = self.service.pop(0) if len(self.service) > 1 else self.service[0]
+            return Completion(json.dumps({"source": text, "notes": ""}), 10, 10)
+        return Completion(json.dumps({"source": self.booking, "notes": ""}), 10, 10)
+
+
+def generate(design, tmp_path, transport):
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = transport
+    return CodeAgent(llm).generate(design)
+
+
+def check(design, files, root):
+    for p, c in files.items():
+        (root / p).parent.mkdir(parents=True, exist_ok=True)
+        (root / p).write_text(c)
+    a = PythonAdapter()
+    assert a.check(root).ok
+    assert detect_drift(design, a.extract_structure(root)) == [], "the design's structure and traces stay"
+
+
+@pytest.mark.req("ENV-30", "ENV-31")
+def test_a_whole_file_keeps_its_bodies_helpers_and_imports_and_the_design_structure(design, tmp_path):
+    out = generate(design, tmp_path, Files([SERVICE_FILE]))
+    check(design, out.files, tmp_path / "code")
+    booking, service = out.files["app/booking.py"], out.files["app/booking_service.py"]
+    assert "# trace: OP-001" in booking and "# trace: ATT-003" in booking, "trace comments come from the design"
+    assert "CANCEL_BEFORE = timedelta(hours=24)" in booking and "def _too_late(" in booking
+    assert "if _too_late(self.start, now):" in booking
+    assert "def _check_length(self, start, end)" in service and "raise ValueError" in service
+    assert not [w for w in out.warnings if "BookingService" in w or "Booking:" in w], out.warnings
+
+
+@pytest.mark.req("ENV-30", "ENV-31", "ENV-05")
+def test_a_file_that_leaves_the_design_is_sent_back_once_with_every_problem(design, tmp_path):
+    t = Files([SERVICE_BAD, SERVICE_FILE])
+    out = generate(design, tmp_path, t)
+    retry = [u for u in t.calls if "class BookingService" in u][1]
+    for problem in ("fly_to_moon", "helper", "requests", "list_bookings", "begin"):
+        assert problem in retry, problem
+    assert "def _check_length" in out.files["app/booking_service.py"], "the corrected file is used"
+    assert not [w for w in out.warnings if "BookingService" in w], out.warnings
+
+
+@pytest.mark.req("ENV-30", "ENV-31", "ENV-05")
+def test_what_is_still_outside_the_design_after_the_retry_is_dropped_and_said(design, tmp_path):
+    out = generate(design, tmp_path, Files([SERVICE_BAD]))
+    check(design, out.files, tmp_path / "code")
+    service, w = out.files["app/booking_service.py"], " | ".join(out.warnings)
+    assert "fly_to_moon" not in service and "def helper" not in service and "import requests" not in service
+    assert "fly_to_moon" in w and "requests" in w and "list_bookings" in w
+    assert "# trace: OP-002" in service and "def book(self, room: Room, start: datetime" in service, \
+        "a renamed parameter never changes the designed signature"
+
+
+@pytest.mark.req("ENV-30", "ENV-05")
+def test_a_file_that_does_not_parse_leaves_the_skeleton_and_says_why(design, tmp_path):
+    out = generate(design, tmp_path, Files(["class BookingService:\n    def book(self\n"]))
+    check(design, out.files, tmp_path / "code")
+    assert "not valid Python" in " | ".join(out.warnings)
+
+
+@pytest.mark.req("ENV-30", "ENV-31")
+def test_a_change_as_a_whole_file_keeps_the_methods_it_leaves_alone(design, tmp_path):
+    a = PythonAdapter()
+    current = a.scaffold(design)["app/booking_service.py"]
+    current = a.replace_body(current, "BookingService.book", "return 'working book'")
+    current = a.replace_body(current, "BookingService.list_bookings", "return ['working list']")
+    changed = current.replace("return ['working list']", "return ['fixed list']")
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Files([changed])
+    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
+    source, warnings, _ = CodeAgent(llm).change_class(design, cid, current, "Fix list_bookings")
+    assert "return ['fixed list']" in source and "return 'working book'" in source and not warnings
