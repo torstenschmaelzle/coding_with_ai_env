@@ -266,8 +266,19 @@ def _others(model, rid: str) -> str:
     return "\n".join(requirement_text(model, o) for o in model.requirements if o != rid) or "(none)"
 
 
+def _dropped_criteria_ops(model, ops: list[ModelOp], reason: str) -> list[ModelOp]:
+    """Updates of requirements that drop existing criteria: what referred to those criteria lets go of them."""
+    from env.artefacts.reconcile import reference_cleanup
+    gone: set[str] = set()
+    for op in ops:
+        if op.op == "update" and op.kind == "requirement" and op.id in model.requirements and "acceptance" in op.fields:
+            kept = {a["id"] for a in op.fields["acceptance"]}
+            gone |= {a.id for a in model.requirements[op.id].acceptance} - kept
+    return reference_cleanup(model, ops, gone, reason) if gone else []
+
+
 def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, provenance: str = "EDITED",
-                      agent: str = "developer", handle: str = "$ac_") -> tuple[ModelPatch, list[str]]:
+                      agent: str = "developer", cleanup: bool = True) -> tuple[ModelPatch, list[str]]:
     """One `update` of a requirement: kept criteria keep their AC- IDs, new ones get handles, the rest go."""
     old = model.requirements[rid]
     existing = {a.id for a in old.acceptance}
@@ -275,25 +286,15 @@ def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, pro
     for j, a in enumerate(rev.acceptance):
         if a.ref and a.ref not in existing:
             warnings.append(f"{rid}: criterion {a.ref} does not exist, added as a new one")
-        keep = a.ref if a.ref in existing else f"{handle}{j}"  # unique per patch: one change set holds several
+        keep = a.ref if a.ref in existing else f"$ac_{rid.lower().replace('-', '_')}_{j}"  # unique per requirement:
+        # a change set modifies several requirements in ONE patch (Kaffeekasse run 2026-12-04: $ac_1 defined twice)
         acceptance.append({"id": keep, "given": a.given, "when": a.when, "then": a.then})
     fields = {"name": rev.name, "description": rev.description, "kind": rev.kind, "priority": rev.priority,
               "nfr_category": rev.nfr_category, "flags": list(rev.flags), "acceptance": acceptance}
     ops = [ModelOp(op="update", kind="requirement", id=rid, fields=fields, reason=reason)]
-    # A criterion the revision drops is no test's oracle any more: its tests lose the link (they are suspect through
-    # the requirement anyway and are rewritten in P5). Live runs 2026-12-03 / 2026-12-05: "TST-137 refers to AC-022,
-    # which does not exist" refused every such revision — and with it the reconcile and the P7 change set.
-    dropped = existing - {x["id"] for x in acceptance}
-    for tid, t in model.tests.items():
-        if dropped & ({*t.verifies, t.oracle_ref} - {None}):
-            ops.append(ModelOp(op="update", kind="test_case", id=tid, reason=f"{', '.join(sorted(dropped))} dropped",
-                               fields={"verifies": [v for v in t.verifies if v not in dropped],
-                                       "oracle_ref": None if t.oracle_ref in dropped else t.oracle_ref}))
-    ops += [ModelOp(op="unlink", kind="trace", id=tr.source, reason="its criterion was dropped",
-                    fields={"target": tr.target, "type": tr.type})
-            for tr in model.traces if tr.target in dropped or tr.source in dropped]
-    return ModelPatch(agent=agent, phase="P1", provenance=provenance, summary=f"{rid} {rev.name}",
-                      ops=ops), warnings
+    if cleanup:
+        ops += _dropped_criteria_ops(model, ops, reason)
+    return ModelPatch(agent=agent, phase="P1", provenance=provenance, summary=f"{rid} {rev.name}", ops=ops), warnings
 
 
 def form_to_revision(model, rid: str, form: dict) -> RevisedRequirement:
@@ -375,8 +376,7 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
         elif c.requirement is None:
             warnings.append(f"{c.action} {c.ref or ''}: no requirement given — ignored")
         elif c.action == "modify":
-            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent",
-                                         handle=f"$modac{n}_")  # live run 2026-12-05: two modifies, one $ac_3
+            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent", cleanup=False)
             ops += patch.ops
             warnings += w
             marks[c.ref] = "changed"
@@ -388,5 +388,6 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
                 "acceptance": [{"id": f"$newac{n}_{j}", "given": a.given, "when": a.when, "then": a.then}
                                for j, a in enumerate(r.acceptance)]}))
             marks[f"$new{n}"] = "new"
+    ops += _dropped_criteria_ops(model, ops, ticket)  # once for the whole set: two updates may touch one test
     return ModelPatch(agent="RequirementsAgent", phase="P1", summary=f"{ticket}: change set", ops=ops,
                       provenance="LIVE"), marks, warnings

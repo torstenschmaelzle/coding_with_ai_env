@@ -2,6 +2,7 @@ import pytest
 
 from env.agents.design import VIEWS, DesignAgent, context
 from env.agents.requirements import RequirementsAgent
+from env.artefacts.ops import apply_patch
 from env.artefacts.store import ArtefactStore
 from tests.fakes import DRAFT, scripted_llm
 from tests.fakes_design import ALL
@@ -142,3 +143,37 @@ def test_a_class_may_point_at_an_enumeration_and_a_bad_end_says_what_it_is():
     ends = [(o.fields["source"], o.fields["target"]) for o in b.ops if o.kind == "association"]
     assert ends == [("$cls_C1", "$enm_E1"), ("$cls_C2", "$enm_E1")]
     assert b.warnings == ["association C1–X9: X9 is no class or enumeration of the draft, dropped"]
+
+
+@pytest.mark.req("ENV-20", "ENV-22")
+def test_a_revision_never_deletes_the_sequence_of_a_use_case_that_still_exists(store, tmp_path):
+    """Live run 2026-12-03 (CR-004): asked to add the missing sequence of a new use case, the DesignAgent rewrote the
+    whole view; "View expenses" and "Delete expense" did not come back and were deleted."""
+    from tests.fakes_design import SEQUENCES
+    run_all_views(store, tmp_path)
+    before = store.load()
+    llm, _ = scripted_llm(tmp_path / "r", {**ALL, "design.sequences": [lambda m: SEQUENCES if "UC-001" in m[1][
+        "content"].split("\n", 1)[0] else {"sequences": []}]})  # the call for UC-002 answers nothing
+    r = DesignAgent(llm).revise("sequences", before, "Students book rooms.", "add a log line")
+    store.apply(r.patch)
+    assert set(store.load().sequences) == set(before.sequences), "Cancel booking keeps its sequence"
+    assert any("Cancel booking" in w and "kept" in w for w in r.warnings)
+
+
+@pytest.mark.req("ENV-20", "ENV-22")
+def test_a_missing_sequence_is_added_without_touching_the_others(store, tmp_path):
+    """The consistency repair "use case X has no sequence diagram" generates ONLY X's sequence."""
+    run_all_views(store, tmp_path)
+    m = store.load()
+    sid = next(s for s, x in m.sequences.items() if x.use_case == "UC-002")
+    keep = m.sequences[next(s for s in m.sequences if s != sid)]
+    del m.sequences[sid]  # UC-002 lost its sequence
+    asked = []
+    llm, _ = scripted_llm(tmp_path / "r", {**ALL, "design.sequences": [
+        lambda msgs: asked.append(msgs[1]["content"]) or _every_use_case(msgs)]})
+    r = DesignAgent(llm).revise("sequences", m, "Students book rooms.", "use case Cancel booking has no sequence",
+                                use_cases=["UC-002"])
+    after = apply_patch(m, r.patch).model
+    assert len(asked) == 1 and "ONLY use case UC-002" in asked[0], "one call, for the missing use case only"
+    assert sorted(x.use_case for x in after.sequences.values()) == ["UC-001", "UC-002"]
+    assert after.sequences[keep.id] == keep, "the other sequence is untouched"

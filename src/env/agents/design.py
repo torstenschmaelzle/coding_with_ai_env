@@ -577,18 +577,28 @@ class DesignAgent:
         return self._finish(view, result, model)
 
     def revise(self, view: str, model: ProjectModel, description: str, request: str,
-               scope: set[str] | None = None) -> ViewResult:
+               scope: set[str] | None = None, use_cases: list[str] | None = None) -> ViewResult:
         """Change an existing view as asked, as a delta that keeps IDs (`reconcile`). With `scope`, only those
         elements may change (one sequence diagram, one state machine); a sequence is regenerated for its use
-        case only."""
+        case only. With `use_cases` (sequences), only the sequences of those use cases are written — e.g. the one
+        a new use case is missing — and no other sequence may change."""
+        if view == "sequences" and use_cases:
+            scope = set(scope or ()) | {s for s, x in model.sequences.items() if x.use_case in use_cases}
         feedback = REVISE + request + "\n\nThe view as it is now (PlantUML):\n" + "\n".join(
-            render(k, model) for k in view_diagrams(view, model, scope))
-        if view == "sequences" and scope:
-            uids = sorted({model.sequences[s].use_case for s in scope if s in model.sequences})
+            render(k, model) for k in view_diagrams(view, model, scope or None))
+        if view == "sequences" and (scope or use_cases):
+            uids = sorted({model.sequences[s].use_case for s in scope if s in model.sequences} | set(use_cases or ()))
             r = self._sequences_per_use_case(model, description, feedback, uids)
         else:
             r = self.generate(view, model, description, feedback)
         delta = reconcile(model, r.patch, VIEW_KINDS[view], scope)
+        if view == "sequences":  # a revision never deletes the sequence of a use case that still exists
+            kept = [o.id for o in delta.ops if o.op == "remove" and o.kind == "sequence" and o.id in model.sequences
+                    and model.sequences[o.id].use_case in model.use_cases and (scope is None or o.id not in scope)]
+            delta.ops = [o for o in delta.ops if not (o.op == "remove" and o.id in kept)
+                         and not (o.op == "unlink" and o.id in kept)]
+            r.warnings += [f"{model.sequences[k].name}: the revision left this sequence out — kept (its use case "
+                           f"{model.use_cases[model.sequences[k].use_case].name} still exists)" for k in kept]
         changed = sum(1 for o in delta.ops if o.op in ("add", "update", "remove"))
         delta.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
             f"{VIEW_TITLES[view]}: nothing needed to change"

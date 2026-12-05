@@ -92,3 +92,75 @@ def checks_something(body: str) -> bool:
     except SyntaxError:
         return True
     return any(isinstance(n, ast.Assert) or isinstance(n, ast.Attribute) and n.attr == "raises" for n in ast.walk(tree))
+
+
+FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog", "client")
+
+
+def _traced_fn(tree: ast.Module, tid: str):
+    return next((f for f in tree.body if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))
+                 and tid in _trace_ids(f)), None)
+
+
+def traced_source(source: str, tid: str) -> str | None:
+    """The source of the test traced to `tid`, decorators included (None if there is none)."""
+    try:
+        fn = _traced_fn(ast.parse(source), tid)
+    except SyntaxError:
+        return None
+    if fn is None:
+        return None
+    lines = source.splitlines(keepends=True)
+    first = min([fn.lineno, *(d.lineno for d in fn.decorator_list)]) - 1
+    return "".join(lines[first:fn.end_lineno])
+
+
+def replace_test_body(source: str, tid: str, body: str) -> str | None:
+    """`source` with the body of the test traced to `tid` replaced: decorators, name and docstring stay, the
+    fixtures the new body uses become its parameters. None if there is no such test or the result does not parse.
+    Live run 2026-12-04 (Jass-Tisch): a test bug (seat 0 where the requirement says seats 1–4) made the whole
+    requirement's tests be rewritten from scratch — new tests, new mistakes — instead of changing four lines."""
+    try:
+        tree = ast.parse(source)
+        ast.parse("def f():\n" + body)
+    except SyntaxError:
+        return None
+    fn = _traced_fn(tree, tid)
+    if fn is None:
+        return None
+    lines = source.splitlines(keepends=True)
+    doc = fn.body[0] if (isinstance(fn.body[0], ast.Expr) and isinstance(fn.body[0].value, ast.Constant)
+                         and isinstance(fn.body[0].value.value, str)) else None
+    used = {n.id for n in ast.walk(ast.parse("def f():\n" + body)) if isinstance(n, ast.Name)}
+    params = [a.arg for a in fn.args.args if a.arg in used or a.arg not in FIXTURES]
+    params += [f for f in FIXTURES if f in used and f not in params]
+    asyn = "async " if isinstance(fn, ast.AsyncFunctionDef) else ""
+    head = "".join(lines[min([fn.lineno, *(d.lineno for d in fn.decorator_list)]) - 1:fn.lineno - 1])
+    head += f"{asyn}def {fn.name}({', '.join(params)}):\n"
+    if doc is not None:
+        head += "".join(lines[doc.lineno - 1:doc.end_lineno])
+    first = min([fn.lineno, *(d.lineno for d in fn.decorator_list)]) - 1
+    new = "".join(lines[:first]) + head + body.rstrip("\n") + "\n" + "".join(lines[fn.end_lineno:])
+    try:
+        ast.parse(new)
+    except SyntaxError:
+        return None
+    return new
+
+
+def add_imports(source: str, imports: list[str]) -> str:
+    """`source` with the import lines it lacks, after its last top-level import (or its docstring)."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return source
+    have = {ast.unparse(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))}
+    missing = [i for i in dict.fromkeys(imports) if i not in have and i not in source.splitlines()]
+    if not missing:
+        return source
+    tops = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+    doc = tree.body[0] if tree.body and isinstance(tree.body[0], ast.Expr) and isinstance(
+        getattr(tree.body[0], "value", None), ast.Constant) else None
+    after = tops[-1].end_lineno if tops else (doc.end_lineno if doc else 0)
+    lines = source.splitlines(keepends=True)
+    return "".join(lines[:after]) + "".join(f"{i}\n" for i in missing) + "".join(lines[after:])

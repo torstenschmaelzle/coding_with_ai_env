@@ -269,6 +269,21 @@ def test_a_method_the_design_lacks_is_added_and_shows_as_drift_not_dropped(desig
     assert drift == [("missing_in_design", "BookingService.count")]
 
 
+@pytest.mark.req("ENV-31", "ENV-42")
+def test_a_change_may_rewrite_a_helper_the_current_code_already_has(design, tmp_path):
+    """Kaffeekasse run 2026-12-04: the fix of a bug ticket was in `_main_page` (the page every operation
+    returns). It was dropped as "not an operation of the design", so both fix attempts changed nothing."""
+    a = PythonAdapter()
+    service = next(c for c in design.classes.values() if c.name == "BookingService")
+    path = a.module_of(design, service.id)
+    current = a.scaffold(design)[path].rstrip("\n") + "\n\n    def _page(self) -> str:\n        return '/tick/1'\n"
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Answer({"imports": [], "methods": [{"name": "_page", "body": "return '/members/1/tick'"}]})
+    source, warnings, _ = CodeAgent(llm).change_class(design, service.id, current, "the form posts to the wrong URL")
+    assert "return '/members/1/tick'" in source and "'/tick/1'" not in source, "the helper is changed"
+    assert source.count("def _page(") == 1 and not warnings, warnings
+
+
 @pytest.mark.req("ENV-30", "ENV-31")
 @pytest.mark.parametrize("stereotype", ["entity", None])
 def test_a_design_class_named_error_is_a_real_exception(design, tmp_path, stereotype):
@@ -457,3 +472,38 @@ def test_a_change_of_the_entry_point_sees_the_current_files_and_keeps_what_it_do
     assert out.files == {"app/main.py": "# fixed main\n"}, "requirements.txt is kept when no dependency is given"
     prompt = llm._transport.sent[0][1]["content"]
     assert "# current main with _page_json" in prompt and "keep everything else" in prompt
+
+
+@pytest.mark.req("ENV-30", "ENV-31")
+def test_a_service_gets_its_collaborators_from_the_class_diagram(design, tmp_path):
+    """Live run 2026-12-04 (Kaffeekasse): KittyService and KittyController had no attributes, only `uses` dependencies
+    on the repository and the service. The skeleton had no constructor, the bodies used `self.repo`/`self.service`,
+    the tests called `KittyService()` and `KittyService(repo)`: 91 of 116 tests failed with AttributeError."""
+    import subprocess, sys
+    from env.artefacts.model import Association, DesignClass, Operation
+    m = design.model_copy(deep=True)
+    m.classes = {k: v for k, v in m.classes.items()}
+    m.classes["CLS-910"] = DesignClass(id="CLS-910", name="KittyRepository", stereotype="repository",
+                                       operations=[Operation(id="OP-910", name="count")])
+    m.classes["CLS-911"] = DesignClass(id="CLS-911", name="KittyService", stereotype="service")
+    m.classes["CLS-912"] = DesignClass(id="CLS-912", name="KittyController", stereotype="controller")
+    m.classes["CLS-913"] = DesignClass(id="CLS-913", name="Audit", stereotype="service")
+    m.associations["ASC-910"] = Association(id="ASC-910", name="uses", kind="dependency", source="CLS-911",
+                                            target="CLS-910")
+    m.associations["ASC-911"] = Association(id="ASC-911", name="uses", kind="dependency", source="CLS-912",
+                                            target="CLS-911")
+    # a cycle: Audit and KittyService use each other — neither may build the other by default
+    m.associations["ASC-912"] = Association(id="ASC-912", name="logs", kind="dependency", source="CLS-911",
+                                            target="CLS-913")
+    m.associations["ASC-913"] = Association(id="ASC-913", name="checks", kind="dependency", source="CLS-913",
+                                            target="CLS-911")
+    a = PythonAdapter()
+    write(a.scaffold(m), tmp_path)
+    assert a.check(tmp_path).ok, a.check(tmp_path).output
+    assert detect_drift(m, a.extract_structure(tmp_path)) == [], "a collaborator is not drift"
+    probe = ("from app.kitty_controller import KittyController\nfrom app.kitty_service import KittyService\n"
+             "from app.kitty_repository import KittyRepository\n"
+             "c = KittyController()\nprint(type(c.kitty_service).__name__, type(c.kitty_service.kitty_repository).__name__)\n"
+             "r = KittyRepository()\nprint(KittyService(r).kitty_repository is r, KittyService().audit)\n")
+    r = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, capture_output=True, text=True)
+    assert r.stdout.splitlines() == ["KittyService KittyRepository", "True None"], r.stderr

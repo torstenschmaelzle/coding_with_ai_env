@@ -138,3 +138,24 @@ Missing, and part of this decision:
 - Order of work: (1) P6 gate without approval on failure + stronger check; (2) typed events + history in
   the project; (3) tickets with the developer as source; (4) FailureAnalyst + repair loop in P6;
   (5) reproduce-first bug path with its automated tests; (6) automatic tickets.
+
+## Addendum 2026-12-04: a wrong regression test is corrected, not obeyed
+
+Live run (Kaffeekasse): the regression test of a bug ticket could not pass for a reason unrelated to the bug
+(it built its own `TestClient`, so the app's database never existed). Red-first held — the test failed — but
+every fix was then judged by a test that no code could satisfy, and two right fixes were thrown away.
+
+- The regression test uses the conftest's `client` fixture like every generated test (prompt v2); the
+  fixtures its body names become its parameters.
+- When the FailureAnalyst classifies the failure as TEST_BUG, the TestAgent corrects that one test in place
+  (`fix_tests`, still without the code), once per ticket. It must fail again on the current code; if it now
+  passes, the ticket is "cannot reproduce" as before. The correction is not a fix attempt.
+- A fix attempt that does not work is recorded on the ticket, and the next attempt's analysis gets it (the
+  same prompt had returned the same cached answer). It stays in the code when no test that passed broke —
+  the next attempt builds on it — and is put back when one did; the record says which, in capitals, because
+  an analyst that assumed a put-back change was still there fixed only the other half of the bug. When the
+  last attempt fails, the code goes back to the deployed version. An attempt that changed nothing says so.
+- The regression test and the in-place correction get the web app's HTTP routes, as the P5 system tests do:
+  without them the test guessed `/tick`, got a 404, and no fix of the real bug could make it pass.
+- Rejecting a bug ticket that no deployment fixed removes its regression test: it never proved a fix, and the
+  agents may not change a regression test in P5, so a wrong one blocked every later deployment.

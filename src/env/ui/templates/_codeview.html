@@ -7,7 +7,7 @@
     {% endfor %}
   </nav>
   <div class="split">
-    <div id="codefile{{ uid }}" {% if code_files %}hx-get="/runs/{{ rid }}/code?path={{ (code_files|select('ne', 'requirements.txt')|first or code_files[0])|urlencode }}" hx-trigger="load"{% endif %}></div>
+    <div id="codefile{{ uid }}" {% if code_files %}hx-target="this" hx-get="/runs/{{ rid }}/code?path={{ (code_files|select('ne', 'requirements.txt')|first or code_files[0])|urlencode }}" hx-trigger="load"{% endif %}></div>
     <aside id="element" class="element"><p class="muted">Click a <span class="id">trace</span> ID in the code to jump to the design element and its requirements.</p></aside>
   </div>
 </div>

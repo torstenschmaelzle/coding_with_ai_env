@@ -250,3 +250,20 @@ def removal_ops(model: ProjectModel, kind: str, ids: list[str], reason: str) -> 
         for eid in sorted(owners_ & set(tdata[c])):
             ops += _cleanup(k, eid, tdata[c][eid], gone)
     return ops
+
+
+def reference_cleanup(model: ProjectModel, ops: list[ModelOp], gone: set[str], reason: str) -> list[ModelOp]:
+    """Ops that make every element stop referring to `gone` once `ops` are applied — e.g. the acceptance
+    criteria a requirement update dropped (Kaffeekasse run 2026-12-04: "TST-108 refers to AC-015, which does not
+    exist" stopped a requirement ticket). Same rules as `removal_ops`: a test keeps its requirement, loses the
+    criterion."""
+    trial = apply_patch(model, ModelPatch(agent="reconcile", phase="", ops=ops)).model
+    tdata = trial.model_dump(mode="json")
+    out = [ModelOp(op="unlink", kind="trace", id=t["source"], reason=reason,
+                   fields={"target": t["target"], "type": t["type"]})
+           for t in tdata["traces"] if t["source"] in gone or t["target"] in gone]
+    owners_ = _owners(trial, tdata, gone)
+    for k, (c, _) in KINDS.items():
+        for eid in sorted(owners_ & set(tdata[c])):
+            out += _cleanup(k, eid, tdata[c][eid], gone)
+    return out

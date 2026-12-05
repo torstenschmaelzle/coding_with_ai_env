@@ -140,6 +140,33 @@ class PythonAdapter:
         return any(g in model.classes and g not in seen and self._is_exception(model, g, seen | {cid})
                    for g in c.generalises)
 
+    COLLABORATORS = ("service", "repository", "controller")
+
+    def _uses(self, model: ProjectModel, cid: str) -> list[str]:
+        """Services, repositories and controllers this class uses by an association or dependency, in diagram order."""
+        out: list[str] = []
+        for a in sorted(model.associations.values(), key=lambda x: x.id):
+            t = model.classes.get(a.target)
+            if a.source == cid and a.target != cid and t and t.stereotype in self.COLLABORATORS and a.target not in out:
+                out.append(a.target)
+        return out
+
+    def _collaborators(self, model: ProjectModel, cid: str) -> list[tuple[str, bool]]:
+        """(class, build it by default) for every collaborator. A `uses` line in the class diagram becomes a constructor
+        parameter, so the code and the tests agree on how the pieces are wired (live run 2026-12-04: KittyService had
+        only a dependency on KittyRepository, no constructor, and 91 of 116 tests failed). A collaborator that leads
+        back to this class is not built by default: that would recurse forever."""
+        def reaches(start: str, goal: str) -> bool:
+            seen, todo = set(), [start]
+            while todo:
+                n = todo.pop()
+                if n == goal:
+                    return True
+                if n not in seen:
+                    seen.add(n); todo += self._uses(model, n)
+            return False
+        return [(t, not reaches(t, cid)) for t in self._uses(model, cid)]
+
     def _class(self, model: ProjectModel, cid: str, c: DesignClass) -> str:
         needs: set[str] = set()
         name = pascal(c.name)
@@ -163,13 +190,19 @@ class PythonAdapter:
                           " = None" if a.type.collection == "optional" else ""
                 fields.append((default != "", f"    {ident(a.name)}: {ann}{default}  # trace: {a.id}"))
             body += [f for _, f in sorted(fields, key=lambda x: x[0])]  # fields without default first
-        elif c.attributes:
-            args = ", ".join(f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in c.attributes)
-            body.append(f"    def __init__(self, {args}) -> None:")
+        collab = [] if entity or exc or c.stereotype == "interface" else self._collaborators(model, cid)
+        if not entity and (c.attributes or collab):
+            args = [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in c.attributes]
+            args += [f"{snake(model.classes[t].name)}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab]
+            needs.update(t for t, _ in collab)
+            body.append(f"    def __init__(self, {', '.join(args)}) -> None:")
             if exc:  # str(error) is the message, as callers and tests expect
                 values = ", ".join(ident(a.name) for a in c.attributes)
                 body.append(f"        super().__init__(*[v for v in ({values},) if v is not None])")
             body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in c.attributes]
+            for t, build in collab:  # no trace comment: the association is the design element, not an attribute
+                p, cls = snake(model.classes[t].name), pascal(model.classes[t].name)
+                body.append(f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}")
         for o in c.operations:
             if body:
                 body.append("")
@@ -182,7 +215,7 @@ class PythonAdapter:
         bases_src = f"({', '.join(bases)})" if bases else ""
         # base classes are needed at runtime, not only for type checking
         runtime = [f"from {self.import_of(model, b)} import {pascal(model.classes[b].name)}"
-                   for b in [*c.generalises, *c.implements] if b in model.classes]
+                   for b in [*c.generalises, *c.implements, *(t for t, build in collab if build)] if b in model.classes]
         doc = c.description or f"{c.name} (design class {cid})."
         src = [docstring(f"{name}: {doc}"), "", *head, *runtime, "", "",
                *(["@dataclass"] if entity else []),

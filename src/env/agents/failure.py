@@ -36,6 +36,8 @@ if TYPE_CHECKING:
     from env.tools import ToolContext
 
 CODE_DIR = "03-code"
+FULL_CODE = 40_000  # characters: a project this small is shown whole (Kaffeekasse, Jass-Tisch: ~30 000)
+TST = re.compile(r"\bTST-\d{3,}\b")
 
 
 class AlsoFix(BaseModel):
@@ -110,9 +112,13 @@ class FailureAnalyst:
 
     def analyse(self, model: ProjectModel, project_root: Path | str, failure: str, phase: str = "P6",
                 output: str = "", tools: "ToolContext | None" = None,
-                tried: str = "") -> tuple[FailureAnalysis, list[Frame], LLMResult]:
+                tried: str = "", verdicts: str = "") -> tuple[FailureAnalysis, list[Frame], LLMResult]:
         """With `tools`, the analyst may look further than the frames it is given (ADR 0018): other code, the
-        element's history, the tests of a requirement, the full run output."""
+        element's history, the tests of a requirement, the full run output. A small project is shown whole, and the
+        requirements the failing tests verify are shown with their acceptance criteria: they decide between test and
+        code (live run 2026-12-04, Jass-Tisch: "I could not see jass_table.py", and four tests with seat 0 where
+        REQ-002 says seats 1–4 were called a code bug, a test bug, a code bug, a design conflict, a code bug).
+        `verdicts`: what earlier rounds decided about these failures."""
         from env.agents.registry import toolbox
         box, rounds = toolbox(self.name, "analyse", tools)
         root = Path(project_root) / CODE_DIR
@@ -147,7 +153,25 @@ class FailureAnalyst:
                 shown.add((sym.file, sym.qualname))
                 if len(code) >= 4:
                     break
+        texts = {f: (root / f).read_text(encoding="utf-8", errors="replace") for f in files}
+        involved = list(dict.fromkeys([*(f.file for f in frames), *(c.split(" lines ")[0].removeprefix("# ")
+                                                                    for c in code)]))
+        whole = files if sum(map(len, texts.values())) <= FULL_CODE else \
+            [f for f in involved if f in texts and len(texts[f]) <= FULL_CODE // 2]
+        if whole:  # whole files instead of snippets: the analyst sees how the pieces fit together
+            code = [f"# {f} (whole file)\n{texts[f]}" for f in whole] + \
+                [c for c in code if c.split(" lines ")[0].removeprefix("# ") not in whole]
+        from env.agents.requirements import requirement_text
+        rids = list(dict.fromkeys(r for tid in TST.findall(text) if tid in model.tests
+                                  for r in model.tests[tid].verifies if r in model.requirements))
+        # the fact that decides may sit in another requirement (seats 1–4 is REQ-002's, the failing tests are
+        # REQ-008's): every requirement when they are few, the ones the failing tests verify first
+        order = [*rids, *(r for r in model.requirements if r not in rids)]
+        every = [requirement_text(model, r) for r in order]
+        reqs = "\n\n".join(every if sum(map(len, every)) <= FULL_CODE // 4 else every[:max(4, len(rids))]) \
+            or "(no requirement)"
         result = self.llm.call(self.name, load_prompt("failure.analyse"), {
+            "requirements": reqs, "verdicts": verdicts.strip() or "(none: this is the first analysis)",
             "failure": failure[-3000:], "code": "\n\n".join(code) or "(no application frame)",
             "callers": "\n".join(callers(root, named, files)) or "(none)",
             # its own section: prefixed to the failure it was cut off by `failure[-3000:]` (live run 2026-12-03)

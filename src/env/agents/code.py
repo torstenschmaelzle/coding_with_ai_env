@@ -162,6 +162,16 @@ def interfaces(model: ProjectModel, adapter: PythonAdapter) -> str:
     return "\n".join(out)
 
 
+def _methods(source: str, cls: str) -> set[str]:
+    """The method names `cls` has in `source` (none if it does not parse)."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:
+        return set()
+    node = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls), None)
+    return {f.name for f in (node.body if node else []) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
+
+
 class CodeAgent:
     name = "CodeAgent"
     phase = "P4"
@@ -196,6 +206,11 @@ class CodeAgent:
             try:
                 if name in designed:
                     source = self.adapter.replace_body(source, f"{cls}.{name}", m.body)
+                elif raw != "__init__" and raw in _methods(source, cls):
+                    # a helper the current code already has (e.g. `_main_page`, which renders the page every
+                    # operation returns). Kaffeekasse run 2026-12-04: the fix of a bug ticket was in such a helper,
+                    # was ignored as "not an operation of the design", and both fix attempts changed nothing.
+                    source = self.adapter.replace_body(source, f"{cls}.{raw}", m.body)
                 elif name == "__init__":
                     source = self._constructor(source, cls, m.body, c)
                 elif m.signature:
