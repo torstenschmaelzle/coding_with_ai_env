@@ -30,6 +30,9 @@
   .step { padding: 6px 12px; border-radius: 999px; border: 1px solid var(--line); color: var(--muted); font-size: 13px; background: var(--surface); }
   .step.active { border-color: var(--accent); color: var(--accent); font-weight: 600; }
   .step.done { color: var(--ok); border-color: var(--ok); }
+  .step .cost { font-weight: 400; color: var(--muted); font-size: 11px; margin-left: 4px; }
+  .step.total { border-style: dashed; }
+  .cost { font-variant-numeric: tabular-nums; }
   .grid { display: grid; grid-template-columns: minmax(0, 1fr) 340px; gap: 20px; align-items: start; }
   @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
   textarea, input[type=text] { width: 100%; font: inherit; color: var(--ink); background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }

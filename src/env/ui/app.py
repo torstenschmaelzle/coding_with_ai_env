@@ -19,11 +19,34 @@ from pygments.util import ClassNotFound
 
 from env.artefacts.model import KINDS
 from env.artefacts.store import ArtefactStore
+from env.llm import usage
 from env.orchestrator.review import first_open
 from env.orchestrator.runner import RunManager
 from env.render import RenderError, diagrams, render, to_svg
 
 HERE = Path(__file__).parent
+def _tokens(n: int) -> str:
+    return f"{n / 1_000_000:.2f}M" if n >= 1_000_000 else f"{n / 1000:.1f}k" if n >= 1000 else str(n)
+
+
+def cost_view(u: dict, price_in: float, price_out: float) -> dict:
+    """`Ledger.run_usage` with a short label and a tooltip per phase, ticket and run (ADR 0021)."""
+    def one(b: dict) -> dict:
+        tokens = b["prompt_tokens"] + b["completion_tokens"]
+        dollars = usage.usd(b["prompt_tokens"], b["completion_tokens"], price_in, price_out)
+        replayed = f", {b['cached']} replayed from the cache (counted at what they cost when recorded)" \
+            if b["cached"] else ""
+        # a replayed call costs nothing now; it is counted at what it cost when recorded, and the label says so
+        # (a replay-strict demo would otherwise show $0 everywhere)
+        tag = "" if not b["cached"] else " · replayed" if b["cached"] == b["calls"] else " · partly replayed"
+        money = f"${dollars:.4f}" if dollars < 0.01 else f"${dollars:.2f}"
+        return {**b, "tokens": tokens, "usd": dollars, "label": f"{_tokens(tokens)} tok · {money}{tag}",
+                "title": f"{b['calls']} LLM call(s){replayed}; {b['prompt_tokens']} input + "
+                         f"{b['completion_tokens']} output tokens at ${price_in}/${price_out} per million"}
+    return {"phases": {p: one(b) for p, b in u["phases"].items()},
+            "tickets": {t: one(b) for t, b in u["tickets"].items()}, "total": one(u["total"])}
+
+
 PHASES = [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"),
           ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")]
 
@@ -103,8 +126,12 @@ def create_app(manager: RunManager) -> FastAPI:
         return {"model": cfg.model, "mode": cfg.mode, "tokens_today": manager.llm.ledger.tokens_today(),
                 "limit": cfg.daily_token_limit}
 
+    def run_cost(run_id: str) -> dict:
+        cfg = manager.llm.config
+        return cost_view(manager.llm.ledger.run_usage(run_id), cfg.price_in, cfg.price_out)
+
     def panel_context(view, focus: str | None = None) -> dict:
-        ctx = {"view": view, "gate": view.gate or {}}
+        ctx = {"view": view, "gate": view.gate or {}, "cost": run_cost(view.run_id)}
         items = ctx["gate"].get("items") or []
         keys = {i["key"] for i in items}
         ctx["focus"] = focus if focus in keys else first_open(items)  # the item shown (ADR 0014)
@@ -158,7 +185,7 @@ def create_app(manager: RunManager) -> FastAPI:
     def run_page(request: Request, run_id: str):
         view = run_or_404(run_id)
         return templates.TemplateResponse(request, "run.html", {
-            "view": view, "phases": PHASES, "current": view.values.get("phase", "P1"), "budget": budget(),
+            "view": view, "phases": PHASES, "current": view.values.get("phase", "P1"), "budget": budget(), "cost": run_cost(run_id),
             "description": view.values.get("description", "")})
 
     @app.get("/runs/{run_id}/panel", response_class=HTMLResponse)

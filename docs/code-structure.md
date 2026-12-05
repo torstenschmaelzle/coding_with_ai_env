@@ -55,15 +55,15 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 
 ### `src/env/llm`
 - **Purpose:** the only door to the LLM — the lab's OpenRouter key, DeepSeek V4.1 Flash, temperature 0; response cache with four modes, token ledger, JSON repair, budget stop.
-- **Main types / functions:** `config.py` `LLMConfig.from_env()` (env vars override `.env`; key hidden from repr/str), `MissingApiKey` · `transport.py` `OpenRouterTransport`, `Completion`, `LLMError`, `BudgetExhausted` · `cache.py` `ResponseCache`, `Ledger` (`summary()` per agent/phase, `tokens_today()`) · `client.py` `LLMClient.call(agent, prompt, slices, schema, phase) -> LLMResult` (`cached`, `provenance`, `repairs`, tokens; a call whose repairs still end invalid is removed from the cache, so a retry asks the model again), `Prompt`, `CacheMiss`, `LLMOutputError` · `__main__.py` `python -m env.llm` = one live ping to check the key.
+- **Main types / functions:** `config.py` `LLMConfig.from_env()` (env vars override `.env`; key hidden from repr/str), `MissingApiKey` · `transport.py` `OpenRouterTransport`, `Completion`, `LLMError`, `BudgetExhausted` · `cache.py` `ResponseCache`, `Ledger` (`summary()` per agent/phase, `tokens_today()`, `run_usage(run)` per phase and ticket) · `usage.py` (ADR 0021) `scope(run, ticket)` / `set_ticket` / `current()` — the run and ticket a call is booked to, a context variable set by the orchestrator's work nodes; `ScopedPool` (thread pool that keeps it; agents fan out with it); `usd()` · `client.py` `LLMClient.call(agent, prompt, slices, schema, phase) -> LLMResult` (`cached`, `provenance`, `repairs`, tokens; a call whose repairs still end invalid is removed from the cache, so a retry asks the model again), `Prompt`, `CacheMiss`, `LLMOutputError` · `__main__.py` `python -m env.llm` = one live ping to check the key.
 - **Tool loop (ADR 0018):** `LLMClient.call(agent, prompt, slices, schema, phase, tools=Toolbox, max_rounds=n)` — tool rounds without JSON mode (DeepSeek ignores tools in JSON mode), then one structured answer without tools; stops when the model answers, at the step's round cap, `LLMConfig.tool_token_budget` (60k), `tool_timeout` (120 s) or a third identical call; `LLMResult.rounds`, `.tool_calls`, `.stop`. Tool rounds are cached (`__tool_round__` JSON) and replayed. Only transports with `supports_tools` get tool rounds.
 - **Modes:** `live` (call, store nothing) · `record` (call, store) · `replay` (cache first, call + store on miss; default) · `replay-strict` (miss = `CacheMiss`).
-- **Files:** `.env-cache/llm.sqlite` (git-ignored): `responses` (cache) + `calls` (ledger).
+- **Files:** `.env-cache/llm.sqlite` (git-ignored): `responses` (cache) + `calls` (ledger, with `run` and `ticket`).
 - **Depends on:** httpx, pydantic.
 - **Used by:** every agent (from W1: RequirementsAgent).
 - **Requirements:** ENV-05, NFR-03, NFR-04, NFR-06
 - **Owner:** Torsten (plan §5)
-- **Related ADRs:** [0004](decisions/0004-llm-deepseek-via-openrouter.md), [0009](decisions/0009-llm-client-cache-and-budget.md)
+- **Related ADRs:** [0004](decisions/0004-llm-deepseek-via-openrouter.md), [0009](decisions/0009-llm-client-cache-and-budget.md), [0021](decisions/0021-cost-per-phase-and-ticket.md)
 
 ### `src/env/agents`
 - **Purpose:** the LLM agents and their registry: `RequirementsAgent` (P1), `DesignAgent` (P2), `DesignCritic` (P3), `CodeAgent` (P4), `TestAgent` (P5), `FailureAnalyst` (P6 repairs, P7 bugs).

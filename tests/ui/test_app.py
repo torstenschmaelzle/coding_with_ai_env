@@ -292,3 +292,35 @@ def test_p3_gate_lists_the_findings_to_tick_and_applies_the_ticked_ones(tmp_path
     c.post(url, data={"action": "apply", "finding": ["F1"], "feedback": "small"})
     v = to_gate(m, run, "P2")
     assert any(i["status"] != "approved" for i in v.gate["items"]), "F1 was applied and goes to review"
+
+
+@pytest.mark.req("ENV-05", "ENV-60")
+def test_cost_is_shown_per_phase_for_the_run_and_for_the_ticket_being_worked_on(tmp_path):
+    import re
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P1")
+    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    stepper = panel[:panel.index("</nav>")]
+    assert re.search(r"P1 Requirements <small class=\"cost\" title=\"\d+ LLM call\(s\)[^\"]*\">[\d.]+k? tok · \$[\d.]+",
+                     stepper), "every phase that called the LLM shows its cost"
+    assert "Run: " in stepper
+    banner = panel[panel.index("Working on"):]
+    assert re.search(r"so far [\d.]+k? tok · \$[\d.]+", banner[:600]), "the ticket's own cost"
+
+
+@pytest.mark.req("ENV-05")
+def test_cost_labels_round_small_amounts_without_hiding_them():
+    from env.ui.app import cost_view
+    u = {"phases": {"P2": {"calls": 3, "cached": 1, "prompt_tokens": 120_000, "completion_tokens": 8_000}},
+         "tickets": {}, "total": {"calls": 3, "cached": 1, "prompt_tokens": 120_000, "completion_tokens": 8_000}}
+    p2 = cost_view(u, 0.02, 0.20)["phases"]["P2"]
+    assert p2["label"] == "128.0k tok · $0.0040 · partly replayed"
+    assert "3 LLM call(s), 1 replayed from the cache" in p2["title"]
+    big = cost_view({**u, "phases": {"P4": {**u["total"], "cached": 0, "prompt_tokens": 2_500_000}}}, 1.0, 2.0)["phases"]["P4"]
+    assert big["label"] == "2.51M tok · $2.52"
+    replay = cost_view({**u, "phases": {"P5": {**u["total"], "cached": 3}}}, 0.02, 0.20)["phases"]["P5"]
+    assert replay["label"].endswith(" · replayed"), "a replayed demo says so instead of showing $0"

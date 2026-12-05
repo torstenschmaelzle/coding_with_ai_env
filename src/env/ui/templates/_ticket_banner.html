@@ -1,7 +1,8 @@
 {# The ticket being worked on (ADR 0016): every review gate says why these items are open again. #}
 {% if gate.ticket %}
 <div class="ticket-banner">
-  <strong>Working on <span class="id">{{ gate.ticket.id }}</span>{% if gate.ticket.fundamental %} · <span class="chip st-conflict">fundamental change — the affected views are rebuilt</span>{% endif %}</strong>
+  {% set c = cost.tickets.get(gate.ticket.id) if cost is defined else none %}
+  <strong>Working on <span class="id">{{ gate.ticket.id }}</span>{% if c %} · <span class="cost" title="{{ c.title }}">so far {{ c.label }}</span>{% endif %}{% if gate.ticket.fundamental %} · <span class="chip st-conflict">fundamental change — the affected views are rebuilt</span>{% endif %}</strong>
   <div>{{ gate.ticket.text }}</div>
   {% if gate.ticket.impact_summary %}<div class="muted">Impact: {{ gate.ticket.impact_summary }}. Review the marked items; everything else keeps its approval.</div>{% endif %}
 </div>

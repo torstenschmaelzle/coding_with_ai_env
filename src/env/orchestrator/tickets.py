@@ -12,6 +12,7 @@ import datetime as dt
 from env.artefacts.ids import is_id
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.artefacts.store import ArtefactStore
+from env.llm import usage
 
 OPEN_STATES = ("open", "reproduced", "fixing", "verified")
 
@@ -40,6 +41,8 @@ def set_state(store: ArtefactStore, cid: str, state: str, note: str = "", **fiel
     store.apply(ModelPatch(agent="orchestrator", phase="P7", summary=f"{cid} → {state}", ops=[ModelOp(
         op="update", kind="change_request", id=cid, reason=note or state,
         fields={"state": state, "history": history, **fields})]))
+    if state == "fixing":
+        usage.set_ticket(cid)  # the calls made from here on in this node fix this ticket (ADR 0021)
 
 
 def rows(store: ArtefactStore) -> list[dict]:

@@ -36,6 +36,7 @@ from env.agents.requirements import (Clarification, RequirementsAgent, assess_ch
 from env.agents.test import TestAgent, regression_file, requirement_module, write_test_files
 from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
+from env.llm import usage
 from env.llm.transport import BudgetExhausted, LLMError
 from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
@@ -162,10 +163,12 @@ def _log_tools(log, agent: str, phase: str, r) -> None:
 
 
 def _guarded(name: str, fn):
-    """A work node whose LLM failure routes to the `llm_error` gate instead of crashing or interrupting."""
+    """A work node whose LLM failure routes to the `llm_error` gate instead of crashing or interrupting. Its LLM
+    calls are booked to the run and the ticket being worked on (ADR 0021)."""
     def node(state: EnvState) -> EnvState:
         try:
-            return {**fn(state), "llm_error": None}
+            with usage.scope(state.get("run_id"), state.get("ticket")):
+                return {**fn(state), "llm_error": None}
         except StepFailed as f:
             return {"llm_error": {**f.gate, "node": name}}
     return node

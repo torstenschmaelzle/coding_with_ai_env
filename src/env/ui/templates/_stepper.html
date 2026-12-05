@@ -4,6 +4,8 @@
 <nav id="stepper" class="stepper" aria-label="Phases"{% if oob %} hx-swap-oob="true"{% endif %}>
   {% for code, label in [("P1", "Requirements"), ("P2", "Design"), ("P3", "Refinement"), ("P4", "Code"), ("P5", "Tests"), ("P6", "Deploy"), ("P7", "Maintenance")] %}
     {% set state = "done" if (finished and code != "P7") or code < current else ("active" if code == current else "") %}
-    <span class="step {{ state }}"{% if state == "active" %} aria-current="step"{% endif %}>{% if state == "done" %}✓ {% endif %}{{ code }} {{ label }}</span>
+    {% set c = cost.phases.get(code) if cost is defined else none %}
+    <span class="step {{ state }}"{% if state == "active" %} aria-current="step"{% endif %}>{% if state == "done" %}✓ {% endif %}{{ code }} {{ label }}{% if c %} <small class="cost" title="{{ c.title }}">{{ c.label }}</small>{% endif %}</span>
   {% endfor %}
+  {% if cost is defined and cost.total.calls %}<span class="step total" title="{{ cost.total.title }}">Run: {{ cost.total.label }}</span>{% endif %}
 </nav>
