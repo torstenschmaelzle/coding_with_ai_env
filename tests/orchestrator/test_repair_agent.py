@@ -231,3 +231,54 @@ def test_the_drop_and_keep_buttons_work_through_the_web_ui(tmp_path, monkeypatch
     assert r.status_code == 200
     view = to_gate(m, run, "P5")
     assert not set_aside(root) and "TST-002" not in (root / "04-tests/test_req_002.py").read_text()
+
+
+@pytest.mark.req("ENV-42", "ENV-60")
+def test_a_regression_test_the_agent_calls_wrong_is_corrected_once_then_the_bug_is_fixed(tmp_path, monkeypatch):
+    """The RepairAgent may not change the bug's regression test; when it is wrong it says so, the TestAgent corrects
+    it once (still without the code), it must fail again, and the agent fixes the bug."""
+    import copy
+    import tests.fakes_code as fc
+    from env.artefacts.store import ArtefactStore
+    from tests.fakes_code import using
+    from tests.orchestrator.test_p1_review import REVISED_R2
+    from tests.orchestrator.test_tickets import REPRODUCE_3H
+    monkeypatch.setenv("ENV_TOOLS", "inprocess")
+    buggy = copy.deepcopy(fc.WORKING_SERVICE)
+    buggy["methods"][0]["body"] = buggy["methods"][0]["body"].replace("timedelta(hours=2)",
+                                                                      "timedelta(hours=2, minutes=30)")
+    wrong_test = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'set up wrong'")
+
+    def flag(messages):
+        tid = re.search(r"The regression test (TST-\d+)", messages[1]["content"]).group(1)
+        return Completion(json.dumps({"summary": "the regression test is wrong", "changed": [], "remaining": [
+            {"tests": [tid], "kind": "wrong_regression_test", "reason": "it asserts the service is None; no "
+             "requirement says so", "elements": []}]}), 50, 10)
+
+    def corrected(messages):
+        tid = re.search(r'trace\("(TST-\d+)"\)', messages[1]["content"]).group(1)
+        return {"imports": [], "tests": [{"id": tid, "body": REPRODUCE_3H["body"]}]}
+    steps = [flag, tools_round(call("read_file", 2, path=SERVICE)), _unbug, tools_round(call("run_tests", 4)),
+             answer("book() allowed 2 h 30 min; the limit is 2 h again")]
+    base = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                               "requirements.revise": [REVISED_R2], "requirements.check": [{"conflicts": []}],
+                               "test.regression": [wrong_test], "test.fix": [corrected], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), AgentTransport(base, steps))
+    m = RunManager(tmp_path / "home", llm, deploy_mode="local", repair="agent")
+    run = m.start("Room booking", "Students book rooms.")
+    with using(buggy):
+        approve_through(m, run, ("P1", "P2", "P4", "P5", "P6"))
+    view = to_gate(m, run, "P7")
+    root = Path(view.values["project_root"])
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "bug", "target": "REQ-002"},
+                   "feedback": "A booking of 2 h 20 min is accepted; it must be rejected"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P4")
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    notes = [h.note for h in ticket.history]
+    assert any(n.startswith("regression test corrected") for n in notes), notes
+    assert ticket.state == "verified"
+    reg = (root / "04-tests/regression/test_cr_001.py").read_text()
+    assert "pytest.raises(ValueError)" in reg and "assert svc is None" not in reg
+    assert "minutes=30" not in (root / SERVICE).read_text(), "then fixed"

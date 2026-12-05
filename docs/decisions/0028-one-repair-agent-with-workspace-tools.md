@@ -33,7 +33,9 @@ same bugs. The difference is the shape of the repair, not mainly the model:
    stop rules of ADR 0026 stay.
 2. **Code still checks the result** after each session:
    - a test function it removed without setting it aside comes back (its file is restored from the snapshot);
-   - a bug's regression test is never rewritten (put back);
+   - a bug's regression test is never rewritten (put back); if the agent reports it as wrong
+     (`wrong_regression_test`), its code changes are undone and the TestAgent corrects the test once, without the
+     code; the corrected test must fail on the current code before the fix goes on;
    - a round with more failing tests than before is undone (ADR 0026); the per-file salvage is skipped — the agent
      ran the tests itself, its changes are judged as a whole;
    - what it reports as a design conflict or an unclear requirement becomes a ticket for the developer.

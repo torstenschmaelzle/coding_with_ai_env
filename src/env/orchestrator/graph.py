@@ -3125,10 +3125,23 @@ def build_p1_graph(deps: Deps, checkpointer):
         reg = next((rel for x, rel in test_ids_in_files(root).items() if x == tid), None)
         save_before_repair(root)
         group = {"key": cid, "rid": None, "tests": [tid], "count": 1, "regression": True,
-                 "failure": f"{cid}: {t.text}\nThe regression test {tid} reproduces it and fails:\n{t.evidence}",
-                 "output": t.evidence or ""}
+                 "failure": f"{cid}: {t.text}\nThe regression test {tid} reproduces it and fails:\n{t.evidence}\n"
+                            "(If this regression test itself checks something the requirement and the bug report do "
+                            "not say, do not change it: report it as wrong_regression_test.)"}
+        group["output"] = group["failure"]  # the agent is shown the output: it must carry the hint too
         entry, _ = _agent_round(state, "P7", [group], [], [], protect={reg} if reg else set())
         close_round(root)
+        wrong = next((g for g in entry["groups"] if g.get("classification") == "WRONG_REGRESSION_TEST"), None)
+        if wrong and not any(h.note.startswith("regression test corrected") for h in t.history):
+            # the RepairAgent says the regression test itself is wrong: it is corrected once (by the TestAgent,
+            # without the code), must still fail on the current code, and the fix goes on; its code changes go back
+            undo_repair(root)
+            log.log(deps.repair.name, "P7", f"{cid}: the regression test {tid} itself is wrong — {wrong['explanation']}",
+                    kind="ticket_status")
+            from types import SimpleNamespace
+            return _correct_regression(state, store, root, cid, SimpleNamespace(
+                explanation=wrong["explanation"], fix="Correct the test so it checks exactly what the requirement "
+                "and the bug report say, through the app's real public interface."), log)
         after = {c.tst: c.outcome for c in run_tests(root).cases if c.tst}
         broke = sorted(x for x, o in before.items() if o == "passed" and after.get(x) != "passed")
         files = [f for f in entry["changed"] if f.startswith(f"{CODE_DIR}/")]

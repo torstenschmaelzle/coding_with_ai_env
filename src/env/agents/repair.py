@@ -34,7 +34,7 @@ class Changed(BaseModel):
 
 class Remaining(BaseModel):
     tests: list[str] = []
-    kind: Literal["design_conflict", "spec_ambiguity", "unsolved"] = "unsolved"
+    kind: Literal["design_conflict", "spec_ambiguity", "wrong_regression_test", "unsolved"] = "unsolved"
     reason: str = ""
     elements: list[str] = []
 
