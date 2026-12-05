@@ -661,3 +661,16 @@ def test_an_old_run_without_stamps_tells_the_story_from_the_ticket_window():
     t = {"id": "CR-001", "history": [{"ts": "2026-12-03T10:00:30", "state": "fixing"},
                                      {"ts": "2026-12-03T10:05:00", "state": "closed"}]}
     assert [(s["phase"], s["agents"]) for s in ticket_story(ev, t)] == [("P2", ["DesignAgent"]), ("P4", ["CodeAgent"])]
+
+
+@pytest.mark.req("ENV-02", "ENV-61")
+def test_an_impact_line_is_not_shown_as_a_warning():
+    """2026-12-05: every "Impact of …: 10 file(s) to re-check" was yellow, as if something had gone wrong."""
+    from pathlib import Path
+    from jinja2 import Environment, FileSystemLoader
+    import env.ui as ui
+    t = Environment(loader=FileSystemLoader(Path(ui.__file__).parent / "templates")).get_template("_event.html")
+    e = {"agent": "orchestrator", "phase": "P2", "ts": "2026-12-05T00:08:08", "level": "warning", "kind": "impact",
+         "msg": "Impact of update of Domain model: 3 approved element(s), 10 file(s)"}
+    assert 'class="info"' in t.render(e=e) and 'class="warning"' not in t.render(e=e)
+    assert 'class="warning"' in t.render(e={**e, "kind": "activity"}), "real warnings stay yellow"

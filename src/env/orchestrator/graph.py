@@ -952,7 +952,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         deps.events(state["run_id"]).log("orchestrator", state.get("phase", ""), f"Impact of {cause}: "
                                          f"{len(marked)} approved element(s), {len(imp.code_files)} file(s), "
                                          f"{len(imp.test_modules)} test module(s) to re-check; {imp.untouched} unchanged",
-                                         level="warning" if marked or imp.code_files or imp.test_modules else "info", kind="impact")
+                                         kind="impact")  # normal work of a change, not a warning
         return {"review_notes": notes, "code_suspect": code_suspect, "test_suspect": test_suspect}
 
     def _earlier(state: EnvState, with_design: bool) -> list[dict]:

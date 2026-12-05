@@ -12,7 +12,7 @@
   <ol class="story">{% for s in story %}
     <li><details{% if loop.last and t.open %} open{% endif %}><summary><span class="id">{{ s.phase }}</span> <strong>{{ s.label }}</strong>
       <span class="muted">· {{ s.agents|join(", ") }} · {{ s.events|length }} step(s)</span></summary>
-      <ul class="ac">{% for e in s.events %}<li class="{{ e.level }}"><span class="muted">{{ e.ts[11:19] }}</span> <strong>{{ e.agent }}</strong>: {{ e.msg|truncate(300) }}</li>{% endfor %}</ul></details></li>
+      <ul class="ac">{% for e in s.events %}<li class="{{ 'info' if e.kind == 'impact' else e.level }}"><span class="muted">{{ e.ts[11:19] }}</span> <strong>{{ e.agent }}</strong>: {{ e.msg|truncate(300) }}</li>{% endfor %}</ul></details></li>
   {% endfor %}</ol>{% endif %}
   {% if t.marks %}{% set ns = namespace(req=[], des=[], files=[]) %}
   {% for k, v in t.marks|dictsort %}{% if "/" in k or k.endswith(".py") %}{% set ns.files = ns.files + [(k, v)] %}{% elif k.startswith("REQ-") or k.startswith("AC-") %}{% set ns.req = ns.req + [(k, v)] %}{% else %}{% set ns.des = ns.des + [(k, v)] %}{% endif %}{% endfor %}
