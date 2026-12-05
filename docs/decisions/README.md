@@ -45,3 +45,4 @@ what C4 graders look for.
 | [0027](0027-agent-reconciles-conflicts-first.md) | The agent reconciles a requirement conflict first; the developer reviews before → after, with undo (amends 0014) | Proposed | 2026-12-03 |
 | [0028](0028-one-repair-agent-with-workspace-tools.md) | One RepairAgent that reads, changes and runs the tests; wrong tests only set aside as a proposal; reasoning per agent (amends 0015, 0018, 0026) | Proposed | 2026-12-05 |
 | [0029](0029-model-and-effort-per-step.md) | Model and reasoning effort per step: Opus for design, critique and repair, Sonnet for code, requirements and tests, Haiku for checks (amends 0024, 0028) | Proposed | 2026-12-05 |
+| [0030](0030-ask-for-a-change-in-every-phase.md) | Ask for a change in every phase; the ChangeAnalyst decides where it starts, the impact analysis what it affects (amends 0014, 0016) | Proposed | 2026-12-05 |

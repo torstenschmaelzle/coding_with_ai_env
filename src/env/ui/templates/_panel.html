@@ -111,6 +111,7 @@
   <div class="viewer">
     {% include "_ticket_banner.html" %}
     <p class="muted">{{ gate.summary }}. Approve each requirement, edit it in place, or ask the agent to change it; every change is checked against the other requirements. The phase is done when every item is approved.</p>
+    {% include "_change_earlier.html" %}
     {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
     <div class="review">
       {% include "_review_nav.html" %}
@@ -278,6 +279,7 @@
     <div class="bar-side"><button class="danger" name="action" value="reject">Reject</button></div>
   </footer>
 </form>
+<div class="gate-extra">{% include "_change_earlier.html" %}</div>
 
 {% elif view.status == "waiting" and gate.gate == "P4" %}
   {% set items = gate["items"] %}
@@ -494,6 +496,7 @@
       <form id="open-ticket" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
         <div class="row">
           <label class="muted">Kind <select name="kind">
+            <option value="auto">Let the system decide (recommended)</option>
             <option value="bug">Bug — something does not work</option>
             <option value="requirement">Requirement — what the app must do changes</option>
             <option value="design">Design — a diagram should change</option>

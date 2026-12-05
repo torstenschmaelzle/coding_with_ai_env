@@ -12,11 +12,12 @@ def test_every_agent_of_the_environment_is_registered():
     from env.agents.critic import DesignCritic
     from env.agents.design import DesignAgent
     from env.agents.failure import FailureAnalyst
+    from env.agents.change import ChangeAnalyst
     from env.agents.repair import RepairAgent
     from env.agents.requirements import RequirementsAgent
     from env.agents.test import TestAgent
-    assert {a.name for a in (CodeAgent, DesignAgent, DesignCritic, FailureAnalyst, RepairAgent, RequirementsAgent,
-                             TestAgent)} == set(REGISTRY)
+    assert {a.name for a in (ChangeAnalyst, CodeAgent, DesignAgent, DesignCritic, FailureAnalyst, RepairAgent,
+                             RequirementsAgent, TestAgent)} == set(REGISTRY)
 
 
 @pytest.mark.req("NFR-02")

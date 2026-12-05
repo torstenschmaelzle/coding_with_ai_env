@@ -114,6 +114,19 @@ REGISTRY: dict[str, AgentSpec] = {
                                      "query_trace"))),),
         loop_cap="P7 bug fixes without a RepairAgent; tool rounds ≤ 8",
     ),
+    "ChangeAnalyst": AgentSpec(
+        name="ChangeAnalyst",
+        phase="P1–P7",
+        responsibility="Where does a change the developer asks for in their own words start: requirements, design, "
+                       "code, or a bug to reproduce — and at which element; what else it affects is found by the impact "
+                       "analysis (ADR 0030)",
+        reads=("the request", "requirement names", "diagram keys", "code file list", "the whole model (tools)"),
+        writes="ChangeAnalysis (level, target, reason) — never the model",
+        prompts=("change.analyse",),
+        steps=(("analyse", ToolStep(("search_model", "read_element", "read_view", "query_trace", "what_if",
+                                     "locate_symbol"))),),
+        loop_cap="one analysis per request; tool rounds ≤ 8",
+    ),
     "RepairAgent": AgentSpec(
         name="RepairAgent",
         phase="P5, P6, P7",

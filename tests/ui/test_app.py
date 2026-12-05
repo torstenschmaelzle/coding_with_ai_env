@@ -238,7 +238,7 @@ def test_a_change_request_from_the_code_gate_shows_what_became_suspect(tmp_path)
     m.wait(run)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Change something earlier" in panel and '<option value="REQ-002">' in panel and '<option value="class">' in panel
+    assert "Ask for a change" in panel and '<option value="REQ-002">' in panel and '<option value="class">' in panel
     url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
     r = c.post(url, data={"action": "change_earlier", "target": "REQ-002", "feedback": "The limit is 3 h"})
     assert r.status_code == 200

@@ -84,7 +84,8 @@ TIERS: dict[str, tuple[str, str]] = {
     "CodeAgent": (SONNET, "high"),                      # much code: fast and good enough with thinking
     "TestAgent": (SONNET, "medium"),                    # follows the acceptance criteria
     "RepairAgent": (OPUS, "high"),                      # diagnosis across many files: the costliest mistakes
-    "FailureAnalyst": (SONNET, "high"),                 # the split repair (ENV_REPAIR=split)
+    "FailureAnalyst": (SONNET, "high"),
+    "ChangeAnalyst": (SONNET, "high"),                  # where a change starts: judgement, little output                 # the split repair (ENV_REPAIR=split)
     "json_repair": (HAIKU, "default"),                  # fixes JSON syntax only
 }
 TIER_DEFAULT = (SONNET, "medium")

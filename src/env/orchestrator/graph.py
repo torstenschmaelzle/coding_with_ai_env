@@ -35,6 +35,7 @@ from env.consistency.rules import accepted_keys, check as consistency_check
 from env.consistency.impact import owners as owners_of
 from env.agents.requirements import (Clarification, RequirementsAgent, assess_change, change_set_patch,
                                      current_draft, form_to_revision, requirement_patch, requirement_text)
+from env.agents.change import ChangeAnalyst
 from env.agents.repair import RepairAgent
 from env.agents.test import TestAgent, regression_file, requirement_module, write_test_files
 from env.artefacts.ops import ModelOp, ModelPatch, PatchError
@@ -145,6 +146,7 @@ class Deps:
     deploy_mode: str | None = None  # auto | docker | local; None: the graph ends after P5
     failure: FailureAnalyst | None = None  # P6 repair loop and P7 bug fixes (ADR 0015)
     repair: RepairAgent | None = None  # one agent that reads, changes and runs (ADR 0028); replaces the split above
+    change: ChangeAnalyst | None = None  # where a change asked for in any phase starts (ADR 0030)
     critic: DesignCritic | None = None  # P3 design critique (ADR 0020); None: P2 goes straight to P4
     seeded_faults: int = 0  # test strength (W4 #3): faults seeded per passing requirement after each test run; 0 = off
 
@@ -745,7 +747,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                            "rules": [{"id": i, "name": b.name, "text": b.condition} for i, b in model.rules.items()],
                            "glossary": [{"id": i, "name": t.name, "text": t.description} for i, t in model.glossary.items()],
                            "warnings": state.get("warnings", []), "provenance": patch["provenance"],
-                           "options": ["approve", "revise", "reject", *ITEM_ACTIONS, "undo_reconcile"]})
+                           "options": ["approve", "revise", "reject", *ITEM_ACTIONS, "undo_reconcile",
+                                       *(["change_earlier"] if deps.change and deps.design else [])]})
         action = reply.get("action")
         if action == "revise":
             return {"feedback": (reply.get("feedback") or "").strip() or "Improve the draft.", "outcome": "",
@@ -975,6 +978,91 @@ def build_p1_graph(deps: Deps, checkpointer):
             "code_suspect": state.get("code_suspect") or {}, "test_suspect": state.get("test_suspect") or {}}),
             encoding="utf-8")
 
+    def _route_change(state: EnvState, request: str, origin: str) -> EnvState:
+        """A change in the developer's own words, from any gate (ADR 0030). The ChangeAnalyst decides where it starts;
+        the existing paths make it and the impact analysis finds what else it touches: a requirement change set
+        (RequirementsAgent, reviewed in P1), a design change on one diagram or over the whole design (DesignAgent),
+        a code change on one file (reviewed in P4), or a bug that is reproduced first. Every such change is a ticket,
+        so it is recorded, closes with the deployment that contains it, and can be undone."""
+        log, store, root = deps.events(state["run_id"]), ArtefactStore(state["project_root"]), Path(state["project_root"])
+        model, phase = store.load(), state.get("phase") or "P1"
+        diagrams = [(i["key"], i["title"]) for i in p2_items(model, state.get("design_generated") or [])]
+        deployed = bool(state.get("deploy_commit"))
+        log.log("developer", phase, f"Asked for a change: {request}", kind="change_request")
+        res = _with_retry(state, deps, "analyse the change", lambda: deps.change.analyse(
+            model, request, phase, diagrams, root, deployed, tools=ToolContext(root)),
+            agent=deps.change.name, phase=phase)
+        _log_tools(log, deps.change.name, phase, res)
+        a = res.value
+        level, target = a.level, (a.target or "").strip() or None
+        if level == "bug" and not deployed:  # nothing deployed yet: a wrong behaviour is a code change
+            level = "code"
+        if level == "code" and not (deps.code and (root / CODE_DIR).exists()):
+            level = "design" if diagrams else "requirements"
+        if level == "design" and not (deps.design and diagrams):
+            level = "requirements"
+        if level == "design" and target not in {k for k, _ in diagrams} and not deps.deploy_mode:
+            level = "requirements"  # a change over the whole design needs the design ticket path (full graph)
+        log.log(deps.change.name, phase, f"The change starts at the {level}" + (f" ({target})" if target else "")
+                + f": {a.reason}", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached,
+                kind="change_request")
+        if level == "requirements":
+            cid = tickets.open_ticket(store, "requirement", request, None, source="developer")
+            return {"review_action": None, "ticket": cid, "ticket_answers": [], "ticket_origin": origin,
+                    "back_to": "ticket_assess"}
+        if level == "design":
+            if target in {k for k, _ in diagrams}:  # one diagram: the change request on it, as before
+                cid = tickets.open_ticket(store, "design", request, target, source="developer")
+                tickets.set_state(store, cid, "fixing", f"change request on {target}")
+                return {**change_request({**state, "ticket": cid, "review_action": {
+                    "action": "change_earlier", "fields": {"target": target}, "feedback": request, "origin": origin}}),
+                        "ticket": cid}
+            cid = tickets.open_ticket(store, "design", request, None, source="developer")
+            return {"review_action": None, "ticket": cid, "back_to": "design_ticket"}
+        if level == "bug":
+            cid = tickets.open_ticket(store, "bug", request, target, source="developer")
+            return {"review_action": None, "ticket": cid, "back_to": "bug_reproduce"}
+        cid = tickets.open_ticket(store, "code", request, target, source="developer")
+        done = _work_code_ticket(state, store, cid, store.load().changes[cid], phase)
+        if done is None:
+            return {"review_action": None, "back_to": origin}
+        return {**done, "back_to": "code_gate"}
+
+    def _work_code_ticket(state: EnvState, store: ArtefactStore, cid: str, t, phase: str) -> EnvState | None:
+        """A code ticket: change its file with the ticket as the request; the developer reviews it in P4. A ticket
+        without a file changes the entry point (the glue the design does not model). None: nothing to change."""
+        log, model, root = deps.events(state["run_id"]), store.load(), Path(state["project_root"]) / CODE_DIR
+        rel = t.target or ""
+        owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
+        cid_cls = owner.get(rel)
+        if cid_cls in model.classes and model.classes[cid_cls].operations:
+            source, warnings, r = _with_retry(state, deps, f"change {rel}", lambda: deps.code.change_class(
+                model, cid_cls, (root / rel).read_text(encoding="utf-8") if (root / rel).exists()
+                else deps.code.adapter.scaffold(model)[rel], t.text), agent=deps.code.name, phase=phase)
+            (root / rel).write_text(source, encoding="utf-8")
+            changed = [rel]
+        elif not rel or (root / rel).exists() or rel.startswith("app/"):
+            out = CodeResult(files={})
+            _with_retry(state, deps, f"change {rel or 'the entry point'}", lambda: deps.code.entrypoint(
+                model, out, t.text, current=glue_files(root, set(deps.code.adapter.scaffold(model)))),
+                agent=deps.code.name, phase=phase)
+            for path, content in out.files.items():
+                (root / path).parent.mkdir(parents=True, exist_ok=True)
+                (root / path).write_text(content, encoding="utf-8")
+            changed = sorted(out.files) or [rel]
+        else:
+            log.log("orchestrator", phase, f"{cid}: no file {rel!r} to change", level="warning")
+            return None
+        tickets.set_state(store, cid, "fixing", f"{', '.join(changed)} changed with the ticket as the request")
+        notes = dict(state.get("review_notes") or {})
+        for f in changed:
+            notes[f] = f"changed for {cid}: {t.text[:80]}"
+        log.log(deps.code.name, phase, f"Working on {cid}: {', '.join(changed)} changed — review in P4",
+                kind="ticket_status")
+        approvals = {k: v for k, v in (state.get("code_approvals") or {}).items() if k not in changed}
+        return {"review_action": None, "ticket": cid, "phase": "P4", "review_notes": notes,
+                "code_approvals": approvals, "code_summary": _code_checks(state, dict(state.get("code_summary") or {}))}
+
     def change_request(state: EnvState) -> EnvState:
         """A change to an EARLIER phase, asked for from a later gate (ADR 0014, P7 path): change that one
         requirement or diagram, mark what depends on it suspect, and go back to the earliest phase that now
@@ -985,6 +1073,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         target, request = fields.get("target") or act.get("item"), (act.get("feedback") or "").strip()
         model, notes = store.load(), dict(state.get("review_notes") or {})
         origin = act.get("origin", "gate")
+        if request and not target and deps.change is not None:  # "ask for a change": the system decides (ADR 0030)
+            return _route_change(state, request, origin)
         if not request or not target:
             log.log("orchestrator", state.get("phase", ""), "A change request needs a target and a description",
                     level="warning")
@@ -2468,7 +2558,21 @@ def build_p1_graph(deps: Deps, checkpointer):
             if not text:
                 log.log("orchestrator", "P7", "A ticket needs a description", level="warning")
                 return {"review_action": None, "p7_next": "p7_gate"}
-            cid = tickets.open_ticket(store, kind, text, fields.get("target") or None)
+            target = fields.get("target") or None
+            if kind == "auto" and deps.change is not None:  # the system decides what kind of change it is (ADR 0030)
+                root = Path(state["project_root"])
+                res = _with_retry(state, deps, "analyse the ticket", lambda: deps.change.analyse(
+                    store.load(), text, "P7", [(i["key"], i["title"]) for i in p2_items(
+                        store.load(), state.get("design_generated") or [])], root, True, tools=ToolContext(root)),
+                    agent=deps.change.name, phase="P7")
+                a = res.value
+                kind = {"requirements": "requirement", "design": "design", "code": "code", "bug": "bug"}[a.level]
+                target = None if kind == "requirement" else (a.target or None)
+                log.log(deps.change.name, "P7", f"A {kind} change" + (f" on {target}" if target else "")
+                        + f": {a.reason}", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
+            elif kind == "auto":
+                kind = "requirement"
+            cid = tickets.open_ticket(store, kind, text, target)
             log.log("developer", "P7", f"Opened {cid} ({kind}): {text[:100]}", kind="ticket_opened")
             return {"review_action": None, "p7_next": "p7_gate"}
         cid = act.get("item") or fields.get("ticket")
@@ -2506,34 +2610,11 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", "P7", f"Working on {cid}: change request on {t.target}", kind="ticket_status")
             return {"ticket": cid, "p7_next": "change_request", "review_action": {
                 "action": "change_earlier", "fields": {"target": t.target}, "feedback": t.text, "origin": "p7_gate"}}
-        # code ticket: regenerate the target file with the ticket as the request, then review it in P4
-        model, root = store.load(), Path(state["project_root"]) / CODE_DIR
-        rel = t.target or ""
-        owner = {deps.code.adapter.module_of(model, eid): eid for eid in [*model.enums, *model.classes]}
-        cid_cls = owner.get(rel)
-        if cid_cls in model.classes and model.classes[cid_cls].operations:
-            source, warnings, r = _with_retry(state, deps, f"change {rel}", lambda: deps.code.change_class(
-                model, cid_cls, (root / rel).read_text(encoding="utf-8") if (root / rel).exists()
-                else deps.code.adapter.scaffold(model)[rel], t.text), agent=deps.code.name, phase="P7")
-            (root / rel).write_text(source, encoding="utf-8")
-        elif (root / rel).exists() or rel.startswith("app/"):
-            out = CodeResult(files={})
-            _with_retry(state, deps, f"change {rel}", lambda: deps.code.entrypoint(
-                model, out, t.text, current=glue_files(root, set(deps.code.adapter.scaffold(model)))),
-                agent=deps.code.name, phase="P7")
-            for path, content in out.files.items():
-                (root / path).parent.mkdir(parents=True, exist_ok=True)
-                (root / path).write_text(content, encoding="utf-8")
-        else:
-            log.log("orchestrator", "P7", f"{cid}: no file {rel!r} to change", level="warning")
+        # code ticket: change the target file with the ticket as the request, then review it in P4
+        done = _work_code_ticket(state, store, cid, t, "P7")
+        if done is None:
             return {"review_action": None, "p7_next": "p7_gate"}
-        tickets.set_state(store, cid, "fixing", f"{rel} regenerated with the ticket as the request")
-        notes = dict(state.get("review_notes") or {})
-        notes[rel] = f"changed for {cid}: {t.text[:80]}"
-        log.log(deps.code.name, "P7", f"Working on {cid}: {rel} changed — review it in P4", kind="ticket_status")
-        approvals = {k: v for k, v in (state.get("code_approvals") or {}).items() if k != rel}  # review it again
-        return {"review_action": None, "ticket": cid, "p7_next": "code_gate", "phase": "P4", "review_notes": notes,
-                "code_approvals": approvals, "code_summary": _code_checks(state, dict(state.get("code_summary") or {}))}
+        return {**done, "p7_next": "code_gate"}
 
     # ------------------------------------------------------------------ change sets (ADR 0016)
     def ticket_assess(state: EnvState) -> EnvState:
@@ -2755,10 +2836,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         """P3 gate: the findings of this round; tick some and apply them, or approve the design as it is."""
         reply = interrupt({"gate": "P3", "phase": "P3", "round": state.get("p3_round") or 1,
                            "findings": state.get("p3_findings") or [], "notice": state.get("p3_notice") or "",
-                           "options": ["apply", "approve", "reject"]})
+                           "options": ["apply", "approve", "reject", *(["change_earlier"] if deps.change else [])]})
         action = reply.get("action")
         if action == "reject":
             return {"outcome": "rejected", "p3_next": "rejected"}
+        if action == "change_earlier":  # ask for a change: the ChangeAnalyst decides where it starts (ADR 0030)
+            return {"review_action": {**reply, "origin": "p3_gate"}, "p3_next": "change_request"}
         if action == "apply":
             return {"review_action": reply, "p3_next": "apply"}
         deps.events(state["run_id"]).log("developer", "P3", f"Design approved after {state.get('p3_round') or 1} "
@@ -3073,7 +3156,9 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_conditional_edges("draft_error", lambda s: "rejected" if s.get("outcome") == "rejected" else "draft",
                             ["rejected", "draft"])
     g.add_conditional_edges("gate", lambda s: "rejected" if s.get("outcome") == "rejected" else
-                            "p1_apply" if s.get("review_action") else "draft", ["p1_apply", "rejected", "draft"])
+                            "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else
+                            "p1_apply" if s.get("review_action") else "draft",
+                            ["p1_apply", "rejected", "draft", *(["change_request"] if deps.design else [])])
     g.add_conditional_edges("p1_apply", _or_error(lambda s: "commit_p1" if s.get("outcome") == "approved" else "gate"),
                             ["commit_p1", "gate", "llm_error"])
     g.add_edge("rejected", END)
@@ -3088,17 +3173,17 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_conditional_edges("design_gate", lambda s: "change_request" if (s.get("review_action") or {}).get("action") == "change_earlier" else "rejected" if s.get("outcome") == "rejected" else
                             "design_apply" if s.get("review_action") else "design",
                             ["change_request", "design_apply", "rejected", "design"])
-    back = ["gate", "design", "design_gate"] + (["code_gate"] if deps.code else []) + \
-        (["test_gate"] if deps.code and deps.tests else []) + \
-        (["deploy_gate", "p7_gate"] if deps.code and deps.tests and deps.deploy_mode else [])
+    full = bool(deps.code and deps.tests and deps.deploy_mode)  # the P7 queue, design tickets and bugs exist
+    gates = ["gate", "design_gate"] + (["p3_gate"] if deps.critic else []) + (["code_gate"] if deps.code else []) + \
+        (["test_gate"] if deps.code and deps.tests else []) + (["deploy_gate", "p7_gate"] if full else [])
+    back = [*gates, "design", "ticket_assess"] + (["design_ticket", "bug_reproduce"] if full else [])
     g.add_conditional_edges("change_request", _or_error(lambda s: s.get("back_to") or "gate"), [*back, "llm_error"])
     g.add_node("ticket_assess", _guarded("ticket_assess", ticket_assess))
     g.add_node("ticket_ask", ticket_ask)
     g.add_edge("ticket_ask", "ticket_assess")
     if not (deps.code and deps.tests and deps.deploy_mode):  # no P7 queue: a change set returns to P1 or P2
         g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
-                                                           or "design_gate"), ["ticket_ask", "gate", "design_gate",
-                                                                               "llm_error"])
+                                                           or "design_gate"), ["ticket_ask", *gates, "llm_error"])
     g.add_conditional_edges("design_apply", _or_error(lambda s: {"commit": "commit_p2", "design": "design",
                                                                  "ticket_assess": "ticket_assess"}.get(
         s.get("design_next"), "design_gate")), ["commit_p2", "design", "design_gate", "ticket_assess", "llm_error"])
@@ -3110,8 +3195,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         nxt = {"gate": "p3_gate", "code": "code" if deps.code else END, "end": END}
         g.add_conditional_edges("critique", _or_error(lambda s: nxt[s.get("p3_next") or "gate"]),
                                 list(dict.fromkeys([*nxt.values(), "llm_error"])))
-        g.add_conditional_edges("p3_gate", lambda s: {"apply": "p3_apply", "rejected": "rejected"}.get(
-            s.get("p3_next"), nxt["code"]), list(dict.fromkeys(["p3_apply", "rejected", nxt["code"]])))
+        g.add_conditional_edges("p3_gate", lambda s: {"apply": "p3_apply", "rejected": "rejected",
+                                                      "change_request": "change_request"}.get(
+            s.get("p3_next"), nxt["code"]), list(dict.fromkeys(["p3_apply", "rejected", "change_request", nxt["code"]])))
         g.add_conditional_edges("p3_apply", _or_error(lambda s: {"design_gate": "design_gate"}.get(
             s.get("p3_next"), "p3_gate")), ["design_gate", "p3_gate", "llm_error"])
     if not deps.code:
@@ -3169,8 +3255,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     g.add_conditional_edges("design_ticket", _or_error(lambda s: "p7_gate" if s.get("phase") == "P7" else "design_gate"),
                             ["design_gate", "p7_gate", "llm_error"])
     g.add_conditional_edges("ticket_assess", _or_error(lambda s: s.get("ticket_next") or s.get("ticket_origin")
-                                                       or "p7_gate"), ["ticket_ask", "gate", "p7_gate", "design_gate",
-                                                                       "llm_error"])
+                                                       or "p7_gate"), ["ticket_ask", *gates, "llm_error"])
     g.add_node("bug_reproduce", _guarded("bug_reproduce", bug_reproduce))
     g.add_node("bug_fix", _guarded("bug_fix", bug_fix))
     for node in ("bug_reproduce", "bug_fix"):

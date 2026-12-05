@@ -23,6 +23,7 @@ from env.agents.code import CodeAgent
 from env.agents.critic import DesignCritic
 from env.agents.design import DesignAgent
 from env.agents.failure import FailureAnalyst
+from env.agents.change import ChangeAnalyst
 from env.agents.repair import RepairAgent
 from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
@@ -87,7 +88,8 @@ class RunManager:
                     failure=FailureAnalyst(llm) if "P6" in phases else None,
                     critic=DesignCritic(llm) if "P2" in phases and "P3" in phases else None,
                     seeded_faults=seeded_faults,
-                    repair=RepairAgent(llm) if repair == "agent" and "P5" in phases else None)
+                    repair=RepairAgent(llm) if repair == "agent" and "P5" in phases else None,
+                    change=ChangeAnalyst(llm))
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run
