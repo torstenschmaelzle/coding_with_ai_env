@@ -19,8 +19,11 @@ class EventLog:
 
     def log(self, agent: str, phase: str, msg: str, level: str = "info", kind: str = "activity", **extra) -> None:
         self.path.parent.mkdir(parents=True, exist_ok=True)
+        from env.llm import usage
+        ticket = usage.current().ticket  # the ticket being worked on (ADR 0021), for the ticket's story in P7
         event = {"ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
-                 "agent": agent, "phase": phase, "msg": msg, "level": level, "kind": kind, **extra}
+                 "agent": agent, "phase": phase, "msg": msg, "level": level, "kind": kind,
+                 **({"ticket": ticket} if ticket else {}), **extra}
         with self.path.open("a", encoding="utf-8") as f:
             f.write(json.dumps(event, ensure_ascii=False) + "\n")
 

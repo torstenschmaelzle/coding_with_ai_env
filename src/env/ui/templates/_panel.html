@@ -507,17 +507,19 @@
             <optgroup label="Files">{% for f in ticket_files or [] %}<option value="{{ f }}">{{ f }}</option>{% endfor %}</optgroup></select></label>
         </div>
         <textarea name="feedback" rows="3" placeholder="What is wrong or should change? For a bug: what you did, what happened, what you expected."></textarea>
+        <div class="actions"><button type="submit" class="primary" name="action" value="open_ticket">Open the ticket</button>
+          <span class="muted">It is recorded first; start the work with “Work on …” on its card.</span></div>
       </form>
     </section>
-    <section class="artefact">
+    <section class="artefact design" data-rid="{{ rid }}">
       <h3>Tickets</h3>
       {% if not gate.tickets %}<p class="muted">No tickets yet.</p>{% endif %}
-      {% for t in gate.tickets %}{% include "_ticket.html" %}{% endfor %}
+      <div class="split"><div>{% for t in gate.tickets %}{% include "_ticket.html" %}{% endfor %}</div>
+        <aside id="element" class="element"><p class="muted">Click an ID in a ticket to see what it is traced to.</p></aside></div>
     </section>
   </div>
   <footer class="actionbar">
-    <div class="bar-main"><button type="submit" form="open-ticket" class="primary" name="action" value="open_ticket">Open the ticket</button>
-      <span class="bar-note">Describe it under “Open a ticket”; work on an open ticket from its card.</span></div>
+    <div class="bar-main"><span class="bar-note">Open a ticket in the form above; work on an open ticket from its card.</span></div>
   </footer>
 </div>
 

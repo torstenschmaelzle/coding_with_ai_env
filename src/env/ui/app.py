@@ -148,6 +148,36 @@ def highlight(path: str, text: str) -> list[Markup]:
     return out
 
 
+PHASE_LABELS = dict(PHASES)
+
+
+def ticket_story(events: list[dict], t: dict) -> list[dict]:
+    """What happened for one ticket, as steps of consecutive events in one phase: agents and messages.
+
+    Events stamped with the ticket (since 2026-12-05) or naming it belong to it. Older runs have no stamps: the
+    events between the ticket's first "fixing" and its "closed" are used instead (one ticket is worked at a time)."""
+    cid = t["id"]
+    mine = [e for e in events if e.get("ticket") == cid or cid in (e.get("msg") or "")]
+    if not any(e.get("ticket") for e in events):
+        ts = {h["state"]: h["ts"] for h in t["history"]}
+        start = ts.get("fixing") or ts.get("reproducing") or ts.get("reproduced")
+        end = ts.get("closed") or ts.get("rejected") or "9999"
+        if start:
+            mine = [e for e in events if start <= e["ts"] <= end or cid in (e.get("msg") or "")]
+    steps: list[dict] = []
+    for e in mine:
+        if e.get("kind") == "activity" and not e.get("tokens") and e.get("agent") == "orchestrator" and \
+                e.get("level") == "info" and cid not in (e.get("msg") or "") and len(mine) > 40:
+            continue  # long stories: plain orchestrator notes are left out, the agents' work stays
+        p = e.get("phase") or ""
+        if not steps or steps[-1]["phase"] != p:
+            steps.append({"phase": p, "label": PHASE_LABELS.get(p, ""), "agents": [], "events": []})
+        if e["agent"] not in steps[-1]["agents"]:
+            steps[-1]["agents"].append(e["agent"])
+        steps[-1]["events"].append(e)
+    return steps
+
+
 def create_app(manager: RunManager) -> FastAPI:
     app = FastAPI(title="TraceForge — AI-assisted software engineering")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
@@ -155,6 +185,7 @@ def create_app(manager: RunManager) -> FastAPI:
     templates.env.filters["tracelinks"] = tracelinks
     templates.env.filters["ticket_state"] = ticket_state
     templates.env.filters["domid"] = domid
+    templates.env.globals["ticket_story"] = lambda rid, t: ticket_story(manager.events(rid), t)
     # cache busting: a changed app.js / app.css gets a new URL, so a plain reload never runs an old script
     templates.env.globals["asset_v"] = lambda name: int((HERE / "static" / name).stat().st_mtime)
 

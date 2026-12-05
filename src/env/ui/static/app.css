@@ -288,3 +288,14 @@ details.checker-notes ul { margin: 4px 0 0 18px; }
 .tabs.sub { margin: -4px 0 12px; padding: 8px 10px; border-left: 3px solid var(--green); background: var(--green-soft); border-radius: 0 8px 8px 0; }
 .tabs.sub button { background: #fff; }
 .tabs.sub[hidden] { display: none; }
+.ticket-changes { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.ticket-changes ul.trace { margin: 2px 0 8px; padding-left: 0; list-style: none; }
+ol.story { margin: 4px 0 10px; padding-left: 0; list-style: none; border-left: 2px solid var(--line); }
+ol.story > li { margin: 0 0 4px; padding-left: 12px; position: relative; }
+ol.story > li::before { content: ""; position: absolute; left: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+ol.story summary { cursor: pointer; }
+ol.story li.warning { color: #92400e; }
+.ticket-changes ul.trace { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ticket-changes ul.trace li { white-space: nowrap; }
+details.ticket-text > summary { cursor: pointer; list-style: none; }
+details.ticket-text[open] > summary { display: none; }

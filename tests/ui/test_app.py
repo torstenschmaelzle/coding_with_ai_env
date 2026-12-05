@@ -628,3 +628,36 @@ def test_script_and_style_urls_change_when_the_files_change(ui):
     m, c = ui
     html = c.get("/").text
     assert re.search(r'/static/app\.js\?v=\d+', html) and re.search(r'/static/app\.css\?v=\d+', html)
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "C2", "C5")
+def test_a_ticket_shows_what_happened_phase_by_phase_and_what_it_changed(tmp_path):
+    """2026-12-05 review: a ticket card said only its state. It now tells its story — the phases it went
+    through with the agents that worked — and what it changed, each ID leading to its traces. The button that
+    opens a ticket sits in the form where it is described; working on it stays a second click."""
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    p7 = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    form = p7[p7.index('<form id="open-ticket"'):p7.index("</form>", p7.index('<form id="open-ticket"'))]
+    assert 'value="open_ticket"' in form, "the button is in the form"
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    assert to_gate(m, run, "P7").gate["gate"] == "P7", "opening records the ticket; nothing starts yet"
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P1")
+    assert any(e.get("ticket") == "CR-001" for e in m.events(run)), "the work is stamped with its ticket"
+    html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P7").text
+    assert "What happened" in html and '<span class="id">P1</span> <strong>Requirements</strong>' in html
+    assert "RequirementsAgent" in html[html.index("What happened"):]
+    assert "What changed" in html and 'data-el="REQ-' in html and 'id="element"' in html
+
+
+@pytest.mark.req("ENV-60", "C5")
+def test_an_old_run_without_stamps_tells_the_story_from_the_ticket_window():
+    from env.ui.app import ticket_story
+    ev = [{"ts": "2026-12-03T10:00:00", "agent": "orchestrator", "phase": "P7", "msg": "before", "level": "info"},
+          {"ts": "2026-12-03T10:01:00", "agent": "DesignAgent", "phase": "P2", "msg": "revised", "level": "info"},
+          {"ts": "2026-12-03T10:02:00", "agent": "CodeAgent", "phase": "P4", "msg": "changed a.py", "level": "info"},
+          {"ts": "2026-12-03T10:09:00", "agent": "orchestrator", "phase": "P7", "msg": "after", "level": "info"}]
+    t = {"id": "CR-001", "history": [{"ts": "2026-12-03T10:00:30", "state": "fixing"},
+                                     {"ts": "2026-12-03T10:05:00", "state": "closed"}]}
+    assert [(s["phase"], s["agents"]) for s in ticket_story(ev, t)] == [("P2", ["DesignAgent"]), ("P4", ["CodeAgent"])]
