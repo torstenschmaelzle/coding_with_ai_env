@@ -10,6 +10,7 @@ and the individual reports.
 | Understand the assignment | [`project-brief.md`](project-brief.md) |
 | Know what the environment must do | [`requirements/environment-requirements.md`](requirements/environment-requirements.md) |
 | See which requirement covers which grading criterion | [`requirements/traceability.md`](requirements/traceability.md) |
+| See per criterion what is implemented and tested, and the gaps (generated) | [`criteria-evidence.md`](criteria-evidence.md) |
 | Know why something is the way it is | [`decisions/`](decisions/) (ADRs) |
 | **Know what we build, how, and when** | [`implementation-plan.md`](implementation-plan.md) |
 | Know what is still undecided | [`open-questions.md`](open-questions.md) |
