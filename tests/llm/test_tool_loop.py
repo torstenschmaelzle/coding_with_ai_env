@@ -168,3 +168,18 @@ def test_a_replayed_round_costs_nothing_against_the_dollar_budget(tmp_path, box)
     r = again.call("FailureAnalyst", PROMPT, {"q": "?"}, Summary, phase="P6", tools=fresh, max_rounds=10,
                    usd_budget=0.5)
     assert r.stop == "answered" and r.rounds == 3
+
+
+@pytest.mark.req("NFR-04")
+def test_the_dollar_budget_counts_what_the_provider_charged(tmp_path, box):
+    """2026-12-05: our price table said $0.80 for a day OpenRouter billed $10. When the provider reports the
+    cost of a call, that is what the budget counts: $2 a round here, though the table prices it at nothing."""
+    class Charged(ToolTransport):
+        def complete(self, *a, **k):
+            c = super().complete(*a, **k)
+            c.cost = 2.0
+            return c
+    t = Charged(*[[tool_call("read_element", {"id": f"REQ-00{i}"})] for i in range(1, 4)], ANSWER, tokens=10)
+    c = client(tmp_path, t, price_in=0.0, price_out=0.0, model="test/priced-model")
+    r = c.call("FailureAnalyst", PROMPT, {"q": "?"}, Summary, phase="P6", tools=box, max_rounds=10, usd_budget=5.0)
+    assert r.stop == "budget" and r.rounds == 3

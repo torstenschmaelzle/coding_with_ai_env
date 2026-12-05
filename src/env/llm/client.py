@@ -214,7 +214,9 @@ class LLMClient:
             rounds, pt, ct, cached = rounds + 1, pt + c.prompt_tokens, ct + c.completion_tokens, cached and hit
             spent += usage.weighted(c.prompt_tokens, c.completion_tokens, c.cache_read_tokens)
             if not hit:  # a replayed round was paid for when it was recorded
-                dollars += usage.usd(c.prompt_tokens, c.completion_tokens, *price, cache_read=c.cache_read_tokens)
+                # what the provider charged when it says so (OpenRouter); else our price table
+                dollars += c.cost if c.cost is not None else usage.usd(c.prompt_tokens, c.completion_tokens, *price,
+                                                                       cache_read=c.cache_read_tokens)
             if not c.tool_calls:
                 stop = "answered"
                 try:  # the model may already have answered with the JSON: no extra call needed

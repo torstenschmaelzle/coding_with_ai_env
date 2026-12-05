@@ -20,6 +20,19 @@ from typing import Callable, Protocol
 import httpx
 
 
+def _anthropic_cache_marks(messages: list[dict]) -> list[dict]:
+    """Claude over OpenRouter caches only what is marked. Mark the system prompt and the newest message: a tool
+    loop re-sends the whole conversation each round, and the part already sent is then read from the cache at a
+    tenth of the input price (2026-12-05: a RepairAgent session sends 100k+ tokens per round)."""
+    out = [dict(m) for m in messages]
+    marks = [i for i, m in enumerate(out) if m.get("role") == "system"][:1] + [len(out) - 1]
+    for i in dict.fromkeys(marks):
+        m = out[i]
+        if isinstance(m.get("content"), str) and m["content"]:
+            m["content"] = [{"type": "text", "text": m["content"], "cache_control": {"type": "ephemeral"}}]
+    return out
+
+
 class LLMError(RuntimeError):
     """The provider failed; the message is safe to show to the developer (no key)."""
 
@@ -40,6 +53,7 @@ class Completion:
     # prompt tokens served from the provider's prompt cache (part of prompt_tokens): they cost a tenth (Anthropic),
     # so the tool budget and the cost count them that way (ADR 0028; live run 2026-12-05)
     cache_read_tokens: int = 0
+    cost: float | None = None  # what the provider charged in USD (OpenRouter reports it), when known
 
 
 class Transport(Protocol):
@@ -94,7 +108,11 @@ class OpenRouterTransport:
         # the fastest host of the model: DeepSeek on its slowest OpenRouter hosts wrote ~10 tokens/s, so one repair
         # call took 24 minutes (live run 2026-12-02)
         body: dict = {"model": model, "messages": messages, "temperature": temperature,
-                      "provider": {"sort": "throughput"}}
+                      "provider": {"sort": "throughput"}, "usage": {"include": True}}
+        if model.startswith("anthropic/"):
+            # stay with one host: a cache lives at one provider, and "throughput" switched between Anthropic,
+            # Google and others, so every round started with an empty cache (2026-12-05)
+            body["provider"] = {"order": ["anthropic"], "allow_fallbacks": True}
         if reasoning == "off":  # OpenRouter unified reasoning parameter
             body["reasoning"] = {"enabled": False}
         elif reasoning in ("low", "medium", "high"):
@@ -104,6 +122,8 @@ class OpenRouterTransport:
     def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
                  reasoning: str | None = None, tools: list[dict] | None = None) -> Completion:
         messages = [{k: v for k, v in m.items() if k != "provider_content"} for m in messages]
+        if model.startswith("anthropic/"):
+            messages = _anthropic_cache_marks(messages)
         body = self._body(model, messages, temperature, reasoning)
         if tools:
             body["tools"] = tools
@@ -141,6 +161,7 @@ class OpenRouterTransport:
                               # OpenAI and OpenRouter report cache hits here (DeepSeek caches automatically)
                               cache_read_tokens=int((usage.get("prompt_tokens_details") or {}).get("cached_tokens")
                                                     or 0),
+                              cost=float(usage["cost"]) if usage.get("cost") is not None else None,
                               tool_calls=[{"id": c.get("id", f"call_{i}"), "type": "function",
                                            "function": {"name": c["function"]["name"],
                                                         "arguments": c["function"].get("arguments") or "{}"}}
