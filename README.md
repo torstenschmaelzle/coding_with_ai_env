@@ -53,6 +53,7 @@ python -m pip install -e ".[dev]"
 python scripts/fetch_plantuml.py   # pinned PlantUML jar into .tools/ (no Graphviz needed)
 env ping               # one live call: is the lab key working?
 env serve              # web UI on http://127.0.0.1:8000 — P1 requirements → P6 deployment
+                       # (--seeded-faults 0 turns off the P5 test-strength check, ADR 0022)
 python -m pytest       # tests of the environment
 ```
 

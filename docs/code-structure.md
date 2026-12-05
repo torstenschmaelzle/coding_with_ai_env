@@ -145,9 +145,9 @@ _One section per package once it exists (heading = the path in backticks, e.g. `
 
 ### `src/env/testing`
 - **Purpose:** P5 without an LLM in the loop where none is needed: what to test, how to run it, what it means per requirement.
-- **Main types / functions:** `derive.py` `derive_test_plan(model) -> {REQ: [PlannedCase]}` (one case per acceptance criterion, oracle quoted verbatim) · `runner.py` `run_tests(project_root, select=None) -> TestRun` (pytest in a subprocess: `PYTHONPATH=03-code`, no secrets in the environment, timeout — isolation from secrets, not a security sandbox (NFR-02); JUnit XML → `CaseResult` per `TST-…` from the function name `test_tstNNN_…`), `req_status(model, run) -> {REQ: pass|fail|partial|untested}`.
+- **Main types / functions:** `derive.py` `derive_test_plan(model) -> {REQ: [PlannedCase]}` (one case per acceptance criterion, oracle quoted verbatim) · `runner.py` `run_tests(project_root, select=None) -> TestRun` (pytest in a subprocess: `PYTHONPATH=03-code`, no secrets in the environment, timeout — isolation from secrets, not a security sandbox (NFR-02); JUnit XML → `CaseResult` per `TST-…` from the function name `test_tstNNN_…`), `req_status(model, run) -> {REQ: pass|fail|partial|untested}` · `mutants.py` (ADR 0022) `check_strength(root, model, {REQ: test module}, per_requirement)` → per requirement `caught`/`total`/`faults`: AST faults seeded into the `# trace: OP-…` functions of the operations that realise the requirement, each run against only its test module in a temporary copy (`faults_for`, `apply_fault`, `operations_of`).
 - **Depends on:** `env.artefacts`. **Used by:** `env.orchestrator.graph` (P5 node), `env.agents.test` (planned cases).
-- **Requirements:** ENV-40, ENV-41, NFR-02
+- **Requirements:** ENV-40, ENV-41, ENV-43, ENV-44, NFR-02
 
 ### `src/env/deploy`
 - **Purpose:** P6 — deployment artefacts (A18) from the deployment view, and proof that they run.

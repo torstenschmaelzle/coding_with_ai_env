@@ -168,3 +168,19 @@ def test_tests_that_did_not_run_can_never_be_approved(tmp_path):
     assert all(i["status"] == "approved" for i in view.gate["items"]), "items can be approved …"
     assert view.values["phase"] == "P5", "… but the phase does not close while the tests did not run"
     assert any(e["kind"] == "check_failed" for e in m.events(run))
+
+
+@pytest.mark.req("ENV-43", "ENV-44", "ENV-41")
+def test_p5_shows_how_many_seeded_faults_the_tests_of_a_passing_requirement_catch(tmp_path):
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2", "P4", "P5"), seeded_faults=4)
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4"))
+    rows = {r["id"]: r for r in to_gate(m, run, "P5").gate["rows"]}
+    s = rows["REQ-002"]["strength"]
+    assert 1 <= s["total"] <= 4 and 0 <= s["caught"] <= s["total"] and len(s["faults"]) == s["total"]
+    assert all("(OP-" in f["label"] for f in s["faults"]), "each fault names the operation it was seeded in"
+    assert "strength" not in rows["REQ-001"], "a failing requirement is not checked: its tests are red already"
+    msgs = [e["msg"] for e in m.events(run)]
+    assert any(x.startswith("Test strength: ") and "seeded fault(s) caught" in x for x in msgs)
