@@ -40,6 +40,10 @@ CATALOG = {m.name: m for m in (
     Model("deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash (lab key)", 0.02, 0.20),
     Model("openrouter:tiered", "DeepSeek, tiered — reasoning effort by task (lab key)", 0.02, 0.20),
     Model("anthropic:tiered", "Claude, tiered — Opus · Sonnet · Haiku by task", 2.00, 10.00),
+    Model("openrouter:claude-tiered", "Claude via OpenRouter, tiered — Opus · Sonnet · Haiku by task", 2.00, 10.00),
+    Model("anthropic/claude-opus-5.5", "Claude Opus 5.5 (OpenRouter)", 4.00, 20.00),
+    Model("anthropic/claude-sonnet-5.5", "Claude Sonnet 5.5 (OpenRouter)", 2.00, 10.00),
+    Model("anthropic/claude-haiku-5.5", "Claude Haiku 5.5 (OpenRouter)", 0.10, 0.50),
     Model("anthropic:claude-opus-5-5", "Claude Opus 5.5", 4.00, 20.00),
     Model("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", 2.00, 10.00),
     Model("anthropic:claude-haiku-5-5", "Claude Haiku 5.5", 0.10, 0.50),
@@ -100,10 +104,18 @@ DEEPSEEK_EFFORT: dict[str, str] = {
 }
 
 
+# The tiered Claude profile over an OpenRouter key: the same table, with OpenRouter's model names.
+OR_CLAUDE_TIERED = "openrouter:claude-tiered"
+OR_NAMES = {OPUS: "anthropic/claude-opus-5.5", SONNET: "anthropic/claude-sonnet-5.5", HAIKU: "anthropic/claude-haiku-5.5"}
+
+
 def route(model: str, agent: str, prompt: str) -> tuple[str, str | None]:
     """The model and reasoning one call uses: the tier table under the tiered profile, else (model, None) — None
     leaves the effort to the configuration."""
     base = agent.split("/")[0]
+    if model == OR_CLAUDE_TIERED:
+        claude, effort = route(TIERED, agent, prompt)
+        return OR_NAMES[claude], effort
     if model == DEEPSEEK_TIERED:
         key = "json_repair" if agent.endswith("/json_repair") else f"{base}:{prompt}"
         return DEEPSEEK, DEEPSEEK_EFFORT.get(key) or DEEPSEEK_EFFORT.get(base) or "medium"
