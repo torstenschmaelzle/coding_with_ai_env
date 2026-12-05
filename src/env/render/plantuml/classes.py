@@ -27,8 +27,9 @@ def _members(c: DesignClass) -> list[str]:
         mods = "{abstract} " if o.abstract else ""
         prop = " {static}" if o.static else ""
         params = ", ".join(f"{p.name} : {type_label(p.type)}" for p in o.params)
+        route = f"  [{o.route}]" if o.route else ""  # the designed web API (ADR 0032)
         lines.append(f"  {{method}} {mods}{o.visibility} "
-                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns)}{prop}')}")
+                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns)}{prop}{route}')}")
     return lines
 
 

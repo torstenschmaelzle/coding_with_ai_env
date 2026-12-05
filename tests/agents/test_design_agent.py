@@ -177,3 +177,14 @@ def test_a_missing_sequence_is_added_without_touching_the_others(store, tmp_path
     assert len(asked) == 1 and "ONLY use case UC-002" in asked[0], "one call, for the missing use case only"
     assert sorted(x.use_case for x in after.sequences.values()) == ["UC-001", "UC-002"]
     assert after.sequences[keep.id] == keep, "the other sequence is untouched"
+
+
+@pytest.mark.req("ENV-20", "ENV-24")
+def test_a_controller_operation_keeps_the_route_the_design_gives_it():
+    """ADR 0032: the web API is designed; the route goes from the draft into the operation."""
+    from env.agents.design import ClassDraft, DClass, DOperation, build_classes
+    from env.artefacts.model import ProjectModel
+    d = ClassDraft(classes=[DClass(key="C1", name="RoomController", stereotype="controller", operations=[
+        DOperation(name="get_rooms", route=" get /api/rooms "), DOperation(name="helper")])])
+    ops = next(o for o in build_classes(d, ProjectModel.empty("x")).ops if o.kind == "design_class").fields["operations"]
+    assert [o.get("route") for o in ops] == ["GET /api/rooms", None]

@@ -23,6 +23,8 @@ from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, 
 CHANGE = ("This is a CHANGE of existing code: the skeleton below is the CURRENT code of the class, with its working "
           "method bodies. Return the whole file with only the changes the request needs; keep every method that "
           "works exactly as it is.\n\n")
+ROUTES_MISSING = ("The entry point does not serve these routes of the design. Add each one exactly (method and path), "
+                  "calling its controller operation:\n")
 RULES_BROKEN = ("Your file broke these rules of the design. Return the WHOLE file again with them fixed (a helper the "
                 "design does not have must be private, `_name`):\n")
 from env.artefacts.model import DesignClass, ProjectModel
@@ -162,8 +164,25 @@ def interfaces(model: ProjectModel, adapter: PythonAdapter) -> str:
         for o in c.operations:
             params = ", ".join(f"{p.name}: {p.type.name}" for p in o.params)
             ret = o.returns.name if o.returns else "None"
-            out.append(f"    {name}.{o.name}({params}) -> {ret}{' [static]' if o.static else ''}")
+            route = f"  [route: {o.route}]" if o.route else ""
+            out.append(f"    {name}.{o.name}({params}) -> {ret}{' [static]' if o.static else ''}{route}")
     return "\n".join(out)
+
+
+def missing_routes(model: ProjectModel, files: dict[str, str]) -> list[str]:
+    """The designed routes (ADR 0032) the entry point does not serve, as "METHOD /path → Class.operation"."""
+    from env.consistency.rules import route_key
+    from env.testing.webapi import _routes
+    served = set()
+    for rel, text in files.items():
+        if rel == "app/main.py" or (rel.startswith("app/web/") and rel.endswith(".py")):
+            try:
+                lines, _ = _routes(ast.parse(text))
+            except SyntaxError:
+                continue
+            served |= {route_key(" ".join(line.split()[:2])) for line in lines}
+    return [f"{o.route.strip()} → {pascal(c.name)}.{o.name}" for _, c in sorted(model.classes.items())
+            for o in c.operations if o.route and route_key(o.route) and route_key(o.route) not in served]
 
 
 def _methods(source: str, cls: str) -> set[str]:
@@ -300,6 +319,12 @@ class CodeAgent:
                 if log:
                     log(f"{model.classes[cid].name}: {len(r.value.methods)} method(s) implemented", r)
         entry = self.entrypoint(model, out, feedback)
+        missing = missing_routes(model, out.files)
+        if missing:  # the designed API is not optional: name what is missing once, then report what still is
+            entry = self.entrypoint(model, out, (feedback + "\n" if feedback else "") + ROUTES_MISSING
+                                    + "\n".join(f"- {r}" for r in missing), current={p: c for p, c in out.files.items()
+                                             if GLUE_PATHS.match(p) and p not in files})
+            out.warnings += [f"entry point: designed route {r} is not served" for r in missing_routes(model, out.files)]
         if log:
             log(f"Entry point ({entry.value.kind}): run with `{entry.value.run}`", entry)
         self._repair_assets(model, out, feedback)  # its warnings are logged with the others

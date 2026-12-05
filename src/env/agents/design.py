@@ -114,6 +114,7 @@ class DOperation(BaseModel):
     static: bool = False
     rule_ids: list[str] = []
     requirement_ids: list[str] = []
+    route: str | None = None  # "METHOD /path" for an operation of a web controller (ADR 0032)
 
 
 class DClass(BaseModel):
@@ -371,6 +372,14 @@ def build_domain(d: DomainDraft, m: ProjectModel) -> Build:
     return b
 
 
+def _route(route: str | None) -> str | None:
+    """" get /api/rooms " -> "GET /api/rooms"; whatever is not "METHOD /path" is kept as written for the API rule."""
+    parts = (route or "").split()
+    if len(parts) == 2 and parts[1].startswith("/"):
+        return f"{parts[0].upper()} {parts[1]}"
+    return (route or "").strip() or None
+
+
 def build_classes(d: ClassDraft, m: ProjectModel) -> Build:
     b = Build()
     d = ClassDraft(enums=_unique(d.enums, "enumeration", b), classes=_unique(d.classes, "class", b),
@@ -395,6 +404,7 @@ def build_classes(d: ClassDraft, m: ProjectModel) -> Build:
             rules = b.existing(o.rule_ids, m.rules, "business rule", f"{c.name}.{o.name}")
             ops.append({"id": _handle("op", f"{c.key}_{j}"), "name": o.name, "visibility": o.visibility,
                         "static": o.static, "rule_refs": rules,
+                        "route": _route(o.route),
                         "params": [{"name": p.name, "type": tref(p)} for p in o.params],
                         "returns": tref(o.returns) if o.returns else None})
         b.add("design_class", classes[c.key], {

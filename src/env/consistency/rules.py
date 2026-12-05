@@ -23,7 +23,7 @@ DATA_ONLY = ("entity", "dto")  # classes that only carry data: not expected to a
 
 @dataclass(frozen=True)
 class RuleFinding:
-    rule: str  # L1 | L2 | L4 | L5 | L6 | COV-SEQ | COV-CMP | COV-UC | COV-REQ
+    rule: str  # L1 | L2 | L4 | L5 | L6 | API | COV-SEQ | COV-CMP | COV-UC | COV-REQ
     ids: tuple[str, ...]  # the elements it is about (the first one is where it is fixed)
     message: str
 
@@ -84,6 +84,8 @@ def check(model: ProjectModel, generated: list[str] | None = None, accepted: set
                 out.append(RuleFinding("COV-UC", (uid,), f"use case {u.name} has no sequence diagram"))
     if _has(generated, "classes", "sequences"):  # L6: a sequence returns what the operation declares
         out += _return_types(model)
+    if _has(generated, "classes"):  # API: the web API is designed, one route per controller operation (ADR 0032)
+        out += _routes(model)
     if _has(generated, "classes", "sequences"):  # coverage: behaviour is used somewhere
         for cid, c in model.classes.items():
             if c.operations and c.stereotype not in DATA_ONLY and not c.technical and cid not in in_sequences:
@@ -100,6 +102,47 @@ def check(model: ProjectModel, generated: list[str] | None = None, accepted: set
                 out.append(RuleFinding("COV-REQ", (rid,), f"{rid} {r.name} is realised by no design element"))
     accepted = accepted or set()
     return [f for f in out if f.key not in accepted]
+
+
+ROUTE = re.compile(r"^(GET|POST|PUT|PATCH|DELETE) (/[^\s]*)$", re.I)
+
+
+def route_key(route: str) -> str | None:
+    """"get /api/x/{id}" -> "GET /api/x/{}" (parameter names do not make two routes different); None if malformed."""
+    m = ROUTE.match((route or "").strip())
+    return f"{m.group(1).upper()} {re.sub(r'{[^}]*}', '{}', m.group(2).rstrip('/') or '/')}" if m else None
+
+
+def _routes(model: ProjectModel) -> list[RuleFinding]:
+    """API. In a design with routes (a web app), every public operation of a «controller» has one, written
+    "METHOD /path"; no route twice; every {parameter} in the path is a parameter of the operation."""
+    ctrl = [(cid, c) for cid, c in sorted(model.classes.items()) if c.stereotype == "controller"]
+    if not any(o.route for _, c in ctrl for o in c.operations):
+        return []  # no routes at all: not a web design (a CLI app's controllers have none)
+    out, seen = [], {}
+    for cid, c in ctrl:
+        for o in c.operations:
+            if o.visibility != "+":
+                continue
+            if not o.route:
+                out.append(RuleFinding("API", (cid, o.id), f"{c.name}.{o.name} has no route: every operation of a "
+                                       "controller in a web app needs one (\"METHOD /path\")"))
+                continue
+            key = route_key(o.route)
+            if key is None:
+                out.append(RuleFinding("API", (cid, o.id), f"{c.name}.{o.name}: route {o.route!r} is not "
+                                       "\"METHOD /path\" (GET, POST, PUT, PATCH or DELETE)"))
+                continue
+            if key in seen:
+                out.append(RuleFinding("API", (cid, o.id), f"{c.name}.{o.name}: route {key} is used twice (also by "
+                                       f"{seen[key]}); one route serves one operation"))
+            seen.setdefault(key, f"{c.name}.{o.name}")
+            names = {p.name for p in o.params}
+            for p in re.findall(r"{([^}]*)}", o.route):
+                if p not in names:
+                    out.append(RuleFinding("API", (cid, o.id), f"{c.name}.{o.name}: the route's {{{p}}} is not a "
+                                           "parameter of the operation"))
+    return out
 
 
 WORD = re.compile(r"[A-Za-z_]\w*")

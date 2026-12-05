@@ -131,6 +131,7 @@ class Operation(Strict):  # OP- (global, so sequence messages can reference them
     abstract: bool = False
     static: bool = False
     rule_refs: list[str] = []  # BR-…
+    route: str | None = None  # "GET /api/rooms": the HTTP route of a web controller's operation (ADR 0032)
 
 
 class DesignClass(Element):  # CLS-

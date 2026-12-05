@@ -151,8 +151,9 @@ class PythonAdapter:
         ret = self._type(model, o.returns, needs)
         deco = ["    @staticmethod"] if o.static else []
         rules = f" (rules: {', '.join(o.rule_refs)})" if o.rule_refs else ""
+        route = f" — route: {o.route}" if o.route else ""  # the designed web API (ADR 0032)
         return [*deco, f"    def {ident(o.name)}({', '.join(params)}) -> {ret}:  # trace: {o.id}",
-                docstring(f"{o.name}{rules}.", "        "),
+                docstring(f"{o.name}{rules}{route}.", "        "),
                 "        raise NotImplementedError"]
 
     def _is_exception(self, model: ProjectModel, cid: str, seen: frozenset = frozenset()) -> bool:
