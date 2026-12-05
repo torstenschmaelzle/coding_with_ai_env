@@ -4,7 +4,9 @@
 {% set ns = namespace(seqs=[], main=[]) %}
 {% for d in diagrams or [] %}{% if d[0].startswith("sequence:") %}{% set ns.seqs = ns.seqs + [d] %}{% else %}{% set ns.main = ns.main + [d] %}{% endif %}{% endfor %}
 {% set seqs, main = ns.seqs, ns.main %}
-{% if seqs and not (main|selectattr(0, "equalto", "use_case")|list) %}{% set main = [("use_case", "Scenarios", "Use cases")] + main %}{% endif %}
+{# the use cases (with their sequences) come last, after the logical, development and physical views #}
+{% set uc = main|selectattr(0, "equalto", "use_case")|list or ([("use_case", "Scenarios", "Use cases")] if seqs else []) %}
+{% set main = main|rejectattr(0, "equalto", "use_case")|list + uc %}
 {% set first = main[0][0] if main else none %}
 <div class="design" data-rid="{{ rid }}">
   <nav class="tabs">

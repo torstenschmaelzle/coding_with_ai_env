@@ -607,3 +607,14 @@ def test_sequence_diagrams_sit_under_the_use_case_tab(tmp_path):
     sub = re.search(r'<nav class="tabs sub" data-sub="uc".*?>(.*?)</nav>', html, re.S).group(1)
     assert "sequence%3A" not in main and "key=use_case" in main
     assert "key=use_case" in sub and "sequence%3A" in sub
+
+
+@pytest.mark.req("ENV-02", "ENV-21")
+def test_the_use_case_tab_comes_last_and_its_sequences_start_closed(tmp_path):
+    import re
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P2").text
+    keys = re.findall(r'diagram\?key=([^"&]+)"', re.search(r'<nav class="tabs">(.*?)</nav>', html, re.S).group(1))
+    assert keys[-1] == "use_case" and keys[0] != "use_case"
+    assert re.search(r'<nav class="tabs sub" data-sub="uc" hidden>', html), "the sequence row opens with its tab"
