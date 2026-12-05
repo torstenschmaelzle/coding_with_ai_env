@@ -566,3 +566,15 @@ def test_a_diagram_or_code_view_that_loads_itself_never_replaces_the_gate(tmp_pa
     m6, run6, _ = at_p6_gate(tmp_path / "p6")
     p6 = TestClient(create_app(m6)).get(f"/runs/{run6}/panel").text
     assert _loaders_without_own_target(p3) == [] and _loaders_without_own_target(p6) == []
+
+
+@pytest.mark.req("ENV-02", "ENV-23")
+def test_the_phase_bar_never_ticks_a_refinement_that_did_not_run():
+    """2026-12-05: room booking showed "P3 done" although the critic never ran (first-design ticket bug)."""
+    from types import SimpleNamespace
+    from env.ui.app import phase_nav
+    bar = lambda **v: {p["code"]: p for p in phase_nav(SimpleNamespace(status="waiting", values=v))}
+    skipped = bar(phase="P5", design_commit="a", code_commit="b")["P3"]
+    assert skipped["skipped"] and not skipped["done"] and skipped["browsable"]
+    ran = bar(phase="P5", design_commit="a", p3_done=True, code_commit="b")["P3"]
+    assert ran["done"] and not ran["skipped"]

@@ -6,14 +6,14 @@
   {% for p in phase_nav %}
     {% set c = cost.phases.get(p.code) if cost is defined else none %}
     <li>
-      <button type="button" class="phase{{ ' current' if p.current }}{{ ' done' if p.done }}{{ ' locked' if not p.browsable }}" data-phase="{{ p.code }}"
+      <button type="button" class="phase{{ ' current' if p.current }}{{ ' done' if p.done }}{{ ' skipped' if p.skipped }}{{ ' locked' if not p.browsable }}" data-phase="{{ p.code }}"
         {%- if p.current %} data-live aria-current="step" title="Back to the live {{ p.code }} view"
         {%- elif p.browsable %} hx-get="/runs/{{ view.run_id }}/phase/{{ p.code }}" hx-target="#browse" title="Look at what {{ p.code }} {{ p.label }} produced (read-only)"
         {%- else %} disabled title="Not reached yet"{% endif %}>
-        <span class="marker" aria-hidden="true">{% if p.done %}✓{% else %}{{ p.code[1:] }}{% endif %}</span>
+        <span class="marker" aria-hidden="true">{% if p.done %}✓{% elif p.skipped %}–{% else %}{{ p.code[1:] }}{% endif %}</span>
         <span class="pbody">
           <span class="pname">{{ p.code }} {{ p.label }}</span>
-          <span class="pstate">{% if p.current %}{{ "waiting for you" if view.status == "waiting" else "agents working" if view.status == "running" else "current" }}{% elif p.done %}done{% elif p.browsable %}tickets{% else %}not reached{% endif %}{% if c %} · <small class="cost" title="{{ c.title }}">{{ c.label }}</small>{% endif %}</span>
+          <span class="pstate">{% if p.current %}{{ "waiting for you" if view.status == "waiting" else "agents working" if view.status == "running" else "current" }}{% elif p.done %}done{% elif p.skipped %}skipped — not reviewed{% elif p.browsable %}tickets{% else %}not reached{% endif %}{% if c %} · <small class="cost" title="{{ c.title }}">{{ c.label }}</small>{% endif %}</span>
         </span>
       </button>
     </li>

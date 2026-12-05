@@ -73,8 +73,13 @@ def phase_nav(view) -> list[dict]:
     for code, label in PHASES:
         is_current = code == current and not (finished and code != "P7")
         done = bool((finished and code != "P7") or code < current or values.get(PHASE_DONE.get(code, "")))
+        # P3 is done only when its critique ran and was approved: a run that went past it without (no critic, or
+        # the first-design ticket bug of 2026-12-05) says "skipped" instead of a green tick
+        skipped = code == "P3" and done and not values.get("p3_done")
+        done = done and not skipped
         out.append({"code": code, "label": label, "current": is_current, "done": done and not is_current,
-                    "browsable": is_current or done or (code == "P7" and bool(values.get("deploy_commit")))})
+                    "skipped": skipped and not is_current,
+                    "browsable": is_current or done or skipped or (code == "P7" and bool(values.get("deploy_commit")))})
     return out
 
 

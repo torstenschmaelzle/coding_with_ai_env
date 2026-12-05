@@ -1462,8 +1462,18 @@ def build_p1_graph(deps: Deps, checkpointer):
                                 "state_machines", "sequences", "components", "nodes", "artifacts", "comm_paths")
                for eid in getattr(m, coll)]
         sha = _commit(state, store, "P2", ids, "design")
-        deps.events(state["run_id"]).log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)", kind="phase_approved")
-        return {"design_commit": sha, "phase": "P3", "design_feedback": "", "review_notes": {}}
+        log = deps.events(state["run_id"])
+        log.log("orchestrator", "P2", f"Design approved and committed ({sha[:7]}): {len(ids)} element(s)", kind="phase_approved")
+        upd: dict = {}
+        cid = state.get("ticket")
+        if cid and not state.get("design_commit") and not state.get("p3_ticket"):
+            # a change set inside the first design (e.g. a P2 finding fixed): done once P2 is approved. Left open,
+            # the rest of the first build ran as a later change: no P3 critique, P4 reviewing only marked files.
+            if cid in m.changes:
+                tickets.set_state(store, cid, "closed", "applied in the first design and approved in P2")
+            log.log("orchestrator", "P2", f"{cid} closed: part of the first design", kind="phase_approved")
+            upd = {"ticket": None, "ticket_stage": "", "code_suspect": {}, "test_suspect": {}}
+        return {**upd, "design_commit": sha, "phase": "P3", "design_feedback": "", "review_notes": {}}
 
     # ------------------------------------------------------------------ P4 code
     def code(state: EnvState) -> EnvState:

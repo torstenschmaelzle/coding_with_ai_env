@@ -260,3 +260,29 @@ def test_while_a_ticket_is_worked_the_design_gate_shows_no_warnings_from_the_fir
     assert gate_views({"design_views": views})[0]["warnings"], "the first design pass shows its warnings"
     assert gate_views({"design_views": views, "ticket": "CR-002"})[0]["warnings"] == [], "a ticket: not its warnings"
     assert views[0]["warnings"], "the stored views keep them"
+
+
+@pytest.mark.req("ENV-22", "ENV-23", "ENV-24", "C1")
+def test_a_change_set_in_the_first_design_does_not_skip_the_refinement(tmp_path):
+    """Room booking runs 2026-12-05 (and Jass-Tisch): a consistency finding fixed in P2 opened a design ticket; it
+    stayed open after P2, so the run went on as if it were a later change — P3 skipped its critique, and P4 showed
+    "Working on CR-001" with only marked files to review. A ticket of the first design is closed with P2."""
+    m, run, t = start(tmp_path, phases=("P1", "P2", "P3", "P4"), **{
+        "design.classes": [CLASSES, SPLIT], "design.check": [NONE], "design.domain": [DOMAIN],
+        "design.assess": [SPLIT_ASSESS], "design.sequences": [sequences_after("TurnLoop", "UC-002", AGAIN_TL)],
+        "design.deployment": [DEPLOYMENT, DEPLOY_3], "code.entrypoint": [ENTRY_SPLIT]})
+    view = to_last_p2_gate(m, run)
+    root = view.values["project_root"]
+    m.resume(run, {"action": "change_item", "item": "class",
+                   "feedback": "split GameService into GameService and TurnLoop"})
+    view = to_gate(m, run, "P2")
+    assert view.gate["ticket"]["id"] == "CR-001", "the change set is still one reviewable, revertable change"
+    approve_design(m, run, stop_at_p3=True)
+    view = to_gate(m, run, "P3")
+    assert [c["prompt"] for c in t.calls].count("design.critique") == 1, "the critic reviewed the design"
+    assert view.values.get("ticket") is None
+    assert ArtefactStore(root).load().changes["CR-001"].state == "closed"
+    m.resume(run, {"action": "approve"})
+    view = to_gate(m, run, "P4")
+    assert view.gate.get("ticket") is None, "P4 is the first code, not work on CR-001"
+    assert all(not i.get("mark") for i in view.gate["items"]), "every file is offered for review"
