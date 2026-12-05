@@ -109,3 +109,43 @@ def test_a_new_requirement_asked_for_in_p1_is_added_to_the_draft(tmp_path):
     view = to_gate(m, run, "P1")
     names = {i["title"] for i in view.gate["items"]}
     assert "Groups book rooms together" in names, "added to the requirements under review"
+
+
+@pytest.mark.req("ENV-60", "NFR-06")
+def test_a_change_set_with_new_criteria_on_two_requirements_applies(tmp_path):
+    """Live run 2026-12-05: two modified requirements with new criteria both used the handle $ac_3 and the run
+    stopped ("handle $ac_3 is defined twice")."""
+    from env.agents.requirements import ChangeSet, change_set_patch
+    m, run, _ = at(tmp_path, ("P1",), phases=("P1", "P2"))
+    view = to_gate(m, run, "P2")
+    store = ArtefactStore(view.values["project_root"])
+    model = store.load()
+    crit = [{"ref": None, "given": "g", "when": "w", "then": f"t{i}"} for i in range(4)]
+    req = {"name": "x", "description": "", "kind": "functional", "priority": "must", "nfr_category": None,
+           "flags": [], "acceptance": crit}
+    cs = ChangeSet.model_validate({"changes": [
+        {"action": "modify", "ref": "REQ-001", "reason": "a", "requirement": {**req, "name": "Book a room"}},
+        {"action": "modify", "ref": "REQ-002", "reason": "b", "requirement": {**req, "name": "Limit"}}],
+        "questions": [], "fundamental": False, "reason": ""})
+    patch, _, _ = change_set_patch(model, cs, "CR-009")
+    store.apply(patch)
+    after = store.load()
+    assert len(after.requirements["REQ-001"].acceptance) == len(after.requirements["REQ-002"].acceptance) == 4
+
+
+@pytest.mark.req("ENV-12", "ENV-60")
+def test_a_revision_that_drops_a_criterion_detaches_its_tests(tmp_path):
+    """Live runs 2026-12-03 / 2026-12-05: "TST-137 refers to AC-022, which does not exist" refused the revision."""
+    from env.agents.requirements import RevisedRequirement, requirement_patch
+    m, run, view, _ = deployed(tmp_path)
+    store = ArtefactStore(view.values["project_root"])
+    model = store.load()
+    tid, t = next((k, v) for k, v in model.tests.items() if "AC-002" in v.verifies)
+    rev = RevisedRequirement(name="Booking lasts at most 3 h", kind="functional",
+                             acceptance=[{"ref": None, "given": "a free room", "when": "a student books 4 h",
+                                          "then": "the booking is rejected"}])
+    patch, _ = requirement_patch(model, "REQ-002", rev, "drop AC-002")
+    store.apply(patch)  # raised PatchError before
+    after = store.load()
+    assert "AC-002" not in after.tests[tid].verifies and after.tests[tid].oracle_ref != "AC-002"
+    assert "REQ-002" in after.tests[tid].verifies, "still a test of its requirement"

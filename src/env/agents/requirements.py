@@ -267,7 +267,7 @@ def _others(model, rid: str) -> str:
 
 
 def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, provenance: str = "EDITED",
-                      agent: str = "developer") -> tuple[ModelPatch, list[str]]:
+                      agent: str = "developer", handle: str = "$ac_") -> tuple[ModelPatch, list[str]]:
     """One `update` of a requirement: kept criteria keep their AC- IDs, new ones get handles, the rest go."""
     old = model.requirements[rid]
     existing = {a.id for a in old.acceptance}
@@ -275,12 +275,25 @@ def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, pro
     for j, a in enumerate(rev.acceptance):
         if a.ref and a.ref not in existing:
             warnings.append(f"{rid}: criterion {a.ref} does not exist, added as a new one")
-        keep = a.ref if a.ref in existing else f"$ac_{j}"
+        keep = a.ref if a.ref in existing else f"{handle}{j}"  # unique per patch: one change set holds several
         acceptance.append({"id": keep, "given": a.given, "when": a.when, "then": a.then})
     fields = {"name": rev.name, "description": rev.description, "kind": rev.kind, "priority": rev.priority,
               "nfr_category": rev.nfr_category, "flags": list(rev.flags), "acceptance": acceptance}
+    ops = [ModelOp(op="update", kind="requirement", id=rid, fields=fields, reason=reason)]
+    # A criterion the revision drops is no test's oracle any more: its tests lose the link (they are suspect through
+    # the requirement anyway and are rewritten in P5). Live runs 2026-12-03 / 2026-12-05: "TST-137 refers to AC-022,
+    # which does not exist" refused every such revision — and with it the reconcile and the P7 change set.
+    dropped = existing - {x["id"] for x in acceptance}
+    for tid, t in model.tests.items():
+        if dropped & ({*t.verifies, t.oracle_ref} - {None}):
+            ops.append(ModelOp(op="update", kind="test_case", id=tid, reason=f"{', '.join(sorted(dropped))} dropped",
+                               fields={"verifies": [v for v in t.verifies if v not in dropped],
+                                       "oracle_ref": None if t.oracle_ref in dropped else t.oracle_ref}))
+    ops += [ModelOp(op="unlink", kind="trace", id=tr.source, reason="its criterion was dropped",
+                    fields={"target": tr.target, "type": tr.type})
+            for tr in model.traces if tr.target in dropped or tr.source in dropped]
     return ModelPatch(agent=agent, phase="P1", provenance=provenance, summary=f"{rid} {rev.name}",
-                      ops=[ModelOp(op="update", kind="requirement", id=rid, fields=fields, reason=reason)]), warnings
+                      ops=ops), warnings
 
 
 def form_to_revision(model, rid: str, form: dict) -> RevisedRequirement:
@@ -362,7 +375,8 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
         elif c.requirement is None:
             warnings.append(f"{c.action} {c.ref or ''}: no requirement given — ignored")
         elif c.action == "modify":
-            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent")
+            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent",
+                                         handle=f"$modac{n}_")  # live run 2026-12-05: two modifies, one $ac_3
             ops += patch.ops
             warnings += w
             marks[c.ref] = "changed"

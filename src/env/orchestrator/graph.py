@@ -2642,7 +2642,13 @@ def build_p1_graph(deps: Deps, checkpointer):
         if not patch.ops:
             tickets.set_state(store, cid, "open", "the assessment found no requirement to change: " + (cs.reason or "—"))
             return {"ticket_next": state.get("ticket_origin") or "p7_gate", "ticket": None}
-        applied = store.apply(patch)
+        try:
+            applied = store.apply(patch)
+        except PatchError as e:  # an invalid change set never stops the run (live run 2026-12-05): it goes back
+            tickets.set_state(store, cid, "open", f"the change set could not be applied: {e}")
+            log.log("orchestrator", "P1", f"{cid}: the change set could not be applied ({e}) — the ticket stays open; "
+                    "ask again or describe the change differently", level="error")
+            return {"ticket_next": state.get("ticket_origin") or "p7_gate", "ticket": None}
         marks = {applied.resolved.get(k, k): v for k, v in marks.items()}
         store.set_status([k for k, v in marks.items() if v != "removed"], "draft")
         seeds = sorted({c.id for c in applied.changes if c.kind != "trace"} | set(marks))
