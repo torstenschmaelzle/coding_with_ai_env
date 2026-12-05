@@ -194,6 +194,13 @@ def _guarded(name: str, fn):
     return node
 
 
+def _ticket_scoped(fn):
+    def node(state: EnvState):
+        with usage.scope(state.get("run_id"), state.get("ticket")):
+            return fn(state)
+    return node
+
+
 def _or_error(route):
     """Wrap a router: a failed LLM step goes to the error gate first."""
     return lambda s: "llm_error" if s.get("llm_error") else route(s)
@@ -872,8 +879,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         m = store.load()
         ids = [*m.requirements, *m.clarifications, *m.rules, *m.glossary]
         sha = _commit(state, store, "P1", ids, "requirements")
-        extra = _ticket_impact(state, store) if state.get("ticket") and state.get("ticket_stage") == "requirements" else {}
+        # the commit first, then the impact it causes: logged the other way round, a ticket's story read P2 → P1
         deps.events(state["run_id"]).log("orchestrator", "P1", f"Requirements approved and committed ({sha[:7]})", kind="phase_approved")
+        extra = _ticket_impact(state, store) if state.get("ticket") and state.get("ticket_stage") == "requirements" else {}
         return {**extra, "commit": sha, "phase": "P2"}
 
     def _commit(state: EnvState, store: ArtefactStore, gate: str, ids: list[str], message: str,
@@ -3032,7 +3040,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         upd = _propagate(state, store, seeds, f"{cid}")
         tickets.add_marks(store, cid, {}, impact=sorted(imp.elements) + [f"{CODE_DIR}/{f}" for f in files]
                           + [f"{TEST_DIR}/{m}" for m in mods], impact_summary=summary)
-        log.log("orchestrator", "P2", f"Impact of {cid}: {summary}" + (" — a fundamental change: the affected views "
+        log.log("orchestrator", "P1", f"Impact of {cid}: {summary}" + (" — a fundamental change: the affected views "
                 "are rebuilt" if t.fundamental else ""), kind="impact")
         return {**upd, "ticket_stage": "design"}
 
@@ -3323,6 +3331,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                 "repair_rounds": 0, "repairs": [], "p7_notice": ""}
 
     g = StateGraph(EnvState)
+    # every node (gates and commits too, not only the LLM work) runs in the scope of the ticket being worked on,
+    # so each event it logs carries the ticket's ID and the ticket's story in P7 is complete
+    _add_node = g.add_node
+    g.add_node = lambda name, fn: _add_node(name, _ticket_scoped(fn))
     guarded = ["clarify", "draft", "p1_apply"]  # work nodes that call an LLM: failures go to the llm_error gate
     nodes = [("clarify", clarify), ("ask", ask), ("draft", draft), ("draft_error", draft_error), ("gate", gate),
              ("p1_apply", p1_apply), ("commit_p1", commit_p1), ("rejected", rejected), ("llm_error", llm_error)]

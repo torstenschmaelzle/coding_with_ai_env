@@ -674,3 +674,25 @@ def test_an_impact_line_is_not_shown_as_a_warning():
          "msg": "Impact of update of Domain model: 3 approved element(s), 10 file(s)"}
     assert 'class="info"' in t.render(e=e) and 'class="warning"' not in t.render(e=e)
     assert 'class="warning"' in t.render(e={**e, "kind": "activity"}), "real warnings stay yellow"
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "C2")
+def test_a_requirement_ticket_tells_p1_then_p2_without_jumping_back(tmp_path):
+    """2026-12-05: a ticket's story read "P1 → P2 → P1 → P2": the impact was logged under P2 before the P1
+    commit line, so the requirements seemed to be visited twice."""
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    from env.orchestrator import tickets as tk
+    from env.artefacts.store import ArtefactStore
+    from env.ui.app import ticket_story
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    from tests.orchestrator.test_p2_flow import approve_through
+    approve_through(m, run, ("P1",))
+    m.wait(run)
+    t = next(r for r in tk.rows(ArtefactStore(m.view(run).values["project_root"])) if r["id"] == "CR-001")
+    phases = [s["phase"] for s in ticket_story(m.events(run), t)]
+    story = [e["msg"] for st in ticket_story(m.events(run), t) for e in st["events"]]
+    assert any(msg.startswith("Requirements approved and committed") for msg in story), "gates and commits count too"
+    assert phases.index("P2") > max(i for i, p in enumerate(phases) if p == "P1"), phases
