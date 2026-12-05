@@ -618,3 +618,13 @@ def test_the_use_case_tab_comes_last_and_its_sequences_start_closed(tmp_path):
     keys = re.findall(r'diagram\?key=([^"&]+)"', re.search(r'<nav class="tabs">(.*?)</nav>', html, re.S).group(1))
     assert keys[-1] == "use_case" and keys[0] != "use_case"
     assert re.search(r'<nav class="tabs sub" data-sub="uc" hidden>', html), "the sequence row opens with its tab"
+
+
+@pytest.mark.req("ENV-02")
+def test_script_and_style_urls_change_when_the_files_change(ui):
+    """2026-12-05: after a UI update the browser kept the old app.js; the new CSS hid the sequence row and the
+    old script could not open it."""
+    import re
+    m, c = ui
+    html = c.get("/").text
+    assert re.search(r'/static/app\.js\?v=\d+', html) and re.search(r'/static/app\.css\?v=\d+', html)

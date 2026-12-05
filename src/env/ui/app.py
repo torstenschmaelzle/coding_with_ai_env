@@ -155,6 +155,8 @@ def create_app(manager: RunManager) -> FastAPI:
     templates.env.filters["tracelinks"] = tracelinks
     templates.env.filters["ticket_state"] = ticket_state
     templates.env.filters["domid"] = domid
+    # cache busting: a changed app.js / app.css gets a new URL, so a plain reload never runs an old script
+    templates.env.globals["asset_v"] = lambda name: int((HERE / "static" / name).stat().st_mtime)
 
     def _app_context(view) -> dict:
         """What "Try the app" needs: the app's state and how to start it by hand from ANY folder — an absolute

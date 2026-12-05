@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{% block title %}TraceForge{% endblock %}</title>
-<link rel="stylesheet" href="/static/app.css">
+<link rel="stylesheet" href="/static/app.css?v={{ asset_v('app.css') }}">
 <script src="/static/htmx.min.js"></script>
 <script src="/static/htmx-sse.js"></script>
-<script src="/static/app.js" defer></script>
+<script src="/static/app.js?v={{ asset_v('app.js') }}" defer></script>
 </head>
 <body>
 <header class="top">
