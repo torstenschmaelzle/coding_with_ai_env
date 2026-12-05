@@ -16,7 +16,7 @@ def test_defaults_match_lab_setup(tmp_path, monkeypatch):
     for k in ("OPENROUTER_API_KEY", "LLM_MODEL", "OPENROUTER_BASE_URL", "LLM_MODE"):
         monkeypatch.delenv(k, raising=False)
     cfg = LLMConfig.from_env(tmp_path / "missing.env")
-    assert cfg.model == "deepseek/deepseek-v4.1-flash-1017"
+    assert cfg.model == "openrouter:tiered", "the lab key, effort per step (ADR 0004, 0029)"
     assert cfg.base_url == "https://openrouter.ai/api/v1"
     assert cfg.mode == "replay"
     with pytest.raises(MissingApiKey, match="OPENROUTER_API_KEY"):

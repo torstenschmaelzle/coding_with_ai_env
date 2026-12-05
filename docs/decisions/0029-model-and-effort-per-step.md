@@ -26,6 +26,11 @@ model menu) routes each call by agent and step (`env/llm/providers.py: TIERS`):
 | Requirements, tests | Sonnet 5.5 | medium | understanding the developer; following the criteria |
 | Requirement conflict check, JSON repair | Haiku 5.5 | — | short comparisons and syntax: many calls, no judgement |
 
+**"DeepSeek, tiered"** (`openrouter:tiered`, the default with the course's lab key) applies the same idea where
+only one model is allowed (ADR 0004): every call goes to DeepSeek V4.1 Flash, and the reasoning effort follows the
+step — high for design, critique, code, repair and the ChangeAnalyst; medium for requirements and tests; low for the
+requirement conflict check and JSON repairs (`DEEPSEEK_EFFORT`).
+
 The ledger records the model that answered each call, so cost per phase and ticket stays exact. "DeepSeek (lab
 key)" still runs everything on DeepSeek. The Anthropic output limit is 32k tokens per call (explicit 15-minute
 timeout, which the SDK requires for long non-streamed answers).

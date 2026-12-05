@@ -22,7 +22,7 @@ class Provider:
 
 
 PROVIDERS = {p.name: p for p in (
-    Provider("openrouter", "OPENROUTER_API_KEY", "deepseek/deepseek-v4.1-flash-1017", "https://openrouter.ai/api/v1"),
+    Provider("openrouter", "OPENROUTER_API_KEY", "openrouter:tiered", "https://openrouter.ai/api/v1"),
     Provider("anthropic", "ANTHROPIC_API_KEY", "anthropic:tiered"),
     Provider("openai", "OPENAI_API_KEY", "openai:gpt-5", "https://api.openai.com/v1"),
 )}
@@ -38,6 +38,7 @@ class Model:
 
 CATALOG = {m.name: m for m in (
     Model("deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash (lab key)", 0.02, 0.20),
+    Model("openrouter:tiered", "DeepSeek, tiered — reasoning effort by task (lab key)", 0.02, 0.20),
     Model("anthropic:tiered", "Claude, tiered — Opus · Sonnet · Haiku by task", 2.00, 10.00),
     Model("anthropic:claude-opus-5-5", "Claude Opus 5.5", 4.00, 20.00),
     Model("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", 2.00, 10.00),
@@ -90,13 +91,24 @@ TIERS: dict[str, tuple[str, str]] = {
 }
 TIER_DEFAULT = (SONNET, "medium")
 
+# The same idea on the course's lab key (ADR 0004: one model only): the effort follows the step instead of the model.
+DEEPSEEK, DEEPSEEK_TIERED = "deepseek/deepseek-v4.1-flash-1017", "openrouter:tiered"
+DEEPSEEK_EFFORT: dict[str, str] = {
+    "RequirementsAgent": "medium", "RequirementsAgent:requirements.check": "low",
+    "DesignAgent": "high", "DesignCritic": "high", "CodeAgent": "high", "TestAgent": "medium",
+    "RepairAgent": "high", "FailureAnalyst": "high", "ChangeAnalyst": "high", "json_repair": "low",
+}
+
 
 def route(model: str, agent: str, prompt: str) -> tuple[str, str | None]:
     """The model and reasoning one call uses: the tier table under the tiered profile, else (model, None) — None
     leaves the effort to the configuration."""
+    base = agent.split("/")[0]
+    if model == DEEPSEEK_TIERED:
+        key = "json_repair" if agent.endswith("/json_repair") else f"{base}:{prompt}"
+        return DEEPSEEK, DEEPSEEK_EFFORT.get(key) or DEEPSEEK_EFFORT.get(base) or "medium"
     if model != TIERED:
         return model, None
-    base = agent.split("/")[0]
     if agent.endswith("/json_repair"):
         return TIERS["json_repair"]
     return TIERS.get(f"{base}:{prompt}") or TIERS.get(base) or TIER_DEFAULT

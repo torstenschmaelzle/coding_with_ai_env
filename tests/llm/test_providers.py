@@ -35,10 +35,10 @@ def test_the_first_provider_with_a_key_decides_unless_a_model_is_named(monkeypat
     assert cfg.model == "anthropic:tiered" and cfg.provider == "anthropic", "the tiered profile (ADR 0029)"
     assert "sk-ant-secret" not in str(cfg) + repr(cfg) and "providers with a key: anthropic" in str(cfg)
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-lab")
-    assert LLMConfig.from_env(none).model == "deepseek/deepseek-v4.1-flash-1017", "the lab key comes first (ADR 0004)"
+    assert LLMConfig.from_env(none).model == "openrouter:tiered", "the lab key comes first (ADR 0004), tiered (0029)"
     monkeypatch.setenv("LLM_MODEL", "anthropic:claude-sonnet-5-5")
     assert LLMConfig.from_env(none).model == "anthropic:claude-sonnet-5-5"
-    assert default_model({}) == "deepseek/deepseek-v4.1-flash-1017"
+    assert default_model({}) == "openrouter:tiered"
 
 
 @pytest.mark.req("NFR-03", "NFR-04")
