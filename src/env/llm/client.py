@@ -17,6 +17,7 @@ never fails the step, it only withdraws the tools. Tool rounds are cached like a
 
 # implements: NFR-03, NFR-04, NFR-06, ENV-05
 
+import os
 import hashlib
 import json
 import re
@@ -115,7 +116,9 @@ class LLMClient:
             elif provider == "openai":
                 self._transports[provider] = OpenAITransport(PROVIDERS["openai"].base_url, key)
             else:
-                self._transports[provider] = OpenRouterTransport(self.config.base_url, key)
+                # a total limit per attempt; V4 Pro on "high" needs more than 180 s for a class diagram (2026-12-05)
+                deadline = float(os.environ.get("ENV_LLM_DEADLINE", "180"))
+                self._transports[provider] = OpenRouterTransport(self.config.base_url, key, deadline=deadline)
         return self._transports[provider]
 
     def use_model(self, model: str) -> None:
