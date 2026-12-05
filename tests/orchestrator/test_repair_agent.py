@@ -211,3 +211,23 @@ def test_a_bug_is_fixed_by_the_agent_and_its_regression_test_is_never_rewritten(
         "the regression test is the bug's definition: the agent's rewrite was put back"
     assert any("regression test of the bug" in e["msg"] for e in m.events(run))
     assert next(i for i in view.gate["items"] if i["key"] == "app/booking_service.py")["status"] == "pending"
+
+
+@pytest.mark.req("ENV-42")
+def test_the_drop_and_keep_buttons_work_through_the_web_ui(tmp_path, monkeypatch):
+    """Live run 2026-12-05: the buttons reached the run without the test ID ("That test is not set aside")."""
+    from fastapi.testclient import TestClient
+    from env.testing.runner import save_set_aside
+    from env.ui.app import create_app
+    m, run, view, _ = p5_with_agent(tmp_path, monkeypatch, FIX)
+    root = Path(view.values["project_root"])
+    save_set_aside(root, {"TST-002": {"criterion": "AC-002", "reason": "asserts an exact message", "name": "x",
+                                      "verifies": ["REQ-002"]}})
+    m.resume(run, {"action": "edit_item", "item": "test_req_002.py",
+                   "fields": {"content": (root / "04-tests/test_req_002.py").read_text()}})
+    to_gate(m, run, "P5")
+    ui = TestClient(create_app(m))
+    r = ui.post(f"/runs/{run}/resume", data={"action": "drop_set_aside", "item": "test_req_002.py", "test": "TST-002"})
+    assert r.status_code == 200
+    view = to_gate(m, run, "P5")
+    assert not set_aside(root) and "TST-002" not in (root / "04-tests/test_req_002.py").read_text()
