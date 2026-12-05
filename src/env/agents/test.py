@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from env.adapters.python import PythonAdapter, docstring
+from env.adapters.python import PythonAdapter, dedent_body, docstring
 from env.artefacts.model import ProjectModel
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
@@ -36,8 +36,9 @@ CHUNK = 8  # planned cases per call: keeps each answer small enough to stay comp
 # Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
 _STD = (r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess|"
         r"inspect|math|collections|itertools|functools|string|textwrap|importlib")
+_MOD = rf"(app(\.[a-z_][a-z0-9_]*)*|{_STD}|pytest)( as [A-Za-z_]\w*)?"  # `import app.x as y` is harmless too
 ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|{_STD}|unittest\.mock|fastapi\.testclient) "
-                            rf"import [\w, ()*]+|import ({_STD}|pytest)(, ({_STD}|pytest))*)$")
+                            rf"import [\w, ()*]+|import {_MOD}(, {_MOD})*)$")
 FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog", "client")
 
 
@@ -140,7 +141,7 @@ def check_names(body: str, imports: list[str]) -> tuple[list[str], list[str]]:
 
 
 def _indent(body: str) -> str:
-    lines = body.strip("\n").splitlines()
+    lines = dedent_body(body).splitlines()
     # the LLM may or may not indent; normalise to 4 spaces relative to the least indented line
     pad = min((len(l) - len(l.lstrip()) for l in lines if l.strip()), default=0)
     return "\n".join("    " + l[pad:] if l.strip() else "" for l in lines)

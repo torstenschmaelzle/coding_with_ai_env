@@ -70,6 +70,28 @@ MISSING = ["", "    @classmethod", "    def _missing_(cls, value):",
            "        return None"]
 
 
+
+def _parses(body: str) -> bool:
+    try:
+        ast.parse("def f():\n" + textwrap.indent(body, "    "))
+        return True
+    except SyntaxError:
+        return False
+
+
+def dedent_body(body: str) -> str:
+    """A function body from an LLM, dedented. Models often send the first line flush and the rest with the
+    indentation of the def they cut it from (room booking run 2026-12-05: tests dropped, a method left a stub);
+    when the plain dedent does not parse, the other lines are moved to the first line's level."""
+    text = textwrap.dedent(body).strip("\n")
+    lines = text.splitlines()
+    rest = [line for line in lines[1:] if line.strip()]
+    if not rest or lines[0][:1].isspace() or _parses(text):
+        return text
+    pad = min(len(line) - len(line.lstrip()) for line in rest)
+    fixed = "\n".join([lines[0], *(line[pad:] if line.strip() else "" for line in lines[1:])])
+    return fixed if _parses(fixed) else text
+
 class PythonAdapter:
     language = "python"
     package = "app"
@@ -308,7 +330,7 @@ class PythonAdapter:
         if keep_doc and len(fn.body) == 1:
             start = fn.body[0].end_lineno
         indent = " " * (fn.col_offset + 4)
-        new = textwrap.indent(textwrap.dedent(body).strip("\n"), indent).splitlines() or [f"{indent}pass"]
+        new = textwrap.indent(dedent_body(body), indent).splitlines() or [f"{indent}pass"]
         result = lines[:start] + new + lines[fn.end_lineno:]
         out = "\n".join(result) + "\n"
         ast.parse(out)  # never return broken code
@@ -334,7 +356,7 @@ class PythonAdapter:
             return self.replace_body(source, f"{class_name}.{name}", body)
         indent = " " * (cls.col_offset + 4)
         method = ["", f"{indent}{header}:",
-                  *textwrap.indent(textwrap.dedent(body).strip("\n") or "pass", indent + "    ").splitlines()]
+                  *textwrap.indent(dedent_body(body) or "pass", indent + "    ").splitlines()]
         lines = source.splitlines()
         out = "\n".join(lines[:cls.end_lineno] + method + lines[cls.end_lineno:]) + "\n"
         ast.parse(out)  # never return broken code

@@ -141,6 +141,25 @@ def test_fixtures_used_in_a_body_become_parameters():
     assert not ALLOWED_IMPORT.match("import requests") and not ALLOWED_IMPORT.match("from socket import socket")
 
 
+@pytest.mark.req("ENV-40")
+@pytest.mark.parametrize("line", ["import app.booking_service", "import app.booking_service as bs",
+                                  "import datetime as dt", "import app.booking as b, datetime as dt",
+                                  "from app.booking import Booking as B"])
+def test_module_and_aliased_imports_of_the_app_and_the_stdlib_are_allowed(line):
+    """Room booking run 2026-12-05 (DeepSeek): `import app.booking_service as bs` was dropped, and every test that
+    froze the clock with `monkeypatch.setattr(bs, "datetime", ...)` failed with a NameError."""
+    from env.agents.test import ALLOWED_IMPORT
+    assert ALLOWED_IMPORT.match(line)
+
+
+@pytest.mark.req("ENV-40")
+@pytest.mark.parametrize("line", ["import requests as r", "import appx", "import app_other.x", "import socket as s",
+                                  "import datetime as dt, requests"])
+def test_other_imports_stay_refused_with_or_without_an_alias(line):
+    from env.agents.test import ALLOWED_IMPORT
+    assert not ALLOWED_IMPORT.match(line)
+
+
 @pytest.mark.req("ENV-02", "ENV-40")
 def test_test_modules_are_reviewed_one_per_requirement(tmp_path):
     m, run, view, _ = at_p5_gate(tmp_path)

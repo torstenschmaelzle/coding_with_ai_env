@@ -17,7 +17,7 @@ from dataclasses import dataclass, field
 
 from pydantic import BaseModel
 
-from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, enum_member, ident, pascal, snake
+from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, dedent_body, enum_member, ident, pascal, snake
 
 CHANGE = ("This is a CHANGE of existing code: the skeleton below is the CURRENT code of the class, with its working "
           "method bodies. Return ONLY the methods that must change for the request (and the imports they need); "
@@ -239,7 +239,7 @@ class CodeAgent:
         keeps its `# trace: ATT-…` (drift detection and design ↔ code navigation need it): a trace the model left
         out goes back on the first top-level `self.<attr> = …`, and an attribute the body never sets is set from its
         parameter first. Live run 2026-12-02: rejecting such bodies put back `self.x = x` (None) — 66 tests failed."""
-        lines = textwrap.dedent(body).strip("\n").splitlines()
+        lines = dedent_body(body).splitlines()
         try:
             tree = ast.parse("\n".join(lines))
         except SyntaxError as e:
