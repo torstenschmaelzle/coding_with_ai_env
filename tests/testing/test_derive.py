@@ -219,3 +219,18 @@ def test_a_missing_file_is_a_normal_start_unless_the_branch_answers_with_an_erro
         Participant(id="P1", ref="ACT-001"), Participant(id="P2", ref="CLS-001")], messages=m)
     paths = sorted(tuple(x.id for x in msgs) for _, msgs in _paths(seq))
     assert paths == sorted([("F1", "L1", "R1"), ("F2", "L1", "R1"), ("F1", "L2", "R2")])
+
+
+@pytest.mark.req("ENV-40")
+def test_the_plan_keeps_every_acceptance_case_and_caps_the_rest_per_requirement(booking, monkeypatch):
+    """Room booking run 2026-12-05: 293 planned tests for 14 requirements; each extra one is another chance for a
+    test the code cannot pass. Every acceptance criterion keeps its case; the rest is capped (ENV_MAX_TESTS_PER_REQ)."""
+    m = booking
+    full = derive_test_plan(m)
+    monkeypatch.setenv("ENV_MAX_TESTS_PER_REQ", "1")
+    capped = derive_test_plan(m)
+    for rid, cases in capped.items():
+        acs = {a.id for a in m.requirements[rid].acceptance}
+        assert {c.oracle_ref for c in cases} >= acs, "every acceptance criterion keeps its case"
+        assert len(cases) <= max(1, len(acs))
+    assert sum(map(len, capped.values())) < sum(map(len, full.values()))

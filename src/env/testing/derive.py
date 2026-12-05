@@ -18,6 +18,7 @@ The TestAgent only fills in how to exercise the interface; it never sees the imp
 
 # implements: ENV-40
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -313,6 +314,12 @@ def derive_test_plan(model: ProjectModel, scope: set[str] | None = None, web_api
         plan[rid] = _requirement_cases(model, tr, rid)
     for c in _unit_cases(model, tr) + _scenario_cases(model, tr) + (_system_cases(model, tr, web_api) if web_api else []):
         plan[c.requirement].append(c)
+    cap = int(os.environ.get("ENV_MAX_TESTS_PER_REQ", "0") or 0)  # 0: no cap
+    if cap > 0:  # every acceptance criterion keeps its case; the extra cases fill up to the cap, in plan order
+        for rid, cases in plan.items():
+            acs = [c for c in cases if c.technique == "acceptance"]
+            extra = [c for c in cases if c.technique != "acceptance"][:max(0, cap - len(acs))]
+            plan[rid] = [c for c in cases if c in acs or c in extra]
     untested = [rid for rid, cases in plan.items() if not cases]
     out = TestPlan({rid: cases for rid, cases in plan.items() if cases and (scope is None or rid in scope)},
                    untested=[rid for rid in untested if scope is None or rid in scope])
