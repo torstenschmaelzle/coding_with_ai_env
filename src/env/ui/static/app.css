@@ -285,3 +285,5 @@ details.checker-notes ul { margin: 4px 0 0 18px; }
 .feed details.ev > summary { cursor: pointer; list-style: none; }
 .feed details.ev > summary::-webkit-details-marker { display: none; }
 .feed details.ev[open] > summary { display: none; }
+.tabs.sub { margin: -4px 0 12px; padding: 8px 10px; border-left: 3px solid var(--green); background: var(--green-soft); border-radius: 0 8px 8px 0; }
+.tabs.sub button { background: #fff; }
