@@ -147,13 +147,16 @@ def _routes(model: ProjectModel) -> list[RuleFinding]:
 
 WORD = re.compile(r"[A-Za-z_]\w*")
 ERROR = re.compile(r"(Error|Exception)$")
+# What a return arrow may say to be compared: a type or a variable ("Booking", "list[Room]", "page"). A sentence
+# ("error: Booking not found", "ValidationException: Booking duration …") names a class in its text, not a return.
+TYPE_LABEL = re.compile(r"^\s*[A-Za-z_][\w.]*(\[[\w., |]+\])?\s*$")
 
 
 def _return_types(model: ProjectModel) -> list[RuleFinding]:
     """L6. A return arrow answers the latest open call between the same two participants; when its label names a
     model type (a class or an enum), that type must be the one the called operation declares. A label that is a
-    variable ("page", "rejected") names no type, and one that names an error (…Error, …Exception) shows a raise;
-    neither is compared. One finding per operation and sequence."""
+    variable ("page", "rejected") names no type, one that names an error (…Error, …Exception) shows a raise, and a
+    sentence ("error: Booking not found") is text; none of them is compared. One finding per operation and sequence."""
     types = {c.name for c in model.classes.values()} | {e.name for e in model.enums.values()}
     types = {t for t in types if not ERROR.search(t)}  # a return arrow labelled with an error is a raise, not a value
     op_of = {o.id: (cid, o) for cid, c in model.classes.items() for o in c.operations}
@@ -164,6 +167,8 @@ def _return_types(model: ProjectModel) -> list[RuleFinding]:
             if msg.kind in ("sync", "async") and msg.op_ref in op_of:
                 calls.append((msg.source, msg.target, msg.op_ref))
             elif msg.kind == "return":
+                if not TYPE_LABEL.match(msg.args or ""):
+                    continue
                 call = next((c for c in reversed(calls) if (c[1], c[0]) == (msg.source, msg.target)), None)
                 said = set(WORD.findall(msg.args)) & types
                 if call and said:

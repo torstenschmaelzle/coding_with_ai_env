@@ -119,6 +119,11 @@ def test_l6_a_sequence_returns_what_the_class_diagram_declares():
     ("list[Expense]", "Expense", "list"),  # the declared collection of that type
     ("", None, None),                      # a plain return arrow of an operation that returns nothing
     ("ValidationError", "Expense", None),  # an error on the return arrow: the operation raises it
+    # room booking 2026-12-05: an error label whose message names a class is still a raise, not that class
+    ("ValidationException: PageView duration must be at most 2 hours", "Expense", "list"),
+    ("ValidationError: the PageView could not be built", "Expense", None),
+    ("error: PageView not found", "Expense", None),        # a sentence names no type
+    ("message: 'PageView cancelled'", "Expense", None),
 ])
 def test_l6_stays_quiet_when_the_return_agrees_or_names_no_type(answer, declared, collection):
     assert not [f for f in check(_returns_model(answer, declared, collection), ["classes", "sequences"])
