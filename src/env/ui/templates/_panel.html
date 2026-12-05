@@ -275,7 +275,7 @@
   </div>
   <footer class="actionbar">
     <div class="bar-main"><button class="primary" name="action" value="approve">Approve the design — generate the code</button>
-      {% if gate.findings %}<button class="secondary" name="action" value="apply">Apply the ticked findings</button>{% endif %}</div>
+      {% if gate.findings and "apply" in (gate.options or ["apply"]) %}<button class="secondary" name="action" value="apply">Apply the ticked findings</button>{% endif %}</div>
     <div class="bar-side"><button class="danger" name="action" value="reject">Reject</button></div>
   </footer>
 </form>

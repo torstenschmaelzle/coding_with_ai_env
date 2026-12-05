@@ -145,3 +145,38 @@ def test_every_call_of_a_run_is_booked_to_it_and_a_finding_to_its_ticket(tmp_pat
     cid = next(iter(ArtefactStore(view.values["project_root"]).load().changes))
     assert list(u["tickets"]) == [cid]
     assert u["tickets"][cid]["calls"] >= 2, "the change-set assessment and the class revision fix the ticket"
+
+
+NEW_ELSEWHERE = {"kind": "naming", "view": "classes", "elements": ["CLS-001"], "requirements": [],
+                 "why": "Room is a vague name", "suggestion": "Call it StudyRoom"}
+
+
+@pytest.mark.req("ENV-23", "NFR-06")
+def test_after_applying_the_next_round_only_verifies_what_was_applied(tmp_path):
+    """2026-12-05: a critic asked again finds something new every time. Round 2 gets the applied findings and
+    the elements they changed, and a new finding about anything else is left out by code."""
+    still_open = {**GOD_CLASS, "why": "cancel_booking still missing on BookingService"}
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, {"findings": [still_open, NEW_ELSEWHERE]}],
+                                       "design.assess": [ASSESS], "design.classes": [CLASSES, WITH_CANCEL]})
+    m.resume(run, {"action": "apply", "items": ["F1"]})
+    to_gate(m, run, "P2")
+    approve_design(m, run, stop_at_p3=True)
+    v = to_gate(m, run, "P3")
+    asked = [c for c in t.calls if c["prompt"] == "design.critique"][1]["messages"][1]["content"]
+    assert "Findings applied in the last round" in asked and "cancel_booking" in asked
+    assert "first round" not in asked.split("Findings applied in the last round")[1]
+    assert [f["why"] for f in v.gate["findings"] if f["source"] == "critic"] == [still_open["why"]], \
+        "the naming finding about another class is not part of verifying"
+
+
+@pytest.mark.req("ENV-23", "NFR-06")
+def test_the_refinement_ends_after_three_rounds(tmp_path):
+    rounds = [FINDINGS, FINDINGS, FINDINGS]
+    m, run, t, view = at_p3(tmp_path, {"design.critique": rounds, "design.assess": [ASSESS] * 3,
+                                       "design.classes": [CLASSES, WITH_CANCEL, CLASSES, WITH_CANCEL]})
+    for _ in range(2):
+        m.resume(run, {"action": "apply", "items": ["F1"]})
+        to_gate(m, run, "P2")
+        approve_design(m, run, stop_at_p3=True)
+        v = to_gate(m, run, "P3")
+    assert v.gate["round"] == 3 and "apply" not in v.gate["options"] and "approve" in v.gate["options"]

@@ -46,8 +46,8 @@ class DesignCritic:
     def __init__(self, llm: LLMClient):
         self.llm = llm
 
-    def critique(self, model: ProjectModel, rule_findings: list[str], tools=None
-                 ) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
+    def critique(self, model: ProjectModel, rule_findings: list[str], tools=None, applied: list[dict] | None = None,
+                 touched: list[str] | None = None) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
         """The critic's findings, cleaned by code: unknown IDs dropped (and reported), unknown views emptied,
         duplicates removed, at most MAX_FINDINGS. `tools` is an env.tools.ToolContext (ADR 0018)."""
         from env.agents.registry import toolbox
@@ -57,7 +57,11 @@ class DesignCritic:
         reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
         r = self.llm.call(self.name, load_prompt("design.critique"), {
             "requirements": reqs, "design": _design_text(model),
-            "rule_findings": "\n".join(f"- {f}" for f in rule_findings) or "(none)"},
+            "rule_findings": "\n".join(f"- {f}" for f in rule_findings) or "(none)",
+            "applied": "\n".join(f"- {f.get('kind')}: {f.get('why')} → {f.get('suggestion') or '(no suggestion)'} "
+                                 f"(about {', '.join((f.get('elements') or []) + (f.get('requirements') or []))})"
+                                 for f in applied or []) or "(none — this is the first round)",
+            "touched": ", ".join(touched or []) or "(none)"},
             Critique, phase=self.phase, tools=box, max_rounds=rounds)
         own = owners(model)
         known, warnings, out, seen = set(own), [], [], set()
@@ -81,6 +85,13 @@ class DesignCritic:
                 continue
             seen.add(sig)
             out.append(f)
+        if applied:  # a verifying round: only what the applied findings and their changes are about (enforced)
+            scope = set(touched or []) | {i for f in applied for i in (f.get("elements") or []) + (f.get("requirements") or [])}
+            beyond = [f for f in out if not (set(f.elements) | set(f.requirements)) & scope]
+            if beyond:
+                warnings.append(f"{len(beyond)} new finding(s) outside the applied changes left out: a verifying "
+                                "round only checks what was applied")
+            out = [f for f in out if f not in beyond]
         if len(out) > MAX_FINDINGS:
             warnings.append(f"{len(out) - MAX_FINDINGS} finding(s) beyond the first {MAX_FINDINGS} dropped")
         return out[:MAX_FINDINGS], warnings, r

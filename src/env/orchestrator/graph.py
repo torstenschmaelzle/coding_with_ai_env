@@ -60,6 +60,7 @@ MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR
 MAX_REPAIR_ROUNDS = 4  # P6: automatic repair rounds per series, then the developer decides (ADR 0026, NFR-06)
 MAX_TEST_REPAIR_ROUNDS = 4  # P5: automatic repair rounds before the test gate (ADR 0026, NFR-06)
 MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
+MAX_P3_ROUNDS = 3  # P3: critique rounds; round 1 reviews the design, later rounds only verify what was applied
 REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good
 CODE_DIR = "03-code"  # artefact catalogue A15
 
@@ -129,6 +130,8 @@ class EnvState(TypedDict, total=False):
     ticket_origin: str  # the gate a change set came from (p7_gate | design_gate): where a no-op goes back
     p3_findings: list[dict]  # P3 (ADR 0020): the current critique, each {key, source, kind, view, elements, …}
     p3_round: int  # P3 rounds so far (a round = one critique; applying findings starts the next)
+    p3_applied: list[dict]  # the findings applied in the last round: the next round only verifies them
+    p3_touched: list[str]  # element IDs the last applied round changed
     p3_done: bool  # the developer approved P3: later design changes (tickets, change requests) skip the critique
     p3_ticket: str | None  # the design ticket that applies ticked findings; closed when P2 approves it
     p3_notice: str  # shown at the P3 gate (e.g. nothing ticked)
@@ -2923,11 +2926,14 @@ def build_p1_graph(deps: Deps, checkpointer):
         model, generated = store.load(), state.get("design_generated") or []
         rules = _findings(model, generated)
         rnd = (state.get("p3_round") or 0) + 1
-        log.log(deps.critic.name, "P3", f"Critique round {rnd}: {len(rules)} rule finding(s); the critic reviews the "
-                "whole design", kind="phase_started")
+        applied = state.get("p3_applied") or [] if rnd > 1 else []
+        log.log(deps.critic.name, "P3", f"Critique round {rnd}: {len(rules)} rule finding(s); " + (
+                f"the critic verifies the {len(applied)} applied finding(s)" if applied else
+                "the critic reviews the whole design"), kind="phase_started")
         found, warnings, r = _with_retry(state, deps, "critique the design", lambda: deps.critic.critique(
             model, [f"{f.rule} {'+'.join(f.ids)}: {f.message}" for f in rules],
-            tools=ToolContext(state["project_root"])), agent=deps.critic.name, phase="P3")
+            tools=ToolContext(state["project_root"]), applied=applied, touched=state.get("p3_touched") or []),
+            agent=deps.critic.name, phase="P3")
         _log_tools(log, deps.critic.name, "P3", r)
         for w in warnings:
             log.log(deps.critic.name, "P3", w, level="warning")
@@ -2945,15 +2951,20 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def p3_gate(state: EnvState) -> EnvState:
         """P3 gate: the findings of this round; tick some and apply them, or approve the design as it is."""
-        reply = interrupt({"gate": "P3", "phase": "P3", "round": state.get("p3_round") or 1,
-                           "findings": state.get("p3_findings") or [], "notice": state.get("p3_notice") or "",
-                           "options": ["apply", "approve", "reject", *(["change_earlier"] if deps.change else [])]})
+        rnd = state.get("p3_round") or 1
+        last = rnd >= MAX_P3_ROUNDS  # the last round: what is still open is approved as it is or taken up later
+        reply = interrupt({"gate": "P3", "phase": "P3", "round": rnd, "max_rounds": MAX_P3_ROUNDS,
+                           "findings": state.get("p3_findings") or [], "notice": state.get("p3_notice") or (
+                               f"Round {rnd} of {MAX_P3_ROUNDS}: approve the design, or open a ticket in P7 for "
+                               "what is still open." if last and state.get("p3_findings") else ""),
+                           "options": [*([] if last else ["apply"]), "approve", "reject",
+                                       *(["change_earlier"] if deps.change else [])]})
         action = reply.get("action")
         if action == "reject":
             return {"outcome": "rejected", "p3_next": "rejected"}
         if action == "change_earlier":  # ask for a change: the ChangeAnalyst decides where it starts (ADR 0030)
             return {"review_action": {**reply, "origin": "p3_gate"}, "p3_next": "change_request"}
-        if action == "apply":
+        if action == "apply" and not last:
             return {"review_action": reply, "p3_next": "apply"}
         deps.events(state["run_id"]).log("developer", "P3", f"Design approved after {state.get('p3_round') or 1} "
                                          "critique round(s)", kind="phase_approved")
@@ -3002,8 +3013,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": None, "p3_next": "gate",
                     "p3_notice": "The DesignAgent changed nothing for these findings — say in the comment what to "
                                  "change and apply again, or approve the design."}
+        touched = sorted({c.id for c in changes} | set(store.load().changes[cid].marks))
         return {**upd, "ticket": cid, "phase": "P2", "p3_ticket": cid, "review_action": None, "design_next": "",
-                "outcome": "", "p3_next": "design_gate"}
+                "outcome": "", "p3_next": "design_gate", "p3_applied": picked, "p3_touched": touched}
 
     def design_ticket(state: EnvState) -> EnvState:
         """A P7 design ticket without a target (ADR 0017): the DesignAgent decides which views change, as a design
