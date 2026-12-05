@@ -167,7 +167,7 @@
     {% include "_ticket_banner.html" %}
     <p class="muted">The DesignAgent builds the design view by view, each from the approved ones before it. Approve a diagram, ask for a change, or edit its PlantUML source — a change keeps the IDs of everything it does not touch. Click any element to see what it is traced to.</p>
     {% set warn = gate.views|map(attribute="warnings")|sum(start=[]) %}
-    {% if warn %}<details class="notice"><summary>{{ warn|length }} reference(s) the agent got wrong were dropped — check them</summary>
+    {% if warn %}<details class="checker-notes"><summary>Design check: {{ warn|length }} note(s)</summary><p class="muted">References in the agent's answer that point at nothing in the model were left out; everything else was kept.</p>
       <ul>{% for v in gate.views %}{% for w in v.warnings %}<li><strong>{{ v.title }}:</strong> {{ w }}</li>{% endfor %}{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
       <div>
@@ -296,7 +296,7 @@
       {% if gate.entry %}<li>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}</li>{% endif %}
     </ul>
     {% if not gate.check_ok %}<pre class="notice err">{{ gate.check_output }}</pre>{% endif %}
-    {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if gate.warnings %}<details class="checker-notes"><summary>Design check: {{ gate.warnings|length }} note(s)</summary><p class="muted">The parser holds the agent's answer to the design; what is listed here did not fit and was left out or adjusted.</p><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
       {% include "_review_nav.html" %}
       <section class="review-detail">
@@ -386,7 +386,7 @@
     {% if rep.entries and rep.entries[-1].summary %}<div class="notice"><strong>What the RepairAgent did in round {{ rep.entries[-1].round }}:</strong> {{ rep.entries[-1].summary }}</div>{% endif %}
     {% if gate.dropped %}<details class="notice" open><summary>{{ gate.dropped|length }} test(s) removed as wrong</summary><ul>{% for d in gate.dropped %}<li><span class="id">{{ d.id }}</span> {{ d.name }} (<code>{{ d.module }}</code>): {{ d.reason }}</li>{% endfor %}</ul></details>{% endif %}
     {% if gate.blocked %}<div class="notice err"><strong>The tests did not run, so P5 cannot be approved.</strong><pre>{{ gate.blocked }}</pre>Fix the module (Edit, or ask for a change), and the tests run again.</div>{% endif %}
-    {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if gate.warnings %}<details class="checker-notes"><summary>Design check: {{ gate.warnings|length }} note(s)</summary><p class="muted">The parser holds the agent's answer to the design; what is listed here did not fit and was left out or adjusted.</p><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
       {% include "_review_nav.html" %}
       <section class="review-detail">

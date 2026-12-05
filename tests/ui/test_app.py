@@ -578,3 +578,18 @@ def test_the_phase_bar_never_ticks_a_refinement_that_did_not_run():
     assert skipped["skipped"] and not skipped["done"] and skipped["browsable"]
     ran = bar(phase="P5", design_commit="a", p3_done=True, code_commit="b")["P3"]
     assert ran["done"] and not ran["skipped"]
+
+
+@pytest.mark.req("ENV-02", "ENV-04", "C5")
+def test_long_lists_show_one_line_per_item_and_open_on_click(tmp_path):
+    """2026-12-05 review: requirements and tests were one long page. Each is a fold with its title; a requirement
+    opens with its traces, a test fold with its tests; the seeded-fault box is gone."""
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    c = TestClient(create_app(m))
+    p1 = c.get(f"/runs/{run}/phase/P1").text
+    assert '<details class="fold req-fold" id="REQ-001">' in p1 and "/element/REQ-001?compact=1" in p1
+    traces = c.get(f"/runs/{run}/element/REQ-001?compact=1").text
+    assert "Traces down" not in traces and "<li" in traces, "only the trace list, no repeated heading"
+    p5 = c.get(f"/runs/{run}/panel").text
+    assert 'class="test-folds"' in p5 and "seeded faults" not in p5

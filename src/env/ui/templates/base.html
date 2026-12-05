@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>{% block title %}SE Environment{% endblock %}</title>
+<title>{% block title %}TraceForge{% endblock %}</title>
 <link rel="stylesheet" href="/static/app.css">
 <script src="/static/htmx.min.js"></script>
 <script src="/static/htmx-sse.js"></script>
@@ -11,7 +11,7 @@
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>SE Environment</a>
+  <a class="brand" href="/"><span class="logo" aria-hidden="true"></span>TraceForge<span class="tagline">AI-assisted software engineering</span></a>
   <form class="budget" method="post" action="/llm/model" title="The model every following agent call uses (ADR 0024). Only models whose provider has an API key are offered.">
     <input type="hidden" name="back" value="{{ request.url.path if request is defined else '/' }}">
     <select name="model" onchange="this.form.submit()" aria-label="LLM model">

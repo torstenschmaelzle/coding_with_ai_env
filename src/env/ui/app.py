@@ -149,7 +149,7 @@ def highlight(path: str, text: str) -> list[Markup]:
 
 
 def create_app(manager: RunManager) -> FastAPI:
-    app = FastAPI(title="AI-assisted SE environment")
+    app = FastAPI(title="TraceForge — AI-assisted software engineering")
     app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
     templates = Jinja2Templates(directory=HERE / "templates")
     templates.env.filters["tracelinks"] = tracelinks
@@ -375,7 +375,7 @@ def create_app(manager: RunManager) -> FastAPI:
         return templates.TemplateResponse(request, "_code.html", {"path": path, "lines": lines, "rid": run_id})
 
     @app.get("/runs/{run_id}/element/{eid}", response_class=HTMLResponse)
-    def element(request: Request, run_id: str, eid: str):
+    def element(request: Request, run_id: str, eid: str, compact: bool = False):
         """C5 navigation: what an element is and what it is traced to, up (towards requirements) and down."""
         view = run_or_404(run_id)
         model = ArtefactStore(view.values["project_root"]).load()
@@ -403,7 +403,8 @@ def create_app(manager: RunManager) -> FastAPI:
                         if hasattr(item, "id"):  # domain concepts have plain-text attributes
                             names[item.id] = f"{el.name}.{item.name}"
         return templates.TemplateResponse(request, "_element.html", {
-            "eid": eid, "kind": found[0], "el": found[1], "up": up, "down": down, "names": names, "rid": run_id})
+            "eid": eid, "kind": found[0], "el": found[1], "up": up, "down": down, "names": names, "rid": run_id,
+                                                                    "compact": compact})
 
     @app.get("/runs/{run_id}/stream")
     async def stream(request: Request, run_id: str, once: int = 0):

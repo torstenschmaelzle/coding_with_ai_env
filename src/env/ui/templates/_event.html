@@ -1,1 +1,5 @@
-<li class="{{ e.level }}"><span class="who">{{ e.agent }}</span> <span class="muted">{{ e.phase }} · {{ e.ts[11:19] }}</span><br>{{ e.msg }}{% if e.tokens %} <span class="muted">· {{ e.tokens }} tok{% if e.cached %}, replayed{% endif %}</span>{% endif %}</li>
+{# One activity line: the first sentence; a longer message opens on click. #}
+{% set first = e.msg.split("\n")[0] %}{% set short = first if first|length <= 120 else first[:117] ~ "…" %}
+<li class="{{ e.level }}"><span class="who">{{ e.agent }}</span> <span class="muted">{{ e.phase }} · {{ e.ts[11:19] }}</span>
+{%- if short != e.msg %}<details class="ev"><summary>{{ short }}</summary>{{ e.msg }}</details>{% else %}<br>{{ e.msg }}{% endif %}
+{%- if e.tokens %} <span class="muted">· {{ e.tokens }} tok{% if e.cached %}, replayed{% endif %}</span>{% endif %}</li>

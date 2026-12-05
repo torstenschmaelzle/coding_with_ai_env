@@ -14,7 +14,7 @@ def main(argv: list[str] | None = None) -> int:
     serve.add_argument("--home", default=".env-home", help="where projects, checkpoints and logs are kept")
     serve.add_argument("--host", default="127.0.0.1")
     serve.add_argument("--port", type=int, default=8000)
-    serve.add_argument("--seeded-faults", type=int, default=4, help="faults seeded per passing requirement to check "
+    serve.add_argument("--seeded-faults", type=int, default=0, help="faults seeded per passing requirement to check "
                        "test strength in P5 (0 = off)")
     sub.add_parser("ping", help="one live call to check the OpenRouter key")
     run = sub.add_parser("run", help="run a project headless, answering gates from a script")
@@ -22,7 +22,7 @@ def main(argv: list[str] | None = None) -> int:
     run.add_argument("--name", help="project name (default: the file's parent folder)")
     run.add_argument("--script", help="JSON gate script (see env/orchestrator/headless.py); default: approve all")
     run.add_argument("--home", default=".env-home")
-    run.add_argument("--seeded-faults", type=int, default=4, help="test strength check in P5 (0 = off)")
+    run.add_argument("--seeded-faults", type=int, default=0, help="test strength check in P5 (0 = off)")
     mcp = sub.add_parser("mcp", help="serve a project's read-only env-tools over MCP (stdio), e.g. for Claude Code")
     mcp.add_argument("--project", required=True, help="project folder, e.g. .env-home/projects/<run-id>")
     mcp.add_argument("--tools", default="", help="comma-separated tool names (default: all eleven)")

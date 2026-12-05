@@ -2,15 +2,18 @@
    `readonly` (a browsed P1): the card only shows the requirement. #}
 {% set item = (items or [])|selectattr("key", "equalto", r.id)|first if not readonly else none %}
 {% set cs = (gate.conflicts or {}).get(r.id, []) if not readonly else [] %}
+{% if readonly %}<details class="fold req-fold" id="{{ r.id }}"><summary><span class="id">{{ r.id }}</span> <strong>{{ r.name }}</strong>
+  <span class="chip">{{ r.priority }}</span>{% if r.status %} <span class="chip st-{{ r.status }}">{{ r.status }}</span>{% endif %}
+  <span class="muted">· {{ r.acceptance|length }} criteria</span></summary>{% endif %}
 <article class="review-card" data-item="{{ r.id }}"{% if r.id != focus and not readonly %} hidden{% endif %}>
-  <header>
+  {% if not readonly %}<header>
     <span class="id">{{ r.id }}</span>
     <span class="chip">{{ r.kind|replace("_", "-") }}</span> <span class="chip">{{ r.priority }}</span>
     {% for f in r.flags %}<span class="chip flag {{ f }}">{{ f }}</span>{% endfor %}
     {% if item %}<span class="chip st-{{ item.status }}">{{ item.status }}</span>{% elif r.status %}<span class="chip st-{{ r.status }}">{{ r.status }}</span>{% endif %}
     {% if item and item.mark %}<span class="chip mark mark-{{ item.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ item.mark }}</span>{% endif %}
   </header>
-  <h3 class="card-title">{{ r.name }}</h3>
+  <h3 class="card-title">{{ r.name }}</h3>{% endif %}
   {% if r.description %}<p>{{ r.description }}</p>{% endif %}
   {% if "adapted" in r.flags %}<div class="notice adapted"><strong>Adapted to what this environment can build.</strong>
     You asked for something outside the platform (Python web app or CLI, tested with pytest); this requirement
@@ -85,4 +88,7 @@
       <button type="button" data-toggle="edit-{{ r.id }}" class="quiet">Cancel</button></div>
   </form>
   {% endif %}
+  {% if readonly %}<h4>Traces</h4>
+  <div class="req-traces" hx-get="/runs/{{ rid }}/element/{{ r.id }}?compact=1" hx-trigger="intersect once"><span class="muted">Loading the traces…</span></div>{% endif %}
 </article>
+{% if readonly %}</details>{% endif %}

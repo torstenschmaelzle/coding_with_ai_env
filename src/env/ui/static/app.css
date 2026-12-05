@@ -265,3 +265,23 @@ textarea.source { font-family: var(--mono); font-size: 12.5px; min-height: 280px
   .review, .split, .grid { grid-template-columns: 1fr; }
   .review-nav { position: static; max-height: none; }
 }
+
+/* Fold: a long list shows one line per item; a click opens it (requirements, tests, tickets, activity). */
+header.top .tagline { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); }
+details.fold { border: 1px solid var(--line); border-radius: 10px; background: #fff; margin: 0 0 8px; }
+details.fold > summary { cursor: pointer; padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--muted); width: 10px; transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+details.fold > :not(summary) { margin: 10px 14px; }
+details.fold > .review-card, details.fold > .ticket { border: 0; box-shadow: none; margin: 0; }
+details.fold.req-fail > summary, details.fold.req-partial > summary { background: #fff7ed; border-radius: 10px 10px 0 0; }
+.req-traces h3 { font-size: 14px; }
+details.checker-notes { font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
+details.checker-notes > summary { cursor: pointer; }
+details.checker-notes ul { margin: 4px 0 0 18px; }
+.feed details.ev { display: block; margin-top: 2px; }
+.feed details.ev > summary { cursor: pointer; list-style: none; }
+.feed details.ev > summary::-webkit-details-marker { display: none; }
+.feed details.ev[open] > summary { display: none; }
