@@ -29,7 +29,7 @@ same bugs. The difference is the shape of the repair, not mainly the model:
    list and what earlier rounds did — and tools:
    `list_files`, `read_file`, `write_file` (03-code/ and 04-tests/ only, Python must parse), `run_tests` (as the
    orchestrator runs them: separate process, no secrets, 50 s), `set_aside_test`, plus `read_element`,
-   `locate_symbol`, `query_trace`. Limits: 40 tool rounds, 600k tokens, 15 minutes per session; the round caps and
+   `locate_symbol`, `query_trace`. Limits: $5 per session (priced per model, so a cheap model gets more rounds; replayed calls cost nothing), 30 minutes, 150 tool rounds as a safety net; the round caps and
    stop rules of ADR 0026 stay.
 2. **Code still checks the result** after each session:
    - a test function it removed without setting it aside comes back (its file is restored from the snapshot);

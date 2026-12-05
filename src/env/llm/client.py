@@ -189,16 +189,22 @@ class LLMClient:
 
     def _tool_rounds(self, agent: str, phase: str, prompt: Prompt, messages: list[dict], schema: type[BaseModel],
                      box: "Toolbox", max_rounds: int, keys: list[str], budget: int | None = None,
-                     timeout: float | None = None):
+                     timeout: float | None = None, usd_budget: float | None = None):
         """Run tool rounds; returns (messages for the final answer, a valid answer if the model already gave one,
         rounds, prompt tokens, completion tokens, all cached?, stop reason)."""
         hint = TOOL_HINT.format(rounds=max_rounds)
         messages = [{**messages[0], "content": messages[0]["content"] + "\n\n" + hint}, *messages[1:]]
         specs, rounds, pt, ct, cached, start = box.specs(), 0, 0, 0, True, time.monotonic()
         spent = 0.0  # the budget counts a prompt-cache read like its price (ADR 0028)
+        dollars = 0.0  # a USD budget replaces the token cap: a cheap model gets more rounds for the same money
+        price = self.config.price(self._route(agent, prompt.name)[0])
         stop = "round_cap"
         while rounds < max_rounds:
-            if spent >= (budget or self.config.tool_token_budget):
+            if usd_budget is not None:
+                if dollars >= usd_budget:
+                    stop = "budget"
+                    break
+            elif spent >= (budget or self.config.tool_token_budget):
                 stop = "token_budget"
                 break
             if time.monotonic() - start >= (timeout or self.config.tool_timeout):
@@ -207,6 +213,8 @@ class LLMClient:
             c, hit = self._send(agent, phase, prompt, messages, schema, keys, tools=specs)
             rounds, pt, ct, cached = rounds + 1, pt + c.prompt_tokens, ct + c.completion_tokens, cached and hit
             spent += usage.weighted(c.prompt_tokens, c.completion_tokens, c.cache_read_tokens)
+            if not hit:  # a replayed round was paid for when it was recorded
+                dollars += usage.usd(c.prompt_tokens, c.completion_tokens, *price, cache_read=c.cache_read_tokens)
             if not c.tool_calls:
                 stop = "answered"
                 try:  # the model may already have answered with the JSON: no extra call needed
@@ -226,8 +234,9 @@ class LLMClient:
 
     def call(self, agent: str, prompt: Prompt, slices: dict, schema: type[T], phase: str = "",
              tools: "Toolbox | None" = None, max_rounds: int = 0, token_budget: int | None = None,
-             timeout: float | None = None) -> LLMResult[T]:
-        """`token_budget` / `timeout`: the tool loop's limits for this step, if not the config's (ADR 0028)."""
+             timeout: float | None = None, usd_budget: float | None = None) -> LLMResult[T]:
+        """`token_budget` / `timeout`: the tool loop's limits for this step, if not the config's (ADR 0028);
+        `usd_budget`: a limit in dollars for the whole session instead of the token cap."""
         keys: list[str] = []  # the call, its tool rounds and its repairs: replayed together, or forgotten together
         extra: dict = {}
         use_tools = tools is not None and tools.allowed and max_rounds > 0 and self._supports_tools()
@@ -238,7 +247,7 @@ class LLMClient:
             try:
                 messages, answer, rounds, tpt, tct, tcached, stop = self._tool_rounds(
                     agent, phase, prompt, prompt.messages(slices), schema, tools, max_rounds, keys, token_budget,
-                    timeout)
+                    timeout, usd_budget)
             finally:
                 tools.close()  # the final answer needs no tools: stop the env-tools server now
             extra = {"rounds": rounds, "tool_calls": list(tools.calls),

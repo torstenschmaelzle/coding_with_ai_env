@@ -24,6 +24,7 @@ class ToolStep:
     max_rounds: int = DEFAULT_MAX_ROUNDS
     token_budget: int | None = None  # None: the config's tool_token_budget
     timeout: float | None = None  # None: the config's tool_timeout
+    usd_budget: float | None = None  # a dollar limit for the whole session; replaces the token budget
 
 
 @dataclass(frozen=True)
@@ -140,8 +141,8 @@ REGISTRY: dict[str, AgentSpec] = {
         prompts=("repair.session",),
         steps=(("repair", ToolStep(("list_files", "read_file", "write_file", "run_tests", "set_aside_test",
                                     "read_element", "locate_symbol", "query_trace"),
-                                   max_rounds=40, token_budget=600_000, timeout=900.0)),),
-        loop_cap="one session per repair round: ≤ 40 tool rounds, 600k tokens, 15 min; rounds as in ADR 0026",
+                                   max_rounds=150, usd_budget=5.0, timeout=1800.0)),),
+        loop_cap="one session per repair round: ≤ $5, 30 min, 150 tool rounds as a safety net; rounds as in ADR 0026",
     ),
 }
 

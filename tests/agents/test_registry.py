@@ -28,7 +28,8 @@ def test_generation_steps_get_no_tools_and_every_granted_tool_exists():
         for _, step in spec.steps:
             writes = {t for t in step.tools if TOOLS[t].writes}
             if spec.name == "RepairAgent":  # the one step that works like a developer at a terminal (ADR 0028)
-                assert writes == {"write_file", "set_aside_test"} and step.max_rounds <= 40 and step.timeout
+                assert writes == {"write_file", "set_aside_test"} and step.max_rounds <= 150 and step.timeout
+                assert step.usd_budget and step.usd_budget <= 5.0, "a session is bounded in dollars"
             else:
                 assert not writes, f"{spec.name} may not change the project"
                 assert 0 < step.max_rounds <= DEFAULT_MAX_ROUNDS

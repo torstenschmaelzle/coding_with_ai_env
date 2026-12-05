@@ -86,4 +86,5 @@ class RepairAgent:
             "count": count, "failures": failures_text(groups), "requirements": requirements_text(model),
             "interfaces": interfaces(model, self.adapter), "files": "\n".join(files) or "(none)",
             "history": history or "(none)"}, RepairReport, phase=phase, tools=box, max_rounds=rounds,
-            token_budget=step.token_budget, timeout=step.timeout)
+            token_budget=step.token_budget, timeout=step.timeout,
+            usd_budget=step.usd_budget)

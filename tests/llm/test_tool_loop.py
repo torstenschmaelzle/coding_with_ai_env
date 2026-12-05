@@ -145,3 +145,26 @@ def test_replay_strict_serves_a_call_recorded_without_tools(tmp_path, box):
     recorded = ask(client(tmp_path, Plain(), mode="record"), box)
     replayed = ask(LLMClient(LLMConfig(api_key="", mode="replay-strict", cache_path=tmp_path / "llm.sqlite")), box)
     assert replayed.value == recorded.value and replayed.cached and replayed.rounds == 0
+
+
+@pytest.mark.req("NFR-04")
+def test_a_dollar_budget_ends_the_session_and_replaces_the_token_cap(tmp_path, box):
+    """A session with a USD budget runs past the token cap (a cheap model gets room) and stops at the dollars:
+    1M prompt tokens at $2/M are $2 a round, so a $5 budget allows three rounds."""
+    t = ToolTransport(*[[tool_call("read_element", {"id": f"REQ-00{i}"})] for i in range(1, 4)], ANSWER,
+                      tokens=1_000_000)
+    c = client(tmp_path, t, tool_token_budget=6000, price_in=2.0, price_out=0.0, model="test/priced-model")
+    r = c.call("FailureAnalyst", PROMPT, {"q": "?"}, Summary, phase="P6", tools=box, max_rounds=10, usd_budget=5.0)
+    assert r.stop == "budget" and r.rounds == 3 and t.calls[-1]["tools"] is None
+
+
+@pytest.mark.req("NFR-04")
+def test_a_replayed_round_costs_nothing_against_the_dollar_budget(tmp_path, box):
+    rounds = [[tool_call("read_element", {"id": f"REQ-00{i}"})] for i in range(1, 3)]
+    first = client(tmp_path, ToolTransport(*rounds, ANSWER, tokens=1_000_000), price_in=2.0, price_out=0.0, model="test/priced-model")
+    first.call("FailureAnalyst", PROMPT, {"q": "?"}, Summary, phase="P6", tools=box, max_rounds=10, usd_budget=5.0)
+    again = client(tmp_path, ToolTransport(tokens=1), price_in=2.0, price_out=0.0, model="test/priced-model")  # everything from the cache
+    fresh = Toolbox(ToolContext(tmp_path / "p"), ("read_element", "tickets"))  # a new session: no call history
+    r = again.call("FailureAnalyst", PROMPT, {"q": "?"}, Summary, phase="P6", tools=fresh, max_rounds=10,
+                   usd_budget=0.5)
+    assert r.stop == "answered" and r.rounds == 3
