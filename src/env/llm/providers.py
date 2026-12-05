@@ -23,7 +23,7 @@ class Provider:
 
 PROVIDERS = {p.name: p for p in (
     Provider("openrouter", "OPENROUTER_API_KEY", "deepseek/deepseek-v4.1-flash-1017", "https://openrouter.ai/api/v1"),
-    Provider("anthropic", "ANTHROPIC_API_KEY", "anthropic:claude-opus-5-5"),
+    Provider("anthropic", "ANTHROPIC_API_KEY", "anthropic:tiered"),
     Provider("openai", "OPENAI_API_KEY", "openai:gpt-5", "https://api.openai.com/v1"),
 )}
 
@@ -38,6 +38,7 @@ class Model:
 
 CATALOG = {m.name: m for m in (
     Model("deepseek/deepseek-v4.1-flash-1017", "DeepSeek V4.1 Flash (lab key)", 0.02, 0.20),
+    Model("anthropic:tiered", "Claude, tiered — Opus · Sonnet · Haiku by task", 2.00, 10.00),
     Model("anthropic:claude-opus-5-5", "Claude Opus 5.5", 4.00, 20.00),
     Model("anthropic:claude-sonnet-5-5", "Claude Sonnet 5.5", 2.00, 10.00),
     Model("anthropic:claude-haiku-5-5", "Claude Haiku 5.5", 0.10, 0.50),
@@ -69,3 +70,32 @@ def offered(keys: dict[str, str], current: str) -> list[Model]:
     if current not in {m.name for m in out}:
         out.insert(0, CATALOG.get(current) or Model(current, current, 0.0, 0.0))
     return out
+
+
+# The tiered Claude profile (ADR 0029): the model and the reasoning effort follow how hard and how costly a mistake
+# in the step is. Keys: "Agent" or "Agent:prompt" (a step of that agent); "json_repair" for every format repair.
+OPUS, SONNET, HAIKU = "anthropic:claude-opus-5-5", "anthropic:claude-sonnet-5-5", "anthropic:claude-haiku-5-5"
+TIERED = "anthropic:tiered"
+TIERS: dict[str, tuple[str, str]] = {
+    "RequirementsAgent": (SONNET, "medium"),            # understand the developer; not deep logic
+    "RequirementsAgent:requirements.check": (HAIKU, "default"),  # compare short texts, many calls
+    "DesignAgent": (OPUS, "high"),                      # everything is generated from the design
+    "DesignCritic": (OPUS, "high"),                     # judgement over the whole design
+    "CodeAgent": (SONNET, "high"),                      # much code: fast and good enough with thinking
+    "TestAgent": (SONNET, "medium"),                    # follows the acceptance criteria
+    "RepairAgent": (OPUS, "high"),                      # diagnosis across many files: the costliest mistakes
+    "FailureAnalyst": (SONNET, "high"),                 # the split repair (ENV_REPAIR=split)
+    "json_repair": (HAIKU, "default"),                  # fixes JSON syntax only
+}
+TIER_DEFAULT = (SONNET, "medium")
+
+
+def route(model: str, agent: str, prompt: str) -> tuple[str, str | None]:
+    """The model and reasoning one call uses: the tier table under the tiered profile, else (model, None) — None
+    leaves the effort to the configuration."""
+    if model != TIERED:
+        return model, None
+    base = agent.split("/")[0]
+    if agent.endswith("/json_repair"):
+        return TIERS["json_repair"]
+    return TIERS.get(f"{base}:{prompt}") or TIERS.get(base) or TIER_DEFAULT

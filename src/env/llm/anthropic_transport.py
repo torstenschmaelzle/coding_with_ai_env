@@ -35,9 +35,11 @@ def _anthropic():
 class AnthropicTransport:
     supports_tools = True
 
-    def __init__(self, api_key: str, client=None, max_tokens: int = 16000, retries: int = 3):
+    # 32k output (ADR 0029): a whole module, or a repair's final answer, fits. The SDK refuses a non-streamed request
+    # it expects to run over 10 minutes unless the timeout is set explicitly — so it is (one call, at most 15 min).
+    def __init__(self, api_key: str, client=None, max_tokens: int = 32000, retries: int = 3, timeout: float = 900.0):
         self._client = client or _anthropic().Anthropic(api_key=api_key, max_retries=retries)
-        self._max_tokens = max_tokens
+        self._max_tokens, self._timeout = max_tokens, timeout
 
     def complete(self, model: str, messages: list[dict], temperature: float, json_mode: bool,
                  reasoning: str | None = None, tools: list[dict] | None = None) -> Completion:
@@ -55,7 +57,7 @@ class AnthropicTransport:
         if reasoning in EFFORT:
             kwargs["output_config"] = {"effort": EFFORT[reasoning]}
         try:
-            r = self._client.messages.create(**kwargs)
+            r = self._client.messages.create(**kwargs, timeout=self._timeout)
         except Exception as e:  # map the SDK's typed errors to ours, without the key
             raise _error(e) from None
         if r.stop_reason == "refusal":

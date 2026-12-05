@@ -29,7 +29,7 @@ from pydantic import BaseModel, ValidationError
 from . import usage
 from .cache import Ledger, ResponseCache
 from .config import LLMConfig
-from .providers import PROVIDERS, provider_of, wire_name
+from .providers import PROVIDERS, provider_of, route, wire_name
 from .transport import BudgetExhausted, Completion, LLMError, OpenAITransport, OpenRouterTransport, Transport
 
 if TYPE_CHECKING:
@@ -123,9 +123,16 @@ class LLMClient:
         self.config.require_key(provider_of(model))
         self.config.model = model
 
+    def _route(self, agent: str, prompt: str) -> tuple[str, str]:
+        """Model and reasoning effort of one call (ADR 0029): the tier table under the tiered profile, else the
+        configured model with the agent's effort."""
+        model, effort = route(self.config.model, agent, prompt)
+        return model, effort or self.config.reasoning_for(agent)
+
     def _key(self, agent: str, prompt: Prompt, schema: type[BaseModel], messages: list[dict],
              tools: list[dict] | None = None) -> str:
-        payload = {"model": self.config.model, "reasoning": self.config.reasoning_for(agent), "agent": agent, "template": prompt.name, "template_v": prompt.version,
+        model, effort = self._route(agent, prompt.name)
+        payload = {"model": model, "reasoning": effort, "agent": agent, "template": prompt.name, "template_v": prompt.version,
                    "schema": schema.model_json_schema(), "messages": messages}
         if tools:
             payload["tools"] = tools
@@ -145,16 +152,16 @@ class LLMClient:
             hit = self.cache.get(key)
             if hit:
                 text, pt, ct = hit
-                self.ledger.record(agent, phase, name, True, pt, ct, model=self.config.model)
+                self.ledger.record(agent, phase, name, True, pt, ct, model=self._route(agent, prompt.name)[0])
                 return _decode(text, pt, ct), True
             if mode == "replay-strict":
                 raise CacheMiss(f"replay-strict: no recorded response for {agent}/{name} v{prompt.version}")
         limit = self.config.daily_token_limit
         if limit is not None and self.ledger.tokens_today() >= limit:
             raise BudgetExhausted(f"daily token limit of {limit} reached — resume tomorrow or use replay")
-        effort = self.config.reasoning_for(agent)
+        model, effort = self._route(agent, prompt.name)
         reasoning = None if effort == "default" else effort
-        model, start = self.config.model, time.monotonic()
+        start = time.monotonic()
         if tools:
             c = self.transport.complete(wire_name(model), messages, 0, False, reasoning, tools=tools)
         else:
@@ -162,7 +169,7 @@ class LLMClient:
         self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens, model=model,
                            seconds=time.monotonic() - start, cache_read=c.cache_read_tokens)
         if mode != "live":
-            self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, self.config.model)
+            self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, model)
         return c, False
 
     def _recorded_with_tools(self, agent: str, prompt: Prompt, slices: dict, schema: type[BaseModel],

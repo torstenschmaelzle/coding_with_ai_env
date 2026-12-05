@@ -32,7 +32,7 @@ def test_the_first_provider_with_a_key_decides_unless_a_model_is_named(monkeypat
     none = tmp_path / "none.env"
     monkeypatch.setenv("ANTHROPIC_API_KEY", "sk-ant-secret")
     cfg = LLMConfig.from_env(none)
-    assert cfg.model == "anthropic:claude-opus-5-5" and cfg.provider == "anthropic"
+    assert cfg.model == "anthropic:tiered" and cfg.provider == "anthropic", "the tiered profile (ADR 0029)"
     assert "sk-ant-secret" not in str(cfg) + repr(cfg) and "providers with a key: anthropic" in str(cfg)
     monkeypatch.setenv("OPENROUTER_API_KEY", "sk-or-lab")
     assert LLMConfig.from_env(none).model == "deepseek/deepseek-v4.1-flash-1017", "the lab key comes first (ADR 0004)"
