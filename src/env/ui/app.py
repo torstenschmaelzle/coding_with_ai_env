@@ -327,8 +327,9 @@ def create_app(manager: RunManager) -> FastAPI:
             else:
                 ctx["diagrams"] = diagrams(model)
         elif code == "P3":
-            rnd = values.get("p3_round") or 0
-            ctx["findings"], ctx["round"] = p3_outcomes(values.get("p3_findings") or [], ArtefactStore(root).load(), rnd), rnd
+            model = ArtefactStore(root).load()
+            rounds = manager.p3_rounds(view.run_id) or [(values.get("p3_round") or 0, values.get("p3_findings") or [])]
+            ctx["p3_rounds"] = [(r, p3_outcomes(f, model, r)) for r, f in rounds]
         elif code == "P4":
             ctx["code_files"] = _files(root / "03-code")
         elif code == "P5":

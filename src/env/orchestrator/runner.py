@@ -155,6 +155,17 @@ class RunManager:
         if t:
             t.join(timeout)
 
+    def p3_rounds(self, run_id: str) -> list[tuple[int, list[dict]]]:
+        """Every P3 critique round of the run with its findings, oldest first, from the saved state history: the
+        state keeps only the last round, and an applied round-1 finding must stay visible."""
+        rounds: dict[int, list[dict]] = {}
+        for snap in self.graph.get_state_history(self._config(run_id)):  # newest first
+            v = snap.values or {}
+            rnd, found = v.get("p3_round") or 0, v.get("p3_findings")
+            if rnd and found is not None and rnd not in rounds:
+                rounds[rnd] = found
+        return sorted(rounds.items())
+
     def view(self, run_id: str) -> RunView:
         info = next(r for r in self.list_runs() if r.run_id == run_id)
         state = self.graph.get_state(self._config(run_id))

@@ -733,3 +733,17 @@ def test_the_question_round_label_shows_the_real_limit():
     src = Path("src/env/ui/templates/_panel.html").read_text()
     assert "of 2</span>" not in src and "gate.max_rounds" in src
     assert '"max_rounds": MAX_QUESTION_ROUNDS' in Path("src/env/orchestrator/graph.py").read_text() and MAX_ROUNDS >= 2
+
+
+@pytest.mark.req("ENV-23", "ENV-06")
+def test_the_p3_template_lists_every_round_with_its_applied_findings():
+    """Room booking film: round 2 had no findings, so the page showed none — the seven applied in round 1 vanished."""
+    from env.ui.app import create_app  # noqa: F401  (the template is rendered by the app's environment)
+    from jinja2 import Environment, FileSystemLoader
+    env = Environment(loader=FileSystemLoader("src/env/ui/templates"))
+    html = env.get_template("_phase_view.html").render(
+        code="P3", rid="r", p3_rounds=[(1, [{"key": "F1", "kind": "naming", "why": "w", "applied": "CR-001"},
+                                            {"key": "F2", "kind": "naming", "why": "w", "applied": None}]), (2, [])],
+        view={}, label="P3")
+    assert "Round 1 · 1 of 2 applied" in html and "applied in CR-001" in html and "left as it is" in html
+    assert "Round 2" in html and "considered the design sound" in html
