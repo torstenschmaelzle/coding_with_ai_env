@@ -23,7 +23,7 @@
     <section class="artefact"><p class="muted">Every diagram of the current model. Click an element to see what it is traced to.</p>{% include "_design.html" %}</section>
   {% elif code == "P3" %}
     <section class="artefact design" data-rid="{{ rid }}">
-      <p class="muted">The DesignCritic's findings of the last round{% if round %} (round {{ round }}){% endif %}. Ticked findings were applied as a design change set; the rest were left as they are.</p>
+      <p class="muted">The DesignCritic's findings of the last round{% if round %} (round {{ round }}){% endif %}. Each finding shows whether it was applied (and by which design ticket) or left as it is.</p>
       {% if findings %}<ul class="findings">{% for f in findings %}{% include "_finding.html" %}{% endfor %}</ul>
       {% else %}<p class="notice">No findings recorded{% if round %} — the critic considered the design sound{% endif %}.</p>{% endif %}
       <aside id="element" class="element"></aside>

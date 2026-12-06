@@ -691,3 +691,15 @@ def test_a_diagram_opens_on_its_own_at_full_size(tmp_path):
     r = c.get(f"/runs/{run}/diagram.svg", params={"key": "class"})
     assert r.status_code in (200, 500)  # 500 only without a PlantUML jar
     assert c.get(f"/runs/{run}/diagram.svg", params={"key": "nope"}).status_code == 404
+
+
+@pytest.mark.req("ENV-23", "ENV-06")
+def test_a_browsed_p3_shows_which_findings_were_applied_and_by_which_ticket():
+    """Room booking run 13: all eight findings were applied in CR-001, the P3 page listed them as if still open."""
+    from env.artefacts.model import ChangeRequest, ProjectModel, TicketEvent
+    from env.ui.app import p3_outcomes
+    m = ProjectModel.empty("rb")
+    m.changes["CR-001"] = ChangeRequest(id="CR-001", name="Apply", text="Apply these findings", kind="design", history=[
+        TicketEvent(ts="t", state="fixing", note="P3 round 1: findings F1, F3")])
+    out = p3_outcomes([{"key": "F1"}, {"key": "F2"}, {"key": "F3"}], m, 1)
+    assert [f["applied"] for f in out] == ["CR-001", None, "CR-001"]

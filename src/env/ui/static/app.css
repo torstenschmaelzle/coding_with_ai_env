@@ -303,3 +303,4 @@ details.ticket-text > summary { cursor: pointer; list-style: none; }
 details.ticket-text[open] > summary { display: none; }
 .phase.skipped .marker { background: #fff; border-color: #b45309; color: #b45309; }
 .phase.skipped .pstate { color: #b45309; font-weight: 600; }
+.chip.ok { color: var(--ok); border-color: var(--ok); }

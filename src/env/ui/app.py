@@ -63,6 +63,19 @@ PHASE_DONE = {"P1": "commit", "P2": "design_commit", "P3": "p3_done", "P4": "cod
               "P6": "deploy_commit"}
 
 
+def p3_outcomes(findings: list[dict], model, rnd: int) -> list[dict]:
+    """Each P3 finding with what became of it: the ticket that applied it (its history says "P3 round N: findings
+    F1, F3"), or left as it was. Run 13 listed eight applied findings as if they were still open."""
+    applied: dict[str, str] = {}
+    for t in model.changes.values():
+        for h in t.history:
+            m = re.match(r"P3 round (\d+): findings (.+)", h.note or "")
+            if m and int(m.group(1)) == (rnd or 1):
+                for key in re.findall(r"F\d+", m.group(2)):
+                    applied.setdefault(key, t.id)
+    return [{**f, "applied": applied.get(f["key"])} for f in findings]
+
+
 def phase_nav(view) -> list[dict]:
     """The phase sidebar: per phase whether it is the current one, done, and whether its artefacts can be browsed.
     A run that finished with a deployment and has no P7 gate open has no current phase."""
@@ -265,7 +278,8 @@ def create_app(manager: RunManager) -> FastAPI:
             else:
                 ctx["diagrams"] = diagrams(model)
         elif code == "P3":
-            ctx["findings"], ctx["round"] = values.get("p3_findings") or [], values.get("p3_round") or 0
+            rnd = values.get("p3_round") or 0
+            ctx["findings"], ctx["round"] = p3_outcomes(values.get("p3_findings") or [], ArtefactStore(root).load(), rnd), rnd
         elif code == "P4":
             ctx["code_files"] = _files(root / "03-code")
         elif code == "P5":
