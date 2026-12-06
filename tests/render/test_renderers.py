@@ -163,3 +163,26 @@ def test_components_list_what_they_provide_and_draw_one_arrow_per_dependency(boo
     assert all(f"provides: " in l for l in puml.splitlines()
                if l.startswith("component ") and any(c.provides for c in booking_model.components.values()
                                                        if f"as {c.id.replace('-', '_')} " in l))
+
+
+@pytest.mark.req("ENV-20")
+def test_routes_are_the_api_contract_and_on_the_request_not_in_the_class_diagram(booking_model):
+    """A class diagram shows the controller's methods; the URL is part of the API contract (API routes view) and of
+    the request that starts a sequence."""
+    from env.artefacts.model import Message, Participant, SequenceDiagram
+    from env.render.plantuml import diagrams, render
+    m = booking_model.model_copy(deep=True)
+    cls = next(c for c in m.classes.values() if c.operations)
+    op = cls.operations[0]
+    op.route = "POST /bookings"
+    actor = next(iter(m.actors))
+    m.sequences["SEQ-900"] = SequenceDiagram(id="SEQ-900", name="Book", use_case=next(iter(m.use_cases)),
+                                             participants=[Participant(id="PAR-1", ref=actor),
+                                                           Participant(id="PAR-2", ref=cls.id)],
+                                             messages=[Message(id="MSG-1", source="PAR-1", target="PAR-2",
+                                                               op_ref=op.id)])
+    assert "/bookings" not in render("class", m)
+    api = render("api", m)
+    assert "POST" in api and "/bookings" in api and f"[[#{op.id} " in api
+    assert "POST /bookings" in render("sequence:SEQ-900", m)
+    assert ("api", "Development", "API routes") in diagrams(m)

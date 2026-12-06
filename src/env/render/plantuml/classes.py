@@ -33,8 +33,8 @@ def _members(c: DesignClass, names: dict[str, str]) -> list[str]:
         params = ", ".join(f"{p.name} : {type_label(p.type, names)}" for p in o.params)
         lines.append(f"  {{method}} {mods}{o.visibility} "
                      f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns, names)}{prop}')}")
-        if o.route:  # the designed web API (ADR 0032), on its own line: inline it made controllers very wide
-            lines.append(f"  {{method}} <color:#5A6B82><plain>  → {text(o.route)}</plain></color>")
+        # the routes (ADR 0032) are shown in the API routes view and on the sequence diagrams, not here:
+        # a class diagram shows the controller's methods, a URL is part of the API contract
     return lines
 
 

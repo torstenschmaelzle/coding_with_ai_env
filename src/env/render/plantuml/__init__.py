@@ -7,6 +7,7 @@ diagram that has content, in 4+1 order, for the UI tabs.
 
 from env.artefacts.model import ProjectModel
 
+from .api import render_api, routes
 from .classes import render_classes
 from .component import render_components
 from .deployment import render_deployment
@@ -16,7 +17,7 @@ from .state import render_state_machine
 from .usecase import render_use_cases
 
 VIEWS = {"use_case": render_use_cases, "domain": render_domain, "class": render_classes,
-         "component": render_components, "deployment": render_deployment}
+         "component": render_components, "deployment": render_deployment, "api": render_api}
 
 
 def render(view: str, model: ProjectModel, highlight_ids=frozenset()) -> str:
@@ -44,6 +45,8 @@ def diagrams(model: ProjectModel) -> list[tuple[str, str, str]]:
     out += [(f"sequence:{sid}", "Process", s.name) for sid, s in sorted(model.sequences.items())]
     if model.components:
         out.append(("component", "Development", "Components"))
+    if routes(model):
+        out.append(("api", "Development", "API routes"))
     if model.nodes:
         out.append(("deployment", "Physical", "Deployment"))
     return out
