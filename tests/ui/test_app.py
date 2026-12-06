@@ -703,3 +703,23 @@ def test_a_browsed_p3_shows_which_findings_were_applied_and_by_which_ticket():
         TicketEvent(ts="t", state="fixing", note="P3 round 1: findings F1, F3")])
     out = p3_outcomes([{"key": "F1"}, {"key": "F2"}, {"key": "F3"}], m, 1)
     assert [f["applied"] for f in out] == ["CR-001", None, "CR-001"]
+
+
+@pytest.mark.req("ENV-06")
+def test_the_flow_strip_shows_how_a_change_is_handled_step_by_step():
+    """For the video: the run page says what the system does (triage → traces → design → checks), not only that
+    "agents are working"."""
+    from env.ui.app import flow_steps
+    ev = [{"agent": "developer", "phase": "P7", "msg": "Ticket CR-002: rooms need a projector flag"},
+          {"agent": "ChangeAnalyst", "phase": "P7", "msg": "CR-002 is a requirement change"},
+          {"agent": "orchestrator", "phase": "P7", "kind": "impact", "msg": "Impact of CR-002: 3 element(s)"},
+          {"agent": "DesignAgent", "phase": "P2", "msg": "Revising the design"},
+          {"agent": "DesignAgent", "phase": "P2", "msg": "Design classes: 2 element(s) changed"},
+          {"agent": "orchestrator", "phase": "P2", "msg": "internal bookkeeping"}]
+    f = flow_steps(ev, "running")
+    assert [s["title"] for s in f["steps"]] == ["You", "Triage", "Impact via traces", "Design"], "repeats merge"
+    assert f["steps"][-1].get("active") and not f["steps"][0].get("active")
+    assert f["now"]["msg"] == "internal bookkeeping"
+    waiting = flow_steps(ev, "waiting")
+    assert waiting["waiting"] and not any(s.get("active") for s in waiting["steps"])
+    assert len(flow_steps(ev * 3, "running", keep=4)["steps"]) == 4

@@ -304,3 +304,23 @@ details.ticket-text[open] > summary { display: none; }
 .phase.skipped .marker { background: #fff; border-color: #b45309; color: #b45309; }
 .phase.skipped .pstate { color: #b45309; font-weight: 600; }
 .chip.ok { color: var(--ok); border-color: var(--ok); }
+
+/* What the system is doing (flow strip above the panel): the last steps of the run, the current one pulsing. */
+#flow:empty { display: none; }
+.flow { margin: 0 0 12px; padding: 10px 14px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tint); }
+.flow-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; flex-wrap: nowrap; overflow: hidden; gap: 0; justify-content: flex-start; }
+.flow-step { display: flex; align-items: center; gap: 8px; flex: none; padding-right: 26px; position: relative; animation: flow-in .35s var(--ease); }
+.flow-step:not(:last-child)::after { content: ""; position: absolute; right: 8px; top: 50%; width: 10px; height: 10px; border-top: 2px solid var(--line-strong); border-right: 2px solid var(--line-strong); transform: translateY(-50%) rotate(45deg); }
+.flow-dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--green-soft); color: var(--green); border: 1.5px solid var(--green); }
+.flow-step.active .flow-dot { background: #fff; }
+.flow-step.err .flow-dot { background: var(--err-soft); color: var(--err); border-color: var(--err); }
+.flow-step.you .flow-dot { background: var(--green); color: #fff; font-size: 9px; }
+.flow-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.flow-text b { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.flow-text small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.flow-step.done .flow-text b { color: var(--muted); font-weight: 500; }
+.flow-step.active .flow-text b { color: var(--green-ink); }
+.flow-more { color: var(--muted); padding-right: 14px; }
+.flow-now { margin: 7px 0 0; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-now span { font-weight: 600; color: var(--green-ink); margin-right: 4px; }
+@keyframes flow-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }

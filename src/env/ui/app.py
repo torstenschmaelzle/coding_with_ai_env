@@ -164,6 +164,55 @@ def highlight(path: str, text: str) -> list[Markup]:
 PHASE_LABELS = dict(PHASES)
 
 
+# What the system is doing, as short steps for the flow strip: (title, who / how). The agents' own names stay
+# visible, and the steps the SYSTEM takes (traces, checks) are shown as steps of their own.
+FLOW_AGENTS = {"RequirementsAgent": ("Requirements", "RequirementsAgent"), "DesignAgent": ("Design", "DesignAgent"),
+               "DesignCritic": ("Design review", "DesignCritic"), "CodeAgent": ("Code", "CodeAgent"),
+               "TestAgent": ("Tests", "TestAgent"), "RepairAgent": ("Repair", "RepairAgent"),
+               "ChangeAnalyst": ("Triage", "ChangeAnalyst")}
+FLOW_KINDS = {"impact": ("Impact via traces", "REQ → design → code → tests"), "trace": ("Traces", "checked"),
+              "check": ("Checks", "by the system"), "check_failed": ("Checks", "by the system"),
+              "repair_round": ("Repair", "RepairAgent"), "deployed": ("Deployed", "all checks pass"),
+              "ticket_opened": ("Ticket", "opened"), "change_request": ("Change", "asked by you"),
+              "phase_approved": ("Approved", "by you"), "test_case": ("Tests run", "pytest")}
+
+
+def flow_step(e: dict) -> tuple[str, str] | None:
+    if e.get("level") == "error":
+        return ("Stopped", e.get("agent") or "")
+    if e.get("kind") in FLOW_KINDS:
+        return FLOW_KINDS[e["kind"]]
+    if e.get("agent") in FLOW_AGENTS:
+        return FLOW_AGENTS[e["agent"]]
+    msg = e.get("msg") or ""
+    if e.get("agent") == "orchestrator" and msg[:1] in "✓✗":
+        return FLOW_KINDS["check"]
+    if e.get("agent") == "developer":
+        return ("You", msg.split(":")[0][:26])
+    return None
+
+
+def flow_steps(events: list[dict], status: str, keep: int = 5) -> dict:
+    """The last few steps of the run (consecutive repeats merged) and what is happening now: shown above the panel
+    so a viewer sees HOW a change is handled, not only that "agents are working"."""
+    steps: list[dict] = []
+    for e in events:
+        s = flow_step(e)
+        if s is None:
+            continue
+        if steps and steps[-1]["title"] == s[0]:
+            steps[-1].update(sub=s[1], phase=e.get("phase", ""))
+            continue
+        steps.append({"title": s[0], "sub": s[1], "phase": e.get("phase", ""), "err": s[0] == "Stopped"})
+    now = next((e for e in reversed(events) if e.get("msg")), None)
+    shown = steps[-keep:]
+    if shown and status == "running" and not shown[-1]["err"]:
+        shown[-1]["active"] = True
+    first = ((now or {}).get("msg") or "").split("\n")[0]
+    return {"steps": shown, "more": len(steps) > keep, "waiting": status == "waiting",
+            "now": {"who": (now or {}).get("agent", ""), "msg": first if len(first) <= 140 else first[:137] + "…"}}
+
+
 def ticket_story(events: list[dict], t: dict) -> list[dict]:
     """What happened for one ticket, as steps of consecutive events in one phase: agents and messages.
 
@@ -318,6 +367,7 @@ def create_app(manager: RunManager) -> FastAPI:
     def run_page(request: Request, run_id: str):
         view = run_or_404(run_id)
         return templates.TemplateResponse(request, "run.html", {
+            "flow": flow_steps(manager.events(run_id), view.status),
             "view": view, "phase_nav": phase_nav(view), "budget": budget(), "cost": run_cost(run_id),
             "description": view.values.get("description", "")})
 
@@ -468,13 +518,14 @@ def create_app(manager: RunManager) -> FastAPI:
     @app.get("/runs/{run_id}/stream")
     async def stream(request: Request, run_id: str, once: int = 0):
         run_or_404(run_id)
-        event_tpl = templates.get_template("_event.html")
+        event_tpl, flow_tpl = templates.get_template("_event.html"), templates.get_template("_flow.html")
 
         def sse(event: str, data: str) -> str:
             return f"event: {event}\ndata: {data.replace(chr(10), ' ')}\n\n"
 
         async def gen():
             sent, last = 0, None
+            flow_sent = None
             while True:
                 for e in manager.events(run_id, since=sent):
                     sent += 1
@@ -484,6 +535,9 @@ def create_app(manager: RunManager) -> FastAPI:
                 if signature != last:
                     last = signature
                     yield sse("panel", v.status)
+                if (sent, v.status) != flow_sent:
+                    flow_sent = (sent, v.status)
+                    yield sse("flow", flow_tpl.render(flow=flow_steps(manager.events(run_id), v.status)))
                 if once or await request.is_disconnected():
                     return
                 await asyncio.sleep(0.4)
