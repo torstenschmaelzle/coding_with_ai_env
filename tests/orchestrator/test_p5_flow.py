@@ -417,3 +417,22 @@ def test_a_skipped_test_is_unresolved_like_a_failing_one(tmp_path):
 
 
 
+
+
+@pytest.mark.req("ENV-43", "ENV-44", "ENV-41")
+def test_p5_shows_how_many_seeded_faults_the_tests_of_a_passing_requirement_catch(tmp_path):
+    """Re-enabled after the one-pipeline rewrite dropped it: green tests alone proved nothing (Number Guess run)."""
+    t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2", "P4", "P5"), seeded_faults=4)
+    run = m.start("Room booking", "Students book rooms.")
+    approve_through(m, run, ("P1", "P2", "P4"))
+    rows = {r["id"]: r for r in to_gate(m, run, "P5").gate["rows"]}
+    checked = [r for r in rows.values() if "strength" in r]
+    assert checked, "every passing requirement is checked"
+    for r in checked:
+        s = r["strength"]
+        assert r["status"] == "pass" and 0 <= s["caught"] <= s["total"] <= 4 and len(s["faults"]) == s["total"]
+        assert all("(OP-" in f["label"] for f in s["faults"]), "each fault names the operation it was seeded in"
+    assert all("strength" not in r for r in rows.values() if r["status"] != "pass"), "a red requirement is not checked"
+    assert any(e["msg"].startswith("Test strength: ") for e in m.events(run))

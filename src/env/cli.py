@@ -44,7 +44,8 @@ def main(argv: list[str] | None = None) -> int:
 
     config = LLMConfig.from_env()
     print(f"LLM: {config}")  # never prints the key
-    app = create_app(RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto")))
+    app = create_app(RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
+                       seeded_faults=int(os.environ.get("SEEDED_FAULTS", "4"))))
     uvicorn.run(app, host=args.host, port=args.port)
     return 0
 
@@ -63,7 +64,8 @@ def _run(args) -> int:
     script = json.loads(Path(args.script).read_text(encoding="utf-8")) if args.script else {}
     config = LLMConfig.from_env()
     print(f"LLM: {config}")
-    manager = RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"))
+    manager = RunManager(Path(args.home), LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
+                       seeded_faults=int(os.environ.get("SEEDED_FAULTS", "4")))
     run_id = manager.start(name, desc.read_text(encoding="utf-8"))
     t = drive(manager, run_id, script)
     for step in t.steps:

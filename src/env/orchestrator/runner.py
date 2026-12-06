@@ -72,7 +72,7 @@ def _slug(name: str) -> str:
 
 class RunManager:
     def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P3", "P4", "P5", "P6"),
-                 deploy_mode: str = "auto"):
+                 deploy_mode: str = "auto", seeded_faults: int = 0):
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.llm = llm
@@ -84,7 +84,7 @@ class RunManager:
                     deploy_mode=deploy_mode if "P6" in phases else None,
                     critic=DesignCritic(llm) if "P2" in phases and "P3" in phases else None,
                     repair=RepairAgent(llm) if "P5" in phases else None,
-                    change=ChangeAnalyst(llm))
+                    change=ChangeAnalyst(llm), seeded_faults=seeded_faults if "P5" in phases else 0)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run

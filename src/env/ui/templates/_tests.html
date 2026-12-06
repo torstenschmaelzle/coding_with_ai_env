@@ -5,7 +5,9 @@
   <details class="fold req-{{ r.status }}" id="{{ r.id }}"{% if r.status not in ("pass", "untested") %} open{% endif %}>
     <summary><span class="id">{{ r.id }}</span> <strong>{{ r.name }}</strong>
       <span class="chip st-{{ r.status }}">{{ r.status }}</span>
-      <span class="muted">· {{ ok }} of {{ r.tests|length }} passed</span></summary>
+      <span class="muted">· {{ ok }} of {{ r.tests|length }} passed</span>
+      {% if r.strength and r.strength.total %}{% set s = r.strength %}<span class="chip st-{{ 'pass' if s.caught == s.total else 'partial' if s.caught else 'fail' }}" title="Small faults seeded into the code this requirement traces to; only its own tests ran against each">{{ s.caught }} of {{ s.total }} seeded faults caught</span>{% endif %}</summary>
+    {% if r.strength and r.strength.faults %}<p class="muted">Seeded faults: {% for f in r.strength.faults %}{{ f.label }} — {{ "caught" if f.caught else "survived" }}{{ "; " if not loop.last }}{% endfor %}</p>{% endif %}
     {% if not r.tests %}<p class="muted">No acceptance criteria — nothing to test.</p>{% endif %}
     <ul class="ac">{% for t in r.tests %}
       <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
