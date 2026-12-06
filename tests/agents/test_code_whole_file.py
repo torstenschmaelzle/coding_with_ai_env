@@ -192,3 +192,23 @@ def test_a_constructor_the_current_file_lacks_is_added_not_refused(design):
     assert not [p for p in problems if "__init__" in p], problems
     assert "def __init__(self)" in out and "self._bookings = []" in out
     compile(out, "x.py", "exec")
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_a_class_constant_and_a_private_class_field_the_file_adds_are_kept(design):
+    """Room booking film: PageRenderer.TIME_SLOTS was allowed by the merge but never copied into the class, so the
+    app failed to import (AttributeError) and no fix call could ever get it past the merge."""
+    from env.agents.code import merge_class_file
+    agent = CodeAgent(None)
+    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
+    base = PythonAdapter().scaffold(design)[PythonAdapter().module_of(design, cid)]
+    fixed = base.replace("class BookingService:", 'class BookingService:\n    TIME_SLOTS = ["08:00", "09:00"]\n'
+                         "    _cache: dict = {}\n", 1)
+    out, problems = merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
+    assert not problems, problems
+    assert 'TIME_SLOTS = ["08:00", "09:00"]' in out and "_cache: dict = {}" in out
+    ns: dict = {}
+    exec(compile(out, "x.py", "exec"), ns)  # noqa: S102 — generated fixture code, checked: the constant is on the class
+    assert ns["BookingService"].TIME_SLOTS == ["08:00", "09:00"]
+    again, _ = merge_class_file(agent.adapter, design, cid, base, out, False, agent._constructor)
+    assert again.count("TIME_SLOTS =") == 1, "merging twice does not duplicate it"

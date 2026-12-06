@@ -311,6 +311,21 @@ def is_design_gap(problem: str) -> bool:
     return any(m in problem for m in DESIGN_GAP_MARKS)
 
 
+def _with_class_lines(source: str, cls: str, lines: list[str]) -> str:
+    """Put class-level statements (constants, private class fields) at the top of `cls`, after its docstring;
+    one that is already there is not added again."""
+    fresh = [x for x in lines if x.strip() not in source]
+    if not fresh:
+        return source
+    node = next(n for n in ast.parse(source).body if isinstance(n, ast.ClassDef) and n.name == cls)
+    first = node.body[0]
+    doc = isinstance(first, ast.Expr) and isinstance(getattr(first, "value", None), ast.Constant) \
+        and isinstance(first.value.value, str)
+    at = first.end_lineno if doc else first.lineno - 1
+    out = source.splitlines()
+    return "\n".join(out[:at] + [x for block in fresh for x in block.splitlines()] + out[at:]) + "\n"
+
+
 def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base: str, text: str, complete: bool,
                      constructor) -> tuple[str, list[str]]:
     """Put a class file the model wrote freely into `base` (the design skeleton, or the current code for a change).
@@ -365,6 +380,7 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
     klass = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls), None)
     if klass is None:
         return base, problems + [f"class {cls} is missing from the file"]
+    class_lines: list[str] = []
     seen = set()
     for item in klass.body:
         if isinstance(item, (ast.FunctionDef, ast.AsyncFunctionDef)):
@@ -402,6 +418,11 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
                    and not t.id.isupper()]
             if new:
                 problems.append(f"{cls}: field {', '.join(new)} is not in the class diagram (use a private _name)")
+            elif not any(isinstance(t, ast.Name) and t.id in fields for t in targets):
+                # a class constant or private class field: allowed, so it must be kept. Room booking film: the
+                # merge took only the methods, PageRenderer.TIME_SLOTS vanished and the app did not import.
+                class_lines.append("\n".join(text.splitlines()[item.lineno - 1:item.end_lineno]))
+    out = _with_class_lines(out, cls, class_lines)
     if complete:
         for name in sorted(designed - seen):
             if name in have:
