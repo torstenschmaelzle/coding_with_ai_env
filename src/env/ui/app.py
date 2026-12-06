@@ -9,7 +9,7 @@ import re
 from pathlib import Path
 
 from fastapi import FastAPI, Form, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markupsafe import Markup, escape
@@ -394,6 +394,18 @@ def create_app(manager: RunManager) -> FastAPI:
             svg, error = None, str(e)
         return templates.TemplateResponse(request, "_diagram.html", {"key": key, "svg": svg, "puml": puml,
                                                                        "error": error, "rid": run_id})
+
+    @app.get("/runs/{run_id}/diagram.svg")
+    def diagram_svg(run_id: str, key: str):
+        """One diagram on its own, at its natural size: a big class diagram is read in a tab of its own."""
+        view = run_or_404(run_id)
+        try:
+            puml = render(key, ArtefactStore(view.values["project_root"]).load())
+            return Response(to_svg(puml), media_type="image/svg+xml")
+        except ValueError:
+            raise HTTPException(404, f"no diagram {key}")
+        except RenderError as e:
+            return Response(str(e), media_type="text/plain", status_code=500)
 
     @app.get("/runs/{run_id}/code", response_class=HTMLResponse)
     def code_file(request: Request, run_id: str, path: str, area: str = "code"):

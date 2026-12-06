@@ -1,5 +1,5 @@
 <div class="diagram" data-key="{{ key }}">
-  {% if svg %}<button type="button" class="zoom secondary" onclick="const d=this.parentElement;d.classList.toggle('actual');this.textContent=d.classList.contains('actual')?'Fit':'Actual size'">Actual size</button>{{ svg|safe }}
+  {% if svg %}<button type="button" class="zoom secondary" onclick="const d=this.parentElement;d.classList.toggle('actual');this.textContent=d.classList.contains('actual')?'Fit':'Actual size'">Actual size</button><a class="zoom secondary" href="/runs/{{ rid }}/diagram.svg?key={{ key|urlencode }}" target="_blank" rel="noopener">Open full screen ↗</a>{{ svg|safe }}
   {% else %}
     <div class="notice">{{ error }}</div>
     <pre class="puml">{{ puml }}</pre>

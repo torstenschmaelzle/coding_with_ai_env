@@ -674,3 +674,20 @@ def test_a_requirement_ticket_tells_p1_then_p2_without_jumping_back(tmp_path):
     story = [e["msg"] for st in ticket_story(m.events(run), t) for e in st["events"]]
     assert any(msg.startswith("Requirements approved and committed") for msg in story), "gates and commits count too"
     assert phases.index("P2") > max(i for i, p in enumerate(phases) if p == "P1"), phases
+
+
+@pytest.mark.req("ENV-21")
+def test_a_diagram_opens_on_its_own_at_full_size(tmp_path):
+    """Room booking run 13: the class diagram did not fit beside the traces; it opens in a tab of its own."""
+    from tests.fakes_design import ALL
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
+    run = m.start("rb", "rooms")
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve"})
+    to_gate(m, run, "P2")
+    c = TestClient(create_app(m))
+    assert f'href="/runs/{run}/diagram.svg?key=class"' in c.get(f"/runs/{run}/diagram", params={"key": "class"}).text
+    r = c.get(f"/runs/{run}/diagram.svg", params={"key": "class"})
+    assert r.status_code in (200, 500)  # 500 only without a PlantUML jar
+    assert c.get(f"/runs/{run}/diagram.svg", params={"key": "nope"}).status_code == 404

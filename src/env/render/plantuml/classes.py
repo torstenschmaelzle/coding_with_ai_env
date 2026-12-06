@@ -9,26 +9,30 @@ from .common import alias, color, link, text, wrap
 ARROWS = {"association": "-->", "aggregation": "o-->", "composition": "*-->", "dependency": "..>"}
 
 
-def type_label(t: TypeRef | None) -> str:
+def type_label(t: TypeRef | None, names: dict[str, str] | None = None) -> str:
+    """`names`: element ID → name. A type that refers to a model element shows its name, never its ID (run 13
+    showed `role : ENM-001`)."""
     if t is None:
         return "None"
-    return {"list": f"list[{t.name}]", "set": f"set[{t.name}]", "optional": f"Optional[{t.name}]"}.get(
-        t.collection or "", t.name)
+    names = names or {}
+    name = names.get(t.ref or "") or names.get(t.name, t.name)
+    return {"list": f"list[{name}]", "set": f"set[{name}]", "optional": f"Optional[{name}]"}.get(
+        t.collection or "", name)
 
 
-def _members(c: DesignClass) -> list[str]:
+def _members(c: DesignClass, names: dict[str, str]) -> list[str]:
     # Static members carry the UML property string "{static}" in the label: PlantUML's {static} modifier
     # underlines the member, which is indistinguishable from the link underline.
     lines = []
     for a in c.attributes:
         prop = " {static}" if a.static else ""
-        lines.append(f"  {{field}} {a.visibility} {link(a.id, f'{a.name} : {type_label(a.type)}{prop}')}")
+        lines.append(f"  {{field}} {a.visibility} {link(a.id, f'{a.name} : {type_label(a.type, names)}{prop}')}")
     for o in c.operations:
         mods = "{abstract} " if o.abstract else ""
         prop = " {static}" if o.static else ""
-        params = ", ".join(f"{p.name} : {type_label(p.type)}" for p in o.params)
+        params = ", ".join(f"{p.name} : {type_label(p.type, names)}" for p in o.params)
         lines.append(f"  {{method}} {mods}{o.visibility} "
-                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns)}{prop}')}")
+                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns, names)}{prop}')}")
         if o.route:  # the designed web API (ADR 0032), on its own line: inline it made controllers very wide
             lines.append(f"  {{method}} <color:#5A6B82><plain>  → {text(o.route)}</plain></color>")
     return lines
@@ -58,8 +62,9 @@ def render_classes(model: ProjectModel, highlight_ids=frozenset()) -> str:
         body.append(f'enum "{text(e.name)}" as {alias(eid)} [[#{eid}]]{color(eid, highlight_ids)} {{')
         body += [f"  {text(lit)}" for lit in e.literals]
         body.append("}")
+    names = {**{k: e.name for k, e in model.enums.items()}, **{k: c.name for k, c in model.classes.items()}}
     for cid, c in sorted(model.classes.items()):
-        members = _members(c)
+        members = _members(c, names)
         body.append(_head(cid, c, highlight_ids) + (" {" if members else ""))
         if members:
             body += members + ["}"]

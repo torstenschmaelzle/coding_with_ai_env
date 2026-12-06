@@ -128,3 +128,38 @@ def test_the_deployment_draws_only_paths_between_nodes_and_the_manifests_inside_
     puml = render_deployment(m)
     assert "NOD_001 -- NOD_002 : HTTP :8000" in puml and "CMP_001" not in puml and "note" not in puml
     assert "manifests: Web API, Core" in puml.split('artifact "', 1)[1].split('" as ART_001', 1)[0]
+
+
+@pytest.mark.req("ENV-20")
+def test_a_type_that_refers_to_an_element_shows_its_name_not_its_id():
+    """Room booking run 13: the class diagram showed `role : ENM-001`."""
+    from env.artefacts.model import TypeRef
+    from env.render.plantuml.classes import type_label
+    names = {"ENM-001": "Role", "CLS-002": "Room"}
+    assert type_label(TypeRef(name="ENM-001"), names) == "Role"
+    assert type_label(TypeRef(name="Room", ref="CLS-002", collection="list"), names) == "list[Room]"
+    assert type_label(TypeRef(name="int"), names) == "int"
+
+
+@pytest.mark.req("ENV-21")
+def test_a_scaled_diagram_keeps_its_proportions():
+    """Room booking run 13: shrunk to the page width, PlantUML's pinned height stretched every letter."""
+    from env.render.svg import scalable
+    svg = ('<svg style="width:2555px;height:1107px;background:#FFFFFF;" width="2555px" height="1107px" '
+           'viewBox="0 0 2555 1107" preserveAspectRatio="none"><g/></svg>')
+    head = scalable(svg).split(">", 1)[0]
+    assert "width:" not in head.split('style="')[1].split('"')[0] and "height:" not in head.split('style="')[1]
+    assert 'preserveAspectRatio="none"' not in head and 'width="2555px"' in head
+
+
+@pytest.mark.req("ENV-20")
+def test_components_list_what_they_provide_and_draw_one_arrow_per_dependency(booking_model):
+    """Room booking run 13: one lollipop per interface put seven labels on top of each other."""
+    from env.render.plantuml.component import render_components
+    puml = render_components(booking_model)
+    assert "interface " not in puml or all(
+        name not in {n for c in booking_model.components.values() for n in c.provides}
+        for name in (l.split('"')[1] for l in puml.splitlines() if l.startswith("interface ")))
+    assert all(f"provides: " in l for l in puml.splitlines()
+               if l.startswith("component ") and any(c.provides for c in booking_model.components.values()
+                                                       if f"as {c.id.replace('-', '_')} " in l))

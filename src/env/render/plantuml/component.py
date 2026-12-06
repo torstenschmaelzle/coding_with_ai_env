@@ -12,22 +12,28 @@ def _iface_alias(name: str) -> str:
 
 
 def render_components(model: ProjectModel, highlight_ids=frozenset()) -> str:
+    """The interfaces a component provides are listed inside it; a required interface is an arrow to the component
+    that provides it, labelled with the interface(s). One lollipop per interface put every label in one row on top
+    of each other (room booking run 13)."""
     body = []
-    provided: dict[str, str] = {}
+    provider: dict[str, str] = {}
+    for cid, c in sorted(model.components.items()):
+        for name in c.provides:
+            provider.setdefault(name, cid)
     for cid, c in sorted(model.components.items()):
         stereo = " <<external>>" if c.external else ""
-        body.append(f'component "{text(c.name)}" as {alias(cid)}{stereo} [[#{cid}]]{color(cid, highlight_ids)}')
-        for name in c.provides:
-            provided.setdefault(name, cid)
-    for name in sorted(provided):
-        body.append(f'interface "{text(name)}" as {_iface_alias(name)}')
-        body.append(f"{alias(provided[name])} - {_iface_alias(name)}")
+        label = text(c.name) + ("\\n<size:12>//provides: " + text(", ".join(c.provides)) + "//</size>"
+                                if c.provides else "")
+        body.append(f'component "{label}" as {alias(cid)}{stereo} [[#{cid}]]{color(cid, highlight_ids)}')
+    uses: dict[tuple[str, str], list[str]] = {}
     for cid, c in sorted(model.components.items()):
         for name in c.requires:
-            if name in provided:
-                body.append(f"{alias(cid)} ..> {_iface_alias(name)} : <<use>>")
-            else:
+            target = provider.get(name)
+            if target and target != cid:
+                uses.setdefault((cid, alias(target)), []).append(name)
+            elif not target:  # provided by nothing modelled: the interface on its own
                 body.append(f'interface "{text(name)}" as {_iface_alias(name)}')
-                body.append(f"{alias(cid)} ..> {_iface_alias(name)} : <<use>>")
-                provided[name] = cid
+                uses.setdefault((cid, _iface_alias(name)), []).append(name)
+    for (cid, target), names in sorted(uses.items()):
+        body.append(f"{alias(cid)} ..> {target} : <<use>>\\n{text(', '.join(names))}")
     return wrap(f"{model.meta.name} — components", body)
