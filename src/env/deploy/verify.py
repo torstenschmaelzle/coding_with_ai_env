@@ -212,14 +212,29 @@ def _get(url: str, timeout: float = 5) -> tuple[int | None, str]:
 ROUTES = """import importlib, json, sys
 mod, _, attr = sys.argv[1].partition(":")
 app = getattr(importlib.import_module(mod), attr or "app")
-paths = {r.path for r in getattr(app, "routes", []) if "GET" in (getattr(r, "methods", None) or set())}
-print(json.dumps(sorted(p for p in paths if "{" not in p and p not in ("/docs", "/redoc", "/openapi.json",
-                                                                    "/docs/oauth2-redirect"))))
+import inspect
+def page(r):
+    rc = getattr(r, "response_class", None)
+    rc = getattr(rc, "value", rc)
+    if getattr(rc, "media_type", "") == "text/html":
+        return True
+    try:
+        src = inspect.getsource(r.endpoint)
+    except (OSError, TypeError):
+        return True
+    return any(k in src for k in ("HTMLResponse", "RedirectResponse", "TemplateResponse"))
+out = []
+for r in getattr(app, "routes", []):
+    dep = getattr(r, "dependant", None)
+    if getattr(r, "methods", None) and r.path not in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        out.append({"methods": sorted(r.methods - {"HEAD", "OPTIONS"}), "path": r.path,
+                    "query": [q.name for q in getattr(dep, "query_params", [])], "page": page(r)})
+print(json.dumps(out))
 """
 
 
-def _routes(root: Path, entry: Entry) -> list[str]:
-    """The GET pages of a web app that need no parameters — every one of them must load (ADR 0015)."""
+def _route_info(root: Path, entry: Entry) -> list[dict]:
+    """Every route of a web app: {"methods", "path", "query" (names of its query parameters)}."""
     target = next((a for a in shlex.split(entry.run) if re.match(r"^app(\.\w+)*:\w+$", a)), "app.main:app")
     try:
         r = subprocess.run([sys.executable, "-c", ROUTES, target], cwd=root / "03-code", env=_app_env(root),
@@ -227,6 +242,48 @@ def _routes(root: Path, entry: Entry) -> list[str]:
         return json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 and r.stdout.strip() else []
     except (subprocess.TimeoutExpired, ValueError, IndexError):
         return []
+
+
+def _routes(root: Path, entry: Entry, info: list[dict] | None = None) -> list[str]:
+    """The GET pages of a web app that need no parameters — every one of them must load (ADR 0015)."""
+    info = _route_info(root, entry) if info is None else info
+    return sorted({r["path"] for r in info if "GET" in r["methods"] and "{" not in r["path"]})
+
+
+# where a page sends a user: a form's action or an htmx attribute (f-string / Jinja placeholders allowed)
+_TARGET = re.compile(r"""\b(action|href|hx-get|hx-post|hx-put|hx-patch|hx-delete)\s*=\s*\\?["']([^"'?#\s]*)""", re.I)
+_SLOT = re.compile(r"\{\{?[^{}]*\}?\}")
+
+
+def form_check(code: Path, routes: list[dict]) -> Check:
+    """Can a user reach every action from a page? Each POST/PUT/PATCH/DELETE route, and each GET page that takes
+    query parameters, needs a form or htmx attribute on some page aimed at it. A plain form sends only GET and POST,
+    so a PUT/DELETE route needs htmx (room booking 2026-12-05: 137 green tests, pages that loaded, and no form to
+    pick a time or book a room — a user could not book anything). Only page routes count (`"page": False` marks a
+    JSON API route: room booking 2026-12-06 had the API AND page routes with forms, and the check asked for both)."""
+    seen: set[tuple[str, str]] = set()  # (attribute, target with every placeholder as "X")
+    for f in Path(code).rglob("*"):
+        if f.is_file() and "__pycache__" not in f.parts and f.suffix in (".py", ".html", ".htm", ".jinja", ".j2"):
+            text = _SLOT.sub("X", f.read_text(encoding="utf-8", errors="replace"))  # "{{ b.id }}" has spaces
+            seen |= {(attr.lower(), target.rstrip("/") or "/") for attr, target in _TARGET.findall(text)}
+    missing = []
+    # a JSON API route is for programs (the design's API, which the tests use); people use the page routes
+    for r in [r for r in routes if r.get("page", True)]:
+        path = re.compile("^" + re.sub(r"\\\{[^}]*\\\}", "[^/]+", re.escape(r["path"].rstrip("/") or "/")) + "$")
+        for m in r["methods"]:
+            if m == "GET" and not r.get("query"):
+                continue  # a page: a link reaches it
+            # a GET page is reached by a form or a link (room booking 2026-12-06: <a href="/book?room_id=…">Book</a>)
+            attrs = {"GET": ("action", "hx-get", "href"), "POST": ("action", "hx-post")}.get(m, (f"hx-{m.lower()}",))
+            if not any(a in attrs and path.match(t) for a, t in seen):
+                missing.append(f"{m} {r['path']}")
+    if not missing:
+        return Check("every action has a form on a page", True, f"{len(routes)} route(s)")
+    put = [x for x in missing if x.split()[0] in ("PUT", "PATCH", "DELETE")]
+    return Check("every action has a form on a page", False,
+                 "no page has a form for: " + ", ".join(missing) + " — a user cannot do these in the browser"
+                 + (" (a plain HTML form sends only GET and POST: use a POST route such as …/delete, or htmx)"
+                    if put else ""))
 
 
 def _crashed(output: str) -> str | None:
@@ -285,7 +342,10 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
                 res.checks.append(Check("home page loads", ok2, detail2))
                 if ok2 and makes_pages(code):
                     res.checks.append(page_check(f"http://127.0.0.1:{port}/"))
-                for path in [r for r in _routes(root, entry) if r not in ("/", entry.health)][:20]:
+                info = _route_info(root, entry)
+                if makes_pages(code):
+                    res.checks.append(form_check(code, [r for r in info if r["path"] != entry.health]))
+                for path in [r for r in _routes(root, entry, info) if r not in ("/", entry.health)][:20]:
                     status, body = _get(f"http://127.0.0.1:{port}{path}")
                     res.checks.append(Check(f"GET {path}", status is not None and status < 500,
                                             f"HTTP {status}" if status else body[:200]))

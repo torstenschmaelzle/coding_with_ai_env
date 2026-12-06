@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 ---
 ## system
 You are the FailureAnalyst of a software engineering environment. A generated application failed. You read the
@@ -48,6 +48,10 @@ find one that also keeps the tests listed under it passing.
 
 What failed:
 {failure}
+
+The failing tests, as written (a test that sets up its data or the clock in a way the code cannot work with is a
+TEST_BUG, whatever the code does):
+{tests}
 
 Where it happened (application frames of the traceback, innermost last):
 {frames}

@@ -138,7 +138,8 @@ def _requirement_cases(model: ProjectModel, tr: _Traces, rid: str) -> list[Plann
         text = _criterion(a)
         if QUANTITY.search(f"{a.given} {a.when} {a.then}"):
             boundary.append(PlannedCase(rid, a.id, text, "boundary", focus=(
-                "Boundary values of this criterion: the value exactly at the limit it names and one step beyond it "
+                "Boundary values of this criterion: the value exactly at the limit it names and the next valid value "
+                "beyond it, which breaks no other rule (on 30-minute slots: 2 h 30 min, not 2 h 1 min) "
                 "(or the smallest / empty input); assert which side is accepted and which is not.")))
         if not REJECTION.search(a.then):
             negative.append(PlannedCase(rid, a.id, text, "negative", focus=(
@@ -154,7 +155,7 @@ def _requirement_cases(model: ProjectModel, tr: _Traces, rid: str) -> list[Plann
         if COMPARISON.search(b.condition):
             boundary.append(PlannedCase(rid, bid, quote, "boundary", refs=(bid,), focus=(
                 "Boundary of this business rule: the value exactly at its limit (allowed or not, as the condition "
-                "says) and one step beyond it.")))
+                "says) and the next valid value beyond it, which breaks no other rule.")))
     return acc + boundary + negative
 
 
@@ -303,6 +304,26 @@ def _system_cases(model: ProjectModel, tr: _Traces, web_api: str) -> list[Planne
     return out
 
 
+LEAN_TESTS_PER_REQ = 3  # a few per requirement (ADR 0034): what a correct app must pass, not every variation
+
+
+def max_tests_per_requirement() -> int:
+    """ENV_MAX_TESTS_PER_REQ; without it 3 in lean mode and no cap otherwise (0)."""
+    default = str(LEAN_TESTS_PER_REQ) if os.environ.get("ENV_LEAN", "1") == "1" else "0"
+    return int(os.environ.get("ENV_MAX_TESTS_PER_REQ", default) or 0)
+
+
+def capped(cases: list[PlannedCase], cap: int) -> list[PlannedCase]:
+    """At most `cap` cases, in plan order: the acceptance criteria first, but one end-to-end system case (through
+    the web app a user uses) keeps its place whenever there is one — room booking 2026-12-05 passed 137 class-level
+    tests while no page could book a room."""
+    acs = [c for c in cases if c.technique == "acceptance"]
+    reserved = [c for c in cases if c.kind == SYSTEM][:1] if cap > 1 else []
+    keep = acs[:cap - len(reserved)] + reserved
+    keep += [c for c in cases if c not in keep][:max(0, cap - len(keep))]
+    return [c for c in cases if c in keep]
+
+
 def derive_test_plan(model: ProjectModel, scope: set[str] | None = None, web_api: str = "") -> TestPlan:
     """Requirement ID → planned cases (requirement cases first, then unit, scenario, system).
 
@@ -314,12 +335,10 @@ def derive_test_plan(model: ProjectModel, scope: set[str] | None = None, web_api
         plan[rid] = _requirement_cases(model, tr, rid)
     for c in _unit_cases(model, tr) + _scenario_cases(model, tr) + (_system_cases(model, tr, web_api) if web_api else []):
         plan[c.requirement].append(c)
-    cap = int(os.environ.get("ENV_MAX_TESTS_PER_REQ", "0") or 0)  # 0: no cap
-    if cap > 0:  # every acceptance criterion keeps its case; the extra cases fill up to the cap, in plan order
+    cap = max_tests_per_requirement()
+    if cap > 0:
         for rid, cases in plan.items():
-            acs = [c for c in cases if c.technique == "acceptance"]
-            extra = [c for c in cases if c.technique != "acceptance"][:max(0, cap - len(acs))]
-            plan[rid] = [c for c in cases if c in acs or c in extra]
+            plan[rid] = capped(cases, cap)
     untested = [rid for rid, cases in plan.items() if not cases]
     out = TestPlan({rid: cases for rid, cases in plan.items() if cases and (scope is None or rid in scope)},
                    untested=[rid for rid in untested if scope is None or rid in scope])

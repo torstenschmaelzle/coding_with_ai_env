@@ -15,12 +15,13 @@ changes what callers rely on names them in `also`; they are changed in the same 
 
 # implements: ENV-42, ENV-51
 
+import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
 
-from pydantic import BaseModel
+from pydantic import BaseModel, field_validator
 
 from env.adapters.python import PythonAdapter
 from env.artefacts.model import ProjectModel
@@ -35,9 +36,15 @@ FRAME = re.compile(r'File "(?P<path>[^"]+)", line (?P<line>\d+), in (?P<fn>\S+)'
 if TYPE_CHECKING:
     from env.tools import ToolContext
 
-CODE_DIR = "03-code"
+CODE_DIR, TESTS_DIR = "03-code", "04-tests"
 FULL_CODE = 40_000  # characters: a project this small is shown whole (Kaffeekasse, Jass-Tisch: ~30 000)
+# lean mode: up to ~30k tokens of code in ONE call beats a tool loop with a cheap model (room booking 2026-12-06,
+# 85 000 characters: the analyst spent its 8 tool rounds on lookups twice and never decided)
+LEAN_FULL_CODE = 120_000
 TST = re.compile(r"\bTST-\d{3,}\b")
+
+
+PLACEHOLDERS = {"placeholder", "todo", "tbd", "xxx", "...", "…", "n/a", "string", "<explanation>", "<fix>"}
 
 
 class AlsoFix(BaseModel):
@@ -51,6 +58,40 @@ class FailureAnalysis(BaseModel):
     file: str = ""
     fix: str = ""
     also: list[AlsoFix] = []  # files that must change together with `file` (e.g. the callers of a changed method)
+
+    @field_validator("explanation", "fix")
+    @classmethod
+    def _no_placeholder(cls, v: str) -> str:
+        """An answer forced after the tool rounds ran out came back as "CODE_BUG: placeholder", and a round changed
+        code on it (room booking 2026-12-06): a placeholder is no answer, so the call is retried as invalid."""
+        if v.strip().strip(".").lower() in PLACEHOLDERS:
+            raise ValueError(f"{v!r} is a placeholder, not an analysis")
+        return v
+
+
+def failing_tests(project_root: Path, output: str, limit: int = 6000) -> str:
+    """The source of the failing test functions named in the pytest output ("04-tests/x.py::test_y"): the analyst
+    must see how a test sets up its data (run 2026-12-05: a test replaced `datetime` by a stand-in class, and two
+    rounds changed correct code in opposite directions)."""
+    out, seen = [], set()
+    for path, name in re.findall(r"(\S+\.py)::(test_\w+)", output):
+        if (path, name) in seen:
+            continue
+        seen.add((path, name))
+        f = project_root / path if (project_root / path).exists() else project_root / TESTS_DIR / Path(path).name
+        if not f.exists():
+            continue
+        lines = f.read_text(encoding="utf-8", errors="replace").splitlines()
+        start = next((i for i, l in enumerate(lines) if re.match(rf"\s*def {name}\(", l)), None)
+        if start is None:
+            continue
+        while start > 0 and lines[start - 1].lstrip().startswith("@"):
+            start -= 1
+        end = next((j for j in range(start + 1, len(lines)) if re.match(r"(@|def |class )", lines[j])), len(lines))
+        out.append(f"# {path}\n" + "\n".join(lines[start:end]).rstrip())
+        if sum(map(len, out)) > limit:
+            break
+    return "\n\n".join(out)[:limit] or "(not found)"
 
 
 def callers(code_root: Path, names: set[str], files: list[str], limit: int = 15) -> list[str]:
@@ -156,7 +197,8 @@ class FailureAnalyst:
         texts = {f: (root / f).read_text(encoding="utf-8", errors="replace") for f in files}
         involved = list(dict.fromkeys([*(f.file for f in frames), *(c.split(" lines ")[0].removeprefix("# ")
                                                                     for c in code)]))
-        whole = files if sum(map(len, texts.values())) <= FULL_CODE else \
+        limit = LEAN_FULL_CODE if os.environ.get("ENV_LEAN", "1") == "1" else FULL_CODE
+        whole = files if sum(map(len, texts.values())) <= limit else \
             [f for f in involved if f in texts and len(texts[f]) <= FULL_CODE // 2]
         if whole:  # whole files instead of snippets: the analyst sees how the pieces fit together
             code = [f"# {f} (whole file)\n{texts[f]}" for f in whole] + \
@@ -170,7 +212,10 @@ class FailureAnalyst:
         every = [requirement_text(model, r) for r in order]
         reqs = "\n\n".join(every if sum(map(len, every)) <= FULL_CODE // 4 else every[:max(4, len(rids))]) \
             or "(no requirement)"
+        if whole == files and os.environ.get("ENV_LEAN", "1") == "1":
+            box = None  # the whole project is in the prompt: one call, no tool loop (run 2026-12-05: 8 rounds, 115k tok)
         result = self.llm.call(self.name, load_prompt("failure.analyse"), {
+            "tests": failing_tests(Path(project_root), text),
             "requirements": reqs, "verdicts": verdicts.strip() or "(none: this is the first analysis)",
             "failure": failure[-3000:], "code": "\n\n".join(code) or "(no application frame)",
             "callers": "\n".join(callers(root, named, files)) or "(none)",

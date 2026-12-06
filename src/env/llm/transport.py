@@ -12,6 +12,7 @@ slow request alive with blank lines, so a stuck call never timed out (live run 2
 
 # implements: NFR-03, ENV-05
 
+import os
 import re
 import time
 from dataclasses import dataclass, field
@@ -109,6 +110,18 @@ class OpenRouterTransport:
         # call took 24 minutes (live run 2026-12-02)
         body: dict = {"model": model, "messages": messages, "temperature": temperature,
                       "provider": {"sort": "throughput"}, "usage": {"include": True}}
+        limit = int(os.environ.get("ENV_LLM_MAX_OUT", "64000") or 0)  # a whole app in one answer (ADR 0034)
+        if limit and model.startswith("deepseek/"):
+            # a bound on one answer: Flash sometimes reasons in a loop until 131 072 tokens (20 minutes, 2026-12-05);
+            # a cut-off answer is not valid JSON and takes the normal repair path
+            body["max_tokens"] = limit
+        cap = float(os.environ.get("ENV_OR_MAX_OUT", "0.30") or 0)
+        if model.startswith("deepseek/") and cap:
+            # the fastest host UNDER a price cap: "throughput" alone picked a host at $2.42 per M output tokens for
+            # a model listed at $0.20 — ten times the price; capped, a host at $0.25 wrote ~130 tokens/s (2026-12-05)
+            # and hosts that are slow right now are skipped: one whole-file answer took ten minutes on one (2026-12-05)
+            body["provider"] = {"sort": "throughput", "max_price": {"prompt": round(cap / 4, 4), "completion": cap},
+                                "preferred_min_throughput": {"p90": 50}}
         if model.startswith("anthropic/"):
             # stay with one host: a cache lives at one provider, and "throughput" switched between Anthropic,
             # Google and others, so every round started with an empty cache (2026-12-05)

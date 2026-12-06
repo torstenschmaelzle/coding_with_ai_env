@@ -48,3 +48,5 @@ what C4 graders look for.
 | [0030](0030-ask-for-a-change-in-every-phase.md) | Ask for a change in every phase; the ChangeAnalyst decides where it starts, the impact analysis what it affects (amends 0014, 0016) | Proposed | 2026-12-05 |
 | [0031](0031-code-agent-writes-whole-files.md) | The CodeAgent writes whole class files; the parser holds them to the design (amends 0013) | Proposed | 2026-12-05 |
 | [0032](0032-web-api-routes-in-the-design.md) | The web API is designed: every controller operation carries its route, checked in P2 and after P4 | Proposed | 2026-12-05 |
+| [0033](0033-lean-pipeline.md) | Lean pipeline: one call per design step, findings inform, every loop ends after one attempt | Proposed | 2026-12-05 |
+| [0034](0034-one-call-code-tests-repair.md) | One call each for the code, the tests and every repair; a few tests per requirement | Proposed | 2026-12-06 |

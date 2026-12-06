@@ -101,6 +101,7 @@ class LLMClient:
         self._transports: dict[str, Transport] = {}
         self.cache = ResponseCache(config.cache_path)
         self.ledger = Ledger(config.cache_path)
+        self._run_usd: dict[str, float] = {}  # per run, for ENV_RUN_BUDGET_USD
 
     @property
     def transport(self) -> Transport:
@@ -162,6 +163,11 @@ class LLMClient:
         limit = self.config.daily_token_limit
         if limit is not None and self.ledger.tokens_today() >= limit:
             raise BudgetExhausted(f"daily token limit of {limit} reached — resume tomorrow or use replay")
+        run, budget = usage.current().run, float(os.environ.get("ENV_RUN_BUDGET_USD", "0") or 0)
+        if budget and run and self._run_spent(run) >= budget:
+            # a hard cap per run (run 2026-12-05 spent $6 in P2 alone): the run stops at the error gate
+            raise BudgetExhausted(f"the run's budget of ${budget:.2f} is used up (${self._run_spent(run):.2f} spent) "
+                                  "— raise ENV_RUN_BUDGET_USD to go on")
         model, effort = self._route(agent, prompt.name)
         reasoning = None if effort == "default" else effort
         start = time.monotonic()
@@ -171,9 +177,19 @@ class LLMClient:
             c = self.transport.complete(wire_name(model), messages, 0, True, reasoning)
         self.ledger.record(agent, phase, name, False, c.prompt_tokens, c.completion_tokens, model=model,
                            seconds=time.monotonic() - start, cache_read=c.cache_read_tokens)
+        if run:
+            self._run_usd[run] = self._run_spent(run) + (
+                c.cost if c.cost is not None else usage.usd(c.prompt_tokens, c.completion_tokens,
+                                                            *self.config.price(model), cache_read=c.cache_read_tokens))
         if mode != "live":
             self.cache.put(key, _encode(c), c.prompt_tokens, c.completion_tokens, model)
         return c, False
+
+    def _run_spent(self, run: str) -> float:
+        """Dollars this run has cost: counted per call; after a restart, estimated once from the ledger."""
+        if run not in self._run_usd:
+            self._run_usd[run] = self.ledger.run_usage(run, self.config.price)["total"].get("usd", 0.0)
+        return self._run_usd[run]
 
     def _recorded_with_tools(self, agent: str, prompt: Prompt, slices: dict, schema: type[BaseModel],
                              box: "Toolbox", max_rounds: int) -> bool:

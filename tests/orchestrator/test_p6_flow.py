@@ -91,7 +91,8 @@ def test_local_smoke_test_starts_a_real_web_app_and_probes_it(tmp_path, monkeypa
     ok = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
     assert ok.ok, ok.checks
     assert [c.name for c in ok.checks] == ["app answers its health check", "home page loads",
-                                           "home page is a web page (HTML) in the browser"]
+                                           "home page is a web page (HTML) in the browser",
+                                           "every action has a form on a page"]
 
     (app / "main.py").write_text("raise SystemExit('boom')\n")
     broken = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"),

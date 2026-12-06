@@ -491,6 +491,19 @@
     {% set checks = d.checks %}{% include "_checks.html" %}
     {% include "_app_run.html" %}
     {% if gate.notice %}<p class="notice">{{ gate.notice }}</p>{% endif %}
+    {% if gate.drift %}
+    <section class="artefact" id="drift">
+      <h3>Design and code disagree ({{ gate.drift|length }})</h3>
+      <ul>{% for d in gate.drift %}<li><span class="tag">{{ d.kind }}</span> {{ d.message }}</li>{% endfor %}</ul>
+      <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+        <input type="hidden" name="action" value="repair_drift">
+        <div class="actions">
+          <button class="primary" name="direction" value="code_from_design">Change the code to match the design</button>
+          <button name="direction" value="design_from_code">Change the design to match the code</button>
+          <span class="muted">You choose the direction; either way it becomes a ticket with review, tests and deployment.</span></div>
+      </form>
+    </section>
+    {% endif %}
     <section class="artefact" id="new-ticket">
       <h3>Open a ticket</h3>
       <form id="open-ticket" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">

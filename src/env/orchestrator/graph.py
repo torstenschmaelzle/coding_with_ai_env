@@ -9,9 +9,10 @@ Agents never commit: a draft is validated, then applied to the working model as 
 developer approves them one review item at a time (ADR 0014) and the phase commit happens when all are.
 """
 
-# implements: ENV-02, ENV-05, ENV-11, ENV-12
+# implements: ENV-02, ENV-05, ENV-11, ENV-12, ENV-64
 
 import json
+import os
 import re
 import shutil
 from concurrent.futures import ThreadPoolExecutor
@@ -29,6 +30,8 @@ from env.agents.critic import DesignCritic
 from env.agents.failure import FailureAnalyst, locate
 from env.agents.design import (FIXED_IN, VIEW_TITLES, VIEWS, DesignAgent, assess_design_change,
                                check_against_requirements, view_diagrams)
+from env.adapters.python import finish_code
+from env.artefacts.validate import validate as validate_model
 from env.consistency.drift import detect_drift
 from env.consistency.impact import impact_closure
 from env.consistency.rules import accepted_keys, check as consistency_check
@@ -59,6 +62,7 @@ ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
 MAX_REPAIR_ROUNDS = 4  # P6: automatic repair rounds per series, then the developer decides (ADR 0026, NFR-06)
 MAX_TEST_REPAIR_ROUNDS = 4  # P5: automatic repair rounds before the test gate (ADR 0026, NFR-06)
+LEAN_REPAIR_ROUNDS = 2  # P5/P6 in lean mode
 MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
 MAX_P3_ROUNDS = 3  # P3: critique rounds; round 1 reviews the design, later rounds only verify what was applied
 REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good
@@ -680,8 +684,20 @@ def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
     return None
 
 
+def lean_mode(deps: "Deps") -> bool:
+    """Lean mode (default; ENV_LEAN=0 switches it off): the whole design in one call, a change to it in one call,
+    consistency findings that inform instead of block, one fault-judged fix attempt per finding set, no
+    automatic cascade and no LLM conflict check (run 2026-12-05: per-view calls and stacked repair loops spent
+    2.6 M tokens in P2 and stopped on a finding the design did not have)."""
+    return os.environ.get("ENV_LEAN", "1") == "1" and hasattr(deps.design, "design_all")
+
+
 def build_p1_graph(deps: Deps, checkpointer):
     agent = deps.agent
+    lean = lean_mode(deps)
+    # lean mode: two automatic repair rounds, then the developer decides (a round costs minutes and dollars)
+    test_repair_cap = LEAN_REPAIR_ROUNDS if lean else MAX_TEST_REPAIR_ROUNDS
+    deploy_repair_cap = LEAN_REPAIR_ROUNDS if lean else MAX_REPAIR_ROUNDS
 
     def clarify(state: EnvState) -> EnvState:
         rnd = state.get("round", 1)
@@ -976,8 +992,129 @@ def build_p1_graph(deps: Deps, checkpointer):
         return out
 
     def _findings(model, generated: list[str]) -> list:
-        """The consistency pass over the views generated so far, minus what the developer accepted (ADR 0017)."""
-        return consistency_check(model, generated, accepted_keys(model))
+        """The consistency pass over the views generated so far, minus what the developer accepted (ADR 0017).
+        Lean mode draws one main sequence, so "a use case / class / actor appears in no sequence" is the design, not
+        a gap."""
+        found = consistency_check(model, generated, accepted_keys(model))
+        return [f for f in found if f.rule not in ("COV-UC", "COV-SEQ", "L5")] if lean else found
+
+    def _blocking(model, generated: list[str]) -> list:
+        """The findings that block approving the design: all of them, or none in lean mode (they inform)."""
+        return [] if lean else _findings(model, generated)
+
+    def _apply_full(state: EnvState, store: ArtefactStore, r, revise: bool) -> tuple[list, list[str]]:
+        """Apply a one-call design view by view (each view sees the IDs the earlier ones got). On a patch error
+        the model goes back to how it was and the error is returned."""
+        log, before, results = deps.events(state["run_id"]), store.model_path.read_text(encoding="utf-8"), []
+        for view in VIEWS:
+            vr = deps.design.build_view(view, r.value, store.load(), r, revise)
+            try:  # only the design as a whole must be consistent, not each step on the way (run 2026-12-05)
+                applied = store.apply(vr.patch, strict=False)
+            except PatchError as e:
+                store.write_model(before)
+                return [], [f"{VIEW_TITLES[view]}: {e}"]
+            results.append((view, vr, applied))
+        errors = [f.message for f in validate_model(store.load()) if f.severity == "error"]
+        if errors:
+            store.write_model(before)
+            return [], errors[:8]
+        for view, vr, _ in results:
+            for w in vr.warnings:
+                log.log(deps.design.name, "P2", f"{VIEW_TITLES[view]}: {w}", level="warning")
+        return results, []
+
+    def _design_in_one_call(state: EnvState, store: ArtefactStore, feedback: str) -> EnvState:
+        """Lean mode: the first design in ONE call, every view at once; reviewed in one gate."""
+        log = deps.events(state["run_id"])
+        log.log(deps.design.name, "P2", "Designing the whole design in one call"
+                + (" (with your feedback)" if feedback else ""), kind="phase_started")
+        extra, problems = "", []
+        for _ in range(1 + MAX_PATCH_REPAIRS):
+            r = _with_retry(state, deps, "design", lambda: deps.design.design_all(
+                store.load(), state["description"], "\n".join(x for x in (feedback, extra) if x)),
+                agent=deps.design.name, phase="P2")
+            results, problems = _apply_full(state, store, r, revise=False)
+            if not problems:
+                break
+            log.log(deps.design.name, "P2", f"The design is not consistent: {problems[0]}", level="warning")
+            extra = "Your previous answer could not be applied. Fix exactly these problems:\n- " + "\n- ".join(problems)
+        else:
+            return {"design_generated": [], "design_views": [], "design_restart": False, "design_problems": problems}
+        tokens = r.prompt_tokens + r.completion_tokens
+        views = [{"view": v, "title": VIEW_TITLES[v], "summary": vr.patch.summary, "warnings": vr.warnings,
+                  "provenance": vr.patch.provenance, "tokens": tokens if i == 0 else 0}
+                 for i, (v, vr, _) in enumerate(results)]
+        log.log(deps.design.name, "P2", "Whole design: " + "; ".join(vr.patch.summary for _, vr, _ in results),
+                tokens=tokens, cached=r.cached)
+        return {"design_generated": list(VIEWS), "design_views": views, "design_problems": [], "phase": "P2",
+                "design_restart": False}
+
+    class _Changes:
+        def __init__(self, changes: list):
+            self.changes = changes
+
+    def _statuses(model) -> dict[str, str]:
+        return {eid: el.status for coll in ("actors", "use_cases", "concepts", "classes", "enums", "sequences",
+                                            "state_machines", "components", "nodes", "artifacts")
+                for eid, el in (getattr(model, coll, None) or {}).items() if hasattr(el, "status")}
+
+    def _revise_design(state: EnvState, store: ArtefactStore, request: str, label: str):
+        """Lean mode: a change to the design in ONE call over the whole design (IDs kept by name). The changed
+        diagrams need review again. The agent's verdicts on listed findings are acted on (`_act_on_verdicts`)."""
+        log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
+        approved_before = {eid for eid, st in _statuses(store.load()).items() if st == "approved"}
+        log.log(deps.design.name, "P2", f"Updating the design: {request[:140]}", kind="item_changed")
+        extra = ""
+        for _ in range(1 + MAX_PATCH_REPAIRS):
+            r = _with_retry(state, deps, "update the design", lambda: deps.design.design_all(
+                store.load(), state["description"], request + extra), agent=deps.design.name, phase="P2")
+            results, problems = _apply_full(state, store, r, revise=True)
+            if not problems:
+                break
+            log.log(deps.design.name, "P2", f"The changed design is not consistent: {problems[0]}", level="warning")
+            extra = ("\n\nYour previous answer could not be applied. Fix exactly these problems:\n- "
+                     + "\n- ".join(problems))
+        if problems:
+            log.log("orchestrator", "P2", f"the change could not be applied: {problems[0]}", level="error")
+            return None
+        # only what changed in substance is reviewed again and reaches the code; reworded prose stays in the model
+        changes = [c for _, _, applied in results for c in applied.changes if c.substantive]
+        real = {c.id for c in changes}
+        reworded = {c.id for _, _, applied in results for c in applied.changes if not c.substantive} - real
+        if reworded & approved_before:  # an approval stands when only the wording changed
+            store.set_status(sorted(reworded & approved_before), "approved")
+        for view, _, applied in results:
+            if any(c.substantive for c in applied.changes):
+                ids = [x for i in _view_items(store, generated, view, applied) for x in i["ids"]]
+                store.set_status(ids + [c.id for c in applied.changes if c.op == "add" and c.kind != "trace"], "draft")
+        changed = [vr.patch.summary for _, vr, applied in results if any(c.substantive for c in applied.changes)]
+        log.log(deps.design.name, "P2", f"{label}: " + ("; ".join(changed) or "nothing needed to change"),
+                tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
+        _act_on_verdicts(state, store, r.value.verdicts)
+        return _Changes(changes)
+
+    def _act_on_verdicts(state: EnvState, store: ArtefactStore, verdicts: list) -> None:
+        """Whose fault a finding is decides where it goes: the design was fixed; a wrong or contradictory
+        requirement becomes a requirement ticket for the developer (the DesignAgent never edits requirements);
+        a wrong check is recorded as an accepted deviation with the agent's reason, visible in the review."""
+        log = deps.events(state["run_id"])
+        known = {f.key for f in consistency_check(store.load(), state.get("design_generated") or [])}
+        for v in verdicts:
+            # the finding's key, so a disputed finding stays accepted (rules.accepted_keys) until its elements change
+            key = v.finding.strip("[] ") if v.finding.strip("[] ") in known else \
+                next((k for k in known if k in v.finding), v.finding.strip("[] ")[:200])
+            if v.fault == "requirement":
+                cid = tickets.open_ticket(store, "requirement", f"{v.finding}\nThe DesignAgent: {v.reason}",
+                                          source="design_agent")
+                log.log(deps.design.name, "P2", f"{cid}: the requirement, not the design, is at fault — {v.reason[:200]}",
+                        kind="ticket_opened")
+            elif v.fault == "check":
+                store.apply(ModelPatch(agent=deps.design.name, phase="P2", summary="finding disputed", ops=[ModelOp(
+                    op="add", kind="accepted_deviation", id="$dev", reason=v.reason, fields={
+                        "name": v.finding[:80], "finding": key, "refs": [], "description":
+                        f"disputed by the DesignAgent: {v.reason}"})]))
+                log.log(deps.design.name, "P2", f"Finding disputed: {v.finding[:120]} — {v.reason[:200]}",
+                        level="warning", kind="conflict")
 
     def _marks(state: EnvState) -> dict:
         return tickets.active_marks(ArtefactStore(state["project_root"]), state.get("ticket"))
@@ -1198,6 +1335,22 @@ def build_p1_graph(deps: Deps, checkpointer):
         suspects = [i for i in p2_items(store.load(), generated, {**(state.get("review_notes") or {}),
                                                                    **(upd.get("review_notes") or {})})
                     if i["status"] == "suspect"]
+        if lean and suspects:  # one call re-checks every suspect diagram against what changed
+            whys = sorted({(i.get("note") or "something it depends on changed").removeprefix("suspect: ")
+                           for i in suspects})
+            done = _revise_design({**state, **upd, "design_generated": generated}, store,
+                                  "Something these diagrams depend on changed: " + "; ".join(whys) + ". Diagrams: "
+                                  + ", ".join(i["title"] for i in suspects) + ". Change them only where they no "
+                                  "longer fit; if they still fit, leave them as they are.", "re-check")
+            notes = dict(upd.get("review_notes") or state.get("review_notes") or {})
+            for i in suspects:
+                store.set_status(i["ids"], "draft")  # the developer confirms it
+                notes[i["key"]] = "re-checked: " + ("updated" if done and done.changes else "still fits")
+            upd["review_notes"] = notes
+            if done and done.changes:
+                upd.update(_propagate({**state, **upd}, store, {c.id for c in done.changes if c.kind != "trace"},
+                                      "re-check of the suspect diagrams", {x for i in suspects for x in i["ids"]}))
+            suspects = []
         for i in suspects:  # ADR 0014: each suspect diagram is re-checked by the agent, as a delta
             why = (i.get("note") or "something it depends on changed").removeprefix("suspect: ")
             log.log(deps.design.name, "P2", f"Re-checking {i['title']}: {why}")
@@ -1240,6 +1393,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             for view, applied in _repair({**state, **upd, "design_generated": generated}, store, cid):
                 tickets.add_marks(store, cid, {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
                                                for c in applied.changes if c.kind != "trace"})
+        if lean and not generated:
+            return {**upd, **_design_in_one_call(state, store, feedback)}
         for view in [v for v in VIEWS if v not in generated]:
             title = VIEW_TITLES[view]
             log.log(deps.design.name, "P2", f"Designing: {title}" + (" (with your feedback)" if feedback else ""), kind="phase_started")
@@ -1324,9 +1479,26 @@ def build_p1_graph(deps: Deps, checkpointer):
         action, key, propagated = act.get("action"), act.get("item"), {}
         conflicts = dict(state.get("design_conflicts") or {})
         items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts,
-                                               findings=_findings(store.load(), generated))}
+                                               findings=_blocking(store.load(), generated))}
         item = items.get(key)
-        if action == "approve":
+        if action == "approve" and lean:
+            # findings inform: one fault-judged fix attempt per finding set, then everything is approved
+            open_keys = sorted(f.key for f in _findings(store.load(), generated))
+            if open_keys and open_keys != state.get("p2_autofixed"):
+                log.log("orchestrator", "P2", f"{len(open_keys)} consistency finding(s): one attempt by the "
+                        "DesignAgent, then the design is approved with what is left as notes", kind="activity")
+                _repair(state, store, "approve")
+            left = _findings(store.load(), generated)
+            items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts)}
+            for i in items.values():
+                if i["status"] != "conflict":
+                    store.set_status(i["ids"], "approved")
+            log.log("developer", "P2", "Approved every diagram shown so far"
+                    + (f" — {len(left)} finding(s) left as notes" if left else ""), kind="item_approved")
+            for f in left:
+                log.log("orchestrator", "P2", f"Note ({f.rule}): {f.message}", level="warning")
+            propagated["p2_autofixed"] = open_keys
+        elif action == "approve":
             open_keys = sorted(f["key"] for i in items.values() for f in i.get("findings") or [])
             if open_keys and open_keys != state.get("p2_autofixed"):
                 # Live run 2026-12-02: "approve" with an open finding silently approved nothing, again and again.
@@ -1416,6 +1588,24 @@ def build_p1_graph(deps: Deps, checkpointer):
             else:
                 request = (act.get("feedback") or "").strip() or "Improve this diagram."
                 how = f"changed as asked: {request}"
+            if lean:  # one call over the whole design; the developer reviews what changed
+                before = store.model_path.read_text(encoding="utf-8")
+                done = _revise_design({**state, "review_notes": notes}, store,
+                                      f"{request}\n(asked on the diagram {item['title']})", item["title"])
+                if done is None:
+                    notes[key] = "the change could not be applied"
+                    return {"review_notes": notes, "review_action": None, "design_next": "gate"}
+                notes[key] = how if done.changes else "re-checked: nothing needed to change"
+                if done.changes:
+                    _save_snapshot(state, key, before)
+                    propagated = {**propagated, **_propagate({**state, **propagated, "review_notes": notes}, store,
+                                                             {c.id for c in done.changes if c.kind != "trace"},
+                                                             f"change to {item['title']}",
+                                                             {x for i in items.values() for x in i["ids"]})}
+                    notes = propagated.get("review_notes", notes)
+                model = store.load()
+                return {**propagated, "review_notes": notes, "review_action": None, "design_conflicts": conflicts,
+                        "design_next": "gate", "outcome": ""}
             scope = set(item["ids"]) if item["view"] in ("sequences", "states") else None
             log.log(deps.design.name, "P2", f"Revising {item['title']}: {request[:120]}", kind="item_changed")
             r = _with_retry(state, deps, f"revise {item['title']}", lambda: deps.design.revise(
@@ -1461,7 +1651,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         else:
             log.log("orchestrator", "P2", f"Cannot {action} {key}", level="warning")
         model = store.load()
-        done = complete(p2_items(model, generated, conflicts=conflicts, findings=_findings(model, generated)))
+        done = complete(p2_items(model, generated, conflicts=conflicts, findings=_blocking(model, generated)))
         nxt = "gate" if not done else "design" if any(v not in generated for v in VIEWS) else "commit"
         return {**propagated, "review_notes": notes, "review_action": None, "design_conflicts": conflicts,
                 "design_next": nxt, "outcome": "approved" if nxt == "commit" else ""}
@@ -1603,6 +1793,10 @@ def build_p1_graph(deps: Deps, checkpointer):
         """Import check, drift and stubs of the code as it is now; drift per file for the review items."""
         log, model = deps.events(state["run_id"]), ArtefactStore(state["project_root"]).load()
         root, adapter = Path(state["project_root"]) / CODE_DIR, deps.code.adapter
+        finished = finish_code(root) if root.exists() else []
+        if finished:  # every change of the code passes here: one clock, `python -m app` works
+            log.log("orchestrator", "P4", f"Fixed parts of every app (app/clock.py, app/__main__.py): "
+                    f"{', '.join(finished)}")
         check, structure = adapter.check(root), adapter.extract_structure(root)
         drift = detect_drift(model, structure)
         stubs = [s.qualname for s in structure.symbols if s.kind == "method" and not s.implemented]
@@ -1743,7 +1937,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     def _start_test_repair(result: EnvState) -> EnvState:
         """After a test run in P5: failing tests are repaired on their own before the gate (ADR 0026)."""
         summary = result["test_summary"]
-        summary["repair"] = {"rounds": 0, "max": MAX_TEST_REPAIR_ROUNDS, "stopped": None, "entries": []}
+        summary["repair"] = {"rounds": 0, "max": test_repair_cap, "stopped": None, "entries": []}
         go = bool(summary.get("failures")) and (deps.failure is not None or deps.repair is not None)
         return {**result, "test_next": "tests_repair" if go else "test_gate"}
 
@@ -1763,7 +1957,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         entry, updates = _repair_round(state, "P5", summary.get("failures") or [], entries,
                                        [*(rep.get("earlier") or []), *entries])
         entries.append(entry)
-        summary["repair"] = {**rep, "rounds": len(entries), "max": MAX_TEST_REPAIR_ROUNDS, "entries": entries}
+        summary["repair"] = {**rep, "rounds": len(entries), "max": test_repair_cap, "entries": entries}
         summary = _run_tests(state, summary)
         left = summary.get("failures") or []
         # keep what helped, put back what hurt (a RepairAgent round ran the tests itself: judged as a whole)
@@ -1787,7 +1981,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             summary = _run_tests(state, summary)
             left = summary.get("failures") or []
         close_round(root)
-        stop = repair_stop(left, entries, MAX_TEST_REPAIR_ROUNDS)
+        stop = repair_stop(left, entries, test_repair_cap)
         summary["repair"]["stopped"] = stop
         if not left:
             log.log("orchestrator", "P5", f"Every generated test passes after {len(entries)} repair round(s)",
@@ -2146,7 +2340,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         close_round(root)  # the round (if any) is judged
         tests_fail = [g for g in groups if g.get("key") != "deployment"]
         stop = None if smoke.ok else "no FailureAnalyst in this run" if deps.failure is None and deps.repair is None else \
-            undone or repair_stop(deployment_failures(groups), series, MAX_REPAIR_ROUNDS) or (
+            undone or repair_stop(deployment_failures(groups), series, deploy_repair_cap) or (
                 f"{failing(tests_fail)} generated test(s) fail — tests are repaired in P5, not here: change an "
                 "earlier phase (P5) to repair them" if tests_fail and not deployment_failures(groups) else None)
         if stop and series:
@@ -2172,7 +2366,7 @@ def build_p1_graph(deps: Deps, checkpointer):
              "reject", "change_earlier"]
         reply = interrupt({"gate": "P6", "phase": "P6", **state.get("deploy_summary", {}),
                            "repairs": state.get("repairs") or [], "repair_rounds": state.get("repair_rounds") or 0,
-                           "max_repair_rounds": MAX_REPAIR_ROUNDS,
+                           "max_repair_rounds": deploy_repair_cap,
                            "earlier": _earlier(state, True), "options": options})
         action = reply.get("action")
         if action == "change_earlier":
@@ -2240,7 +2434,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         for the developer, as in ADR 0026. `protect`: test files it may not change (a bug's regression test)."""
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         model, root = store.load(), Path(state["project_root"])
-        cap = MAX_TEST_REPAIR_ROUNDS if phase == "P5" else MAX_REPAIR_ROUNDS
+        cap = test_repair_cap if phase == "P5" else deploy_repair_cap
         rnd = len(series) + 1
         given_up = {g["key"] for e in series for g in e["groups"] if g.get("needs_developer")}
         todo = [g for g in groups if g["key"] not in given_up]
@@ -2250,7 +2444,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         tests_before, aside_before = test_ids_in_files(root), set(set_aside(root))
         protected = {rel: (root / rel).read_bytes() for rel in protect if (root / rel).is_file()}
         log.log(deps.repair.name, phase, f"Repair round {rnd} of {cap}: one session over {len(todo)} failure "
-                f"group(s) — reading, changing and running the tests itself", kind="repair_round", round=rnd)
+                f"group(s) — " + ("everything in view, one call" if getattr(deps.repair, "one_call", False)
+                                  else "reading, changing and running the tests itself"), kind="repair_round", round=rnd)
         output = "\n".join((g.get("output") or g["failure"]) for g in todo)[-6000:]
         try:
             res = _with_retry(state, deps, f"repair round {rnd}", lambda: deps.repair.repair(
@@ -2353,7 +2548,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             return _agent_round(state, phase, groups, series, history)
         log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
         model, root = store.load(), Path(state["project_root"])
-        code_root, cap = root / CODE_DIR, MAX_TEST_REPAIR_ROUNDS if phase == "P5" else MAX_REPAIR_ROUNDS
+        code_root, cap = root / CODE_DIR, test_repair_cap if phase == "P5" else deploy_repair_cap
         rnd = len(series) + 1
         given_up = {g["key"] for e in series for g in e["groups"] if g.get("needs_developer")}
         todo = [g for g in groups if g["key"] not in given_up]
@@ -2630,14 +2825,57 @@ def build_p1_graph(deps: Deps, checkpointer):
         return entry, updates
 
     # ------------------------------------------------------------------ P7 maintenance: tickets (ADR 0015)
+    def _drift(state: EnvState) -> list[dict]:
+        """Design and code that no longer agree (ENV-63), each with the file it is about."""
+        model, root = ArtefactStore(state["project_root"]).load(), Path(state["project_root"]) / CODE_DIR
+        if not root.exists():
+            return []
+        adapter = deps.code.adapter
+        rows = []
+        for f in detect_drift(model, adapter.extract_structure(root)):
+            m = re.search(r"\((app/[^:)]+\.py)", f.message)
+            owner = next((cid for cid, c in model.classes.items()
+                          if f.design_id == cid or f.design_id in {x.id for x in [*c.attributes, *c.operations]}), None)
+            rows.append({"kind": f.kind, "message": f.message,
+                         "file": m.group(1) if m else (adapter.module_of(model, owner) if owner else None)})
+        return rows
+
     def p7_gate(state: EnvState) -> EnvState:
-        """After a deployment that runs: the ticket queue. Pure interrupt node."""
+        """After a deployment that runs: the ticket queue, and the drift between design and code with the two
+        directions to repair it (ENV-64). Pure interrupt node."""
         store = ArtefactStore(state["project_root"])
         reply = interrupt({"gate": "P7", "phase": "P7", "tickets": tickets.rows(store),
                            "deploy": state.get("deploy_summary") or {}, "earlier": _earlier(state, True),
-                           "notice": state.get("p7_notice") or "",
-                           "options": ["open_ticket", "work_ticket", "reject_ticket", "undo_ticket"]})
+                           "notice": state.get("p7_notice") or "", "drift": _drift(state),
+                           "options": ["open_ticket", "work_ticket", "reject_ticket", "undo_ticket", "repair_drift"]})
         return {"review_action": reply, "outcome": "", "p7_notice": ""}
+
+    def _repair_drift(state: EnvState, store: ArtefactStore, direction: str) -> EnvState:
+        """ENV-64: the developer chooses the direction. design_from_code: one design ticket — the DesignAgent takes
+        over what the code does; code_from_design: a code ticket per file — the CodeAgent follows the design.
+        Both go the normal ticket way (review gates, tests, deployment)."""
+        log, drift = deps.events(state["run_id"]), _drift(state)
+        if not drift:
+            return {"review_action": None, "p7_next": "p7_gate", "p7_notice": "Design and code agree: no drift."}
+        if direction == "design_from_code":
+            text = ("Bring the design in line with the code (drift found in P7):\n"
+                    + "\n".join(f"- {d['message']}" for d in drift))
+            cid = tickets.open_ticket(store, "design", text)
+            log.log("developer", "P7", f"Drift: the design follows the code — {cid} ({len(drift)} difference(s))",
+                    kind="ticket_opened")
+            return {"review_action": None, "ticket": cid, "p7_next": "design_ticket"}
+        by_file: dict[str, list[str]] = {}
+        for d in drift:
+            by_file.setdefault(d["file"] or "", []).append(d["message"])
+        opened = [tickets.open_ticket(store, "code", "Bring the code in line with the design (drift found in "
+                                      "P7):\n" + "\n".join(f"- {m}" for m in msgs), f or None)
+                  for f, msgs in sorted(by_file.items())]
+        log.log("developer", "P7", f"Drift: the code follows the design — {', '.join(opened)}", kind="ticket_opened")
+        first = store.load().changes[opened[0]]
+        done = _work_code_ticket(state, store, opened[0], first, "P7")
+        if done is None:
+            return {"review_action": None, "p7_next": "p7_gate"}
+        return {**done, "p7_next": "code_gate"}
 
     def p7_apply(state: EnvState) -> EnvState:
         """Open, reject or start working on a ticket. Requirement and design tickets are change requests on
@@ -2668,6 +2906,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             cid = tickets.open_ticket(store, kind, text, target)
             log.log("developer", "P7", f"Opened {cid} ({kind}): {text[:100]}", kind="ticket_opened")
             return {"review_action": None, "p7_next": "p7_gate"}
+        if action == "repair_drift":
+            return _repair_drift(state, store, fields.get("direction") or "code_from_design")
         cid = act.get("item") or fields.get("ticket")
         if action == "undo_ticket":
             try:
@@ -2799,6 +3039,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                      use_cases: list[str] | None = None):
         """Revise ONE view as a delta (IDs kept); its diagrams need review again. Returns the applied patch.
         `use_cases` (sequences): only the sequences of those use cases are written."""
+        if lean:
+            return _revise_design(state, store, request, label)
         log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
         log.log(deps.design.name, "P2", f"Updating {VIEW_TITLES[view]}: {request[:140]}", kind="item_changed")
         r = _with_retry(state, deps, f"update {view}", lambda: deps.design.revise(
@@ -2819,8 +3061,18 @@ def build_p1_graph(deps: Deps, checkpointer):
         return applied
 
     def _repair(state: EnvState, store: ArtefactStore, label: str) -> list[tuple[str, object]]:
-        """Each open consistency finding goes to the view where it is fixed; that view is revised once."""
+        """Each open consistency finding goes to the view where it is fixed; that view is revised once. Lean mode:
+        ONE call over the whole design for all findings, and the agent says for each whose fault it is."""
         generated, model = state.get("design_generated") or [], store.load()
+        if lean:
+            open_ = _findings(model, generated)
+            if not open_:
+                return []
+            request = ("Fix these consistency findings, each only if the design is at fault; for each one say in "
+                       "\"verdicts\" whose fault it is (design / requirement / check) and why, with \"finding\" = "
+                       "the key in brackets:\n" + "\n".join(f"- [{f.key}] {f.message}" for f in open_))
+            done = _revise_design(state, store, request, f"{label} — consistency")
+            return [("design", done)] if done and done.changes else []
         by_view: dict[str, list[str]] = {}
         missing: list[str] = []  # use cases without a sequence: only theirs are written (live run 2026-12-03:
         for f in _findings(model, generated):  # an unscoped repair rewrote every sequence and deleted two)
@@ -2847,6 +3099,18 @@ def build_p1_graph(deps: Deps, checkpointer):
         changes_text = "\n".join(f"- {c.op} {c.kind} {c.id}" + (f" ({(c.after or c.before or {}).get('name', '')})"
                                                                  if (c.after or c.before) else "")
                                   for c in origin_changes if c.kind != "trace") or "(see the request)"
+        if lean:  # the one-call change already covered every view: record the ticket, nothing more to revise
+            proposals, reason, revised = [], "", []
+            if view is None and not origin_changes:  # a design ticket without a target: no call was made yet
+                # (Kaffeekasse 2026-12-05: "split the service" closed at once as "the DesignAgent changed nothing")
+                done = _revise_design(state, store, request, label)
+                origin_changes = list(done.changes) if done else []
+        else:
+            proposals, reason, revised = _assess_and_revise(state, store, model, view, request, changes_text, label)
+        return _record_change_set(state, store, view, request, origin_changes, label, proposals, reason, revised)
+
+    def _assess_and_revise(state, store, model, view, request, changes_text, label):
+        log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
         findings = [f"{f.rule}: {f.message}" for f in _findings(model, generated)]
         proposals, reason, r = _with_retry(state, deps, "assess the design change", lambda: assess_design_change(
             deps.design, model, view, request, changes_text, findings, tools=ToolContext(state["project_root"])),
@@ -2863,6 +3127,10 @@ def build_p1_graph(deps: Deps, checkpointer):
             if applied and applied.changes:
                 revised.append((p_.view, applied))
         revised += _repair(state, store, label)
+        return proposals, reason, revised
+
+    def _record_change_set(state, store, view, request, origin_changes, label, proposals, reason, revised) -> dict:
+        log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
         marks = {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
                  for c in origin_changes if c.kind != "trace"}
         placed: dict[str, str] = {}
@@ -2884,6 +3152,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         for v, applied in revised:  # the requirements check over the whole change set (ADR 0016 §5)
             for i in _view_items(store, generated, v, applied):
                 notes[i["key"]] = f"{cid} · updated for: {request[:100]}"
+            if lean:
+                continue  # the critic reviews the design against the requirements; no extra LLM check here
             try:
                 found, _ = check_against_requirements(deps.design, store.load(), v, request)
                 for i in _view_items(store, generated, v, applied):
@@ -2897,7 +3167,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         design_ids = {x for i in p2_items(store.load(), generated) for x in i["ids"]}
         prop = _propagate({**state, "ticket": cid, "review_notes": notes}, store, changed_ids, f"{cid}", design_ids)
         total = len(set(owners_of(store.load()).values()))
-        views = {v for v, _ in revised} | ({view} if view else set())
+        views = {v for v, _ in revised} | ({view} if view else set()) | {  # lean: the one call's views
+            i["view"] for i in p2_items(store.load(), generated) if set(i["ids"]) & set(marks)}
         summary = (f"{len(marks)} element(s) in {len(views)} view(s) changed; "
                    f"{len((prop.get('code_suspect') or {}))} code file(s) and {len((prop.get('test_suspect') or {}))} "
                    f"test module(s) marked; {max(total - len(marks), 0)} untouched")
@@ -2921,6 +3192,10 @@ def build_p1_graph(deps: Deps, checkpointer):
             if cid in store.load().changes:
                 tickets.set_state(store, cid, "closed", "applied in P3 and approved in P2")
             upd = {"ticket": None, "ticket_stage": "", "p3_ticket": None, "code_suspect": {}, "test_suspect": {}}
+            if lean:  # the applied findings were reviewed in P2: refinement is done, no second LLM review
+                log.log(deps.critic.name, "P3", f"{cid}: the applied findings were approved in P2 — refinement done",
+                        kind="phase_approved")
+                return {**upd, "p3_done": True, "p3_next": _after_p3()}
         if state.get("p3_done") or (state.get("ticket") and not state.get("p3_ticket")):
             return {**upd, "p3_next": _after_p3()}
         model, generated = store.load(), state.get("design_generated") or []
@@ -2932,7 +3207,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 "the critic reviews the whole design"), kind="phase_started")
         found, warnings, r = _with_retry(state, deps, "critique the design", lambda: deps.critic.critique(
             model, [f"{f.rule} {'+'.join(f.ids)}: {f.message}" for f in rules],
-            tools=ToolContext(state["project_root"]), applied=applied, touched=state.get("p3_touched") or []),
+            tools=None if lean else ToolContext(state["project_root"]), applied=applied,
+            touched=state.get("p3_touched") or []),
             agent=deps.critic.name, phase="P3")
         _log_tools(log, deps.critic.name, "P3", r)
         for w in warnings:
@@ -2998,13 +3274,27 @@ def build_p1_graph(deps: Deps, checkpointer):
         tickets.set_state(store, cid, "fixing", f"P3 round {state.get('p3_round') or 1}: findings {keys}")
         st = {**state, "ticket": cid}
         changes, first = [], None
-        for view in [v for v in VIEWS if v in generated and any(f["view"] == v for f in picked)]:
+        if lean:  # ONE call applies every picked finding to the whole design
+            done = _revise_design(st, store, request, f"{cid} (P3 {keys})")
+            changes = list(done.changes) if done else []
+            if changes:
+                tickets.add_marks(store, cid, {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
+                                               for c in changes if c.kind != "trace"})
+                upd = _record_change_set(st, store, None, request, changes, f"{cid} (P3 {keys})", [], "", [])
+            else:
+                upd = {}
+            picked_views: list[str] = []
+        else:
+            picked_views = [v for v in VIEWS if v in generated and any(f["view"] == v for f in picked)]
+        for view in picked_views:
             applied = _revise_view(st, store, view, request_for([f for f in picked if f["view"] == view]),
                                    f"{cid} (P3 {keys})")
             if applied and applied.changes:
                 changes += applied.changes
                 first = first or view
-        if changes or any(not f["view"] for f in picked):
+        if lean:
+            pass
+        elif changes or any(not f["view"] for f in picked):
             upd = _design_change_set(st, store, first, request, changes, f"{cid} (P3 {keys})")
         else:
             upd = {}

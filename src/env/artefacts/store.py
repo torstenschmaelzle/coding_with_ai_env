@@ -94,11 +94,13 @@ class ArtefactStore:
         result = apply_patch(self.load(), patch)
         return Preview(result.model, result.changes, result.resolved, validate(result.model))
 
-    def apply(self, patch: ModelPatch) -> AppliedPatch:
+    def apply(self, patch: ModelPatch, strict: bool = True) -> AppliedPatch:
+        """strict=False: one step of a larger change that is validated as a whole afterwards (a whole design applied
+        view by view passes through states where an old sequence still points at a renamed participant)."""
         before = self.model_path.read_text(encoding="utf-8")
         preview = self.preview(patch)
         errors = [f for f in preview.findings if f.severity == "error"]
-        if errors:
+        if errors and strict:
             raise PatchError("; ".join(f.message for f in errors))
         self.save(preview.model)
         after = self.model_path.read_text(encoding="utf-8")

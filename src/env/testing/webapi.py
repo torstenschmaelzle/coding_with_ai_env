@@ -22,6 +22,32 @@ def _kw(call: ast.Call, name: str) -> str | None:
     return next((_str(k.value) for k in call.keywords if k.arg == name), None)
 
 
+def _with_defaults(args: ast.arguments) -> list[tuple[ast.arg, ast.expr | None]]:
+    plain = args.args
+    defaults = [None] * (len(plain) - len(args.defaults)) + list(args.defaults)
+    return list(zip(plain, defaults)) + list(zip(args.kwonlyargs, args.kw_defaults))
+
+
+def _param(a: ast.arg, default: ast.expr | None, path: str, models: set[str]) -> str:
+    """One handler parameter with how a client sends it (run 2026-12-05: `amount: float = Form(...)` was shown as
+    `amount: float`, and a test sent it as a query parameter: 422)."""
+    kind = ast.unparse(default.func) if isinstance(default, ast.Call) else ""
+    ann = ast.unparse(a.annotation) if a.annotation else ""
+    if "{" + a.arg + "}" in path:
+        where = "path"
+    elif kind.endswith(("Form",)):
+        where = "form field: data="
+    elif kind.endswith(("File", "UploadFile")) or "UploadFile" in ann:
+        where = "file: files="
+    elif kind.endswith("Body") or ann in models:
+        where = "JSON body: json="
+    elif kind.endswith(("Depends", "Cookie", "Header")):
+        where = kind.split(".")[-1].lower()
+    else:
+        where = "query: params="
+    return f"{a.arg}: {ann or '?'} [{where}]"
+
+
 def _routes(tree: ast.Module) -> tuple[list[str], list[str]]:
     """(route lines, request model lines) of one module."""
     prefixes: dict[str, str] = {}  # variable bound to FastAPI()/APIRouter(prefix=…) -> path prefix
@@ -48,8 +74,8 @@ def _routes(tree: ast.Module) -> tuple[list[str], list[str]]:
             path = _str(d.args[0]) if d.args else _kw(d, "path")
             if path is None:
                 continue
-            args = [a for a in node.args.args if a.arg not in ("self", "request")]
-            params = ", ".join(f"{a.arg}: {ast.unparse(a.annotation)}" if a.annotation else a.arg for a in args)
+            params = ", ".join(_param(a, default, path, {m.split("(")[0] for m in models})
+                               for a, default in _with_defaults(node.args) if a.arg not in ("self", "request"))
             status = next((ast.unparse(k.value) for k in d.keywords if k.arg == "status_code"), None)
             routes.append(f"{d.func.attr.upper()} {prefixes[d.func.value.id]}{path}  ({params})"
                           + (f"  status_code={status}" if status else ""))
@@ -72,5 +98,5 @@ def web_api(code_root: Path | str) -> str:
         models += m
     if not routes:
         return ""
-    return "\n".join(["Routes (method path (handler parameters)):", *routes,
+    return "\n".join(["Routes (method path (handler parameters [how a client sends each one])):", *routes,
                       *(["Request models (JSON bodies):", *models] if models else [])])

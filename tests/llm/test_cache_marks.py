@@ -34,7 +34,7 @@ def test_claude_stays_with_one_host_and_the_charged_cost_is_read(monkeypatch):
     assert sent[0]["provider"] == {"order": ["anthropic"], "allow_fallbacks": True}
     assert c.cost == 0.0123 and c.cache_read_tokens == 4
     t.complete("deepseek/deepseek-v4.1-flash-1017", [{"role": "user", "content": "hi"}], 0, False)
-    assert sent[1]["provider"] == {"sort": "throughput"}
+    assert sent[1]["provider"]["sort"] == "throughput"  # other models: the fastest host (under a price cap)
 
 
 @pytest.mark.req("NFR-03")

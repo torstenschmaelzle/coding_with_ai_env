@@ -9,6 +9,7 @@ from the SqliteSaver checkpoint and `resume()` continues it (Spike A, plan §5 W
 import atexit
 import json
 import logging
+import os
 import re
 import sqlite3
 import threading
@@ -73,9 +74,12 @@ def _slug(name: str) -> str:
 
 class RunManager:
     def __init__(self, home: Path | str, llm: LLMClient, phases: tuple[str, ...] = ("P1", "P2", "P3", "P4", "P5", "P6"),
-                 deploy_mode: str = "auto", seeded_faults: int = 0, repair: str = "split"):
-        """`repair`: "agent" — one RepairAgent reads, changes and runs the tests (ADR 0028); "split" — the
-        FailureAnalyst diagnoses and the CodeAgent changes one class (ADR 0026)."""
+                 deploy_mode: str = "auto", seeded_faults: int = 0, repair: str | None = None):
+        """`repair`: "agent" — one RepairAgent fixes code and tests (ADR 0028; in lean mode in ONE call, ADR 0034);
+        "split" — the FailureAnalyst diagnoses and the CodeAgent changes one class (ADR 0026). Default: "agent" in
+        lean mode, else "split"."""
+        if repair is None:
+            repair = "agent" if os.environ.get("ENV_LEAN", "1") == "1" else "split"
         self.home = Path(home)
         self.home.mkdir(parents=True, exist_ok=True)
         self.llm = llm

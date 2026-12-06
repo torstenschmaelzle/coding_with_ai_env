@@ -13,10 +13,11 @@ Domain-shaped output (ADR 0013): per planned case a function body; code adds nam
 # implements: ENV-40, NFR-01
 
 import ast
+import os
 from concurrent.futures import as_completed
 import builtins
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from pydantic import BaseModel
 
@@ -35,11 +36,27 @@ CHUNK = 8  # planned cases per call: keeps each answer small enough to stay comp
 
 # Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
 _STD = (r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess|"
-        r"inspect|math|collections|itertools|functools|string|textwrap|importlib")
+        r"inspect|math|collections|itertools|functools|string|textwrap|importlib|"
+        # room booking 2026-12-05: tests using random/time/sqlite3 were dropped, their planned cases left untested
+        r"random|time|sqlite3|csv|html|hashlib|base64|copy|operator|calendar|zoneinfo|statistics|fractions|secrets")
 _MOD = rf"(app(\.[a-z_][a-z0-9_]*)*|{_STD}|pytest)( as [A-Za-z_]\w*)?"  # `import app.x as y` is harmless too
 ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|{_STD}|unittest\.mock|fastapi\.testclient) "
                             rf"import [\w, ()*]+|import {_MOD}(, {_MOD})*)$")
-FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog", "client")
+# a double of an application class (room booking 2026-12-05: Mock(spec=Booking) expecting one particular method)
+DOUBLES = re.compile(r"\b(Mock|MagicMock|NonCallableMock|create_autospec)\(|\bpatch\.object\(|\bpatch\([\"']app\.(?!clock)")
+# the time is set on app.clock only (every app's single time source); a patch of `now` on a service object or a
+# module that imported it reaches nothing (room booking 2026-12-05: monkeypatch.setattr(room_service, "now", …))
+CLOCK_PATCH = re.compile(r"""monkeypatch\.setattr\(\s*(?:(?!clock\s*,)[\w.]+\s*,\s*["'](now|today)["']"""
+                         r"""|["']app\.[\w.]+\.(now|today)["'])""")
+
+
+def use_test_clock(body: str) -> tuple[str, bool]:
+    """Point every patch of `now`/`today` at `app.clock`. Returns (body, changed)."""
+    new = CLOCK_PATCH.sub(lambda m: f'monkeypatch.setattr(clock, "{m.group(1) or m.group(2)}"', body)
+    return new, new != body
+
+
+FIXTURES = ("tmp_path", "tmp_path_factory", "monkeypatch", "capsys", "capfd", "caplog", "client", "other_client")
 
 
 class DTest(BaseModel):
@@ -51,6 +68,15 @@ class DTest(BaseModel):
 class TestDraft(BaseModel):
     imports: list[str] = []
     tests: list[DTest]
+
+
+class DAllTest(DTest):
+    requirement: str  # REQ-… whose planned case this test is
+
+
+class AllTestsDraft(BaseModel):
+    imports: list[str] = []
+    tests: list[DAllTest]
 
 
 @dataclass
@@ -93,6 +119,12 @@ def _bound(tree: ast.AST) -> set[str]:
         elif isinstance(n, (ast.MatchAs, ast.MatchStar)) and n.name:
             out.add(n.name)
     return out
+
+
+def import_line(text: str) -> str:
+    """An import line; a bare module name ("re", as the LLM sometimes answers) means `import re`."""
+    text = text.strip()
+    return f"import {text}" if re.fullmatch(r"[A-Za-z_][\w.]*", text) else text
 
 
 def merge_imports(module: list[str], lines: list[str]) -> tuple[list[str], list[str]]:
@@ -151,9 +183,11 @@ class TestAgent:
     name = "TestAgent"
     phase = "P5"
 
-    def __init__(self, llm: LLMClient, workers: int = 8):
+    def __init__(self, llm: LLMClient, workers: int = 8, one_call: bool | None = None):
         self.llm = llm
         self.workers = workers
+        # lean mode (default): every test in ONE call that sees all requirements (ADR 0034)
+        self.one_call = os.environ.get("ENV_LEAN", "1") == "1" if one_call is None else one_call
 
     def _one(self, model: ProjectModel, rid: str, kind: str, cases: list[PlannedCase], iface: str,
              feedback: str) -> LLMResult[TestDraft]:
@@ -166,11 +200,7 @@ class TestAgent:
             "interface": iface, "feedback": feedback or "(none)", "api": cases[0].context or "(none)"},
             TestDraft, phase=self.phase)
 
-    def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
-                 progress=None) -> TestBuild:
-        """One call per requirement and case kind (acceptance / unit / scenario / system), at most CHUNK cases
-        each, all in parallel; the tests are grouped per requirement module whatever the kind."""
-        iface = interface(model)
+    def _per_requirement(self, model, plan, iface, feedback, progress) -> list:
         jobs: list[tuple[str, str, list[int]]] = []  # (rid, kind, indices of its cases in the requirement's plan)
         for rid, cases in plan.items():
             for kind in PROMPTS:
@@ -185,19 +215,63 @@ class TestAgent:
                 if progress and not fut.exception():
                     (rid, kind, _), res = job_of[fut], fut.result()
                     progress(f"{rid}: {len(res.value.tests)} {kind} test(s) written ({n} of {len(jobs)} calls)", res)
+        return [(job, fut.result()) for job, fut in futures]
+
+    def _all(self, model, plan, iface, feedback, progress) -> list:
+        """ONE call for every planned case of every requirement; split back per requirement so the checks below are
+        the same as for per-requirement calls. Room booking 2026-12-06: 40 parallel calls wrote 137 tests that did
+        not agree with each other on how to set the app up."""
+        cases = []
+        for rid, planned in plan.items():
+            r = model.requirements.get(rid)
+            cases.append(f"{rid} {r.name if r else ''}:")
+            cases += [f"  {i}: ({c.technique}) [{c.oracle_ref}] {c.oracle_quote}" + (f"\n     Check: {c.focus}"
+                                                                                       if c.focus else "")
+                      for i, c in enumerate(planned)]
+        api = next((c.context for planned in plan.values() for c in planned if c.context), "")
+        rules = "\n".join(f"- {bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
+        res = self.llm.call(self.name, load_prompt("test.all"), {
+            "cases": "\n".join(cases), "rules": rules, "api": api or "(none)", "interface": iface,
+            "feedback": feedback or "(none)"}, AllTestsDraft, phase=self.phase)
+        if progress:
+            progress(f"{len(res.value.tests)} test(s) for {len(plan)} requirement(s) written in one call", res)
+        out, first = [], True
+        for rid, planned in plan.items():
+            mine = [DTest(case=t.case, name=t.name, body=t.body) for t in res.value.tests
+                    if t.requirement.strip() == rid]
+            part = replace(res, value=TestDraft(imports=res.value.imports, tests=mine),
+                           prompt_tokens=res.prompt_tokens if first else 0,
+                           completion_tokens=res.completion_tokens if first else 0)
+            first = False
+            out.append(((rid, "all", list(range(len(planned)))), part))
+        known = set(plan)
+        stray = [t.requirement for t in res.value.tests if t.requirement.strip() not in known]
+        if stray and progress:
+            progress(f"{len(stray)} test(s) named a requirement without planned cases ({', '.join(sorted(set(stray)))})"
+                     " — ignored", replace(res, prompt_tokens=0, completion_tokens=0))
+        return out
+
+    def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
+                 progress=None) -> TestBuild:
+        """One call per requirement and case kind (acceptance / unit / scenario / system), at most CHUNK cases
+        each, all in parallel; the tests are grouped per requirement module whatever the kind."""
+        iface = interface(model)
+        if self.one_call and plan:
+            results = self._all(model, plan, iface, feedback, progress)
+        else:
+            results = self._per_requirement(model, plan, iface, feedback, progress)
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))
         b.warnings += [f"{rid}: no test could be planned — no acceptance criterion, operation, scenario or use case "
                        "traces to it; shown as untested" for rid in (plan.untested if isinstance(plan, TestPlan) else [])]
         written: dict[str, set[int]] = {rid: set() for rid in plan}
-        results = [(job, fut.result()) for job, fut in futures]
         local_of: dict[tuple, list[str]] = {}  # imports that would shadow another call's: inside the tests
         not_none = never_none(model)  # an assertion that one of these is None contradicts the design
         for (rid, kind, idx), res in results:  # all imports first: a module's import lines serve all its tests
             b.tokens += res.prompt_tokens + res.completion_tokens
             b.cached = b.cached and res.cached
             imports, allowed = b.imports.setdefault(rid, []), []
-            for imp in dict.fromkeys(i.strip() for i in res.value.imports):
+            for imp in dict.fromkeys(import_line(i) for i in res.value.imports):
                 if ALLOWED_IMPORT.match(imp):
                     allowed.append(imp)
                 else:
@@ -220,6 +294,9 @@ class TestAgent:
                 if "03-code" in body or "open(" in body and "app/" in body:
                     b.warnings.append(f"{rid}: test {t.name!r} reads the implementation — dropped (oracle firewall)")
                     continue
+                if DOUBLES.search(body):  # it prescribes the inside of the code: correct code fails it
+                    b.warnings.append(f"{rid}: test {t.name!r} replaces an application class by a mock — dropped")
+                    continue
                 body, removed = drop_contradicted_asserts(body, not_none)
                 if removed:  # no code can pass them: they contradict the design, not the app
                     gone = not checks_something(body)
@@ -228,6 +305,9 @@ class TestAgent:
                                                             else "the assertion was removed"))
                     if gone:
                         continue
+                body, timed = use_test_clock(body)
+                if timed and "from app import clock" not in imports:
+                    imports.append("from app import clock")
                 add, undefined = check_names(body, imports)
                 if undefined:  # it could only fail with a NameError: a broken test, not a finding about the app
                     b.warnings.append(f"{rid}: test {t.name!r} uses undefined name(s) {', '.join(undefined)} — dropped")
@@ -277,7 +357,7 @@ class TestAgent:
             "tests": "\n\n".join(shown.values()) or "(none)", "interface": interface(model),
             "api": api or "(none)"}, TestFixDraft,
             phase=self.phase)
-        unique = list(dict.fromkeys(i.strip() for i in r.value.imports))
+        unique = list(dict.fromkeys(import_line(i) for i in r.value.imports))
         imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
         out = TestFix(result=r, warnings=[f"import {i!r} not allowed in tests — dropped"
                                           for i in unique if not ALLOWED_IMPORT.match(i)])
@@ -314,7 +394,7 @@ class TestAgent:
             "ticket": f"{ticket_id}: {text}", "evidence": evidence[-2500:] or "(none)",
             "requirement": requirement_text(model, rid) if rid else "(not linked to a requirement)",
             "interface": interface(model), "api": api or "(none)"}, RegressionDraft, phase="P7")
-        unique = list(dict.fromkeys(i.strip() for i in r.value.imports))
+        unique = list(dict.fromkeys(import_line(i) for i in r.value.imports))
         imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
         warnings = [f"import {i!r} not allowed in tests — dropped" for i in unique if not ALLOWED_IMPORT.match(i)]
         body = _indent(r.value.body)
@@ -346,6 +426,17 @@ def pytest_configure(config):
     config.addinivalue_line("markers", "trace(id): the TestCase (TST-…) this test implements")
 
 
+def pytest_assertrepr_compare(op, left, right):
+    """`"message" in page` failed: show what the page SAYS. pytest cuts a long HTML string after its <head>, so the
+    message the app did show was never seen (room booking 2026-12-05: four repair rounds changed a correct message;
+    the page said the time was not on a 30-minute slot)."""
+    if op in ("in", "not in") and isinstance(left, str) and isinstance(right, str) and "<" in right:
+        import html, re
+        text = re.sub(r"(?s)<(script|style)[^>]*>.*?</\\1>|<[^>]+>", " ", right)
+        text = re.sub(r"\\s+", " ", html.unescape(text)).strip()
+        return [f"{left!r} {op} the page", f"the page's visible text: {text[:2000]}"]
+
+
 CODE = Path(__file__).resolve().parent.parent / "03-code"
 
 
@@ -374,10 +465,20 @@ def client():
     """System tests: a TestClient on a freshly imported `app.main:app`, so no state leaks between tests."""
     import importlib
     import sys
-    for name in [m for m in sys.modules if m == "app" or m.startswith("app.")]:
+    # app.clock stays: a test imported it before this fixture ran, and its patch must reach the fresh app
+    # (room booking 2026-12-06: the test set 2025-06-01, the re-imported app read the real clock — "in the past")
+    for name in [m for m in sys.modules if (m == "app" or m.startswith("app.")) and m != "app.clock"]:
         del sys.modules[name]
     from fastapi.testclient import TestClient
     with TestClient(importlib.import_module("app.main").app) as c:
+        yield c
+
+
+@pytest.fixture
+def other_client(client):
+    """A second browser on the SAME running app (its own cookies): another user at the same time."""
+    from fastapi.testclient import TestClient
+    with TestClient(client.app) as c:
         yield c
 '''
 

@@ -246,6 +246,71 @@ DRAFTS: dict[str, type[BaseModel]] = {"use_cases": UseCaseDraft, "domain": Domai
                                       "sequences": SequenceDraft, "states": StateDraft, "deployment": DeploymentDraft}
 
 
+class Verdict(BaseModel):
+    """Whose fault a finding is, as the DesignAgent judges it (lean mode): it fixes the design, or says why the
+    requirement or the check is wrong — it never edits requirements and is never sent twice for the same finding."""
+    finding: str
+    fault: Literal["design", "requirement", "check"] = "design"
+    reason: str = ""
+
+
+class FullDesignDraft(BaseModel):
+    """The whole design in one answer (lean mode): one draft per view; cross-view references use the keys."""
+    use_cases: UseCaseDraft
+    domain: DomainDraft
+    classes: ClassDraft
+    sequences: SequenceDraft = SequenceDraft(sequences=[])
+    states: StateDraft = StateDraft()
+    deployment: DeploymentDraft
+    verdicts: list[Verdict] = []
+
+
+def _resolve(ref: str | None, keys: dict[str, str], pools: list[dict]) -> str | None:
+    """A reference in a one-call draft → a model ID: an existing ID stays; a key becomes the ID of the element
+    with that key's name (the view it belongs to was applied just before)."""
+    if not ref:
+        return ref
+    if any(ref in pool for pool in pools):
+        return ref
+    name = keys.get(ref)
+    if name is None:
+        return ref  # unknown: the builder drops it with a warning
+    want = _norm(name)
+    return next((i for pool in pools for i, e in pool.items() if _norm(getattr(e, "name", "")) == want), ref)
+
+
+def resolve_view(view: str, full: FullDesignDraft, m: ProjectModel) -> BaseModel:
+    """The draft of one view with its references to EARLIER views turned into the IDs those views got in `m`."""
+    key_names: dict[str, str] = {}
+    for x in [*full.use_cases.actors, *full.use_cases.use_cases, *full.domain.concepts, *full.classes.classes,
+              *full.classes.enums]:
+        key_names.setdefault(x.key, x.name)  # a repeated key: the builders keep the first one too
+    if view == "classes":
+        d = full.classes.model_copy(deep=True)
+        for c in d.classes:
+            c.concept_id = _resolve(c.concept_id, key_names, [m.concepts])
+        return d
+    if view == "sequences":
+        d = full.sequences.model_copy(deep=True)
+        for s in d.sequences:
+            s.use_case_id = _resolve(s.use_case_id, key_names, [m.use_cases]) or s.use_case_id
+            for p in s.participants:
+                p.ref = _resolve(p.ref, key_names, [m.actors, m.classes, m.components]) or p.ref
+        return d
+    if view == "states":
+        d = full.states.model_copy(deep=True)
+        for sm in d.machines:
+            sm.class_id = _resolve(sm.class_id, key_names, [m.classes]) or sm.class_id
+            sm.status_enum_id = _resolve(sm.status_enum_id, key_names, [m.enums])
+        return d
+    if view == "deployment":
+        d = full.deployment.model_copy(deep=True)
+        for c in d.components:
+            c.class_ids = [_resolve(i, key_names, [m.classes]) or i for i in c.class_ids]
+        return d
+    return getattr(full, view)
+
+
 # ---------------------------------------------------------------- context the LLM sees (compact, with IDs)
 def context(model: ProjectModel) -> str:
     """Compact text view of everything designed so far, with IDs to reference."""
@@ -613,6 +678,31 @@ class DesignAgent:
         delta.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
             f"{VIEW_TITLES[view]}: nothing needed to change"
         return ViewResult(view, r.draft, delta, r.warnings, r.llm)
+
+    def design_all(self, model: ProjectModel, description: str, request: str = "") -> LLMResult:
+        """Lean mode: the whole design in ONE call — a first design, or a change to the existing one (then the
+        current design goes along as PlantUML and the answer is the complete design, changed as asked)."""
+        from env.render import diagrams
+        design = "\n".join(render(k, model) for k, _, _ in diagrams(model)) if model.use_cases else "(none)"
+        return self.llm.call(self.name, load_prompt("design.all"), {
+            "description": description, "context": context(model), "design": design,
+            "feedback": request or "(none)"}, FullDesignDraft, phase=self.phase)
+
+    def build_view(self, view: str, full: FullDesignDraft, model: ProjectModel, llm: LLMResult,
+                   revise: bool) -> ViewResult:
+        """One view of a one-call design as a patch on `model` (the earlier views already applied). A change is
+        reconciled against the view's elements, so everything that keeps its name keeps its ID."""
+        draft = resolve_view(view, full, model)
+        b = BUILDERS[view](draft, model)
+        patch = ModelPatch(agent=self.name, phase=self.phase, ops=b.ops, provenance=llm.provenance,
+                           summary=f"{VIEW_TITLES[view]}: {sum(1 for o in b.ops if o.op == 'add')} element(s)")
+        warnings = [w for w in b.warnings if not w.endswith("has no sequence diagram")]  # one main sequence
+        if revise:
+            patch = reconcile(model, patch, VIEW_KINDS[view], None)
+            changed = sum(1 for o in patch.ops if o.op in ("add", "update", "remove"))
+            patch.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
+                f"{VIEW_TITLES[view]}: nothing needed to change"
+        return ViewResult(view, draft, patch, warnings, llm)
 
     def _finish(self, view: str, result: LLMResult, model: ProjectModel) -> ViewResult:
         b = BUILDERS[view](result.value, model)

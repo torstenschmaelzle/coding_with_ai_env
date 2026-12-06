@@ -162,6 +162,25 @@ def test_openrouter_is_asked_for_the_fastest_host_of_the_model():
         seen.update(json.loads(request.content))
         return ok()
 
+    transport(handler).complete("other/x", [], 0, True)
+    assert seen["provider"] == {"sort": "throughput"}
+
+
+@pytest.mark.req("NFR-03", "NFR-06")
+def test_deepseek_goes_to_the_fastest_host_under_a_price_cap(monkeypatch):
+    """"throughput" alone picked a host at $2.42 per M output tokens for a model listed at $0.20 (2026-12-05)."""
+    seen = {}
+
+    def handler(request):
+        seen.update(json.loads(request.content))
+        return ok()
+
+    transport(handler).complete("deepseek/x", [], 0, True)
+    assert seen["provider"]["sort"] == "throughput"
+    assert seen["provider"]["max_price"]["completion"] == 0.30
+    assert seen["provider"]["preferred_min_throughput"] == {"p90": 50}, "hosts slow right now are skipped"
+    assert seen["max_tokens"] == 64000, "an answer that reasons in a loop is cut off (a whole app still fits)"
+    monkeypatch.setenv("ENV_OR_MAX_OUT", "0")  # no cap: the fastest host, whatever it costs
     transport(handler).complete("deepseek/x", [], 0, True)
     assert seen["provider"] == {"sort": "throughput"}
 

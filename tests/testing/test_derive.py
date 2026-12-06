@@ -132,7 +132,7 @@ def test_a_web_app_gets_system_cases_per_use_case_flow(tmp_path):
         "@app.get('/health')\ndef health():\n    return {'status': 'ok'}\n\n\n"
         "@app.post('/tasks', status_code=201)\ndef add(task: TaskIn):\n    return SECRET_BODY\n")
     api = web_api(tmp_path)
-    assert "POST /tasks  (task: TaskIn)  status_code=201" in api and "GET /health" in api
+    assert "POST /tasks  (task: TaskIn [JSON body: json=])  status_code=201" in api and "GET /health" in api
     assert "TaskIn(title: str)" in api and "SECRET_BODY" not in api, "routes and models, never the bodies"
     plan = derive_test_plan(_model(), web_api=api)
     system = [c for cs in plan.values() for c in cs if c.kind == "system"]

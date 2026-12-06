@@ -79,6 +79,11 @@ Projects are created under `.env-home/projects/<run-id>/` (git-ignored, one git 
 | `LLM_MODE` | `replay` (cache first, live on a miss) · `record` · `live` · `replay-strict` (demo: a miss is an error) | `replay` |
 | `LLM_REASONING` | DeepSeek's hidden reasoning: `off` · `low` · `medium` · `high` · `default` | `low` |
 | `DEPLOY_MODE` | P6 run check: `auto` (Docker if a daemon runs) · `docker` · `local` | `auto` |
+| `ENV_LEAN` | `1`: the whole design in one call, findings inform, one fault-judged fix attempt (ADR 0033) · `0`: view by view | `1` |
+| `ENV_RUN_BUDGET_USD` | hard dollar cap per run; once spent, the run stops at the error gate | off |
+| `ENV_OR_MAX_OUT` | OpenRouter: highest price per M output tokens a DeepSeek host may charge (`0`: no cap) | `0.30` |
+| `ENV_LLM_MAX_OUT` | most tokens one DeepSeek answer may have | `32000` |
+| `ENV_LLM_DEADLINE` | seconds one attempt of a call may take | `180` |
 
 ### env-tools over MCP
 

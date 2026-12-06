@@ -24,12 +24,88 @@ from env.adapters.python.platform import ALLOWED_THIRD_PARTY, GLUE_PATHS, PLATFO
 from env.artefacts.model import DesignClass, Operation, ProjectModel, TypeRef
 
 TRACE = re.compile(r"#\s*trace:\s*([A-Z]{2,4}-\d{3,})")
+EXCEPTION_PROSE = re.compile(r"^\s*(an?\s+)?(exception|error)\b|\b(exception|error)\s+(that is\s+)?raised\b|\braised\s+when\b",
+                             re.I)
 PRIMITIVES = {"str": "str", "string": "str", "int": "int", "integer": "int", "float": "float", "double": "float",
               "decimal": "float", "bool": "bool", "boolean": "bool", "date": "date", "datetime": "datetime",
               "time": "time", "timedelta": "timedelta", "none": "None", "void": "None", "dict": "dict",
               "uuid": "str", "any": "object", "object": "object", "bytes": "bytes"}
 DATETIME = {"date", "datetime", "time", "timedelta"}
-RESERVED_MODULES = {"main", "web", "templates", "static"}  # the entry point's glue paths (CodeAgent)
+RESERVED_MODULES = {"main", "web", "templates", "static", "clock"}  # the entry point's glue paths (CodeAgent)
+
+# The one source of the current time in every generated app. Tests guessed which module reads the clock and
+# patched `datetime` there; the code bound it in three different ways, and two repair rounds argued about where
+# the freeze belongs while the rule itself was right (room booking runs, 2026-12-05).
+CLOCK = '''"""The one source of the current time (generated). The app reads the time ONLY through now() and today();
+a test sets it with: from app import clock; monkeypatch.setattr(clock, "now", lambda: datetime(2024, 3, 6, 8, 0))."""
+from datetime import date, datetime
+
+
+def now() -> datetime:
+    return datetime.now()
+
+
+def today() -> date:
+    return now().date()
+'''
+_NOW = [(re.compile(r"\bdatetime\.datetime\.(?:now|today)\(\)"), "clock.now()"),
+        (re.compile(r"\bdatetime\.date\.today\(\)"), "clock.today()"),
+        (re.compile(r"(?<![\w.])datetime\.(?:now|today)\(\)"), "clock.now()"),
+        (re.compile(r"(?<![\w.])date\.today\(\)"), "clock.today()")]
+
+
+MAIN_MODULE = '''"""`python -m app` runs the entry point app/main.py (generated)."""
+import runpy
+
+runpy.run_module("app.main", run_name="__main__")
+'''
+
+
+def finish_code(code_root: Path | str, package: str = "app") -> list[str]:
+    """The fixed parts every generated app has, whatever the agents wrote: the clock as the one source of the time
+    and `python -m app` as a second way to start it (task CLI run 2026-12-05: tests called `python -m app`, the
+    entry point was app/main.py, five tests failed for that alone). Returns the files it changed."""
+    root = Path(code_root) / package
+    changed = use_clock(code_root, package)
+    if (root / "main.py").exists() and not (root / "__main__.py").exists():
+        (root / "__main__.py").write_text(MAIN_MODULE, encoding="utf-8")
+        changed.append(f"{package}/__main__.py")
+    return changed
+
+
+def use_clock(code_root: Path | str, package: str = "app") -> list[str]:
+    """Make every module of the app read the time through `app.clock` (written if missing). Returns the files
+    it changed. Deterministic: a CodeAgent that still wrote datetime.now() is corrected, not asked again."""
+    root = Path(code_root) / package
+    if not root.is_dir():
+        return []
+    clock = root / "clock.py"
+    if not clock.exists():
+        clock.write_text(CLOCK, encoding="utf-8")
+    changed = []
+    for f in sorted(root.rglob("*.py")):
+        if f == clock:
+            continue
+        src = f.read_text(encoding="utf-8")
+        new = src
+        for pattern, repl in _NOW:
+            new = pattern.sub(repl, new)
+        if new == src:
+            continue
+        if not re.search(rf"^from {package} import (.*\b)?clock\b", new, re.M):
+            try:
+                tree = ast.parse(new)
+            except SyntaxError:
+                continue
+            imports = [n for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+            after = imports[-1].end_lineno if imports else (
+                tree.body[0].end_lineno if tree.body and isinstance(tree.body[0], ast.Expr) else 0)
+            lines = new.splitlines(keepends=True)
+            lines.insert(after, f"from {package} import clock\n")
+            new = "".join(lines)
+        f.write_text(new, encoding="utf-8")
+        changed.append(f.relative_to(code_root).as_posix())
+    return changed
 
 
 def docstring(text: str, indent: str = "") -> str:
@@ -158,7 +234,11 @@ class PythonAdapter:
 
     def _is_exception(self, model: ProjectModel, cid: str, seen: frozenset = frozenset()) -> bool:
         c = model.classes[cid]
-        if pascal(c.name).endswith(("Error", "Exception")):
+        # by name, or by what the design says it is (task CLI 2026-12-05: "TaskNotFound: Exception raised when a done
+        # command names an id that does not exist" was a plain class, and every raise/except of it failed)
+        if pascal(c.name).endswith(("Error", "Exception", "NotFound", "Denied", "Exceeded", "Conflict", "Failed")):
+            return True
+        if c.stereotype in (None, "") and EXCEPTION_PROSE.search(c.description or ""):
             return True
         return any(g in model.classes and g not in seen and self._is_exception(model, g, seen | {cid})
                    for g in c.generalises)
@@ -215,17 +295,24 @@ class PythonAdapter:
             body += [f for _, f in sorted(fields, key=lambda x: x[0])]  # fields without default first
         collab = [] if entity or exc or c.stereotype == "interface" else self._collaborators(model, cid)
         if not entity and (c.attributes or collab):
-            args = [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in c.attributes]
+            # an attribute that names a collaborator (room_repository: RoomRepository) AND the association to it are
+            # one constructor parameter, not two (room booking 2026-12-05: "duplicate argument 'room_repository'",
+            # every module that imported the service failed, and each repair rebuilt the same skeleton)
+            wired = {snake(model.classes[t].name) for t, _ in collab}
+            attrs = [a for a in c.attributes if ident(a.name) not in wired]
+            traced = {ident(a.name): a.id for a in c.attributes if ident(a.name) in wired}
+            args = [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in attrs]
             args += [f"{snake(model.classes[t].name)}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab]
             needs.update(t for t, _ in collab)
             body.append(f"    def __init__(self, {', '.join(args)}) -> None:")
             if exc:  # str(error) is the message, as callers and tests expect
-                values = ", ".join(ident(a.name) for a in c.attributes)
+                values = ", ".join(ident(a.name) for a in attrs)
                 body.append(f"        super().__init__(*[v for v in ({values},) if v is not None])")
-            body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in c.attributes]
-            for t, build in collab:  # no trace comment: the association is the design element, not an attribute
+            body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in attrs]
+            for t, build in collab:  # traced only when an attribute names it: else the association is the element
                 p, cls = snake(model.classes[t].name), pascal(model.classes[t].name)
-                body.append(f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}")
+                line = f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}"
+                body.append(line + (f"  # trace: {traced[p]}" if p in traced else ""))
         for o in c.operations:
             if body:
                 body.append("")
@@ -258,6 +345,7 @@ class PythonAdapter:
             files[self.module_of(model, eid)] = self._enum(eid, e)
         for cid, c in sorted(model.classes.items()):
             files[self.module_of(model, cid)] = self._class(model, cid, c)
+        files[f"{self.package}/clock.py"] = CLOCK
         return files
 
     # ------------------------------------------------------------------ analysis

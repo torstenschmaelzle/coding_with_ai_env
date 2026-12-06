@@ -103,6 +103,9 @@ DEEPSEEK_EFFORT: dict[str, str] = {
     "RequirementsAgent": "medium", "RequirementsAgent:requirements.check": "low",
     "DesignAgent": "high", "DesignCritic": "high", "CodeAgent": "high", "TestAgent": "medium",
     "RepairAgent": "high", "FailureAnalyst": "high", "ChangeAnalyst": "high", "json_repair": "low",
+    # the one-call steps (ADR 0034) write a whole app, all tests or whole files: their budget goes into the files.
+    # Room booking 2026-12-06 at "high": all three answers reasoned until the 32 000-token cap and came back cut off
+    "CodeAgent:code.all": "low", "TestAgent:test.all": "low", "RepairAgent:repair.oneshot": "medium",
 }
 
 

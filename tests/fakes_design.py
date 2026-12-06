@@ -93,3 +93,22 @@ NOTHING_ELSE = {"views": [], "reason": "no other view must change"}  # the desig
 NO_FINDINGS = {"findings": []}  # the P3 design critique (ADR 0020)
 ALL = {"design.critique": [NO_FINDINGS], "design.check": [NO_CONFLICTS], "design.assess": [NOTHING_ELSE], "design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
        "design.sequences": [sequences_by_use_case], "design.states": [STATES], "design.deployment": [DEPLOYMENT]}
+
+
+def _full() -> dict:
+    """The same design as ONE answer (lean mode): every cross-view reference is a key of the answer itself."""
+    import copy
+    uc, dom, cls, seq, st, dep = (copy.deepcopy(x) for x in (USE_CASES, DOMAIN, CLASSES, SEQUENCES, STATES, DEPLOYMENT))
+    for c in cls["classes"]:
+        c["concept_id"] = {"DOM-001": "D1", "DOM-002": "D2"}.get(c.get("concept_id"), c.get("concept_id"))
+    s = seq["sequences"][0]
+    s["use_case_id"] = "U1"
+    for p in s["participants"]:
+        p["ref"] = {"ACT-001": "A1", "CLS-003": "C3", "CLS-002": "C2"}[p["ref"]]
+    st["machines"][0].update(class_id="C2", status_enum_id="E1")
+    dep["components"][0]["class_ids"] = ["C1", "C2", "C3"]
+    return {"use_cases": uc, "domain": dom, "classes": cls, "sequences": seq, "states": st, "deployment": dep,
+            "verdicts": []}
+
+
+FULL = _full()
