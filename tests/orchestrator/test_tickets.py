@@ -195,9 +195,9 @@ def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H, **script):
     import tests.fakes_code as fc
     buggy = copy.deepcopy(fc.WORKING_SERVICE)
     buggy["methods"][0]["body"] = buggy["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=30)")
-    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "failure.analyse": [FIX],
+    from tests.orchestrator.test_repair_agent import _unbug  # the RepairAgent puts the 2 h limit back
+    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "repair.oneshot": [_unbug],
                                                             **script})
-    monkeypatch.setattr(fc, "SERVICE", fc.WORKING_SERVICE)  # what the CodeAgent writes when asked to fix the class
     return m, run, view, t
 
 
@@ -222,8 +222,8 @@ def test_a_bug_is_reproduced_by_a_failing_test_then_fixed_and_the_test_stays(tmp
     reg = root / "04-tests" / "regression" / "test_cr_001.py"
     assert f'@pytest.mark.trace("{tid}")' in reg.read_text()
     assert "minutes=30" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
-    analyse = next(c for c in t.calls if c["prompt"] == "failure.analyse")["messages"][1]["content"]
-    assert tid in analyse and "DID NOT RAISE" in analyse, "the analyst got the failing test"
+    repair = next(c for c in t.calls if c["prompt"] == "repair.oneshot")["messages"][1]["content"]
+    assert tid in repair and "DID NOT RAISE" in repair, "the RepairAgent got the failing regression test"
     item = next(i for i in view.gate["items"] if i["key"] == "app/booking_service.py")
     assert item["status"] == "pending" and "CR-001" in item["note"]
 
@@ -241,32 +241,6 @@ def _work_bug(m, run, text="A booking of 2 h 20 min is accepted; it must be reje
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
 
 
-@pytest.mark.req("ENV-42", "ENV-60")
-def test_a_regression_test_the_analyst_calls_wrong_is_corrected_in_place_then_the_bug_is_fixed(tmp_path, monkeypatch):
-    """Kaffeekasse run 2026-12-04: the regression test built its own TestClient, so the app's database never
-    existed and the test could not pass whatever the fix — two right fixes were thrown away."""
-    import re
-    wrong = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'set up wrong'")
-    test_bug = {"classification": "TEST_BUG", "explanation": "the test asserts the service is None; no requirement "
-                "says so", "file": "", "fix": "Book 2 h 20 min and expect a ValueError"}
-
-    def corrected(messages):
-        tid = re.search(r'trace\("(TST-\d+)"\)', messages[1]["content"]).group(1)
-        return {"imports": [], "tests": [{"id": tid, "body": REPRODUCE_3H["body"]}]}
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, regression=wrong,
-                                     **{"failure.analyse": [test_bug, FIX], "test.fix": [corrected]})
-    root = Path(view.values["project_root"])
-    _work_bug(m, run)
-    to_gate(m, run, "P4")  # corrected, still red on the buggy code, then fixed
-    ticket = ArtefactStore(root).load().changes["CR-001"]
-    notes = [h.note for h in ticket.history]
-    assert any(n.startswith("regression test corrected") for n in notes), notes
-    assert ticket.state == "verified"
-    reg = (root / "04-tests" / "regression" / "test_cr_001.py").read_text()
-    assert "pytest.raises(ValueError)" in reg and "assert svc is None" not in reg, "corrected in place"
-    assert "minutes=30" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "fixed"
-    second = [c for c in t.calls if c["prompt"] == "failure.analyse"][1]["messages"][1]["content"]
-    assert "regression test corrected" in second, "the analyst knows the test was corrected"
 
 
 def _code_answers(t, monkeypatch, *answers):
@@ -292,47 +266,21 @@ def _service(book_body_from, to):
 FIX2 = dict(FIX, fix="Raise ValueError when end - start is longer than exactly 2 h (not more)")
 
 
-@pytest.mark.req("ENV-42", "ENV-60")
-def test_a_failed_attempt_that_breaks_nothing_is_kept_and_the_next_attempt_knows_it(tmp_path, monkeypatch):
-    """Kaffeekasse run 2026-12-04: attempt 1 fixed half the bug (the page), was put back, and attempt 2 — told
-    "the previous change was correct" — fixed only the other half. Attempt 2 also had the same prompt as attempt
-    1 before, so the same cached answer. Now a harmless attempt stays and is named to the next one."""
-    import tests.fakes_code as fc
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, FIX2]})
-    root = Path(view.values["project_root"])
-    _code_answers(t, monkeypatch, _service("timedelta(hours=2)", "timedelta(hours=2, minutes=45)"), fc.WORKING_SERVICE)
-    _work_bug(m, run)
-    to_gate(m, run, "P4")
-    ticket = ArtefactStore(root).load().changes["CR-001"]
-    [first] = [h.note for h in ticket.history if h.note.startswith("attempt 1:")]
-    assert "KEPT in the code" in first and "still fails" in first
-    second = [c for c in t.calls if c["prompt"] == "failure.analyse"][1]["messages"][1]["content"]
-    assert "attempt 1: CODE_BUG" in second and "KEPT in the code" in second, "the next attempt knows what is there"
-    assert "minutes=45" not in (root / "03-code" / "app" / "booking_service.py").read_text()
-    assert ticket.state == "verified"
 
 
-@pytest.mark.req("ENV-42", "ENV-60")
-def test_a_failed_attempt_that_breaks_a_passing_test_is_put_back(tmp_path, monkeypatch):
-    import tests.fakes_code as fc
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, FIX2]})
-    root = Path(view.values["project_root"])
-    _code_answers(t, monkeypatch, _service(None, "raise ValueError('never')"), fc.WORKING_SERVICE)  # breaks booking
-    _work_bug(m, run)
-    to_gate(m, run, "P4")
-    ticket = ArtefactStore(root).load().changes["CR-001"]
-    [first] = [h.note for h in ticket.history if h.note.startswith("attempt 1:")]
-    assert "PUT BACK" in first and "NOT in the code" in first and "broke" in first
-    assert ticket.state == "verified"
 
 
 @pytest.mark.req("ENV-42", "ENV-60")
 def test_when_every_attempt_fails_the_code_goes_back_to_the_deployed_version(tmp_path, monkeypatch):
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [FIX, FIX2]})
+    from tests.orchestrator.test_p5_flow import shown
+
+    def wrong(minutes):
+        return lambda messages: {"summary": "tried", "set_aside": [], "remaining": [], "files": [
+            {"path": "03-code/app/booking_service.py", "why": "tried",
+             "content": shown(messages, "03-code/app/booking_service.py").replace("minutes=30", f"minutes={minutes}")}]}
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"repair.oneshot": [wrong(45), wrong(50)]})
     root = Path(view.values["project_root"])
     deployed_code = (root / "03-code" / "app" / "booking_service.py").read_text()
-    _code_answers(t, monkeypatch, _service("timedelta(hours=2)", "timedelta(hours=2, minutes=45)"),
-                  _service("timedelta(hours=2)", "timedelta(hours=2, minutes=50)"))
     _work_bug(m, run)
     view = to_gate(m, run, "P7")
     ticket = ArtefactStore(root).load().changes["CR-001"]
@@ -344,8 +292,8 @@ def test_when_every_attempt_fails_the_code_goes_back_to_the_deployed_version(tmp
 def test_rejecting_an_unfixed_bug_removes_its_regression_test(tmp_path, monkeypatch):
     """Kaffeekasse run 2026-12-04: CR-009 was rejected, its regression test TST-315 (a guessed URL) stayed, and
     blocked P5 of the next ticket — the agents may not change a regression test."""
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"failure.analyse": [{
-        "classification": "SPEC_AMBIGUITY", "explanation": "unclear", "file": "", "fix": ""}]})
+    from tests.fakes import NO_REPAIR
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"repair.oneshot": [NO_REPAIR]})  # never fixed
     root = Path(view.values["project_root"])
     _work_bug(m, run)
     to_gate(m, run, "P7")
@@ -377,8 +325,16 @@ def test_a_bug_that_cannot_be_reproduced_goes_back_without_a_fix(tmp_path, monke
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
     view = to_gate(m, run, "P7")
     [ticket] = view.gate["tickets"]
+    # first a wrong-kind exit (ADR 0035): the app already does what the test checks — maybe a requirement change
+    assert ticket["state"] == "open" and ticket["suggested_kind"] == "requirement", ticket
+    assert "passes on the current code" in ticket["history"][-1]["note"]
+    m.resume(run, {"action": "keep_kind", "item": "CR-001"})  # the developer insists it is a bug
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P7")
+    [ticket] = view.gate["tickets"]
     assert ticket["state"] == "cannot_reproduce" and "passes on the current code" in ticket["history"][-1]["note"]
-    assert not [c for c in t.calls if c["prompt"] == "failure.analyse"], "no fix is attempted on a guess"
+    assert not [c for c in t.calls if c["prompt"] == "repair.oneshot"], "no fix is attempted on a guess"
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == code
     assert not (root / "04-tests" / "regression" / "test_cr_001.py").exists()
     assert not [x for x in ArtefactStore(root).load().tests.values() if x.level == "regression"]
@@ -443,21 +399,21 @@ def test_a_fundamental_change_rebuilds_the_affected_views_and_keeps_ids(tmp_path
         m.resume(run, {"action": "approve"})
         view = to_gate(m, run, "P2")
     rebuilt = {c["prompt"] for c in t.calls[calls:] if c["prompt"].startswith("design.")}
-    assert {"design.use_cases", "design.classes"} <= rebuilt, "the affected views were rebuilt"
+    assert rebuilt == {"design.all"}, "the whole design again, in one call (ADR 0035)"
     after = ArtefactStore(root).load()
     assert set(before.classes) <= set(after.classes), "every class that survives keeps its ID"
     ticket = after.changes["CR-001"]
     assert ticket.fundamental and "untouched" in ticket.impact_summary
     assert view.gate["ticket"]["fundamental"] and view.gate["ticket"]["impact_summary"] == ticket.impact_summary
-    assert any(i["note"].startswith("CR-001 · rebuilt") for i in view.gate["items"])
+    asks = [c["messages"][1]["content"] for c in t.calls[calls:] if c["prompt"] == "design.all"]
+    assert any("Rebuild the design" in a and "Groups book rooms" in a for a in asks), "told what changed"
     assert any(e["kind"] == "impact" and "fundamental" in e["msg"] for e in m.events(run))
 
 
 @pytest.mark.req("ENV-20", "ENV-22", "C3")
-def test_approve_with_an_open_finding_asks_the_design_agent_once_and_says_what_still_blocks(tmp_path):
-    """Live run 2026-12-02: "approve" with an open finding approved nothing and logged "Approved every diagram",
-    so the headless run approved 20 times in a row. Now the DesignAgent gets one try at the view where the finding
-    is fixed, and the log names what still blocks; a second approve does not ask again."""
+def test_an_open_finding_informs_and_does_not_block_approving_the_design(tmp_path):
+    """Live run 2026-12-02: a blocking finding made the headless run approve 20 times in a row. ADR 0035: the
+    consistency findings inform the developer; approving the design approves it."""
     m, run, view, t = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
     m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"},
                    "feedback": "Groups book rooms together, up to 3 h"})
@@ -468,16 +424,12 @@ def test_approve_with_an_open_finding_asks_the_design_agent_once_and_says_what_s
         m.resume(run, {"action": "approve"})
         view = to_gate(m, run, "P2")
         assert next(i for i in view.gate["items"] if i["key"] == "use_case")["status"] == "finding"
-        asked = len([c for c in t.calls if c["prompt"] == "design.use_cases"])
+        calls = len(t.calls)
         m.resume(run, {"action": "approve"})
-        view = to_gate(m, run, "P2")
-        assert len([c for c in t.calls if c["prompt"] == "design.use_cases"]) == asked + 1, "the agent got one try"
-        msgs = [e["msg"] for e in m.events(run)]
-        assert any("block approval — asking the DesignAgent" in x for x in msgs)
-        assert any(x.startswith("Approved the other diagrams; still blocked: ") for x in msgs)
-        m.resume(run, {"action": "approve"})
-        to_gate(m, run, "P2")
-        assert len([c for c in t.calls if c["prompt"] == "design.use_cases"]) == asked + 1, "no loop on the same finding"
+        view = to_gate_any(m, run)
+    assert view.gate["gate"] != "P2", "approved although a finding is open"
+    assert len([c for c in t.calls[calls:] if c["prompt"] == "design.all"]) <= 1, \
+        "at most one try to address the findings, then the design moves on"
 
 
 # ---------------------------------------------------------------- ship anyway and tickets in work (ADR 0026)

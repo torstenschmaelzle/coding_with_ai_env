@@ -266,6 +266,13 @@ class CodeAgent:
         return self.adapter.replace_body(source, f"{cls}.__init__", "\n".join(prepend + lines))
 
 
+def _header(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
+    """`def name(params) -> type` of a method, without its body and decorators."""
+    stub = copy.copy(fn)
+    stub.body, stub.decorator_list = [ast.Pass()], []
+    return ast.unparse(ast.fix_missing_locations(stub)).splitlines()[0].rstrip(":")
+
+
 def _params(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     a = fn.args
     names = [x.arg for x in [*a.posonlyargs, *a.args, *a.kwonlyargs]]
@@ -357,6 +364,10 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
             body = _body_text(text, item)
             try:
                 if name == "__init__" and name not in have:
+                    # no constructor in the file yet (a class without designed attributes): add the one written,
+                    # trace tags restored by `constructor` once it exists — club lending run 16: refusing it left
+                    # SessionStore without its dict and lock, 42 tests failed and every repair round was refused
+                    out = adapter.add_method(out, cls, _header(item), "pass")
                     out = constructor(out, cls, body, c)
                 elif name in have:
                     if _params(item) != _params(have[name]) and name != "__init__":
@@ -373,10 +384,7 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
                 elif item.decorator_list:
                     problems.append(f"{cls}.{name}: an added method may not have decorators")
                 else:
-                    stub = copy.copy(item)
-                    stub.body, stub.decorator_list = [ast.Pass()], []
-                    header = ast.unparse(ast.fix_missing_locations(stub)).splitlines()[0].rstrip(":")
-                    out = adapter.add_method(out, cls, header, body)
+                    out = adapter.add_method(out, cls, _header(item), body)
             except (SyntaxError, KeyError, ValueError) as e:
                 problems.append(f"{name}: not usable ({type(e).__name__}: {e})")
         elif isinstance(item, (ast.AnnAssign, ast.Assign)):

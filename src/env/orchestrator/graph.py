@@ -1251,8 +1251,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         generated, notes = state.get("design_generated") or [], dict(state.get("review_notes") or {})
         action, key, propagated = act.get("action"), act.get("item"), {}
         conflicts = dict(state.get("design_conflicts") or {})
-        items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts,
-                                               findings=[])}
+        model_now = store.load()
+        items = {i["key"]: i for i in p2_items(model_now, generated, conflicts=conflicts,
+                                               findings=_findings(model_now, generated))}
         item = items.get(key)
         if action == "approve":
             # findings inform: one fault-judged fix attempt per finding set, then everything is approved
@@ -2783,7 +2784,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log("orchestrator", "P7", f"Fix attempt {rnd} for {cid} did not work: {why}", level="warning",
                 kind="ticket_status")
         if rnd >= MAX_FIX_ROUNDS:
-            tickets.set_state(store, cid, "reproduced", f"{MAX_FIX_ROUNDS} fix attempts did not work: {why}")
+            tickets.set_state(store, cid, "reproduced", f"{MAX_FIX_ROUNDS} fix attempts did not work: {why} — the "
+                              "code is back to the deployed version")
             return {"bug_next": "p7_gate", "fix_rounds": rnd, "ticket": None}
         return {"bug_next": "bug_fix", "fix_rounds": rnd}
 

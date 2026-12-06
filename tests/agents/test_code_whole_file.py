@@ -172,3 +172,20 @@ def test_a_change_as_a_whole_file_keeps_the_methods_it_leaves_alone(design, tmp_
     cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
     source, warnings, _ = CodeAgent(llm).change_class(design, cid, current, "Fix list_bookings")
     assert "return ['fixed list']" in source and "return 'working book'" in source and not warnings
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_a_constructor_the_current_file_lacks_is_added_not_refused(design):
+    """Club lending run 16: SessionStore had no __init__; the repair added one and the merge refused it
+    ("SessionStore.__init__ not found"), so 42 tests kept failing and every repair round was turned away."""
+    from env.agents.code import merge_class_file
+    agent = CodeAgent(None)
+    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
+    base = PythonAdapter().scaffold(design)[PythonAdapter().module_of(design, cid)]
+    assert "def __init__" not in base, "the fixture class has no designed constructor"
+    fixed = base.replace("class BookingService:", "class BookingService:\n    def __init__(self):\n"
+                         "        self._bookings = []\n", 1)
+    out, problems = merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
+    assert not [p for p in problems if "__init__" in p], problems
+    assert "def __init__(self)" in out and "self._bookings = []" in out
+    compile(out, "x.py", "exec")

@@ -75,9 +75,19 @@ def whole_app(user: str, booking=None, service=None, entry=None) -> dict:
     entry point and its stray files as ENTRY has them."""
     sk = skeletons_of(user)
     entry = entry or ENTRY
+    if "not in the class diagram" in user:  # the problems came back once: an obedient fix leaves the strays out
+        def obey(a):
+            return {"imports": [i for i in a["imports"] if "requests" not in i],
+                    "methods": [x for x in a["methods"] if x["name"] != "fly_to_moon"]}
+        booking, service = obey(booking or BOOKING), obey(service or SERVICE)
     files = [{"path": rel, "content": _fill(text, booking or BOOKING if rel == "app/booking.py" else service or SERVICE)}
              for rel, text in sk.items() if rel in ("app/booking.py", "app/booking_service.py")]
     files += [f for f in entry["files"] if f["path"] != "app/booking.py"]
+    if "This is a CHANGE of the existing app" in user:  # a change returns only the files its request is about
+        request = user.split("--- the request ---", 1)[1] if "--- the request ---" in user else \
+            user.split("The app has these problems; fix them:", 1)[-1].split("\n\n--- ", 1)[0]
+        named = [f for f in files if f["path"] in request or f["path"].rsplit("/", 1)[-1] in request]
+        files = named or files
     return {**{k: v for k, v in entry.items() if k != "files"}, "files": files}
 
 
