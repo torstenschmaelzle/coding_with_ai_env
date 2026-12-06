@@ -181,7 +181,7 @@ def test_a_rejected_ticket_stays_on_record(tmp_path):
 REPRODUCE_3H = {"name": "rejects a 2 h 20 min booking",
                 "imports": ["from datetime import datetime", "from app.booking_service import BookingService",
                             "from app.room import Room"],
-                "body": "svc = BookingService()\nwith pytest.raises(ValueError):\n"
+                "body": "svc = BookingService()\nwith pytest.raises(ValueError):  # bug check\n"
                         "    svc.book(Room(name='A', capacity=2), datetime(2026, 1, 5, 10), datetime(2026, 1, 5, 12, 20))"}
 FIX = {"classification": "CODE_BUG", "explanation": "book() never checks the duration",
        "file": "app/booking_service.py", "fix": "Raise ValueError when end - start is longer than 2 h"}
@@ -195,7 +195,8 @@ def buggy_deployed(tmp_path, monkeypatch, regression=REPRODUCE_3H, **script):
     buggy = copy.deepcopy(fc.WORKING_SERVICE)
     buggy["methods"][0]["body"] = buggy["methods"][0]["body"].replace("timedelta(hours=2)", "timedelta(hours=2, minutes=30)")
     from tests.orchestrator.test_repair_agent import _unbug  # the RepairAgent puts the 2 h limit back
-    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": [regression], "repair.oneshot": [_unbug],
+    m, run, view, t = deployed(tmp_path, service=buggy, **{"test.regression": regression if isinstance(regression, list) else [regression],
+                                                            "repair.oneshot": [_unbug],
                                                             **script})
     return m, run, view, t
 
@@ -473,3 +474,53 @@ def test_a_ticket_whose_work_breaks_a_test_is_neither_deployed_nor_closed_until_
     view = to_gate(m, run, "P7")
     tk = {x["id"]: x for x in view.gate["tickets"]}
     assert tk["CR-001"]["state"] == "closed" and "deployed and passing" in tk["CR-001"]["history"][-1]["note"]
+
+
+@pytest.mark.req("ENV-42", "ENV-43")
+def test_a_regression_test_that_fails_before_its_bug_check_is_rewritten_not_counted(tmp_path, monkeypatch):
+    """Room booking film, CR-002: the test registered with the password "pw" (too short), failed at login and was
+    taken as a reproduction; two fix attempts could not make it pass. A failure before the `# bug check` assertion
+    reproduces nothing: the TestAgent rewrites the test once with that failure in view."""
+    early = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'setup went wrong'\n"
+                                    "with pytest.raises(ValueError):  # bug check\n"
+                                    "    svc.book(Room(name='A', capacity=2), datetime(2026, 1, 5, 10), "
+                                    "datetime(2026, 1, 5, 12, 20))")
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, regression=[early, REPRODUCE_3H])
+    root = Path(view.values["project_root"])
+    _work_bug(m, run)
+    to_gate(m, run, "P4")
+    calls = [c for c in t.calls if c["prompt"] == "test.regression"]
+    assert len(calls) == 2, "rewritten once"
+    assert "BEFORE the bug check" in calls[1]["messages"][1]["content"] and "setup went wrong" in calls[1]["messages"][1]["content"]
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    assert ticket.state == "verified" and "setup went wrong" not in (root / "04-tests/regression/test_cr_001.py").read_text()
+    assert len([x for x in ArtefactStore(root).load().tests.values() if x.level == "regression"]) == 1
+
+
+@pytest.mark.req("ENV-42", "ENV-43")
+def test_twice_failing_before_the_bug_check_goes_back_to_the_developer_without_a_fix(tmp_path, monkeypatch):
+    early = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'setup went wrong'\n"
+                                    "assert False  # bug check")
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, regression=[early, early])
+    root = Path(view.values["project_root"])
+    _work_bug(m, run)
+    view = to_gate(m, run, "P7")
+    [ticket] = view.gate["tickets"]
+    assert ticket["state"] == "cannot_reproduce" and "before its bug check" in ticket["history"][-1]["note"]
+    assert not [c for c in t.calls if c["prompt"] == "repair.oneshot"], "no fix on a test that proved nothing"
+    assert not (root / "04-tests" / "regression" / "test_cr_001.py").exists()
+
+
+@pytest.mark.req("ENV-42")
+def test_the_regression_suite_keeps_at_most_ten_tests(tmp_path):
+    """A new regression test beyond ten lets the oldest ones of closed tickets go (logged); an open ticket's stays."""
+    from env.artefacts.model import ChangeRequest, ProjectModel, TestCase
+    from env.orchestrator.graph import MAX_REGRESSION_TESTS, regressions_to_drop
+    assert MAX_REGRESSION_TESTS == 10
+    m = ProjectModel.empty("rb")
+    for i in range(1, 13):
+        m.changes[f"CR-{i:03d}"] = ChangeRequest(id=f"CR-{i:03d}", name="b", text="b", kind="bug",
+                                                 state="open" if i == 1 else "closed", regression_test=f"TST-{i:03d}")
+        m.tests[f"TST-{i:03d}"] = TestCase(id=f"TST-{i:03d}", name="r", verifies=[], level="regression")
+    drop = regressions_to_drop(m, keep=MAX_REGRESSION_TESTS - 1)  # room for the new one
+    assert drop == [("CR-002", "TST-002"), ("CR-003", "TST-003"), ("CR-004", "TST-004")], drop

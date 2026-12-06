@@ -187,7 +187,7 @@ def test_a_regression_test_the_agent_calls_wrong_is_corrected_once_then_the_bug_
     it once (still without the code), it must fail again, and the agent fixes the bug."""
     from env.artefacts.store import ArtefactStore
     from tests.orchestrator.test_tickets import REPRODUCE_3H
-    wrong_test = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'set up wrong'")
+    wrong_test = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'set up wrong'  # bug check")
 
     def flag(messages):
         tid = re.search(r"The regression test (TST-\d+)", messages[1]["content"]).group(1)

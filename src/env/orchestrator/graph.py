@@ -12,6 +12,7 @@ developer approves them one review item at a time (ADR 0014) and the phase commi
 # implements: ENV-02, ENV-05, ENV-11, ENV-12, ENV-64
 
 import json
+import ast
 import re
 import shutil
 from dataclasses import dataclass, replace
@@ -61,6 +62,41 @@ REPAIR_ROUNDS = 2  # P6 (the app itself) and P7 fixes: rounds, then the develope
 MAX_P3_ROUNDS = 3  # P3: critique rounds; round 1 of a new design is whole, every later one only what changed
 MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
 REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good
+MAX_REGRESSION_TESTS = 10  # the regression suite keeps the newest ten; older ones of closed tickets go (logged)
+BUG_CHECK = "# bug check"  # marks the assertion of a regression test that checks the reported bug
+
+
+def regressions_to_drop(model: "ProjectModel", keep: int) -> list[tuple[str, str]]:
+    """(ticket, test) pairs to let go so at most `keep` regression tests stay: the oldest of closed tickets first;
+    an open ticket's test is never dropped."""
+    have = sorted((cid, t.regression_test) for cid, t in model.changes.items()
+                  if t.regression_test and t.regression_test in model.tests)
+    excess = len(have) - keep
+    closed = [(cid, tid) for cid, tid in have if model.changes[cid].state == "closed"]
+    return closed[:max(excess, 0)]
+
+
+def fails_before_bug_check(source: str, file_name: str, output: str, message: str) -> str | None:
+    """None when the regression test failed AT its `# bug check` statement; otherwise why it reproduced nothing.
+    Room booking film, CR-002: a too-short password made the test fail at login, long before the bug."""
+    try:
+        tree = ast.parse(source)
+    except SyntaxError as e:
+        return f"the test does not parse ({e.msg})"
+    lines = source.splitlines()
+    marked: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Assert, ast.With)):
+            span = range(node.lineno, (node.end_lineno or node.lineno) + 1)
+            if any(BUG_CHECK in lines[i - 1] for i in span if i - 1 < len(lines)):
+                marked.update(span)
+    if not marked:
+        return f"the test has no assertion marked `{BUG_CHECK}`"
+    at = [int(x) for x in re.findall(rf"{re.escape(file_name)}:(\d+):", output)]
+    if at and at[-1] in marked:
+        return None
+    where = f"line {at[-1]}: {lines[at[-1] - 1].strip()}" if at and at[-1] - 1 < len(lines) else "an earlier step"
+    return f"it failed at {where} — {message.strip()[:300]}"
 CODE_DIR = "03-code"  # artefact catalogue A15
 
 
@@ -2744,19 +2780,40 @@ def build_p1_graph(deps: Deps, checkpointer):
         model, root = store.load(), Path(state["project_root"])
         t = model.changes[cid]
         log.log(deps.tests.name, "P7", f"Reproducing {cid}: writing a regression test", kind="ticket_status")
-        reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
-            model, cid, t.text, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR)),
-            agent=deps.tests.name, phase="P7")
-        for w in reg.warnings:
-            log.log(deps.tests.name, "P7", w, level="warning")
-        tid = store.apply(reg.patch).resolved["$reg"]
-        path = _regression_path(root, cid)
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(regression_file(tid, reg.name, cid, reg.body, reg.imports), encoding="utf-8")
-        run = run_tests(root, paths=[path.relative_to(root).as_posix()])  # alone: other modules cannot stop it
-        case = next((c for c in run.cases if c.tst == tid), None)
-        if case is None or case.outcome == "passed":
-            return _not_reproduced(store, root, cid, tid, case, run.output, log)
+        for old_cid, old_tid in regressions_to_drop(model, keep=MAX_REGRESSION_TESTS - 1):
+            _drop_regression(store, root, old_cid, old_tid, "the regression suite keeps the newest "
+                             f"{MAX_REGRESSION_TESTS} tests")
+            log.log("orchestrator", "P7", f"Let {old_tid} of the closed {old_cid} go: the regression suite keeps the "
+                    f"newest {MAX_REGRESSION_TESTS}", kind="ticket_status")
+        evidence = t.evidence
+        for attempt in (1, 2):
+            reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
+                store.load(), cid, t.text, evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR)),
+                agent=deps.tests.name, phase="P7")
+            for w in reg.warnings:
+                log.log(deps.tests.name, "P7", w, level="warning")
+            tid = store.apply(reg.patch).resolved["$reg"]
+            path = _regression_path(root, cid)
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(regression_file(tid, reg.name, cid, reg.body, reg.imports), encoding="utf-8")
+            run = run_tests(root, paths=[path.relative_to(root).as_posix()])  # alone: other modules cannot stop it
+            case = next((c for c in run.cases if c.tst == tid), None)
+            if case is None or case.outcome == "passed":
+                return _not_reproduced(store, root, cid, tid, case, run.output, log)
+            early = fails_before_bug_check(path.read_text(encoding="utf-8"), path.name, run.output, case.message)
+            if early is None:
+                break
+            _drop_regression(store, root, cid, tid, "failed before its bug check")
+            log.log("orchestrator", "P7", f"{cid}: {tid} failed before its bug check, so it reproduced nothing — "
+                    f"{early}", level="warning", kind="ticket_status")
+            if attempt == 2:
+                tickets.set_state(store, cid, "cannot_reproduce", f"the regression test failed before its bug check "
+                                  f"twice: {early}\n— describe the steps and the expected result")
+                return {"bug_next": "p7_gate", "phase": "P7", "ticket": None}
+            evidence = (t.evidence + "\n\n" if t.evidence else "") + (
+                "Your previous test failed BEFORE the bug check, so it reproduced nothing:\n" + early +
+                "\nFix the steps (allowed values, the right routes, data created first) so the test reaches the "
+                "bug check.")
         tickets.set_state(store, cid, "reproduced", f"{tid} fails: {case.message[:200]}", regression_test=tid,
                           evidence=(t.evidence + "\n\n" if t.evidence else "") + case.message[:2000])
         log.log("orchestrator", "P7", f"{cid} reproduced: {tid} fails on the current code", kind="ticket_status",
