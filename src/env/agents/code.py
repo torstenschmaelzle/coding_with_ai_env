@@ -311,6 +311,26 @@ def is_design_gap(problem: str) -> bool:
     return any(m in problem for m in DESIGN_GAP_MARKS)
 
 
+def _is_docstring(n: ast.AST) -> bool:
+    return isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant) and isinstance(n.value.value, str)
+
+
+def _with_field_default(source: str, cls: str, item: ast.AST, text: str) -> str:
+    """A default the agent gave a designed field (`status: str = "open"`) replaces the skeleton's bare line; the
+    skeleton's trace comment stays."""
+    if not isinstance(item, ast.AnnAssign) or item.value is None or not isinstance(item.target, ast.Name):
+        return source
+    name = item.target.id
+    written = text.splitlines()[item.lineno - 1].split("#")[0].rstrip()
+    lines = source.splitlines()
+    for k, line in enumerate(lines):
+        m = re.match(rf"^(\s*){re.escape(name)}\s*:[^=#]*?(\s*#.*)?$", line)
+        if m:
+            lines[k] = f"{m.group(1)}{written.strip()}{m.group(2) or ''}"
+            return "\n".join(lines) + "\n"
+    return source
+
+
 def _with_class_lines(source: str, cls: str, lines: list[str]) -> str:
     """Put class-level statements (constants, private class fields) at the top of `cls`, after its docstring;
     one that is already there is not added again."""
@@ -377,6 +397,8 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
             else:
                 problems.append(f"module variable {', '.join(names) or '?'} is not in the design: make it a constant "
                                 "(UPPER_CASE) or private (_name)")
+        elif not _is_docstring(n):  # try/if blocks, calls…: kept as written, never dropped
+            helpers.append("\n".join(text.splitlines()[n.lineno - 1:n.end_lineno]))
     klass = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls), None)
     if klass is None:
         return base, problems + [f"class {cls} is missing from the file"]
@@ -418,10 +440,14 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
                    and not t.id.isupper()]
             if new:
                 problems.append(f"{cls}: field {', '.join(new)} is not in the class diagram (use a private _name)")
-            elif not any(isinstance(t, ast.Name) and t.id in fields for t in targets):
+            elif any(isinstance(t, ast.Name) and t.id in fields for t in targets):
+                out = _with_field_default(out, cls, item, text)
+            else:
                 # a class constant or private class field: allowed, so it must be kept. Room booking film: the
                 # merge took only the methods, PageRenderer.TIME_SLOTS vanished and the app did not import.
                 class_lines.append("\n".join(text.splitlines()[item.lineno - 1:item.end_lineno]))
+        elif not _is_docstring(item):  # nested classes, if blocks…: kept as written, never dropped
+            class_lines.append("\n".join(text.splitlines()[item.lineno - 1:item.end_lineno]))
     out = _with_class_lines(out, cls, class_lines)
     if complete:
         for name in sorted(designed - seen):
@@ -444,7 +470,25 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
         ast.parse(merged)
     except SyntaxError as e:  # never return broken code
         return out, problems + [f"imports or helpers did not fit ({e.msg})"]
-    return merged, problems
+    return merged, problems + _lost(tree, klass, merged, problems)
+
+
+def _defined(nodes) -> set[str]:
+    names = set()
+    for n in nodes:
+        if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef, ast.ClassDef)):
+            names.add(n.name)
+        elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+            names |= {t.id for t in (n.targets if isinstance(n, ast.Assign) else [n.target]) if isinstance(t, ast.Name)}
+    return names
+
+
+def _lost(tree: ast.Module, klass: ast.ClassDef, merged: str, problems: list[str]) -> list[str]:
+    """The safety net: every name the agent's file defines is in the merged file or named in a refusal. Anything
+    else was lost by the merge itself — reported, so nothing the agent wrote can vanish without a word."""
+    gone = [name for name in sorted(_defined(tree.body) | _defined(klass.body))
+            if not re.search(rf"\b{re.escape(name)}\b", merged) and not any(name in p for p in problems)]
+    return [f"{name} was lost in the merge (a merge bug, reported so nothing disappears silently)" for name in gone]
 
 
 def deployment_context(model: ProjectModel) -> str:

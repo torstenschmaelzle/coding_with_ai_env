@@ -212,3 +212,53 @@ def test_a_class_constant_and_a_private_class_field_the_file_adds_are_kept(desig
     assert ns["BookingService"].TIME_SLOTS == ["08:00", "09:00"]
     again, _ = merge_class_file(agent.adapter, design, cid, base, out, False, agent._constructor)
     assert again.count("TIME_SLOTS =") == 1, "merging twice does not duplicate it"
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_the_merge_never_drops_code_silently(design):
+    """Whatever the agent writes is either in the merged file or refused with a reason — never just gone
+    (room booking film: PageRenderer.TIME_SLOTS vanished without a word)."""
+    from env.agents.code import merge_class_file
+    agent = CodeAgent(None)
+    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
+    base = PythonAdapter().scaffold(design)[PythonAdapter().module_of(design, cid)]
+    fixed = base.replace("class BookingService:", (
+        "import logging\n_log = logging.getLogger(__name__)\nlogging.captureWarnings(True)\n"
+        "try:\n    import zoneinfo as _zi\nexcept ImportError:  # pragma: no cover\n    _zi = None\n\n\n"
+        "class BookingService:\n"
+        "    class _Limits:\n        MAX = 2\n"
+        "    if True:\n        _FLAG = 1\n"), 1)
+    out, problems = merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
+    assert not problems, problems
+    for kept in ("logging.captureWarnings(True)", "import zoneinfo as _zi", "class _Limits:", "_FLAG = 1"):
+        assert kept in out, kept
+    ns: dict = {}
+    exec(compile(out, "x.py", "exec"), ns)  # noqa: S102 — fixture code
+    assert ns["BookingService"]._Limits.MAX == 2
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_a_name_lost_in_the_merge_is_reported_not_hidden(design, monkeypatch):
+    """The safety net: if a merge step ever loses a name, it becomes a problem the agent and the developer see."""
+    import env.agents.code as code
+    agent = CodeAgent(None)
+    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
+    base = PythonAdapter().scaffold(design)[PythonAdapter().module_of(design, cid)]
+    fixed = base.replace("class BookingService:", "class BookingService:\n    LIMIT = 3\n", 1)
+    monkeypatch.setattr(code, "_with_class_lines", lambda source, cls, lines: source)  # simulate a lossy step
+    _, problems = code.merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
+    assert any("LIMIT" in p and "lost" in p for p in problems), problems
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_a_default_the_agent_gives_a_designed_field_is_kept_with_its_trace(design):
+    from env.agents.code import merge_class_file
+    agent = CodeAgent(None)
+    cid, c = next((k, c) for k, c in design.classes.items() if c.attributes)
+    base = PythonAdapter().scaffold(design)[PythonAdapter().module_of(design, cid)]
+    att = c.attributes[0]
+    line = next(x for x in base.splitlines() if x.strip().startswith(f"{att.name}:") and att.id in x)
+    fixed = base.replace(line, line.split("#")[0].rstrip() + " = None")
+    out, problems = merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
+    kept = next(x for x in out.splitlines() if x.strip().startswith(f"{att.name}:"))
+    assert "= None" in kept and att.id in kept and not problems, (kept, problems)
