@@ -49,7 +49,7 @@ def test_revise_regenerates_the_code_from_the_approved_design(tmp_path):
     view = to_gate(m, run, "P4")
     assert "app/leftover.py" not in view.gate["files"]
     assert not (ArtefactStore(root).root / "03-code" / "app" / "leftover.py").exists(), "uncommitted attempt discarded"
-    assert any("Store bookings in SQLite" in c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.class")
+    assert any("Store bookings in SQLite" in c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.all")
 
 
 @pytest.mark.req("ENV-02", "ENV-12")
@@ -107,6 +107,6 @@ def test_a_change_request_regenerates_only_that_class(tmp_path):
     m.resume(run, {"action": "change_item", "item": "app/booking.py", "feedback": "cancel() must log the reason"})
     view = to_gate(m, run, "P4")
     new = t.calls[calls:]
-    assert [c["prompt"] for c in new] == ["code.class"] and "cancel() must log the reason" in new[0]["messages"][1]["content"]
+    assert [c["prompt"] for c in new] [:1] == ["code.all"] and "cancel() must log the reason" in new[0]["messages"][1]["content"]
     assert (root / "app" / "room.py").read_text() == before["app/room.py"], "other files untouched"
     assert "# trace: OP-001" in (root / "app" / "booking.py").read_text(), "signatures come from the design"

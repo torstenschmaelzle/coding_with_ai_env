@@ -23,6 +23,12 @@
       {% if "/" in k or k.endswith(".py") %}<code>{{ k }}</code>{% else %}<a href="#{{ k }}" class="id" data-el="{{ k }}">{{ k }}</a>{% endif %}</li>{% endfor %}</ul></div>
     {% endfor %}
   </div>{% endif %}
+  {% if t.blocked_by and t.open %}<div class="notice">Waits for <span class="id">{{ t.blocked_by }}</span>: its fix needs that change first. It comes back on its own when {{ t.blocked_by }} is deployed.</div>{% endif %}
+  {% if t.suggested_kind and t.open and not readonly %}
+  <form class="notice" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><input type="hidden" name="item" value="{{ t.id }}"><input type="hidden" name="kind" value="{{ t.suggested_kind }}">
+    Filed as <strong>{{ t.kind }}</strong>, but it looks like a <strong>{{ t.suggested_kind }}</strong> change: {{ t.suggestion }}
+    <div class="actions"><button name="action" value="retriage">Treat it as {{ t.suggested_kind }}</button>
+      <button name="action" value="keep_kind" class="quiet">Keep it as {{ t.kind }}</button></div></form>{% endif %}
   {% if t.evidence %}<details><summary>Evidence</summary><pre>{{ t.evidence }}</pre></details>{% endif %}
   <details><summary>History</summary><ul class="ac">{% for h in t.history %}<li>{{ h.ts }} · <strong>{{ h.state|replace("_", " ") }}</strong>{% if h.note %} — {{ h.note }}{% endif %}</li>{% endfor %}</ul></details>
   {% if t.open and not readonly %}

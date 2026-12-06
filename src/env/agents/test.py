@@ -5,16 +5,14 @@ acceptance criterion, business rule, operation contract, sequence path or use ca
 and the *interface rendered from the design* (`PythonAdapter.scaffold`: signatures and docstrings, every
 body `raise NotImplementedError`); system cases also get the web app's routes (env.testing.webapi). It never
 reads `03-code/`, so expected values come from the requirement and design, not from what the code does.
-One call per requirement and case kind (prompts test.cases / test.unit / test.scenario / test.system), at
-most CHUNK cases each, run in parallel (ADR 0025); the tests of a requirement stay in its one module.
+ONE call writes every planned case of every requirement (prompt test.all, ADR 0035); the tests of a requirement
+stay in its one module.
 Domain-shaped output (ADR 0013): per planned case a function body; code adds names, IDs and markers.
 """
 
 # implements: ENV-40, NFR-01
 
 import ast
-import os
-from concurrent.futures import as_completed
 import builtins
 import re
 from dataclasses import dataclass, field, replace
@@ -25,14 +23,11 @@ from env.adapters.python import PythonAdapter, dedent_body, docstring
 from env.artefacts.model import ProjectModel
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
-from env.llm.usage import ScopedPool
-from env.testing.derive import ACCEPTANCE, SCENARIO, SYSTEM, UNIT, PlannedCase, TestPlan
+from env.testing.derive import PlannedCase, TestPlan
 from env.testing.edit import checks_something, drop_contradicted_asserts, never_none
 
 from .prompts import load_prompt
 
-PROMPTS = {ACCEPTANCE: "test.cases", UNIT: "test.unit", SCENARIO: "test.scenario", SYSTEM: "test.system"}
-CHUNK = 8  # planned cases per call: keeps each answer small enough to stay complete and valid
 
 # Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
 _STD = (r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess|"
@@ -183,39 +178,8 @@ class TestAgent:
     name = "TestAgent"
     phase = "P5"
 
-    def __init__(self, llm: LLMClient, workers: int = 8, one_call: bool | None = None):
+    def __init__(self, llm: LLMClient):
         self.llm = llm
-        self.workers = workers
-        # lean mode (default): every test in ONE call that sees all requirements (ADR 0034)
-        self.one_call = os.environ.get("ENV_LEAN", "1") == "1" if one_call is None else one_call
-
-    def _one(self, model: ProjectModel, rid: str, kind: str, cases: list[PlannedCase], iface: str,
-             feedback: str) -> LLMResult[TestDraft]:
-        r = model.requirements[rid]
-        planned = "\n".join(f"{i}: ({c.technique}) [{c.oracle_ref}] {c.oracle_quote}"
-                            + (f"\n   Check: {c.focus}" if c.focus else "") for i, c in enumerate(cases))
-        rules = "\n".join(f"- {bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
-        return self.llm.call(self.name, load_prompt(PROMPTS[kind]), {
-            "requirement": f"{rid} {r.name}: {r.description}", "cases": planned, "rules": rules,
-            "interface": iface, "feedback": feedback or "(none)", "api": cases[0].context or "(none)"},
-            TestDraft, phase=self.phase)
-
-    def _per_requirement(self, model, plan, iface, feedback, progress) -> list:
-        jobs: list[tuple[str, str, list[int]]] = []  # (rid, kind, indices of its cases in the requirement's plan)
-        for rid, cases in plan.items():
-            for kind in PROMPTS:
-                idx = [i for i, c in enumerate(cases) if c.kind == kind]
-                jobs += [(rid, kind, idx[k:k + CHUNK]) for k in range(0, len(idx), CHUNK)]
-        with ScopedPool(max_workers=self.workers) as pool:
-            futures = [((rid, kind, idx), pool.submit(self._one, model, rid, kind, [plan[rid][i] for i in idx], iface,
-                                                     feedback)) for rid, kind, idx in jobs]
-            job_of = {fut: job for job, fut in futures}
-            # report each call as it finishes: a live run (2026-12-02) showed nothing for 12 minutes, then 27 lines
-            for n, fut in enumerate(as_completed(job_of), 1):
-                if progress and not fut.exception():
-                    (rid, kind, _), res = job_of[fut], fut.result()
-                    progress(f"{rid}: {len(res.value.tests)} {kind} test(s) written ({n} of {len(jobs)} calls)", res)
-        return [(job, fut.result()) for job, fut in futures]
 
     def _all(self, model, plan, iface, feedback, progress) -> list:
         """ONE call for every planned case of every requirement; split back per requirement so the checks below are
@@ -253,13 +217,9 @@ class TestAgent:
 
     def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
                  progress=None) -> TestBuild:
-        """One call per requirement and case kind (acceptance / unit / scenario / system), at most CHUNK cases
-        each, all in parallel; the tests are grouped per requirement module whatever the kind."""
+        """Every planned case in ONE call (`_all`), then the checks every test passes before it is kept."""
         iface = interface(model)
-        if self.one_call and plan:
-            results = self._all(model, plan, iface, feedback, progress)
-        else:
-            results = self._per_requirement(model, plan, iface, feedback, progress)
+        results = self._all(model, plan, iface, feedback, progress) if plan else []
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))
         b.warnings += [f"{rid}: no test could be planned — no acceptance criterion, operation, scenario or use case "
@@ -339,50 +299,6 @@ class TestAgent:
         b.patch = ModelPatch(agent=self.name, phase=self.phase, ops=ops, provenance="REPLAY" if b.cached else "LIVE",
                              summary=f"{len(b.functions)} test(s) for {len(plan)} requirement(s)")
         return b
-
-    def fix_tests(self, model: ProjectModel, rid: str, source: str, tids: list[str],
-                  instruction: str, api: str = "") -> "TestFix":
-        """Change only the given tests of one module, as the FailureAnalyst says (P5 repair). Live run 2026-12-04
-        (Jass-Tisch): a TEST_BUG (seat 0 where REQ-002 says seats 1–4) rewrote all tests of REQ-008 from scratch,
-        the new ones had new mistakes and were put back, round after round. Still no implementation is shown:
-        the analyst's instruction, the requirement and the interface decide."""
-        from env.agents.requirements import requirement_text
-        from env.testing.edit import traced_source
-        tree = ast.parse(source)
-        module_imports = [ast.unparse(n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
-        shown = {t: s for t in tids if (s := traced_source(source, t))}
-        r = self.llm.call(self.name, load_prompt("test.fix"), {
-            "instruction": instruction, "requirement": requirement_text(model, rid) if rid in model.requirements
-            else "(none)", "imports": "\n".join(module_imports) or "(none)",
-            "tests": "\n\n".join(shown.values()) or "(none)", "interface": interface(model),
-            "api": api or "(none)"}, TestFixDraft,
-            phase=self.phase)
-        unique = list(dict.fromkeys(import_line(i) for i in r.value.imports))
-        imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
-        out = TestFix(result=r, warnings=[f"import {i!r} not allowed in tests — dropped"
-                                          for i in unique if not ALLOWED_IMPORT.match(i)])
-        for t in r.value.tests:
-            if t.id not in shown:
-                out.warnings.append(f"{t.id}: not one of the tests to change — ignored")
-                continue
-            body = _indent(t.body)
-            try:
-                ast.parse(f"def f():\n{body}\n")
-            except SyntaxError as e:
-                out.warnings.append(f"{t.id}: the new body is not valid Python ({e.msg}) — kept as it was")
-                continue
-            if "03-code" in body or "pytest.skip" in body or not checks_something(body):
-                out.warnings.append(f"{t.id}: the new body reads the implementation, skips or checks nothing — "
-                                    "kept as it was")
-                continue
-            add, undefined = check_names(body, [*module_imports, *imports])
-            if undefined:
-                out.warnings.append(f"{t.id}: the new body uses undefined name(s) {', '.join(undefined)} — kept as it was")
-                continue
-            imports += [a for a in add if a not in imports]
-            out.bodies[t.id] = body
-        out.imports = imports
-        return out
 
     def regression(self, model: ProjectModel, ticket_id: str, text: str, evidence: str,
                    rid: str | None, api: str = "") -> "Regression":
@@ -511,24 +427,6 @@ def write_test_files(build: TestBuild, resolved: dict[str, str], model: ProjectM
 
 
 # ---------------------------------------------------------------- reproduce-first (ADR 0015)
-class DTestFix(BaseModel):
-    id: str  # the TestCase id, e.g. "TST-091"
-    body: str
-
-
-class TestFixDraft(BaseModel):
-    imports: list[str] = []
-    tests: list[DTestFix]
-
-
-@dataclass
-class TestFix:
-    result: LLMResult
-    bodies: dict[str, str] = field(default_factory=dict)  # TST id -> new body (indented)
-    imports: list[str] = field(default_factory=list)
-    warnings: list[str] = field(default_factory=list)
-
-
 class RegressionDraft(BaseModel):
     name: str
     imports: list[str] = []

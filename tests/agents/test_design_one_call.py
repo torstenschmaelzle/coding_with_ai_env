@@ -50,4 +50,4 @@ def test_a_change_in_one_call_keeps_the_ids_of_what_stays(store, tmp_path):
     m = store.load()
     assert set(before.classes) == set(m.classes) and set(before.use_cases) == set(m.use_cases)
     assert "cancel_booking" in [o.name for o in m.classes["CLS-003"].operations]
-    assert len(m.sequences) == 1, "the change did not duplicate the sequence"
+    assert len(m.sequences) == len(before.sequences), "the change did not duplicate a sequence"

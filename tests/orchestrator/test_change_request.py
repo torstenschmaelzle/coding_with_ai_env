@@ -121,5 +121,5 @@ def test_a_regenerated_class_keeps_what_a_repair_added(tmp_path):
     assert "floor" in room.read_text(), "the design change is in the code"
     assert "_room_helper" in room.read_text() and "_repaired_helper" in service.read_text(), \
         "what the repair added survives the regeneration"
-    regen = [c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.class"][-1]
+    regen = [c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.all"][-1]
     assert "This is a CHANGE of existing code" in regen and "The design of this class changed" in regen

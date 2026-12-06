@@ -1,6 +1,6 @@
 # 0034 — One call each for the code, the tests and every repair; a few tests per requirement
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR 0035
 - **Date:** 2026-12-06
 - **Deciders:** Torsten, Valeria (to confirm)
 - **Affects criteria:** C4, C5, C6; ENV-30, ENV-31, ENV-40, ENV-41, ENV-42, NFR-06

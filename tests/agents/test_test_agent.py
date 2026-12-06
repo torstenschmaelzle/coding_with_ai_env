@@ -4,7 +4,7 @@ import re
 
 import pytest
 
-from env.agents.test import CHUNK, CONFTEST, write_test_files
+from env.agents.test import CONFTEST, write_test_files
 from env.agents.test import TestAgent as Agent  # not collected by pytest
 from env.testing.derive import PlannedCase, TestPlan
 from env.testing.runner import run_tests
@@ -22,29 +22,6 @@ def _all_cases(messages):
                                      for i in range(_cases_in(messages))]}
 
 
-@pytest.mark.req("ENV-40")
-def test_each_case_kind_has_its_prompt_and_large_plans_are_chunked(tmp_path):
-    m = _model()
-    many = [PlannedCase("REQ-002", "AC-001", "Given …", "boundary") for _ in range(CHUNK + 3)]
-    plan = TestPlan({"REQ-001": _plan(m)["REQ-001"], "REQ-002": many},
-                    untested=["REQ-009"])
-    llm, t = scripted_llm(tmp_path, {p: [_all_cases] for p in ("test.cases", "test.unit", "test.scenario")})
-    b = Agent(llm).generate(m, plan)
-    asked = sorted((c["prompt"], _cases_in(c["messages"])) for c in t.calls)
-    assert asked == sorted([("test.unit", 1), ("test.scenario", 1), ("test.cases", CHUNK), ("test.cases", 3)]), \
-        "one call per requirement and kind, at most CHUNK cases each"
-    assert len(b.functions) == 2 + CHUNK + 3, "every planned case got its test, across the chunks"
-    adds = [op.fields for op in b.patch.ops if op.op == "add"]
-    unit = next(f for f in adds if f["technique"] == "happy path")
-    assert unit["level"] == "unit" and unit["verifies"] == ["REQ-001", "OP-001", "CLS-001"]
-    scen = next(f for f in adds if f["technique"] == "scenario")
-    assert scen["level"] == "scenario" and scen["verifies"][:2] == ["REQ-001", "SEQ-001"]
-    assert {op.fields["target"] for op in b.patch.ops if op.op == "link"} == {"REQ-001", "REQ-002"}, \
-        "trace links stay TST → REQ: one module per requirement"
-    assert set(b.module_of.values()) == {"REQ-001", "REQ-002"}
-    assert any("REQ-009: no test could be planned" in w for w in b.warnings), "untested is reported"
-    prompt = next(c for c in t.calls if c["prompt"] == "test.unit")["messages"][1]["content"]
-    assert "TaskService.add(title: str) -> Task" in prompt and "Check: Unit test of" in prompt
 
 
 def _plan(m):

@@ -66,39 +66,8 @@ def test_an_assertion_that_contradicts_the_design_type_is_removed_and_the_rest_k
     assert checks_something("    with pytest.raises(ValueError):\n        f()\n")
 
 
-@pytest.mark.req("ENV-42")
-def test_the_callers_of_an_operation_are_found_but_not_its_definition(tmp_path):
-    from env.agents.failure import callers
-    (tmp_path / "app").mkdir()
-    (tmp_path / "app" / "service.py").write_text("class S:\n    def add_expense(self, a):\n        return a\n")
-    (tmp_path / "app" / "controller.py").write_text(
-        "class C:\n    def add(self, a):\n        return self.service.add_expense(a)\n")
-    files = ["app/controller.py", "app/service.py"]
-    assert callers(tmp_path, {"add_expense"}, files) == ["app/controller.py:3: return self.service.add_expense(a)"]
-    assert callers(tmp_path, set(), files) == []
 
 
-@pytest.mark.req("ENV-42")
-def test_an_assertion_failure_without_a_traceback_still_shows_the_analyst_the_code_it_tests(tmp_path):
-    """Live run 2026-12-03: the tests failed on assertions (no application frame), so the analyst saw "(no
-    application frame)" and guessed at `load_log` for three rounds. It now gets the code of the called operations."""
-    from env.agents.failure import FailureAnalyst
-    from env.artefacts.model import DesignClass, Operation, ProjectModel
-    from tests.fakes import scripted_llm
-    app = tmp_path / "03-code" / "app"
-    app.mkdir(parents=True)
-    (app / "__init__.py").write_text("")
-    (app / "service.py").write_text("class Service:  # trace: CLS-001\n    def load_log(self):  # trace: OP-001\n"
-                                    "        self.log = []  # throws the injected log away\n        return None\n")
-    m = ProjectModel.empty("x")
-    m.classes["CLS-001"] = DesignClass(id="CLS-001", name="Service", operations=[Operation(id="OP-001", name="load_log")])
-    llm, t = scripted_llm(tmp_path, {"failure.analyse": [{"classification": "CODE_BUG", "explanation": "e",
-                                                          "file": "app/service.py", "fix": "f"}]})
-    failure = ("TST-001 — keeps the injected log (failed):\n    s.load_log()\n>   assert s.log == [1]\n"
-               "E   assert [] == [1]\n04-tests/test_req_001.py:9: AssertionError")
-    FailureAnalyst(llm).analyse(m, tmp_path, failure, "P5")
-    prompt = t.calls[0]["messages"][1]["content"]
-    assert "app/service.py (whole file)" in prompt and "throws the injected log away" in prompt
 
 
 @pytest.mark.req("ENV-42")
@@ -136,28 +105,3 @@ def test_missing_imports_are_added_after_the_module_imports():
     compile(out, "m.py", "exec")
 
 
-@pytest.mark.req("ENV-42")
-def test_the_analyst_sees_every_requirement_the_failing_tests_verify_first(tmp_path):
-    """Live run 2026-12-04 (Jass-Tisch): tests of REQ-008 played seat 0; "seats 1–4" is REQ-002's. The analyst saw
-    neither and called it a code bug. It now sees the whole (small) code and every requirement, the tested one first."""
-    from env.agents.failure import FailureAnalyst
-    from env.artefacts.model import ProjectModel, Requirement, TestCase
-    from tests.fakes import scripted_llm
-    app = tmp_path / "03-code" / "app"
-    app.mkdir(parents=True)
-    (app / "__init__.py").write_text("")
-    (app / "table.py").write_text("SEATS = range(1, 5)  # seats 1 to 4\n")
-    m = ProjectModel.empty("x")
-    m.requirements["REQ-002"] = Requirement(id="REQ-002", name="Join table", kind="functional",
-                                            description="Players get seats 1 to 4 in join order.")
-    m.requirements["REQ-008"] = Requirement(id="REQ-008", name="Follow suit", kind="functional",
-                                            description="A player must follow the suit that was led.")
-    m.tests["TST-091"] = TestCase(id="TST-091", name="follows suit", verifies=["REQ-008"])
-    llm, t = scripted_llm(tmp_path, {"failure.analyse": [{"classification": "TEST_BUG", "explanation": "e",
-                                                          "file": "app/table.py", "fix": "f"}]})
-    FailureAnalyst(llm).analyse(m, tmp_path, "TST-091 — follows suit (failed):\nE   ValueError: Invalid seat", "P5",
-                                verdicts="- earlier round 1: CODE_BUG — make seats 0-based → its change was put back")
-    prompt = t.calls[0]["messages"][1]["content"]
-    assert prompt.index("REQ-008 [") < prompt.index("REQ-002 [") and "seats 1 to 4 in join order" in prompt
-    assert "app/table.py (whole file)" in prompt and "SEATS = range(1, 5)" in prompt
-    assert "earlier round 1: CODE_BUG" in prompt

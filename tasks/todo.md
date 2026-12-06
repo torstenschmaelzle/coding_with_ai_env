@@ -1,6 +1,20 @@
 # Clean-up plan: one pipeline (2026-12-06)
 
-Status: PROPOSED — waiting for the developer's OK. Nothing below is done yet.
+Status: IMPLEMENTED on feat/one-pipeline (2026-12-06), tests being reworked. Approved by the developer, plus the
+architecture steps 1–7 from the research (see ADR 0035):
+- [x] 0 clean-up: one mode, one call per agent, no tool loops, dead paths and prompts deleted
+- [x] 1 design_conflict tickets: no class ID as target; whole-design change seeded by the classes
+- [x] 2 RepairAgent writes go through the design merge (names, signatures, traces)
+- [x] 3 beyond-code-level changes go upstream as design tickets; the bug/code ticket waits (blocked_by) and is
+      re-queued when the design ticket is deployed
+- [x] 4 every ticket triaged by the ChangeAnalyst with the whole project; developer confirms a different kind
+- [x] 5 wrong-kind exits (requirement→bug, design→code, not reproduced→requirement), once per ticket
+- [x] 6 P3 for every design-changing ticket, scoped to the change, ≤3 rounds; P5 repair ≤4 rounds with progress rule
+- [x] 7 static checks: undefined names + unsafe code after every code write; P6 design/code agreement, safety,
+      requirement coverage
+- [ ] suite green (flow tests still script the old per-view / per-class prompts)
+- [ ] provider list trimmed to the DeepSeek profile; remaining env switches as constants
+- [ ] live verification: new app + the four ticket kinds
 
 ## 0. Baseline
 - [ ] Commit the current working state (run 13) on `feat/code-whole-file` as ONE local snapshot commit, so every

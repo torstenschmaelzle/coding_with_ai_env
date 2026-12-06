@@ -34,7 +34,7 @@ def booking(tmp_path_factory):
 
 @pytest.mark.req("ENV-40")
 def test_the_room_booking_plan_covers_every_requirement_operation_and_sequence(booking):
-    plan = derive_test_plan(booking)
+    plan = derive_test_plan(booking, cap=0)
     cases = [c for cs in plan.values() for c in cs]
     criteria = sum(len(r.acceptance) for r in booking.requirements.values())
     assert criteria == 2 and len(cases) >= 5 * criteria, f"{len(cases)} cases: far more than one per criterion"
@@ -59,7 +59,7 @@ def test_the_room_booking_plan_covers_every_requirement_operation_and_sequence(b
 @pytest.mark.req("ENV-40")
 def test_acceptance_cases_keep_their_index_and_come_first(booking):
     """Scripted and earlier answers refer to cases by index: criterion i stays case i."""
-    for rid, cases in derive_test_plan(booking).items():
+    for rid, cases in derive_test_plan(booking, cap=0).items():
         acc = booking.requirements[rid].acceptance
         assert [c.oracle_ref for c in cases[:len(acc)]] == [a.id for a in acc]
         assert all(c.technique == "acceptance" for c in cases[:len(acc)])
@@ -96,7 +96,7 @@ def _model() -> ProjectModel:
 
 @pytest.mark.req("ENV-40")
 def test_criteria_and_rules_give_boundary_and_negative_cases():
-    plan = derive_test_plan(_model())
+    plan = derive_test_plan(_model(), cap=0)
     req2 = [(c.technique, c.oracle_ref) for c in plan["REQ-002"]]
     assert req2[:2] == [("acceptance", "AC-001"), ("acceptance", "AC-002")]
     assert ("boundary", "AC-002") in req2, "101 characters names a limit"
@@ -108,7 +108,7 @@ def test_criteria_and_rules_give_boundary_and_negative_cases():
 @pytest.mark.req("ENV-40")
 def test_a_requirement_without_criteria_is_still_tested_through_the_design():
     """Live to-do run: 'Add task' got no test at all, and nothing warned."""
-    plan = derive_test_plan(_model())
+    plan = derive_test_plan(_model(), cap=0)
     req1 = plan["REQ-001"]
     assert not plan.untested and req1, "REQ-001 has no criterion but OP-001, UC-001 and SEQ-001 trace to it"
     unit = [c for c in req1 if c.kind == "unit"]
@@ -224,11 +224,10 @@ def test_a_missing_file_is_a_normal_start_unless_the_branch_answers_with_an_erro
 @pytest.mark.req("ENV-40")
 def test_the_plan_keeps_every_acceptance_case_and_caps_the_rest_per_requirement(booking, monkeypatch):
     """Room booking run 2026-12-05: 293 planned tests for 14 requirements; each extra one is another chance for a
-    test the code cannot pass. Every acceptance criterion keeps its case; the rest is capped (ENV_MAX_TESTS_PER_REQ)."""
+    test the code cannot pass. Every acceptance criterion keeps its case; the rest is capped."""
     m = booking
-    full = derive_test_plan(m)
-    monkeypatch.setenv("ENV_MAX_TESTS_PER_REQ", "1")
-    capped = derive_test_plan(m)
+    full = derive_test_plan(m, cap=0)
+    capped = derive_test_plan(m, cap=1)
     for rid, cases in capped.items():
         acs = {a.id for a in m.requirements[rid].acceptance}
         assert {c.oracle_ref for c in cases} >= acs, "every acceptance criterion keeps its case"

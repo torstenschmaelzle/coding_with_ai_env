@@ -37,7 +37,7 @@ def test_code_from_design_opens_a_code_ticket_on_the_drifted_file_and_reviews_it
     model = ArtefactStore(view.values["project_root"]).load()
     ticket = next(c for c in model.changes.values() if c.text.startswith("Bring the code in line"))
     assert ticket.kind == "code" and ticket.target == "app/booking.py" and "extend" in ticket.text
-    assert [c["prompt"] for c in t.calls[calls:]] == ["code.class"], "the CodeAgent changes the file"
+    assert [c["prompt"] for c in t.calls[calls:]] [:1] == ["code.all"], "the CodeAgent changes the file"
     assert any(i["key"] == "app/booking.py" and ticket.id in (i["note"] or "") for i in view.gate["items"])
 
 

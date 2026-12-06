@@ -1,30 +1,14 @@
-"""AgentSpec registry: the single description of every agent (ADR 0008, ADR 0018).
+"""AgentSpec registry: the single description of every agent (ADR 0008, ADR 0035).
 
-The architecture docs and the C4 slide are generated from this table, so it must stay truthful:
-an agent may only read the slices and call the tools listed here (least privilege, NFR-01/NFR-02).
-Tools are granted per STEP, not per agent: a step that must find its own context gets tools, a step whose
-context the orchestrator already knows gets a curated slice (cheaper, reproducible) and no tools.
+The architecture docs and the C4 slide are generated from this table, so it must stay truthful. Every agent works
+the same way: ONE call that gets its whole context in the prompt (least privilege by slice: an agent sees only what
+its job needs, NFR-01/NFR-02), and code checks the answer. No agent calls tools; the read-only env-tools are served
+to outside clients by `env mcp` (ADR 0019).
 """
 
 # implements: NFR-01, NFR-02
 
-import os
 from dataclasses import dataclass
-
-from env.tools import ToolContext, Toolbox
-
-# Safety net, not the normal stop: the model normally ends the loop by answering. The industry defaults lie at
-# 10-25 turns for open-ended agents; our steps are narrow, so 8 is generous. Measured rounds are logged.
-DEFAULT_MAX_ROUNDS = 8
-
-
-@dataclass(frozen=True)
-class ToolStep:
-    tools: tuple[str, ...]
-    max_rounds: int = DEFAULT_MAX_ROUNDS
-    token_budget: int | None = None  # None: the config's tool_token_budget
-    timeout: float | None = None  # None: the config's tool_timeout
-    usd_budget: float | None = None  # a dollar limit for the whole session; replaces the token budget
 
 
 @dataclass(frozen=True)
@@ -35,12 +19,7 @@ class AgentSpec:
     reads: tuple[str, ...]
     writes: str
     prompts: tuple[str, ...]
-    steps: tuple[tuple[str, ToolStep], ...] = ()  # step name -> the tools it may call (empty: no tools)
     loop_cap: str = ""
-
-    @property
-    def tools(self) -> tuple[str, ...]:
-        return tuple(sorted({t for _, s in self.steps for t in s.tools}))
 
 
 REGISTRY: dict[str, AgentSpec] = {
@@ -53,20 +32,19 @@ REGISTRY: dict[str, AgentSpec] = {
         writes="ModelPatch (REQ, AC, CLR, BR, TRM) + questions; ChangeSet",
         prompts=("requirements.clarify", "requirements.draft", "requirements.revise", "requirements.check",
                  "requirements.assess"),
-        steps=(("assess", ToolStep(("search_model", "read_element", "query_trace", "what_if", "tickets"))),),
-        loop_cap="≤ 4 question rounds; assess: tool rounds ≤ 8",
+        loop_cap="≤ 4 question rounds; one call per draft, revision or change set",
     ),
     "DesignAgent": AgentSpec(
         name="DesignAgent",
-        phase="P2, P3",
-        responsibility="Requirements → the design views (use cases, domain, classes, sequences, states, deployment) "
-                       "view by view; revises a view as a delta; assesses which other views a design change needs",
-        reads=("approved requirements", "earlier views", "the view's current PlantUML (revise)", "consistency findings"),
-        writes="ModelPatch per view (IDs kept by reconcile); ViewRequests (assess)",
-        prompts=("design.use_cases", "design.domain", "design.classes", "design.sequences", "design.states",
-                 "design.deployment", "design.check", "design.assess"),
-        steps=(("assess", ToolStep(("read_view", "read_element", "query_trace", "what_if", "run_checks", "tickets"))),),
-        loop_cap="sequences in parallel per use case; assess: tool rounds ≤ 8",
+        phase="P2, P3, P7",
+        responsibility="Requirements → the whole design (use cases, domain, classes, one main sequence, states, "
+                       "deployment) in one call; every change to it (a review comment, P3 findings, a ticket, "
+                       "consistency findings) is the whole design again, IDs kept by name; says whose fault each "
+                       "finding is (design, requirement, check)",
+        reads=("approved requirements and rules", "the current design as PlantUML", "the change request or findings"),
+        writes="ModelPatch per view (IDs kept by reconcile); verdicts on findings",
+        prompts=("design.all",),
+        loop_cap="one call, then one fix call for consistency findings; what is left informs",
     ),
     "DesignCritic": AgentSpec(
         name="DesignCritic",
@@ -77,43 +55,31 @@ REGISTRY: dict[str, AgentSpec] = {
         reads=("approved requirements", "all design views (PlantUML with IDs)", "open consistency findings"),
         writes="findings (kind, view, element and requirement IDs, why, suggestion) — never the model",
         prompts=("design.critique",),
-        steps=(("critique", ToolStep(("read_view", "read_element", "search_model", "query_trace", "run_checks",
-                                      "what_if"))),),
-        loop_cap="one critique per P3 round; tool rounds ≤ 8",
+        loop_cap="one review; the ticked findings are applied in one DesignAgent call",
     ),
     "CodeAgent": AgentSpec(
         name="CodeAgent",
-        phase="P4",
-        responsibility="Method bodies for the skeleton the adapter generated from the design, one class per call, "
-                       "plus the entry point",
-        reads=("one design class with its operations, associations and requirements", "skeleton", "developer feedback"),
-        writes="method bodies (never signatures: those come from the design)",
-        prompts=("code.class", "code.entrypoint"),
-        loop_cap="one call per class, in parallel",
+        phase="P4, P7",
+        responsibility="The whole app in one call — every designed class (merged into its skeleton, so names, "
+                       "signatures and trace comments come from the design) and the entry point; every change to "
+                       "the app (a ticket, a review comment, a changed design) in one call with the current files",
+        reads=("requirements with criteria and rules", "use cases", "main sequence", "deployment", "interfaces",
+               "skeletons of the designed files", "the current files (a change)"),
+        writes="files in 03-code/ (designed modules merged into the skeleton, glue in allowed paths)",
+        prompts=("code.all",),
+        loop_cap="one call, then one fix call if the checks (design names, routes, templates) find something",
     ),
     "TestAgent": AgentSpec(
         name="TestAgent",
         phase="P5, P7",
-        responsibility="Tests per requirement from its acceptance criteria, business rules and the design: unit "
-                       "tests per operation, scenario tests per sequence path, system tests per use case (never "
-                       "from the code); the regression test that reproduces a bug",
-        reads=("one requirement with its planned cases", "the design interface (signatures only)",
-               "the web app's routes (system cases)", "bug evidence"),
+        responsibility="Every test in one call from the acceptance criteria and business rules — at most 3 per "
+                       "requirement, one of them through the web app (never from the code); the regression test that "
+                       "reproduces a bug",
+        reads=("planned cases of every requirement", "business rules", "the design interface (signatures only)",
+               "the web app's routes", "bug evidence"),
         writes="TestCase elements + test files",
-        prompts=("test.cases", "test.unit", "test.scenario", "test.system", "test.regression", "test.fix"),
-        loop_cap="one call per requirement and case kind, at most 8 cases each, in parallel",
-    ),
-    "FailureAnalyst": AgentSpec(
-        name="FailureAnalyst",
-        phase="P6, P7",
-        responsibility="Why did the generated app fail, and which ONE file must change how; only proposes (ADR 0015)",
-        reads=("failure output", "traceback frames mapped to code symbols and design elements", "code around them",
-               "class design and requirements"),
-        writes="FailureAnalysis (classification, explanation, file, fix) — never code",
-        prompts=("failure.analyse",),
-        steps=(("analyse", ToolStep(("locate_symbol", "read_element", "test_results", "run_output", "history",
-                                     "query_trace"))),),
-        loop_cap="P7 bug fixes without a RepairAgent; tool rounds ≤ 8",
+        prompts=("test.all", "test.regression"),
+        loop_cap="one call",
     ),
     "ChangeAnalyst": AgentSpec(
         name="ChangeAnalyst",
@@ -121,42 +87,22 @@ REGISTRY: dict[str, AgentSpec] = {
         responsibility="Where does a change the developer asks for in their own words start: requirements, design, "
                        "code, or a bug to reproduce — and at which element; what else it affects is found by the impact "
                        "analysis (ADR 0030)",
-        reads=("the request", "requirement names", "diagram keys", "code file list", "the whole model (tools)"),
+        reads=("the request", "requirements with criteria", "diagram keys", "code file list"),
         writes="ChangeAnalysis (level, target, reason) — never the model",
         prompts=("change.analyse",),
-        steps=(("analyse", ToolStep(("search_model", "read_element", "read_view", "query_trace", "what_if",
-                                     "locate_symbol"))),),
-        loop_cap="one analysis per request; tool rounds ≤ 8",
+        loop_cap="one call per request",
     ),
     "RepairAgent": AgentSpec(
         name="RepairAgent",
         phase="P5, P6, P7",
-        responsibility="Makes the failing tests pass the way a developer at a terminal would: reads the failing tests, "
-                       "the error and every app file, changes code or tests, runs the tests itself, and repeats; sets a "
-                       "test that asserts more than its criterion aside as a proposal; reports what it cannot fix "
-                       "(a contradiction in the design, an unclear requirement) (ADR 0028)",
+        responsibility="Makes failing tests pass in one call that sees every failure, the whole code and the whole "
+                       "tests: decides who is wrong (code, test, or a test beyond its criterion) and returns the "
+                       "changed files whole; sets a test that asserts more than its criterion aside as a proposal; "
+                       "reports what it cannot fix (a contradiction in the design, an unclear requirement)",
         reads=("the failures with their messages", "requirements with acceptance criteria", "design interfaces",
-               "any file of 03-code, 04-tests, 05-deploy (tool)", "earlier repair rounds"),
-        writes="files in 03-code/ and 04-tests/ (reviewed at the gate); set-aside proposals; RepairReport",
-        prompts=("repair.session",),
-        steps=(("repair", ToolStep(("list_files", "read_file", "write_file", "run_tests", "set_aside_test",
-                                    "read_element", "locate_symbol", "query_trace"),
-                                   max_rounds=150, usd_budget=5.0, timeout=1800.0)),),
-        loop_cap="one session per repair round: ≤ $5, 30 min, 150 tool rounds as a safety net; rounds as in ADR 0026",
+               "every file of 03-code and 04-tests", "earlier repair rounds"),
+        writes="files in 03-code/ and 04-tests/ (checked writes, reviewed at the gate); set-aside proposals",
+        prompts=("repair.oneshot",),
+        loop_cap="one call per round, 2 rounds, then the developer decides; what made more tests fail is put back",
     ),
 }
-
-
-def tool_step(agent: str, step: str) -> ToolStep | None:
-    return dict(REGISTRY[agent].steps).get(step)
-
-
-def toolbox(agent: str, step: str, ctx: ToolContext | None, backend: str | None = None) -> tuple[Toolbox | None, int]:
-    """The tools one agent step may call and its round cap, or (None, 0) for a step without tools.
-
-    The box reaches the tools over MCP (ADR 0019): it starts an env-tools server with exactly these tools when
-    the tool loop first needs them. `ENV_TOOLS=inprocess` calls the same functions directly instead."""
-    spec = tool_step(agent, step)
-    if spec is None or ctx is None:
-        return None, 0
-    return Toolbox(ctx, spec.tools, backend=backend or os.environ.get("ENV_TOOLS", "mcp")), spec.max_rounds

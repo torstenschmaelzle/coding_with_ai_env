@@ -10,11 +10,11 @@ from anthropic.types import Message
 from env.llm import usage
 from env.llm.anthropic_transport import JSON_ONLY, AnthropicTransport, to_anthropic
 from env.llm.cache import Ledger
-from env.llm.client import LLMClient, Prompt, _decode, _encode
+from env.llm.client import LLMClient, Prompt
 from env.llm.config import LLMConfig, MissingApiKey
 from env.llm.providers import default_model, offered, provider_of, wire_name
 from env.llm.transport import Completion, LLMError, OpenAITransport, OpenRouterTransport
-from tests.llm.test_tool_loop import ANSWER, ask, box, tool_call  # noqa: F401 (box is a fixture)
+ANSWER = '{"verdict": "ok"}'
 
 
 @pytest.mark.req("NFR-03")
@@ -99,44 +99,10 @@ def test_a_refusal_is_an_error_not_an_empty_answer():
         t.complete("claude-opus-5-5", [{"role": "user", "content": "x"}], 0, True)
 
 
-@pytest.mark.req("NFR-01", "NFR-03")
-def test_a_tool_round_keeps_claudes_thinking_and_sends_all_results_in_one_message():
-    msgs = [{"role": "system", "content": "s"}, {"role": "user", "content": "q"},
-            {"role": "assistant", "content": "", "tool_calls": [tool_call("a", {"id": "X"}), tool_call("b", {}, 2)],
-             "provider_content": [THINK, {"type": "tool_use", "id": "call_1", "name": "a", "input": {"id": "X"}}]},
-            {"role": "tool", "tool_call_id": "call_1", "content": "r1"},
-            {"role": "tool", "tool_call_id": "call_2", "content": "r2"}]
-    out = to_anthropic(msgs)
-    assert out[1] == {"role": "assistant", "content": msgs[2]["provider_content"]}, "thinking sent back unchanged"
-    assert out[2] == {"role": "user", "content": [
-        {"type": "tool_result", "tool_use_id": "call_1", "content": "r1"},
-        {"type": "tool_result", "tool_use_id": "call_2", "content": "r2"}]}
 
 
-@pytest.mark.req("NFR-01", "NFR-03", "NFR-04")
-def test_the_tool_loop_runs_on_claude_and_replays_from_the_cache(tmp_path, box):
-    replies = [message(THINK, {"type": "tool_use", "id": "toolu_1", "name": "read_element", "input": {"id": "REQ-001"}},
-                       stop="tool_use"),
-               message(THINK, {"type": "text", "text": ANSWER})]
-    fake = FakeAnthropic(*replies)
-    cfg = LLMConfig(anthropic_api_key="k", model="anthropic:claude-opus-5-5", mode="replay",
-                    cache_path=tmp_path / "llm.sqlite")
-    r = ask(LLMClient(cfg, AnthropicTransport("k", client=fake)), box)
-    assert r.value.summary.startswith("REQ-001") and r.rounds == 2
-    second = fake.requests[1]
-    assert second["tools"][0]["name"] and "input_schema" in second["tools"][0]
-    assert second["messages"][1]["content"][0] == THINK, "round 2 carries round 1's thinking block"
-    assert second["messages"][2]["content"][0]["type"] == "tool_result"
-    from env.tools import ToolContext, Toolbox
-    fresh = Toolbox(ToolContext(tmp_path / "p"), ("read_element", "tickets"))  # a new step: no remembered calls
-    again = ask(LLMClient(cfg, AnthropicTransport("k", client=FakeAnthropic())), fresh)
-    assert again.cached and again.value == r.value, "replayed with the thinking blocks, no call"
 
 
-@pytest.mark.req("NFR-04")
-def test_a_tool_round_with_provider_blocks_survives_the_cache():
-    c = Completion("", 5, 1, tool_calls=[tool_call("a", {})], provider_content=[THINK])
-    assert _decode(_encode(c), 5, 1) == c
 
 
 # ---------- OpenAI and OpenRouter

@@ -21,7 +21,6 @@ from env.artefacts.reconcile import reconcile
 from env.render import render
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
-from env.llm.usage import ScopedPool
 
 from .prompts import load_prompt
 
@@ -38,9 +37,6 @@ def view_diagrams(view: str, model: ProjectModel, scope: set[str] | None = None)
             "deployment": ["component", "deployment"]}[view]
 
 
-REVISE = ("The developer asks for a change to the EXISTING view below (see the context: current elements with their "
-          "IDs). Return the COMPLETE view — unchanged elements too, with exactly the same names — changed only as "
-          "asked; anything you leave out is removed.\nChange request: ")
 VIEW_TITLES = {"use_cases": "Use cases", "domain": "Domain model", "classes": "Design classes",
                "sequences": "Sequence diagrams", "states": "State machines", "deployment": "Components & deployment"}
 
@@ -638,49 +634,11 @@ class DesignAgent:
     name = "DesignAgent"
     phase = "P2"
 
-    def __init__(self, llm: LLMClient, workers: int = 4):
+    def __init__(self, llm: LLMClient):
         self.llm = llm
-        self.workers = workers
-
-    def generate(self, view: str, model: ProjectModel, description: str, feedback: str = "") -> ViewResult:
-        schema = DRAFTS[view]
-        if view == "sequences" and len(model.use_cases) > 1:
-            return self._sequences_per_use_case(model, description, feedback)
-        result = self.llm.call(self.name, load_prompt(f"design.{view}"), {
-            "description": description, "context": context(model), "feedback": feedback or "(none)",
-            "focus": "every use case"}, schema, phase=self.phase)
-        return self._finish(view, result, model)
-
-    def revise(self, view: str, model: ProjectModel, description: str, request: str,
-               scope: set[str] | None = None, use_cases: list[str] | None = None) -> ViewResult:
-        """Change an existing view as asked, as a delta that keeps IDs (`reconcile`). With `scope`, only those
-        elements may change (one sequence diagram, one state machine); a sequence is regenerated for its use
-        case only. With `use_cases` (sequences), only the sequences of those use cases are written — e.g. the one
-        a new use case is missing — and no other sequence may change."""
-        if view == "sequences" and use_cases:
-            scope = set(scope or ()) | {s for s, x in model.sequences.items() if x.use_case in use_cases}
-        feedback = REVISE + request + "\n\nThe view as it is now (PlantUML):\n" + "\n".join(
-            render(k, model) for k in view_diagrams(view, model, scope or None))
-        if view == "sequences" and (scope or use_cases):
-            uids = sorted({model.sequences[s].use_case for s in scope if s in model.sequences} | set(use_cases or ()))
-            r = self._sequences_per_use_case(model, description, feedback, uids)
-        else:
-            r = self.generate(view, model, description, feedback)
-        delta = reconcile(model, r.patch, VIEW_KINDS[view], scope)
-        if view == "sequences":  # a revision never deletes the sequence of a use case that still exists
-            kept = [o.id for o in delta.ops if o.op == "remove" and o.kind == "sequence" and o.id in model.sequences
-                    and model.sequences[o.id].use_case in model.use_cases and (scope is None or o.id not in scope)]
-            delta.ops = [o for o in delta.ops if not (o.op == "remove" and o.id in kept)
-                         and not (o.op == "unlink" and o.id in kept)]
-            r.warnings += [f"{model.sequences[k].name}: the revision left this sequence out — kept (its use case "
-                           f"{model.use_cases[model.sequences[k].use_case].name} still exists)" for k in kept]
-        changed = sum(1 for o in delta.ops if o.op in ("add", "update", "remove"))
-        delta.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
-            f"{VIEW_TITLES[view]}: nothing needed to change"
-        return ViewResult(view, r.draft, delta, r.warnings, r.llm)
 
     def design_all(self, model: ProjectModel, description: str, request: str = "") -> LLMResult:
-        """Lean mode: the whole design in ONE call — a first design, or a change to the existing one (then the
+        """The whole design in ONE call (ADR 0033) — a first design, or a change to the existing one (then the
         current design goes along as PlantUML and the answer is the complete design, changed as asked)."""
         from env.render import diagrams
         design = "\n".join(render(k, model) for k, _, _ in diagrams(model)) if model.use_cases else "(none)"
@@ -703,100 +661,6 @@ class DesignAgent:
             patch.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
                 f"{VIEW_TITLES[view]}: nothing needed to change"
         return ViewResult(view, draft, patch, warnings, llm)
-
-    def _finish(self, view: str, result: LLMResult, model: ProjectModel) -> ViewResult:
-        b = BUILDERS[view](result.value, model)
-        patch = ModelPatch(agent=self.name, phase=self.phase, ops=b.ops, provenance=result.provenance,
-                           summary=f"{VIEW_TITLES[view]}: {sum(1 for o in b.ops if o.op == 'add')} element(s)")
-        return ViewResult(view, result.value, patch, b.warnings, result)
-
-    def _sequences_per_use_case(self, model: ProjectModel, description: str, feedback: str,
-                                uids: list[str] | None = None) -> ViewResult:
-        """One call per use case, in parallel: a single call for all of them produced a huge answer that
-        took ~5 minutes (live run 2026-11-15); small answers are faster and fail independently.
-
-        Each call keeps only the sequences of its own use case. Live run 2026-12-01: asked to revise ONLY one use
-        case with the whole view in the prompt, the model answered with every use case's sequences; reconcile
-        matched one per name and added the rest as near-duplicates."""
-        prompt, ctx = load_prompt("design.sequences"), context(model)
-        uids = [u for u in (sorted(model.use_cases) if uids is None else uids) if u in model.use_cases]
-
-        def one(uid: str) -> LLMResult:
-            return self.llm.call(self.name, prompt, {
-                "description": description, "context": ctx, "feedback": feedback or "(none)",
-                "focus": f"ONLY use case {uid} ({model.use_cases[uid].name})"}, SequenceDraft, phase=self.phase)
-
-        with ScopedPool(max_workers=self.workers) as pool:
-            results = list(pool.map(one, uids))
-        kept, off = [], []
-        for uid, r in zip(uids, results):
-            for q in r.value.sequences:
-                (kept if q.use_case_id == uid else off).append(q)
-        merged = SequenceDraft(sequences=kept)
-        total = LLMResult(merged, cached=all(r.cached for r in results), repairs=sum(r.repairs for r in results),
-                          prompt_tokens=sum(r.prompt_tokens for r in results),
-                          completion_tokens=sum(r.completion_tokens for r in results))
-        out = self._finish("sequences", total, model)
-        if off:
-            out.warnings.append(f"dropped {len(off)} sequence(s) the model wrote for another use case than the "
-                                f"one asked: {', '.join(sorted({f'{q.use_case_id} {q.name}' for q in off}))}")
-        return out
-
-
-class DesignConflicts(BaseModel):
-    conflicts: list[dict] = []
-
-
-def check_against_requirements(agent: "DesignAgent", model: ProjectModel, view: str, request: str,
-                               scope: set[str] | None = None) -> tuple[list[dict], LLMResult]:
-    """ADR 0016 §5: does a changed view contradict or go beyond an approved requirement? Unknown requirement IDs
-    are kept as null (the conflict itself still counts)."""
-    from env.agents.requirements import requirement_text
-    reqs = "\n".join(requirement_text(model, rid) for rid, r in model.requirements.items() if r.status == "approved")
-    r = agent.llm.call(agent.name, load_prompt("design.check"), {
-        "requirements": reqs or "(none approved)", "request": request,
-        "diagram": "\n".join(render(k, model) for k in view_diagrams(view, model, scope))}, DesignConflicts,
-        phase=agent.phase)
-    out = []
-    for c in r.value.conflicts:
-        kind = c.get("kind")
-        if kind not in ("contradicts", "beyond"):
-            continue
-        rid = c.get("requirement")
-        out.append({"requirement": rid if rid in model.requirements else None, "kind": kind,
-                    "reason": str(c.get("reason", ""))[:300], "request": request[:500]})
-    return out, r
-
-
-class ViewRequest(BaseModel):
-    view: str
-    request: str
-
-
-class DesignAssessment(BaseModel):
-    views: list[ViewRequest] = []
-    reason: str = ""
-
-
-def assess_design_change(agent: "DesignAgent", model: ProjectModel, view: str | None, request: str, changes: str,
-                         findings: list[str], tools=None) -> tuple[list[ViewRequest], str, LLMResult]:
-    """ADR 0017: which OTHER views must change, and how, for a design change to stay consistent? `view` None = a
-    design ticket without a target (every view may change). Unknown views and the changed view are dropped."""
-    from env.render import diagrams
-    from env.agents.registry import toolbox
-    box, rounds = toolbox(agent.name, "assess", tools)  # tools: an env.tools.ToolContext (ADR 0018)
-    design = "\n".join(render(k, model) for k, _, _ in diagrams(model))
-    r = agent.llm.call(agent.name, load_prompt("design.assess"), {
-        "view": VIEW_TITLES.get(view, "(none — a design ticket)") if view else "(none — a design ticket)",
-        "request": request, "changes": changes or "(nothing yet)", "findings": "\n".join(findings) or "(none)",
-        "design": design}, DesignAssessment, phase=agent.phase, tools=box, max_rounds=rounds)
-    seen, out = set(), []
-    for v in r.value.views:
-        if v.view in VIEWS and v.view != view and v.view not in seen and v.request.strip():
-            seen.add(v.view)
-            out.append(v)
-    return sorted(out, key=lambda x: VIEWS.index(x.view)), r.value.reason, r
-
 
 # where a consistency finding is fixed (ADR 0017): the view whose revision closes the gap
 FIXED_IN = {"L1": "classes", "L2": "deployment", "L4": "states", "L5": "sequences", "L6": "sequences",

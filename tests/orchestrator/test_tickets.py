@@ -159,7 +159,7 @@ def test_a_code_ticket_changes_its_file_and_goes_through_code_review(tmp_path):
     calls = len(t.calls)
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
     view = to_gate(m, run, "P4")
-    assert [c["prompt"] for c in t.calls[calls:]] == ["code.class"]
+    assert [c["prompt"] for c in t.calls[calls:]] [:1] == ["code.all"]
     assert "cancel() must log the reason" in t.calls[calls]["messages"][1]["content"]
     item = next(i for i in view.gate["items"] if i["key"] == "app/booking.py")
     assert item["status"] == "pending" and "CR-001" in item["note"]
@@ -275,7 +275,7 @@ def _code_answers(t, monkeypatch, *answers):
     todo, orig = list(answers), t.complete
 
     def complete(model, messages, *a, **k):
-        if "[prompt:code.class]" in messages[0]["content"] and "class BookingService" in messages[1]["content"]:
+        if "[prompt:code.all]" in messages[0]["content"] and "class BookingService" in messages[1]["content"]:
             fc.SERVICE = todo.pop(0) if len(todo) > 1 else todo[0]
         return orig(model, messages, *a, **k)
     monkeypatch.setattr(t, "complete", complete)

@@ -57,7 +57,8 @@ def rows(store: ArtefactStore) -> list[dict]:
                     "text": t.text, "target": t.target, "evidence": t.evidence, "regression_test": t.regression_test,
                     "commit": t.commit, "history": [h.model_dump() for h in t.history],
                     "open": t.state in OPEN_STATES, "fundamental": t.fundamental, "impact_summary": t.impact_summary,
-                    "marks": dict(t.marks)})
+                    "marks": dict(t.marks), "blocked_by": t.blocked_by, "suggested_kind": t.suggested_kind,
+                    "suggestion": t.suggestion})
     return sorted(out, key=lambda r: (not r["open"], r["id"]), reverse=False)
 
 

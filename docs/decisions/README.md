@@ -50,3 +50,4 @@ what C4 graders look for.
 | [0032](0032-web-api-routes-in-the-design.md) | The web API is designed: every controller operation carries its route, checked in P2 and after P4 | Proposed | 2026-12-05 |
 | [0033](0033-lean-pipeline.md) | Lean pipeline: one call per design step, findings inform, every loop ends after one attempt | Proposed | 2026-12-05 |
 | [0034](0034-one-call-code-tests-repair.md) | One call each for the code, the tests and every repair; a few tests per requirement | Proposed | 2026-12-06 |
+| [0035](0035-one-pipeline.md) | One pipeline: one call per agent, checks run by the system, tickets triaged and sent upstream (supersedes 0033, 0034) | Proposed | 2026-12-06 |

@@ -18,7 +18,6 @@ The TestAgent only fills in how to exercise the interface; it never sees the imp
 
 # implements: ENV-40
 
-import os
 import re
 from dataclasses import dataclass
 from pathlib import Path
@@ -304,13 +303,7 @@ def _system_cases(model: ProjectModel, tr: _Traces, web_api: str) -> list[Planne
     return out
 
 
-LEAN_TESTS_PER_REQ = 3  # a few per requirement (ADR 0034): what a correct app must pass, not every variation
-
-
-def max_tests_per_requirement() -> int:
-    """ENV_MAX_TESTS_PER_REQ; without it 3 in lean mode and no cap otherwise (0)."""
-    default = str(LEAN_TESTS_PER_REQ) if os.environ.get("ENV_LEAN", "1") == "1" else "0"
-    return int(os.environ.get("ENV_MAX_TESTS_PER_REQ", default) or 0)
+TESTS_PER_REQ = 3  # a few per requirement (ADR 0035): what a correct app must pass, not every variation
 
 
 def capped(cases: list[PlannedCase], cap: int) -> list[PlannedCase]:
@@ -324,7 +317,8 @@ def capped(cases: list[PlannedCase], cap: int) -> list[PlannedCase]:
     return [c for c in cases if c in keep]
 
 
-def derive_test_plan(model: ProjectModel, scope: set[str] | None = None, web_api: str = "") -> TestPlan:
+def derive_test_plan(model: ProjectModel, scope: set[str] | None = None, web_api: str = "",
+                     cap: int = TESTS_PER_REQ) -> TestPlan:
     """Requirement ID → planned cases (requirement cases first, then unit, scenario, system).
 
     `web_api`: the HTTP routes of the generated web app (`env.testing.webapi.web_api`); empty for a CLI app, so no
@@ -335,8 +329,7 @@ def derive_test_plan(model: ProjectModel, scope: set[str] | None = None, web_api
         plan[rid] = _requirement_cases(model, tr, rid)
     for c in _unit_cases(model, tr) + _scenario_cases(model, tr) + (_system_cases(model, tr, web_api) if web_api else []):
         plan[c.requirement].append(c)
-    cap = max_tests_per_requirement()
-    if cap > 0:
+    if cap > 0:  # 0: every derived case (what the derivation can find, before the pipeline's cap)
         for rid, cases in plan.items():
             plan[rid] = capped(cases, cap)
     untested = [rid for rid, cases in plan.items() if not cases]

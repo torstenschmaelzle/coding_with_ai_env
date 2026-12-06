@@ -88,11 +88,7 @@ def sequences_by_use_case(messages):
     return SEQUENCES if "UC-001" in focus else CANCEL if "UC-002" in focus else {"sequences": []}
 
 
-NO_CONFLICTS = {"conflicts": []}  # the requirement check after a diagram change (ADR 0016 §5)
-NOTHING_ELSE = {"views": [], "reason": "no other view must change"}  # the design change set (ADR 0017)
 NO_FINDINGS = {"findings": []}  # the P3 design critique (ADR 0020)
-ALL = {"design.critique": [NO_FINDINGS], "design.check": [NO_CONFLICTS], "design.assess": [NOTHING_ELSE], "design.use_cases": [USE_CASES], "design.domain": [DOMAIN], "design.classes": [CLASSES],
-       "design.sequences": [sequences_by_use_case], "design.states": [STATES], "design.deployment": [DEPLOYMENT]}
 
 
 def _full() -> dict:
@@ -101,10 +97,11 @@ def _full() -> dict:
     uc, dom, cls, seq, st, dep = (copy.deepcopy(x) for x in (USE_CASES, DOMAIN, CLASSES, SEQUENCES, STATES, DEPLOYMENT))
     for c in cls["classes"]:
         c["concept_id"] = {"DOM-001": "D1", "DOM-002": "D2"}.get(c.get("concept_id"), c.get("concept_id"))
-    s = seq["sequences"][0]
-    s["use_case_id"] = "U1"
-    for p in s["participants"]:
-        p["ref"] = {"ACT-001": "A1", "CLS-003": "C3", "CLS-002": "C2"}[p["ref"]]
+    seq["sequences"] += copy.deepcopy(CANCEL["sequences"])
+    for s, key in zip(seq["sequences"], ("U1", "U2")):
+        s["use_case_id"] = key
+        for p in s["participants"]:
+            p["ref"] = {"ACT-001": "A1", "CLS-003": "C3", "CLS-002": "C2"}[p["ref"]]
     st["machines"][0].update(class_id="C2", status_enum_id="E1")
     dep["components"][0]["class_ids"] = ["C1", "C2", "C3"]
     return {"use_cases": uc, "domain": dom, "classes": cls, "sequences": seq, "states": st, "deployment": dep,
@@ -112,3 +109,19 @@ def _full() -> dict:
 
 
 FULL = _full()
+
+# The whole design in one answer (ADR 0035), and a critique that finds nothing: what every flow scripts for P2/P3.
+ALL = {"design.all": [FULL], "design.critique": [NO_FINDINGS]}
+
+
+def build_design(store, llm, description="Students book rooms."):
+    """Apply the one-call design (FULL unless the llm is scripted otherwise) view by view, as P2 does."""
+    from env.agents.design import VIEWS, DesignAgent
+    agent = DesignAgent(llm)
+    r = agent.design_all(store.load(), description)
+    results = {}
+    for view in VIEWS:
+        vr = agent.build_view(view, r.value, store.load(), r, False)
+        store.apply(vr.patch)
+        results[view] = vr
+    return results

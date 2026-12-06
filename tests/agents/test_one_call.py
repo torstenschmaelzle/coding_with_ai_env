@@ -1,4 +1,4 @@
-"""Lean mode (ADR 0034): the app, its tests and each repair are ONE call that sees everything.
+"""One call each (ADR 0035): the app, its tests and each repair are ONE call that sees everything.
 
 Room booking 2026-12-06: one call per class, ~40 parallel test calls (137 tests) and a repair tool loop that read
 files one by one; the parts did not fit together and the repair rounds ended at their cap with nothing fixed."""
@@ -43,7 +43,7 @@ class WholeApp:
 def _agent(tmp_path, transport) -> CodeAgent:
     llm, _ = scripted_llm(tmp_path, {})
     llm._transport = transport
-    return CodeAgent(llm, one_call=True)
+    return CodeAgent(llm)
 
 
 @pytest.mark.req("ENV-30", "ENV-31")
@@ -99,7 +99,7 @@ def test_all_tests_are_one_call_and_land_in_their_requirement_modules(tmp_path):
                                          for rid, i in _cases_of(messages)]
                 + [{"requirement": "REQ-777", "case": 0, "name": "stray", "body": "assert True"}]}
     llm, t = scripted_llm(tmp_path, {"test.all": [answer]})
-    b = Agent(llm, one_call=True).generate(m, plan)
+    b = Agent(llm).generate(m, plan)
     assert [c["prompt"] for c in t.calls] == ["test.all"], "one call for every requirement and kind"
     assert len(b.functions) == 3 and sorted(b.module_of.values()) == ["REQ-001", "REQ-001", "REQ-002"]
     assert b.tokens == 60, "the one call is counted once"
@@ -136,13 +136,14 @@ def test_a_repair_is_one_call_with_every_file_in_view_and_writes_only_what_is_al
         {"path": "04-tests/test_req_001.py", "content": "def broken(:\n"},
         {"path": "05-deploy/Dockerfile", "content": "FROM x\n"}], "set_aside": [], "remaining": []}
     llm, t = scripted_llm(tmp_path, {"repair.oneshot": [answer]})
-    res = RepairAgent(llm, one_call=True).repair(
+    res = RepairAgent(llm).repair(
         design, root, [{"key": "g1", "tests": ["TST-001"], "failure": "AssertionError"}], "P5", ToolContext(root))
     assert len(t.calls) == 1
     prompt = t.calls[0]["messages"][1]["content"]
     assert "--- 03-code/app/booking_service.py ---" in prompt and "def fly_to_moon" in prompt, "the code, whole"
     assert "--- 04-tests/test_req_001.py ---" in prompt and "assert False" in prompt, "the tests, whole"
-    assert (root / "03-code/app/booking_service.py").read_text() == SERVICE_FILE
+    fixed = (root / "03-code/app/booking_service.py").read_text()
+    assert "def _check_length(self, start, end)" in fixed and "raise ValueError" in fixed, "the fix is written"
     assert (root / "04-tests/conftest.py").read_text() == "# environment setup\n", "the test setup is not the agent's"
     assert "assert False" in (root / "04-tests/test_req_001.py").read_text(), "a file that does not parse is refused"
     assert not (root / "05-deploy").exists()
@@ -159,13 +160,8 @@ def test_a_cut_off_repair_that_drops_designed_code_is_refused(design, tmp_path):
     (root / "03-code/app/repo.py").write_text(keep)
     answer = {"summary": "s", "files": [{"path": "03-code/app/repo.py", "content": '"""Repo."""\n'}]}
     llm, _ = scripted_llm(tmp_path, {"repair.oneshot": [answer]})
-    res = RepairAgent(llm, one_call=True).repair(design, root, [{"key": "g", "failure": "x"}], "P5", ToolContext(root))
+    res = RepairAgent(llm).repair(design, root, [{"key": "g", "failure": "x"}], "P5", ToolContext(root))
     assert (root / "03-code/app/repo.py").read_text() == keep
     assert "CLS-009" in res.value.summary and "OP-001" in res.value.summary and not res.value.changed
 
 
-def test_the_one_call_steps_spend_their_budget_on_the_files():
-    from env.llm.providers import route
-    assert route("openrouter:tiered", "CodeAgent", "code.all")[1] == "low"
-    assert route("openrouter:tiered", "TestAgent", "test.all")[1] == "low"
-    assert route("openrouter:tiered", "CodeAgent", "code.class")[1] == "high", "full mode keeps its effort"

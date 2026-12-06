@@ -46,23 +46,21 @@ class DesignCritic:
     def __init__(self, llm: LLMClient):
         self.llm = llm
 
-    def critique(self, model: ProjectModel, rule_findings: list[str], tools=None, applied: list[dict] | None = None,
-                 touched: list[str] | None = None) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
-        """The critic's findings, cleaned by code: unknown IDs dropped (and reported), unknown views emptied,
-        duplicates removed, at most MAX_FINDINGS. `tools` is an env.tools.ToolContext (ADR 0018)."""
-        from env.agents.registry import toolbox
+    def critique(self, model: ProjectModel, rule_findings: list[str], scope: list[str] | None = None
+                 ) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
+        """ONE review (every view as PlantUML, every requirement), cleaned by code: unknown IDs dropped (and
+        reported), unknown views emptied, duplicates removed, at most MAX_FINDINGS. `scope`: after a change, only
+        these elements are reviewed — a finding that cites none of them is dropped (critics invent problems, and
+        more so the more they are asked to look at)."""
         from env.agents.requirements import requirement_text
         from env.consistency.impact import owners
-        box, rounds = toolbox(self.name, "critique", tools)
         reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
         r = self.llm.call(self.name, load_prompt("design.critique"), {
             "requirements": reqs, "design": _design_text(model),
             "rule_findings": "\n".join(f"- {f}" for f in rule_findings) or "(none)",
-            "applied": "\n".join(f"- {f.get('kind')}: {f.get('why')} → {f.get('suggestion') or '(no suggestion)'} "
-                                 f"(about {', '.join((f.get('elements') or []) + (f.get('requirements') or []))})"
-                                 for f in applied or []) or "(none — this is the first round)",
-            "touched": ", ".join(touched or []) or "(none)"},
-            Critique, phase=self.phase, tools=box, max_rounds=rounds)
+            "scope": ("ONLY these elements changed — review them and what they directly touch, nothing else: "
+                      + ", ".join(scope)) if scope else "the whole design (a new design)"},
+            Critique, phase=self.phase)
         own = owners(model)
         known, warnings, out, seen = set(own), [], [], set()
 
@@ -85,12 +83,11 @@ class DesignCritic:
                 continue
             seen.add(sig)
             out.append(f)
-        if applied:  # a verifying round: only what the applied findings and their changes are about (enforced)
-            scope = set(touched or []) | {i for f in applied for i in (f.get("elements") or []) + (f.get("requirements") or [])}
-            beyond = [f for f in out if not (set(f.elements) | set(f.requirements)) & scope]
+        if scope:
+            inside = set(scope)
+            beyond = [f for f in out if not (set(f.elements) | set(f.requirements)) & inside]
             if beyond:
-                warnings.append(f"{len(beyond)} new finding(s) outside the applied changes left out: a verifying "
-                                "round only checks what was applied")
+                warnings.append(f"{len(beyond)} finding(s) about elements the change did not touch left out")
             out = [f for f in out if f not in beyond]
         if len(out) > MAX_FINDINGS:
             warnings.append(f"{len(out) - MAX_FINDINGS} finding(s) beyond the first {MAX_FINDINGS} dropped")

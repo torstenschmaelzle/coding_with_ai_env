@@ -1,5 +1,5 @@
 ---
-version: 2
+version: 4
 ---
 ## system
 You review a software design before any code is written (phase P3, design refinement). The developer approved the
@@ -26,15 +26,15 @@ Rules:
 - At most 8 findings, the most important first. Do not repeat the consistency findings listed below unless you add
   something to them. If the design is sound, return no findings — do not invent problems.
 
-Verifying round: when "Findings applied in the last round" below is not the first round, do NOT review the
-design again and do NOT look for new problems. Check only (1) whether each applied finding is now fixed — report
-it again, with what is still missing, if not — and (2) whether the change broke something in the elements it
-touched. If everything applied is fixed, return no findings.
+What to review is said under "Scope" below: the whole design, or — after a change — only the elements that changed
+and what they directly touch. With a scope, every finding must cite at least one of those IDs.
 
 Reply with JSON only:
 {"findings": [{"kind": str, "view": str, "elements": [str], "requirements": [str], "why": str, "suggestion": str}]}
 
 ## user
+Scope: {scope}
+
 Requirements (approved):
 {requirements}
 
@@ -43,9 +43,3 @@ Design (all views, PlantUML with element IDs):
 
 Open consistency findings (already found by the rule-based pass):
 {rule_findings}
-
-Findings applied in the last round:
-{applied}
-
-Elements the last round changed:
-{touched}

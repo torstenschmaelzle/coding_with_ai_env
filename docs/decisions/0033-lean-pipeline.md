@@ -1,6 +1,6 @@
 # 0033 — Lean pipeline: one call per design step, findings inform, every loop ends after one attempt
 
-- **Status:** Proposed
+- **Status:** Superseded by ADR 0035
 - **Date:** 2026-12-05
 - **Deciders:** Torsten, Valeria (to confirm)
 - **Affects criteria:** C1, C2, C3, C6; ENV-20, ENV-22, ENV-23, NFR-06

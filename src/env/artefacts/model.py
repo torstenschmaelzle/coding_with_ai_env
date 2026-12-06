@@ -304,6 +304,9 @@ class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
     marks: dict[str, str] = {}  # element ID or "03-code/…" / "04-tests/…" -> new | changed | removed | suspect
     fundamental: bool = False
     impact_summary: str = ""
+    blocked_by: str | None = None  # a bug waiting for the design ticket its fix needs (ADR 0035); re-queued after it
+    suggested_kind: str | None = None  # the ChangeAnalyst or a path thinks the ticket is of another kind (ADR 0035)
+    suggestion: str = ""  # why — shown to the developer, who confirms; never applied silently
 
 
 class AcceptedDeviation(Element):  # DEV- — a drift finding the developer chose to keep

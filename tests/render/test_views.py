@@ -12,7 +12,7 @@ from env.render import diagrams, render, to_svg
 from env.render.plantuml.common import guard
 from env.render.svg import find_jar
 from tests.fakes import DRAFT, scripted_llm
-from tests.fakes_design import ALL
+from tests.fakes_design import ALL, build_design
 from tests.render.test_renderers import check_golden
 
 
@@ -23,8 +23,7 @@ def design(tmp_path):
     patch, _ = RequirementsAgent(None).to_patch(RequirementsDraft(**DRAFT), [])
     s.commit("P1", list(s.apply(patch).resolved.values()))
     llm, _ = scripted_llm(tmp_path, ALL)
-    for view in VIEWS:
-        s.apply(DesignAgent(llm).generate(view, s.load(), "x").patch)
+    build_design(s, llm, "x")
     return s.load()
 
 

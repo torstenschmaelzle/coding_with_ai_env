@@ -347,15 +347,13 @@ class ChangeSet(BaseModel):
 
 
 def assess_change(agent: "RequirementsAgent", model, description: str, request: str,
-                  answered: list[Clarification], tools=None) -> LLMResult[ChangeSet]:
+                  answered: list[Clarification]) -> LLMResult[ChangeSet]:
     """The change set a requirement change needs: modified, new and removed requirements, open questions, and
     whether it is fundamental (ADR 0016). Nothing is applied here."""
-    from env.agents.registry import toolbox
-    box, rounds = toolbox(agent.name, "assess", tools)  # tools: an env.tools.ToolContext (ADR 0018)
     reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
     return agent.llm.call(agent.name, load_prompt("requirements.assess"), {
         "description": description, "requirements": reqs, "request": request,
-        "answered": _answered(answered)}, ChangeSet, phase="P7", tools=box, max_rounds=rounds)
+        "answered": _answered(answered)}, ChangeSet, phase="P7")
 
 
 def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dict[str, str], list[str]]:

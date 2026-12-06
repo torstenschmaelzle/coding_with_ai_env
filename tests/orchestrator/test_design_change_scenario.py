@@ -109,7 +109,7 @@ def test_splitting_a_class_updates_the_other_views_as_a_design_change_set(tmp_pa
         "design.classes": [CLASSES, SPLIT], "design.check": [NONE], "design.domain": [DOMAIN],
         "design.assess": [SPLIT_ASSESS], "design.sequences": [sequences_after("TurnLoop", "UC-002", AGAIN_TL)],
         "design.deployment": [DEPLOYMENT, DEPLOY_3], "code.entrypoint": [ENTRY, ENTRY_SPLIT],
-        "test.cases": [cases_before_and_after_split]})
+        "test.all": [cases_before_and_after_split]})
     view = after_p2(m, run)
     root = view.values["project_root"]
     m.resume(run, {"action": "approve"})  # the code is approved too; the developer is at the test gate
@@ -191,7 +191,7 @@ def test_a_p7_design_ticket_without_a_target_is_worked_as_a_design_change_set(tm
                                       "TurnLoop; TurnLoop has play_again"}, *SPLIT_ASSESS["views"]]}],
         "design.sequences": [sequences_after("TurnLoop", "UC-002", AGAIN_TL)],
         "design.deployment": [DEPLOYMENT, DEPLOY_3], "code.entrypoint": [ENTRY, ENTRY_SPLIT],
-        "test.cases": [cases_before_and_after_split]})
+        "test.all": [cases_before_and_after_split]})
     approve_through(m, run, ("P2", "P4", "P5"))
     view = to_gate(m, run, "P6")
     assert view.gate["ok"], [c for c in view.gate["checks"] if not c["ok"]]

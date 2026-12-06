@@ -1,17 +1,16 @@
-"""CodeAgent (P4): fills method bodies into the deterministic skeleton, one class per call (plan §2.1).
+"""CodeAgent (P4): writes the whole app in ONE call, and every change to it in one call (ADR 0035).
 
-The LLM never writes signatures, class headers or trace comments — those come from the design via
-`PythonAdapter.scaffold` — so "classes in the class diagram appear in the code" holds by construction.
-Per class it returns runtime imports and method bodies (ADR 0013: domain-shaped draft, code applies it).
-A separate `entrypoint` call writes the glue the design does not model (CLI / web app, dependencies),
-restricted to an allowlist of paths and traced to the components.
+The call sees everything: requirements with their acceptance criteria and rules, use cases, the main sequence, the
+deployment, every interface and the skeleton of every designed file. The design is the contract on names: each class
+file it returns is merged into its skeleton (`merge_class_file`), so class names, signatures and `# trace:` comments
+come from the design. Code then checks the result (design names, designed routes, templates and paths); only if it
+finds something does ONE more call get the problems with the current files.
 """
 
 # implements: ENV-30, ENV-31
 
 import ast
 import copy
-import os
 import re
 import sys
 import textwrap
@@ -20,32 +19,16 @@ from dataclasses import dataclass, field
 from pydantic import BaseModel
 
 from env.adapters.python import ALLOWED_THIRD_PARTY, GLUE_PATHS, PythonAdapter, dedent_body, enum_member, ident, pascal, snake
-
-CHANGE = ("This is a CHANGE of existing code: the skeleton below is the CURRENT code of the class, with its working "
-          "method bodies. Return the whole file with only the changes the request needs; keep every method that "
-          "works exactly as it is.\n\n")
-ROUTES_MISSING = ("The entry point does not serve these routes of the design. Add each one exactly (method and path), "
-                  "calling its controller operation:\n")
-RULES_BROKEN = ("Your file broke these rules of the design. Return the WHOLE file again with them fixed (a helper the "
-                "design does not have must be private, `_name`):\n")
 from env.artefacts.model import DesignClass, ProjectModel
 from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
-from env.llm.usage import ScopedPool
+
+from env.testing.static import code_problems
 
 from .prompts import load_prompt
 
-class MethodBody(BaseModel):
-    name: str
-    body: str
-    signature: str = ""  # only for a method the skeleton does not have: its `def` header
-
-
-class ClassCode(BaseModel):
-    source: str = ""  # the whole class file (prompt v8); `imports` + `methods` is the older body-by-body answer
-    imports: list[str] = []
-    methods: list[MethodBody] = []
-    notes: str = ""
+CHANGE = ("This is a CHANGE of the existing app. The current files are below. Return only the files you change, each "
+          "COMPLETE, and keep everything that works exactly as it is.\n\n")
 
 
 class GlueFile(BaseModel):
@@ -53,11 +36,11 @@ class GlueFile(BaseModel):
     content: str
 
 
-class EntrypointCode(BaseModel):
-    kind: str  # cli | web
-    files: list[GlueFile]
+class AppFiles(BaseModel):
+    kind: str = ""  # cli | web; empty in a change that keeps it
+    files: list[GlueFile] = []
     dependencies: list[str] = []
-    run: str
+    run: str = ""
     port: int | None = None
     health: str | None = None
     smoke_input: list[str] = []  # one scripted CLI session, typed in by the P6 check before the input ends
@@ -69,7 +52,9 @@ class CodeResult:
     warnings: list[str] = field(default_factory=list)
     tokens: int = 0
     cached: bool = True
-    entry: EntrypointCode | None = None
+    entry: AppFiles | None = None
+    changed: list[str] = field(default_factory=list)  # in a change: the files the answer wrote
+    design_gaps: list[str] = field(default_factory=list)  # what the change needed that the design does not allow
 
 
 def _import_ok(line: str) -> str | None:
@@ -84,41 +69,6 @@ def _import_ok(line: str) -> str | None:
     mod = (n.module if isinstance(n, ast.ImportFrom) else n.names[0].name) or ""
     top = mod.split(".")[0]
     return top if top == "app" or top in sys.stdlib_module_names or top in ALLOWED_THIRD_PARTY else None
-
-
-def class_context(model: ProjectModel, cid: str) -> str:
-    """What one class needs to know: its design, the rules and requirements it serves, how it is called."""
-    c: DesignClass = model.classes[cid]
-    out = [f"Class {cid} {c.name} <<{c.stereotype or 'class'}>>: {c.description}"]
-    rules = {r for o in c.operations for r in o.rule_refs}
-    reqs = {t.target for t in model.traces if t.source in {cid, *(o.id for o in c.operations)} and t.target in model.requirements}
-    if reqs:
-        out.append("Requirements it implements (acceptance criteria are the expected behaviour):")
-        for rid in sorted(reqs):
-            r = model.requirements[rid]
-            out.append(f"- {rid} {r.name}: {r.description}")
-            out += [f"    {a.id}: given {a.given}; when {a.when}; then {a.then}" for a in r.acceptance]
-    if rules:
-        out.append("Business rules it enforces:")
-        out += [f"- {b} {model.rules[b].name}: {model.rules[b].condition}" for b in sorted(rules) if b in model.rules]
-    calls = []
-    ops = {o.id: (cl.name, o.name) for cl in model.classes.values() for o in cl.operations}
-    for s in model.sequences.values():
-        parts = {p.id: p.ref for p in s.participants}
-        names = {p.id: (model.classes.get(p.ref) or model.actors.get(p.ref) or model.components.get(p.ref)).name
-                 for p in s.participants if (model.classes.get(p.ref) or model.actors.get(p.ref) or model.components.get(p.ref))}
-        if cid not in parts.values():
-            continue
-        calls.append(f"Sequence {s.name}:")
-        for m in s.messages:
-            op = ops.get(m.op_ref)
-            label = f"{op[0]}.{op[1]}({m.args})" if op else (m.args or m.kind)
-            guard = f" [{m.alt_guard}]" if m.alt_guard else ""
-            calls.append(f"  {names.get(m.source, '?')} -> {names.get(m.target, '?')}: {label}{guard}")
-    out += calls
-    if c.realises_concept in model.concepts:
-        out.append(f"Realises domain concept {model.concepts[c.realises_concept].name}.")
-    return "\n".join(out)
 
 
 def constructor(source: str, class_name: str) -> str | None:
@@ -186,100 +136,110 @@ def missing_routes(model: ProjectModel, files: dict[str, str]) -> list[str]:
             for o in c.operations if o.route and route_key(o.route) and route_key(o.route) not in served]
 
 
-def _methods(source: str, cls: str) -> set[str]:
-    """The method names `cls` has in `source` (none if it does not parse)."""
-    try:
-        tree = ast.parse(source)
-    except SyntaxError:
-        return set()
-    node = next((n for n in tree.body if isinstance(n, ast.ClassDef) and n.name == cls), None)
-    return {f.name for f in (node.body if node else []) if isinstance(f, (ast.FunctionDef, ast.AsyncFunctionDef))}
-
-
 class CodeAgent:
     name = "CodeAgent"
     phase = "P4"
 
-    def __init__(self, llm: LLMClient, adapter: PythonAdapter | None = None, workers: int = 4,
-                 one_call: bool | None = None):
+    def __init__(self, llm: LLMClient, adapter: PythonAdapter | None = None):
         self.llm = llm
         self.adapter = adapter or PythonAdapter()
-        self.workers = workers
-        # lean mode (default): the whole app in ONE call that sees everything (ADR 0034); otherwise one per class
-        self.one_call = os.environ.get("ENV_LEAN", "1") == "1" if one_call is None else one_call
 
-    def _ask(self, model: ProjectModel, cid: str, skeleton: str, feedback: str) -> LLMResult:
-        return self.llm.call(self.name, load_prompt("code.class"), {
-            "context": class_context(model, cid), "interfaces": interfaces(model, self.adapter),
-            "skeleton": skeleton, "feedback": feedback or "(none)"}, ClassCode, phase=self.phase)
+    def generate(self, model: ProjectModel, feedback: str = "", log=None) -> CodeResult:
+        """The whole app from the design. Room booking 2026-12-06: one call per class plus an entry point call wrote
+        classes that did not fit together; with everything in one call the app worked."""
+        base = self.adapter.scaffold(model)
+        out = CodeResult(files=dict(base))
+        self._write(model, base, out, feedback, change=False, log=log)
+        return out
 
-    def fill_class(self, model: ProjectModel, cid: str, skeleton: str, feedback: str = "",
-                   change: bool = False) -> tuple[str, list[str], LLMResult]:
-        c = model.classes[cid]
-        result = self._ask(model, cid, skeleton, feedback)
-        if result.value.source.strip():
-            # The model wrote the whole file as plain Python; the parser holds it to the design. What breaks a rule
-            # goes back once with every problem named; what is still wrong after that is dropped and said.
-            source, problems = merge_class_file(self.adapter, model, cid, skeleton, result.value.source,
-                                                complete=not change, constructor=self._constructor)
-            if problems:
-                again = self._ask(model, cid, skeleton, (feedback + "\n\n" if feedback else "") + RULES_BROKEN
-                                  + "\n".join(f"- {p}" for p in problems) + "\n\nYour file was:\n" + result.value.source)
-                again.prompt_tokens += result.prompt_tokens
-                again.completion_tokens += result.completion_tokens
-                result = again
-                if result.value.source.strip():
-                    source, problems = merge_class_file(self.adapter, model, cid, skeleton, result.value.source,
-                                                        complete=not change, constructor=self._constructor)
-            return (self.adapter.modernise_template_calls(source),
-                    [f"{c.name}: {p} — left out" for p in problems], result)
-        source, warnings = skeleton, []
-        imports = []
-        for line in result.value.imports:
-            if _import_ok(line):
-                imports.append(line.strip())
+    def change(self, model: ProjectModel, current: dict[str, str], request: str, log=None) -> CodeResult:
+        """A change of the existing app (a ticket, a review comment, a changed design): one call with the current
+        files; only the files it returns change. `current`: the app's files as they are (paths under 03-code/)."""
+        base = self.adapter.scaffold(model)
+        out = CodeResult(files=dict(current))
+        shown = {p: c for p, c in current.items() if p.endswith((".py", ".html", ".css", ".js"))}
+        note = CHANGE + "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(shown.items())) \
+            + "\n\n--- the request ---\n" + request
+        self._write(model, base, out, note, change=True, log=log)
+        return out
+
+    def _write(self, model: ProjectModel, base: dict[str, str], out: CodeResult, feedback: str, change: bool,
+               log=None) -> None:
+        r = self._ask(model, base, feedback)
+        out.tokens += r.prompt_tokens + r.completion_tokens
+        out.cached = r.cached
+        problems = self._apply(model, out, base, r.value, change)
+        if log:
+            log(f"{'Changed' if change else 'Whole app written'} in one call: {len(r.value.files)} file(s)", r)
+        problems += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
+        problems += self.adapter.asset_problems(out.files)
+        problems += code_problems(out.files)  # undefined names, unsafe code (ADR 0035)
+        if not problems:
+            return
+        current = {p: c for p, c in out.files.items() if p.endswith((".py", ".html", ".css", ".js"))}
+        note = (CHANGE + "The app has these problems; fix them:\n" + "\n".join(f"- {p}" for p in problems)
+                + "\n\n" + "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(current.items())))
+        fix = self._ask(model, base, note)
+        out.tokens += fix.prompt_tokens + fix.completion_tokens
+        out.cached = out.cached and fix.cached
+        left = self._apply(model, out, base, fix.value, change=True)
+        left += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
+        left += self.adapter.asset_problems(out.files)
+        left += code_problems(out.files)
+        out.warnings += [f"{p} — still open" for p in dict.fromkeys(left) if not is_design_gap(p)]
+        out.design_gaps = [p for p in dict.fromkeys(left) if is_design_gap(p)]
+        if log:
+            log(f"{len(problems)} problem(s) sent back once; {len(left)} still open", fix)
+
+    def _ask(self, model: ProjectModel, skeletons: dict[str, str], feedback: str) -> LLMResult:
+        return self.llm.call(self.name, load_prompt("code.all"), {
+            "description": model.meta.name, "requirements": requirements_context(model),
+            "use_cases": use_case_context(model), "sequences": sequence_context(model),
+            "deployment": deployment_context(model), "interfaces": interfaces(model, self.adapter),
+            "skeletons": "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(skeletons.items())
+                                      if rel.endswith(".py")),
+            "feedback": feedback or "(none)"}, AppFiles, phase=self.phase)
+
+    def _apply(self, model: ProjectModel, out: CodeResult, base: dict[str, str], answer: AppFiles,
+               change: bool) -> list[str]:
+        """Put one answer's files into `out`: a designed module is merged into its skeleton (or, in a change, into its
+        current code), glue goes where glue may go. Returns the problems found."""
+        owner = {self.adapter.module_of(model, cid): cid for cid in model.classes}
+        problems: list[str] = []
+        written = set()
+        for f in answer.files:
+            rel = f.path.strip().lstrip("/").removeprefix("03-code/")
+            content = f.content if f.content.endswith("\n") else f.content + "\n"
+            if rel in owner:
+                start = out.files.get(rel, base[rel]) if change else base[rel]
+                source, found = merge_class_file(self.adapter, model, owner[rel], start, content,
+                                                 complete=not change, constructor=self._constructor)
+                out.files[rel] = self.adapter.modernise_template_calls(source)
+                problems += [f"{rel}: {p}" for p in found]
+            elif rel in base:
+                continue  # generated by the environment (app/clock.py, enums): never overwritten
+            elif GLUE_PATHS.match(rel):
+                out.files[rel] = self.adapter.modernise_template_calls(content) if rel.endswith(".py") else content
             else:
-                warnings.append(f"{c.name}: import not allowed and dropped: {line.strip()[:80]}")
-        imports = [i for i in imports if i not in source.splitlines()]  # a change starts from code that has them
-        if imports:
-            lines = source.splitlines()
-            at = next(i for i, l in enumerate(lines) if l.startswith("from typing import TYPE_CHECKING")) + 1
-            source = "\n".join(lines[:at] + imports + lines[at:]) + "\n"
-        cls = pascal(c.name)  # the class name the skeleton uses
-        designed = {snake(o.name) for o in c.operations}
-        for m in result.value.methods:
-            raw = m.name.split(".")[-1].split("(")[0].strip()
-            name = raw if raw.startswith("__") else snake(raw)
-            try:
-                if name in designed:
-                    source = self.adapter.replace_body(source, f"{cls}.{name}", m.body)
-                elif raw != "__init__" and raw in _methods(source, cls):
-                    # a helper the current code already has (e.g. `_main_page`, which renders the page every
-                    # operation returns). Kaffeekasse run 2026-12-04: the fix of a bug ticket was in such a helper,
-                    # was ignored as "not an operation of the design", and both fix attempts changed nothing.
-                    source = self.adapter.replace_body(source, f"{cls}.{raw}", m.body)
-                elif name == "__init__":
-                    source = self._constructor(source, cls, m.body, c)
-                elif m.signature:
-                    # A fix may need a method the class diagram lacks (to-do run 2026-12-01: dropping it left the
-                    # app broken through every repair round). It is written; a public one is drift, and the
-                    # orchestrator turns drift into a design ticket, so the diagram catches up (code → design).
-                    source = self.adapter.add_method(source, cls, m.signature, m.body)
-                    if not name.startswith("_"):
-                        warnings.append(f"{c.name}.{name}: added, but not in the class diagram — the design must "
-                                        "be updated")
-                else:
-                    warnings.append(f"{c.name}.{m.name}: not an operation of the design and no signature given, ignored")
-            except (SyntaxError, KeyError, ValueError) as e:
-                warnings.append(f"{c.name}.{name}: body not usable ({type(e).__name__}: {e}), left as it was")
-        return self.adapter.modernise_template_calls(source), warnings, result
-
-    def change_class(self, model: ProjectModel, cid: str, current: str, request: str) -> tuple[str, list[str], LLMResult]:
-        """Change EXISTING code (a repair, a change request, a ticket): the current source is the starting point and
-        only the methods the answer returns are replaced. Live run 2026-12-03: repairs started from the empty
-        design skeleton, so the CodeAgent never saw the code it fixed and rewrote every method — 25–30 passing
-        tests broke each round and every round was put back."""
-        return self.fill_class(model, cid, current, CHANGE + request, change=True)
+                out.warnings.append(f"file {rel!r} is outside the allowed paths, dropped")
+                continue
+            written.add(rel)
+        out.changed = sorted(set(out.changed) | written)
+        if not change:
+            problems += [f"{rel}: the file is missing — write it with every designed method"
+                         for rel, cid in sorted(owner.items()) if model.classes[cid].operations
+                         and model.classes[cid].stereotype != "interface" and rel not in written]
+        deps = [d for d in answer.dependencies if re.split(r"[<>=\[ ]", d)[0].lower() in ALLOWED_THIRD_PARTY]
+        out.warnings += [f"dependency {d!r} not allowed, dropped" for d in answer.dependencies if d not in deps]
+        if deps or not change:
+            out.files["requirements.txt"] = "".join(f"{d}\n" for d in deps)
+        if answer.run or not change:  # a change that names no start command keeps the app's
+            problem = command_problem(answer.run)
+            if problem:
+                answer.run = default_command(answer.kind or "web", answer.port)
+                out.warnings.append(f"entry point: {problem} — using `{answer.run}`")
+            out.entry = answer
+        return problems
 
     def _constructor(self, source: str, cls: str, body: str, c: DesignClass) -> str:
         """The skeleton's `__init__` with a new body — e.g. build a collaborator nobody passed in. Each attribute
@@ -305,177 +265,6 @@ class CodeAgent:
                 prepend.append(f"self.{name} = {name}  {tag}")
         return self.adapter.replace_body(source, f"{cls}.__init__", "\n".join(prepend + lines))
 
-    def generate(self, model: ProjectModel, feedback: str = "", log=None) -> CodeResult:
-        if self.one_call:
-            return self.generate_all(model, feedback, log)
-        files = self.adapter.scaffold(model)
-        out = CodeResult(files=dict(files))
-        todo = [cid for cid, c in sorted(model.classes.items()) if c.operations and c.stereotype != "interface"]
-
-        def one(cid: str):
-            path = self.adapter.module_of(model, cid)
-            return cid, path, self.fill_class(model, cid, files[path], feedback)
-
-        with ScopedPool(max_workers=self.workers) as pool:
-            for cid, path, (source, warnings, r) in pool.map(one, todo):
-                out.files[path] = source
-                out.warnings += warnings
-                out.tokens += r.prompt_tokens + r.completion_tokens
-                out.cached = out.cached and r.cached
-                if log:
-                    log(f"{model.classes[cid].name}: {len(r.value.methods)} method(s) implemented", r)
-        entry = self.entrypoint(model, out, feedback)
-        missing = missing_routes(model, out.files)
-        if missing:  # the designed API is not optional: name what is missing once, then report what still is
-            entry = self.entrypoint(model, out, (feedback + "\n" if feedback else "") + ROUTES_MISSING
-                                    + "\n".join(f"- {r}" for r in missing), current={p: c for p, c in out.files.items()
-                                             if GLUE_PATHS.match(p) and p not in files})
-            out.warnings += [f"entry point: designed route {r} is not served" for r in missing_routes(model, out.files)]
-        if log:
-            log(f"Entry point ({entry.value.kind}): run with `{entry.value.run}`", entry)
-        self._repair_assets(model, out, feedback)  # its warnings are logged with the others
-        return out
-
-    def _ask_all(self, model: ProjectModel, skeletons: dict[str, str], feedback: str) -> LLMResult:
-        return self.llm.call(self.name, load_prompt("code.all"), {
-            "description": model.meta.name, "requirements": requirements_context(model),
-            "use_cases": use_case_context(model), "sequences": sequence_context(model),
-            "deployment": deployment_context(model), "interfaces": interfaces(model, self.adapter),
-            "skeletons": "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(skeletons.items())
-                                      if rel.endswith(".py")),
-            "feedback": feedback or "(none)"}, EntrypointCode, phase=self.phase)
-
-    def _apply_all(self, model: ProjectModel, out: CodeResult, base: dict[str, str], entry: EntrypointCode,
-                   change: bool) -> list[str]:
-        """Put the files of one whole-app answer into `out`: a designed module is merged into its skeleton (the design
-        keeps names, signatures and traces), glue goes where glue may go. Returns the problems found."""
-        owner = {self.adapter.module_of(model, cid): cid for cid in model.classes}
-        problems: list[str] = []
-        for f in entry.files:
-            rel = f.path.strip().lstrip("/").removeprefix("03-code/")
-            content = f.content if f.content.endswith("\n") else f.content + "\n"
-            if rel in owner:
-                source, found = merge_class_file(self.adapter, model, owner[rel], out.files.get(rel, base[rel])
-                                                 if change else base[rel], content, complete=not change,
-                                                 constructor=self._constructor)
-                out.files[rel] = self.adapter.modernise_template_calls(source)
-                problems += [f"{rel}: {p}" for p in found]
-            elif rel in base:
-                continue  # generated by the environment (app/clock.py, enums): never overwritten
-            elif GLUE_PATHS.match(rel):
-                out.files[rel] = self.adapter.modernise_template_calls(content) if rel.endswith(".py") else content
-            else:
-                out.warnings.append(f"file {rel!r} is outside the allowed paths, dropped")
-        if not change:
-            problems += [f"{rel}: the file is missing — write it with every designed method"
-                         for rel, cid in sorted(owner.items()) if model.classes[cid].operations
-                         and model.classes[cid].stereotype != "interface" and rel not in {
-                             f.path.strip().lstrip("/") for f in entry.files}]
-        deps = [d for d in entry.dependencies if re.split(r"[<>=\[ ]", d)[0].lower() in ALLOWED_THIRD_PARTY]
-        out.warnings += [f"dependency {d!r} not allowed, dropped" for d in entry.dependencies if d not in deps]
-        if deps or not change:
-            out.files["requirements.txt"] = "".join(f"{d}\n" for d in deps)
-        problem = command_problem(entry.run)
-        if problem:
-            entry.run = default_command(entry.kind, entry.port)
-            out.warnings.append(f"entry point: {problem} — using `{entry.run}`")
-        out.entry = entry
-        return problems
-
-    def generate_all(self, model: ProjectModel, feedback: str = "", log=None) -> CodeResult:
-        """The whole app in ONE call with everything in view (requirements, design, skeletons); then the deterministic
-        checks — design names, designed routes, templates and paths — and, only if they find something, ONE more call
-        that gets the problems and the current files. Room booking 2026-12-06: one call per class plus an entry point
-        call wrote classes that did not fit together; the app needed many repair rounds."""
-        base = self.adapter.scaffold(model)
-        out = CodeResult(files=dict(base))
-        r = self._ask_all(model, base, feedback)
-        out.tokens += r.prompt_tokens + r.completion_tokens
-        out.cached = r.cached
-        problems = self._apply_all(model, out, base, r.value, change=False)
-        if log:
-            log(f"Whole app written in one call: {len(r.value.files)} file(s), run with `{r.value.run}`", r)
-        problems += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
-        problems += self.adapter.asset_problems(out.files)
-        if problems:
-            current = {p: c for p, c in out.files.items() if p != "requirements.txt" and p not in base or p in {
-                self.adapter.module_of(model, cid) for cid in model.classes}}
-            note = ("This is a CHANGE: the app you wrote has these problems. Return only the files you change, each "
-                    "COMPLETE:\n" + "\n".join(f"- {p}" for p in problems) + "\n\nThe current files:\n"
-                    + "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(current.items())))
-            fix = self._ask_all(model, base, (feedback + "\n\n" if feedback else "") + note)
-            out.tokens += fix.prompt_tokens + fix.completion_tokens
-            out.cached = out.cached and fix.cached
-            left = self._apply_all(model, out, base, fix.value, change=True)
-            if not fix.value.files:
-                out.entry = r.value
-            left += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
-            left += self.adapter.asset_problems(out.files)
-            out.warnings += [f"{p} — still open" for p in dict.fromkeys(left)]
-            if log:
-                log(f"{len(problems)} problem(s) sent back once; {len(left)} still open", fix)
-        return out
-
-    def _repair_assets(self, model: ProjectModel, out: CodeResult, feedback: str) -> None:
-        """Missing templates and working-directory paths are found statically and fixed before anyone runs the app:
-        a class file gets its class rewritten, the rest (templates, glue) one more entry-point call."""
-        problems = self.adapter.asset_problems(out.files)
-        if not problems:
-            return
-        owner = {self.adapter.module_of(model, cid): cid for cid in model.classes}
-        in_class = [p for p in problems if p.split(":", 1)[0] in owner and "template '" not in p]
-        if in_class:
-            for path in sorted({p.split(":", 1)[0] for p in in_class}):
-                note = "\n".join(p for p in in_class if p.startswith(path + ":"))
-                source, warnings, r = self.fill_class(model, owner[path], self.adapter.scaffold(model)[path],
-                                                      f"{feedback}\nFix these problems:\n{note}".strip())
-                out.files[path], out.warnings = source, out.warnings + warnings
-                out.tokens += r.prompt_tokens + r.completion_tokens
-        rest = [p for p in problems if p not in in_class]
-        if rest:
-            self.entrypoint(model, out, f"{feedback}\nThe app is not complete yet. Write the missing files (allowed "
-                            "glue paths) and fix these problems:\n" + "\n".join(rest))
-        left = set(self.adapter.asset_problems(out.files))
-        for p in problems:
-            out.warnings.append(f"{p} — {'still open' if p in left else 'repaired'}")
-
-    def entrypoint(self, model: ProjectModel, out: CodeResult, feedback: str = "",
-                   current: dict[str, str] | None = None) -> LLMResult:
-        """The glue the design does not model (CLI or web entry point, dependencies), written into `out`.
-        Also used on its own when the developer asks for a change to `app/main.py` (ADR 0014). With `current`
-        (the glue files as they are) it is a change: it sees them, and what it does not return stays."""
-        if current:
-            feedback = ("This is a CHANGE of the existing entry point. The current files are below: change only what "
-                        "the request needs and keep everything else exactly as it is (every route, function and "
-                        "template that works). Return only the files you change, each one complete.\n\n"
-                        + "\n\n".join(f"--- {rel} (current) ---\n{text}" for rel, text in sorted(current.items()))
-                        + "\n\n--- the request ---\n" + feedback)
-        entry = self.llm.call(self.name, load_prompt("code.entrypoint"), {
-            "description": model.meta.name, "interfaces": interfaces(model, self.adapter),
-            "deployment": deployment_context(model), "use_cases": use_case_context(model),
-            "feedback": feedback or "(none)"}, EntrypointCode, phase=self.phase)
-        out.tokens += entry.prompt_tokens + entry.completion_tokens
-        out.cached = out.cached and entry.cached
-        designed = set(self.adapter.scaffold(model))
-        for f in entry.value.files:
-            if GLUE_PATHS.match(f.path) and f.path not in designed:
-                content = f.content if f.content.endswith("\n") else f.content + "\n"
-                out.files[f.path] = self.adapter.modernise_template_calls(content) if f.path.endswith(".py") else content
-            else:
-                out.warnings.append(f"entry point: file {f.path!r} is outside the allowed glue paths or overwrites "
-                                    "a designed module, dropped")
-        deps = [d for d in entry.value.dependencies if re.split(r"[<>=\[ ]", d)[0].lower() in ALLOWED_THIRD_PARTY]
-        out.warnings += [f"dependency {d!r} not allowed, dropped" for d in entry.value.dependencies if d not in deps]
-        if deps or not current:  # a change that names no dependency keeps requirements.txt as it is
-            out.files["requirements.txt"] = "".join(f"{d}\n" for d in deps)
-        problem = command_problem(entry.value.run)
-        if problem:  # P6 executes this command: only ever the generated app
-            fallback = default_command(entry.value.kind, entry.value.port)
-            out.warnings.append(f"entry point: {problem} — using `{fallback}`")
-            entry.value.run = fallback
-        out.entry = entry.value
-        return entry
-
 
 def _params(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> list[str]:
     a = fn.args
@@ -495,6 +284,15 @@ def _body_text(text: str, fn: ast.FunctionDef | ast.AsyncFunctionDef) -> str:
 
 def _public(name: str) -> bool:
     return not name.startswith("_")
+
+
+# merge problems that mean "the design does not allow this" (not a bad import or broken syntax): a fix or change
+# that needs them goes upstream as a design ticket instead of drifting away from the design (ADR 0035)
+DESIGN_GAP_MARKS = ("not in the class diagram", "keep the designed signature", "is not in the design")
+
+
+def is_design_gap(problem: str) -> bool:
+    return any(m in problem for m in DESIGN_GAP_MARKS)
 
 
 def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base: str, text: str, complete: bool,

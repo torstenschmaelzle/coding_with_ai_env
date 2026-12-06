@@ -8,7 +8,8 @@ import pytest
 
 from env.artefacts.model import TestCase as Case
 from env.testing.runner import run_tests, set_aside
-from env.tools import TOOLS, ToolContext, Toolbox
+from env.tools import ToolContext
+from env.tools.workspace import SetAsideArg, WriteArg, set_aside_test, write_file
 
 
 @pytest.fixture(scope="module")
@@ -27,38 +28,25 @@ def ctx(deployed_root, tmp_path):
 
 
 def call(ctx, name, **args):
-    return TOOLS[name].run(ctx, args)
+    """The checked writes the RepairAgent's answer goes through (they refuse with a readable reason)."""
+    fn, arg = {"write_file": (write_file, WriteArg), "set_aside_test": (set_aside_test, SetAsideArg)}[name]
+    try:
+        return fn(ctx, arg(**args))
+    except ValueError as e:
+        return f"refused: {e}"
 
 
 @pytest.mark.req("NFR-02")
-def test_files_are_read_and_written_only_inside_code_and_tests(ctx):
-    assert "app/" in call(ctx, "list_files", folder="03-code")
-    assert "   1 " in call(ctx, "read_file", path="04-tests/test_req_001.py"), "with line numbers"
+def test_files_are_written_only_inside_code_and_tests(ctx):
     for bad in ("model/model.json", "../outside.py", "03-code/../../x.py"):
         assert "outside" in call(ctx, "write_file", path=bad, content="x = 1\n")
-    assert "outside" in call(ctx, "read_file", path="model/model.json")
     assert "does not parse" in call(ctx, "write_file", path="03-code/app/x.py", content="def (:\n")
     assert not (ctx.project_root / "03-code/app/x.py").exists()
     assert "created" in call(ctx, "write_file", path="03-code/app/x.py", content="X = 1\n")
 
 
-@pytest.mark.req("ENV-41", "ENV-42")
-def test_run_tests_shows_what_fails_with_its_assertion(ctx):
-    assert "2 passed" in call(ctx, "run_tests")
-    f = ctx.project_root / "04-tests/test_req_001.py"
-    f.write_text(f.read_text() + "\n\ndef test_tst901_broken():\n    assert 1 == 2\n")
-    out = call(ctx, "run_tests", paths=["04-tests/test_req_001.py"])
-    assert "1 failed" in out and "TST-901" in out and "assert 1 == 2" in out
 
 
-@pytest.mark.req("NFR-06")
-def test_a_write_makes_the_same_call_fresh_again(ctx):
-    box = Toolbox(ctx, ("run_tests", "write_file"))
-    box.run("run_tests", "{}")
-    assert box.run("run_tests", "{}").startswith("You already called"), "nothing changed in between"
-    box.run("write_file", '{"path": "03-code/app/y.py", "content": "Y = 2\\n"}')
-    assert not box.run("run_tests", "{}").startswith("You already called"), "the project changed"
-    assert not box.stuck
 
 
 def _sibling(ctx, failing=True):

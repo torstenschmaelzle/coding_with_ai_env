@@ -1,15 +1,11 @@
-"""RepairAgent (ADR 0028): one agent that diagnoses AND fixes, with the whole app in reach and the tests in its hand.
-
-Replaces, where it is configured, the split of FailureAnalyst (diagnoses from traceback snippets) and CodeAgent
-(rewrites one class from a one-sentence instruction, without seeing the failing test). That split could not fix
-tests the environment had written itself (live runs 2026-12-03): the fixer never saw the test, the analyst could
-not read files or try a fix. Here one tool loop reads any file, writes code or tests, runs pytest, and repeats —
-bounded by rounds, tokens and time (NFR-06), and every change is still reviewed at the gate.
+"""RepairAgent (ADR 0028, ADR 0035): diagnoses AND fixes failing tests in ONE call that sees every failure, the
+whole code and the whole tests. It says who is wrong (the code, the test, or a test that goes beyond its criterion)
+and returns the changed files whole; the orchestrator runs the tests again, keeps what helped and puts back what
+hurt. Every change is still reviewed at the gate.
 """
 
 # implements: ENV-41, ENV-42, ENV-60, NFR-06
 
-import os
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -20,7 +16,7 @@ from env.adapters.python import PythonAdapter
 from env.artefacts.model import ProjectModel
 from env.llm.client import LLMClient, LLMResult
 
-from .code import interfaces
+from .code import CodeAgent, interfaces, is_design_gap, merge_class_file
 from .prompts import load_prompt
 
 if TYPE_CHECKING:
@@ -41,10 +37,16 @@ class Remaining(BaseModel):
     elements: list[str] = []
 
 
+class DesignGap(BaseModel):
+    element: str  # the designed class (CLS-…) whose file the fix needed to change beyond its design
+    problem: str
+
+
 class RepairReport(BaseModel):
     summary: str = ""
     changed: list[Changed] = []
     remaining: list[Remaining] = []
+    design_gaps: list[DesignGap] = []  # what the fix needed that the design does not allow: goes upstream
 
 
 class NewFile(BaseModel):
@@ -85,7 +87,7 @@ def failures_text(groups: list[dict], limit: int = 14_000) -> str:
         tests = ", ".join(g.get("tests") or []) or g["key"]
         block = f"--- {g['key']} ({tests})\n{(g.get('output') or g['failure'])[-2500:]}"
         if used + len(block) > limit:
-            out.append(f"… {len(groups) - len(out)} more group(s): use run_tests to see them")
+            out.append(f"… {len(groups) - len(out)} more group(s)")
             break
         out.append(block)
         used += len(block)
@@ -95,35 +97,15 @@ def failures_text(groups: list[dict], limit: int = 14_000) -> str:
 class RepairAgent:
     name = "RepairAgent"
 
-    def __init__(self, llm: LLMClient, adapter: PythonAdapter | None = None, one_call: bool | None = None):
+    def __init__(self, llm: LLMClient, adapter: PythonAdapter | None = None):
         self.llm, self.adapter = llm, adapter or PythonAdapter()
-        # lean mode (default): ONE call that sees every file and returns the fixed files, no tool loop (ADR 0034)
-        self.one_call = os.environ.get("ENV_LEAN", "1") == "1" if one_call is None else one_call
 
     def repair(self, model: ProjectModel, project_root: Path | str, groups: list[dict], phase: str,
-               tools: "ToolContext", history: str = "", backend: str | None = None) -> LLMResult[RepairReport]:
-        if self.one_call:
-            return self.repair_once(model, project_root, groups, phase, tools, history)
-        from env.agents.registry import tool_step, toolbox
-        box, rounds = toolbox(self.name, "repair", tools, backend)
-        step = tool_step(self.name, "repair")
-        root = Path(project_root)
-        files = sorted(p.relative_to(root).as_posix() for d in (CODE_DIR, TEST_DIR) if (root / d).exists()
-                       for p in (root / d).rglob("*") if p.is_file() and "__pycache__" not in p.parts)
-        count = sum(int(g.get("count") or len(g.get("tests") or []) or 1) for g in groups)
-        return self.llm.call(self.name, load_prompt("repair.session"), {
-            "count": count, "failures": failures_text(groups), "requirements": requirements_text(model),
-            "interfaces": interfaces(model, self.adapter), "files": "\n".join(files) or "(none)",
-            "history": history or "(none)"}, RepairReport, phase=phase, tools=box, max_rounds=rounds,
-            token_budget=step.token_budget, timeout=step.timeout,
-            usd_budget=step.usd_budget)
-
-    def repair_once(self, model: ProjectModel, project_root: Path | str, groups: list[dict], phase: str,
-                    tools: "ToolContext", history: str = "") -> LLMResult[RepairReport]:
+               tools: "ToolContext", history: str = "") -> LLMResult[RepairReport]:
         """ONE call: every failure, the whole code and the whole tests in view; it returns the changed files whole.
-        They are written through the same checked `write_file` / `set_aside_test` the tool loop uses (paths inside
-        03-code/ and 04-tests/, Python must parse, a test set aside needs its criterion). Room booking 2026-12-06: the
-        tool loop spent its rounds reading files one by one and stopped at the round cap with nothing fixed."""
+        They are written through the checked `write_file` / `set_aside_test` (paths inside 03-code/ and 04-tests/,
+        Python must parse, a test set aside needs its criterion). Room booking 2026-12-06: a tool loop that read the
+        files one by one stopped at its round cap with nothing fixed."""
         from env.tools.workspace import SetAsideArg, WriteArg, set_aside_test, write_file
         root = Path(project_root)
         texts, names, used = [], [], 0
@@ -145,18 +127,28 @@ class RepairAgent:
             "count": count, "failures": failures_text(groups, limit=30_000), "requirements": requirements_text(model),
             "interfaces": interfaces(model, self.adapter), "files": "\n\n".join(texts) or "(none)",
             "history": history or "(none)"}, OneShotRepair, phase=phase)
-        answer, changed, notes = r.value, [], []
+        answer, changed, notes, gaps = r.value, [], [], []
+        owner = {f"{CODE_DIR}/{self.adapter.module_of(model, cid)}": cid for cid in model.classes}
         for f in answer.files:
             rel = f.path.strip().lstrip("/")
+            content = f.content
             if rel.endswith("conftest.py"):
                 notes.append(f"{rel}: the test setup is the environment's, not changed")
                 continue
-            lost = _lost_traces(root / rel, f.content) if rel.startswith(f"{CODE_DIR}/") else []
+            lost = _lost_traces(root / rel, content) if rel.startswith(f"{CODE_DIR}/") else []
             if lost:  # a cut-off answer still parses (room booking 2026-12-06: the repository became a docstring)
                 notes.append(f"{rel}: refused, it would remove designed {', '.join(lost)}")
                 continue
+            if rel in owner and (root / rel).is_file():
+                # the same merge as the CodeAgent: names, signatures and traces stay as designed; what the fix
+                # needed beyond the design is not written but goes upstream as a design gap (ADR 0035)
+                content, problems = merge_class_file(self.adapter, model, owner[rel],
+                                                     (root / rel).read_text(encoding="utf-8"), content, False,
+                                                     CodeAgent(self.llm, self.adapter)._constructor)
+                gaps += [DesignGap(element=owner[rel], problem=p) for p in problems if is_design_gap(p)]
+                notes += [f"{rel}: {p}" for p in problems if not is_design_gap(p)]
             try:
-                said = write_file(tools, WriteArg(path=rel, content=f.content))
+                said = write_file(tools, WriteArg(path=rel, content=content))
             except ValueError as e:
                 said = f"refused: {e}"
             if said.startswith("refused"):
@@ -168,7 +160,7 @@ class RepairAgent:
             if said.startswith("refused"):
                 notes.append(f"set aside {a.test}: {said}")
         summary = answer.summary + (" — not applied: " + "; ".join(notes) if notes else "")
-        report = RepairReport(summary=summary, changed=changed, remaining=answer.remaining)
+        report = RepairReport(summary=summary, changed=changed, remaining=answer.remaining, design_gaps=gaps)
         return replace(r, value=report)
 
 
