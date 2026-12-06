@@ -48,7 +48,7 @@
 <form class="gate wizard" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
   <header class="gate-head"><div class="eyebrow"><span class="pulse"></span>{{ where }} · waiting for you</div>
     {% if gate.ticket %}<h2>Questions about <span class="id">{{ gate.ticket }}</span></h2>
-    {% else %}<h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>{% endif %}</header>
+    {% else %}<h2>Clarifying questions <span class="chip">round {{ gate.round }} of at most {{ gate.max_rounds or 4 }}</span></h2>{% endif %}</header>
   <div class="viewer">
     <p class="muted">{% if gate.ticket %}The RequirementsAgent needs these answers to assess the change. {% endif %}The RequirementsAgent found gaps in the description. One question at a time — leave an answer empty to use the stated assumption.</p>
     <div class="wizard-progress" aria-hidden="true">{% for q in gate.questions %}<span data-dot="{{ loop.index0 }}"></span>{% endfor %}</div>

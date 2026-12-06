@@ -30,6 +30,7 @@ from env.consistency.drift import detect_drift
 from env.consistency.impact import impact_closure
 from env.consistency.rules import accepted_keys, check as consistency_check
 from env.consistency.impact import owners as owners_of
+from env.agents.requirements import MAX_ROUNDS as MAX_QUESTION_ROUNDS
 from env.agents.requirements import (Clarification, RequirementsAgent, assess_change, change_set_patch,
                                      current_draft, form_to_revision, requirement_patch, requirement_text)
 from env.agents.change import ChangeAnalyst
@@ -513,7 +514,8 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def ask(state: EnvState) -> EnvState:
         reply = interrupt({"gate": "P1.questions", "phase": "P1", "questions": state["questions"],
-                           "round": state.get("round", 2) - 1, "options": ["answer", "skip"]})
+                           "round": state.get("round", 2) - 1, "max_rounds": MAX_QUESTION_ROUNDS,
+                           "options": ["answer", "skip"]})
         answers = (reply.get("answers") or []) if reply.get("action") == "answer" else []
         new = []
         for i, q in enumerate(state["questions"]):

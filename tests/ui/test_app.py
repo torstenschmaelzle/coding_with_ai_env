@@ -723,3 +723,13 @@ def test_the_flow_strip_shows_how_a_change_is_handled_step_by_step():
     waiting = flow_steps(ev, "waiting")
     assert waiting["waiting"] and not any(s.get("active") for s in waiting["steps"])
     assert len(flow_steps(ev * 3, "running", keep=4)["steps"]) == 4
+
+
+@pytest.mark.req("ENV-06", "NFR-06")
+def test_the_question_round_label_shows_the_real_limit():
+    """Room booking film: "round 3 of 2" — the label said 2, the code allows MAX_ROUNDS question rounds."""
+    from pathlib import Path
+    from env.agents.requirements import MAX_ROUNDS
+    src = Path("src/env/ui/templates/_panel.html").read_text()
+    assert "of 2</span>" not in src and "gate.max_rounds" in src
+    assert '"max_rounds": MAX_QUESTION_ROUNDS' in Path("src/env/orchestrator/graph.py").read_text() and MAX_ROUNDS >= 2
