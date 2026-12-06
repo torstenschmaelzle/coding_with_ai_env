@@ -8,12 +8,12 @@ import pytest
 from anthropic.types import Message
 
 from env.llm import usage
-from env.llm.anthropic_transport import JSON_ONLY, AnthropicTransport, to_anthropic
+from env.llm.anthropic_transport import JSON_ONLY, AnthropicTransport
 from env.llm.cache import Ledger
-from env.llm.client import LLMClient, Prompt
+from env.llm.client import LLMClient
 from env.llm.config import LLMConfig, MissingApiKey
 from env.llm.providers import default_model, offered, provider_of, wire_name
-from env.llm.transport import Completion, LLMError, OpenAITransport, OpenRouterTransport
+from env.llm.transport import LLMError, OpenAITransport, OpenRouterTransport
 ANSWER = '{"verdict": "ok"}'
 
 

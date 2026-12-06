@@ -1,4 +1,4 @@
-"""Lean mode (ENV_LEAN=1, the default outside the tests): the whole design in one call, findings that inform
+"""The one pipeline (ADR 0035): the whole design in one call, findings that inform
 instead of block, one fault-judged fix attempt, refinement in two calls.
 
 Room booking run 2026-12-05: per-view calls, a sequence per use case, an LLM conflict check per change and
@@ -29,11 +29,6 @@ GOD_CLASS = {"kind": "unclear_responsibility", "view": "classes", "elements": ["
              "why": "cancel sits on Booking", "suggestion": "Give BookingService a cancel_booking operation"}
 WITH_CANCEL = copy.deepcopy(FULL)
 WITH_CANCEL["classes"]["classes"][2]["operations"].append({"name": "cancel_booking", "params": []})
-
-
-@pytest.fixture(autouse=True)
-def lean(monkeypatch):
-    monkeypatch.setenv("ENV_LEAN", "1")
 
 
 def at_p2(tmp_path, design_answers, extra=None, phases=("P1", "P2", "P3")):
@@ -93,7 +88,8 @@ def test_a_requirement_at_fault_becomes_a_requirement_ticket(tmp_path):
 
 @pytest.mark.req("ENV-22", "ENV-23")
 def test_refinement_is_one_review_and_one_apply_call(tmp_path):
-    m, run, t, _ = at_p2(tmp_path, [FULL, WITH_CANCEL], {"design.critique": [{"findings": [GOD_CLASS]}]})
+    m, run, t, _ = at_p2(tmp_path, [FULL, WITH_CANCEL], {"design.critique": [{"findings": [GOD_CLASS]},
+                                                                             {"findings": []}]})
     m.resume(run, {"action": "approve"})
     to_gate(m, run, "P3")
     m.resume(run, {"action": "apply", "items": ["F1"]})
@@ -102,7 +98,9 @@ def test_refinement_is_one_review_and_one_apply_call(tmp_path):
     m.wait(run)
     v = m.view(run)
     assert v.status == "done" and v.values.get("p3_done")
-    assert design_calls(t) == ["design.all", "design.critique", "design.all"], "no second critique round"
+    assert design_calls(t) == ["design.all", "design.critique", "design.all", "design.critique"], \
+        "one apply call, then one round that reviews only the change (ADR 0035)"
+    assert "ONLY these elements changed" in t.calls[-1]["messages"][1]["content"]
     model = ArtefactStore(v.values["project_root"]).load()
     assert any(o.name == "cancel_booking" for o in model.classes["CLS-003"].operations)
 
@@ -174,14 +172,9 @@ def test_reworded_prose_is_not_a_change_that_reaches_review_or_code(tmp_path):
 def test_a_design_ticket_without_a_target_makes_its_one_call(tmp_path, monkeypatch):
     """Kaffeekasse video 2026-12-05: "split the service" ended at once with "the DesignAgent changed nothing" —
     lean mode took the one call as already made, as it is for a change asked on a diagram."""
-    from functools import partial
 
-    from env.agents.code import CodeAgent
-    from env.agents.test import TestAgent
     from tests.orchestrator.test_tickets import deployed
     # the run up to P6 is scripted per class and per requirement; what is tested here is the design ticket
-    monkeypatch.setattr("env.orchestrator.runner.CodeAgent", partial(CodeAgent, one_call=False))
-    monkeypatch.setattr("env.orchestrator.runner.TestAgent", partial(TestAgent, one_call=False))
     m, run, v, t = deployed(tmp_path, **{"design.all": [FULL, WITH_CANCEL], "design.critique": [{"findings": []}]})
     root = v.values["project_root"]
     m.resume(run, {"action": "open_ticket", "fields": {"kind": "design"}, "feedback": "BookingService also cancels"})

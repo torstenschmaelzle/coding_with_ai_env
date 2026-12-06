@@ -90,13 +90,8 @@ def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
     m.wait(run)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Design — review one diagram at a time" in panel and "REQ-777" in panel, "dropped references are shown"
+    assert "REQ-777" in panel, "dropped references are shown"
     assert 'data-item="use_case"' in panel and "Edit PlantUML source" in panel and "@startuml" in panel
-    assert panel.index("Domain model") > panel.index(">Next<"), "later views are listed as upcoming"
-    for _ in range(5):  # domain, classes, sequences, states, deployment
-        m.resume(run, {"action": "approve"})
-        m.wait(run)
-    panel = c.get(f"/runs/{run}/panel").text
     for title in ["Use cases", "Domain model", "Design classes", "Booking lifecycle", "Book room", "Deployment"]:
         assert title in panel, title
     for group in ["Scenarios", "Structure", "Behaviour", "Architecture"]:
@@ -289,52 +284,40 @@ def test_a_change_set_shows_its_ticket_and_only_the_marked_items(tmp_path):
     assert nav.index("Booking lasts at most 3 h") < nav.index("unchanged</summary>") < nav.index("Book a room")
 
 
-@pytest.mark.req("ENV-24", "ENV-60")
-def test_a_diagram_conflict_offers_requirement_change_revert_and_keep(tmp_path):
-    from tests.orchestrator.test_p2_flow import _conflicted
-    m, run, _, _, _ = _conflicted(tmp_path)
-    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
-    assert "does not fit the approved requirements" in panel and "REQ-001" in panel
-    for action in ("to_requirement", "revert", "accept_conflict"):
-        assert f'value="{action}"' in panel
 
 
 @pytest.mark.req("ENV-24", "ENV-03")
 def test_a_consistency_finding_is_shown_on_its_diagram_with_accept(tmp_path):
     from tests.fakes_design import ALL
+    from tests.orchestrator.test_lean_flow import CONTRADICTION  # the sequence answers book() with a Room: L6
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL,
-                                     "design.sequences": [{"sequences": []}]})  # no sequence at all
+                                     "design.all": [CONTRADICTION]})
     m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
     run = m.start("rb", "rooms")
     to_gate(m, run, "P1")
     m.resume(run, {"action": "approve"})
-    for _ in range(4):  # use cases, domain, classes → sequences (empty)
-        to_gate(m, run, "P2")
-        m.resume(run, {"action": "approve"})
     view = to_gate(m, run, "P2")
-    uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
-    assert uc["status"] == "finding" and {f["rule"] for f in uc["findings"]} >= {"COV-UC", "L5"}
+    item = next(i for i in view.gate["items"] if i.get("findings"))
+    f = item["findings"][0]
+    assert f["rule"] == "L6", "shown on its diagram; it informs and does not block (ADR 0035)"
     client = TestClient(create_app(m))
     panel = client.get(f"/runs/{run}/panel").text
-    assert "Consistency COV-UC:" in panel and 'value="accept_finding"' in panel
+    assert "Consistency L6:" in panel and 'value="accept_finding"' in panel
     # the button's form, as the browser sends it (2026-12-03: the finding was dropped, so accepting always failed)
-    f = next(f for f in uc["findings"] if f["rule"] == "COV-UC")
     r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint},
-                    data={"action": "accept_finding", "item": "use_case", "finding": f["key"],
-                          "feedback": "no sequence needed for this actor"})
+                    data={"action": "accept_finding", "item": item["key"], "finding": f["key"],
+                          "feedback": "the arrow answers the actor"})
     assert r.status_code == 200
     view = to_gate(m, run, "P2")
-    uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
-    assert f["key"] not in {x["key"] for x in uc.get("findings", [])}, "the finding is accepted"
+    item = next(i for i in view.gate["items"] if i["key"] == item["key"])
+    assert f["key"] not in {x["key"] for x in item.get("findings", [])}, "the finding is accepted"
 
 
 @pytest.mark.req("ENV-23", "ENV-03", "ENV-06")
 def test_p3_gate_lists_the_findings_to_tick_and_applies_the_ticked_ones(tmp_path):
     import re
-    from tests.orchestrator.test_p3_flow import ASSESS, FINDINGS, NONE, WITH_CANCEL, at_p3
-    from tests.fakes_design import CLASSES
-    m, run, _, _ = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
-                                    "design.classes": [CLASSES, WITH_CANCEL]})
+    from tests.orchestrator.test_p3_flow import APPLY, FINDINGS, NONE, at_p3
+    m, run, _, _ = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], **APPLY})
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
     assert "Design review" in panel and "round 1" in panel
@@ -553,11 +536,9 @@ def _loaders_without_own_target(html: str) -> list[str]:
 def test_a_diagram_or_code_view_that_loads_itself_never_replaces_the_gate(tmp_path):
     """Live run 2026-12-04 (Kaffeekasse): at P3 the diagram box loaded itself with hx-get but no hx-target, inherited
     the form's hx-target="#panel", and the first diagram replaced the whole review — findings and buttons gone."""
-    from tests.orchestrator.test_p3_flow import ASSESS, FINDINGS, NONE, WITH_CANCEL, at_p3
+    from tests.orchestrator.test_p3_flow import APPLY, FINDINGS, NONE, at_p3
     from tests.orchestrator.test_p6_flow import at_p6_gate
-    from tests.fakes_design import CLASSES
-    m, run, _, _ = at_p3(tmp_path / "p3", {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
-                                           "design.classes": [CLASSES, WITH_CANCEL]})
+    m, run, _, _ = at_p3(tmp_path / "p3", {"design.critique": [FINDINGS, NONE], **APPLY})
     p3 = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert 'hx-get="/runs/' in p3 and "diagram?key=" in p3, "the P3 gate shows the design"
     m6, run6, _ = at_p6_gate(tmp_path / "p6")

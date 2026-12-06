@@ -3,7 +3,7 @@ import subprocess
 import pytest
 
 from env.artefacts.store import ArtefactStore
-from env.llm.transport import Completion, LLMError
+from env.llm.transport import LLMError
 from env.orchestrator.runner import RunManager
 from tests.fakes import DRAFT, NO_QUESTIONS, QUESTIONS, scripted_llm
 

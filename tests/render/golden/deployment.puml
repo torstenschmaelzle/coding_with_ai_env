@@ -3,12 +3,15 @@
 skinparam shadowing false
 skinparam hyperlinkColor #1d1d1b
 skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
 skinparam roundCorner 6
+skinparam ArrowColor #555555
+skinparam BackgroundColor #FFFFFF
 title Room booking — deployment
+top to bottom direction
 node "Laptop" as NOD_001 <<device>> [[#NOD-001]]
 node "app container (python:3.12-slim, 8000:8000)" as NOD_002 <<container>> [[#NOD-002]] {
-  artifact "booking-app" as ART_001 [[#ART-001]]
-  note right of ART_001 : Booking core
+  artifact "booking-app\n<size:12>//manifests: Booking core//</size>" as ART_001 [[#ART-001]]
 }
 NOD_001 -- NOD_002 : HTTP :8000
 @enduml

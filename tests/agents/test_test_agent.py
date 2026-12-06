@@ -1,4 +1,4 @@
-"""TestAgent (ADR 0025): one prompt per case kind, chunked, parallel; tests grouped per requirement module."""
+"""TestAgent (ADR 0035): every test in one call; tests grouped per requirement module."""
 
 import re
 
@@ -32,8 +32,7 @@ def _plan(m):
 @pytest.mark.req("ENV-40")
 def test_a_requirement_whose_tests_all_went_missing_is_reported(tmp_path):
     m = _model()
-    llm, _ = scripted_llm(tmp_path, {p: [{"imports": [], "tests": []}] for p in ("test.cases", "test.unit",
-                                                                                 "test.scenario")})
+    llm, _ = scripted_llm(tmp_path, {"test.all": [{"imports": [], "tests": []}]})
     b = Agent(llm).generate(m, _plan(m))
     assert any(w.startswith("REQ-001: no test written for its") and "untested" in w for w in b.warnings)
 
@@ -88,8 +87,8 @@ def test_a_body_using_the_client_fixture_requests_it(tmp_path):
     m = ProjectModel.empty("x")
     m.requirements["REQ-001"] = Requirement(id="REQ-001", name="r", kind="functional")
     m.tests["TST-001"] = TestCase(id="TST-001", name="t", verifies=["REQ-001", "UC-001"], level="integration")
-    llm, t = scripted_llm(tmp_path, {"test.system": [{"imports": [], "tests": [
-        {"case": 0, "name": "adds", "body": "assert client.get('/tasks').status_code == 200"}]}]})
+    llm, t = scripted_llm(tmp_path, {"test.all": [{"imports": [], "tests": [
+        {"requirement": "REQ-001", "case": 0, "name": "adds", "body": "assert client.get('/tasks').status_code == 200"}]}]})
     plan = TestPlan({"REQ-001": [PlannedCase("REQ-001", "UC-001", "UC-001 Add task, main flow: …", "system", "system",
                                              "integration", context="GET /tasks  ()")]})
     b = Agent(llm).generate(m, plan)
@@ -112,10 +111,9 @@ def test_undefined_names_are_imported_or_the_test_is_dropped(tmp_path):
     assert check_names("    x = [t for t in range(3)]\n    with pytest.raises(ValueError) as e:\n        int('a')\n"
                        "    assert x and e and tmp_path", []) == ([], []), "own bindings, pytest, fixtures, builtins"
     m = _model()
-    llm, _ = scripted_llm(tmp_path, {"test.cases": [{"imports": ["from app.task import Task"], "tests": [
-        {"case": 0, "name": "is a class", "body": "assert inspect.isclass(Task)"},
-        {"case": 1, "name": "uses a ghost", "body": "assert app_pkg.main is not None"}]}],
-        "test.unit": [{"imports": [], "tests": []}], "test.scenario": [{"imports": [], "tests": []}]})
+    llm, _ = scripted_llm(tmp_path, {"test.all": [{"imports": ["from app.task import Task"], "tests": [
+        {"requirement": "REQ-002", "case": 0, "name": "is a class", "body": "assert inspect.isclass(Task)"},
+        {"requirement": "REQ-002", "case": 1, "name": "uses a ghost", "body": "assert app_pkg.main is not None"}]}]})
     b = Agent(llm).generate(m, _plan(m))
     assert "import inspect" in b.imports["REQ-002"] and "from app.task import Task" in b.imports["REQ-002"]
     assert [slug for slug, _ in b.functions.values()] == ["is_a_class"]
@@ -145,10 +143,11 @@ def test_an_assertion_the_design_contradicts_never_reaches_the_test_module(tmp_p
     from env.artefacts.model import Attribute, TypeRef
     m = _model()
     m.classes["CLS-001"].attributes = [Attribute(id="ATT-001", name="store", type=TypeRef(name="Store", ref="CLS-002"))]
-    llm, _ = scripted_llm(tmp_path, {"test.cases": [{"imports": ["from app.task_service import TaskService"], "tests": [
-        {"case": 0, "name": "adds", "body": "s = TaskService()\nassert s.store is None\nassert s is not None"},
-        {"case": 1, "name": "only a wrong check", "body": "s = TaskService()\nassert s.store is None"}]}],
-        "test.unit": [{"imports": [], "tests": []}], "test.scenario": [{"imports": [], "tests": []}]})
+    llm, _ = scripted_llm(tmp_path, {"test.all": [{"imports": ["from app.task_service import TaskService"], "tests": [
+        {"requirement": "REQ-001", "case": 0, "name": "adds",
+         "body": "s = TaskService()\nassert s.store is None\nassert s is not None"},
+        {"requirement": "REQ-001", "case": 1, "name": "only a wrong check",
+         "body": "s = TaskService()\nassert s.store is None"}]}]})
     b = Agent(llm).generate(m, _plan(m))
     assert [slug for slug, _ in b.functions.values()] == ["adds"]
     body = next(iter(b.functions.values()))[1]
@@ -159,19 +158,15 @@ def test_an_assertion_the_design_contradicts_never_reaches_the_test_module(tmp_p
 
 
 @pytest.mark.req("ENV-42")
-def test_a_regression_test_and_a_test_fix_see_the_http_routes(tmp_path):
+def test_a_regression_test_sees_the_http_routes(tmp_path):
     """Kaffeekasse run 2026-12-04: the regression test posted to a guessed `/tick` (the route is
     `/members/{member_id}/tick`), got a 404, and no fix of the real bug could make it pass."""
     routes = "POST /members/{member_id}/tick  form: kind"
     body = "r = client.post('/members/1/tick', data={'kind': 'MILK'})\nassert r.status_code == 200"
-    llm, t = scripted_llm(tmp_path, {"test.regression": [{"name": "milk", "imports": [], "body": body}],
-                                     "test.fix": [{"imports": [], "tests": []}]})
-    agent = Agent(llm)
-    agent.regression(_model(), "CR-009", "milk is not counted", "", None, api=routes)
-    agent.fix_tests(_model(), "", "def test_x():\n    pass\n", [], "use the real route", api=routes)
-    for prompt in ("test.regression", "test.fix"):
-        user = next(c for c in t.calls if c["prompt"] == prompt)["messages"][1]["content"]
-        assert routes in user and "never guess a URL" in user, prompt
+    llm, t = scripted_llm(tmp_path, {"test.regression": [{"name": "milk", "imports": [], "body": body}]})
+    Agent(llm).regression(_model(), "CR-009", "milk is not counted", "", None, api=routes)
+    user = t.calls[0]["messages"][1]["content"]
+    assert routes in user and "never guess a URL" in user
 
 
 

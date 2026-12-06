@@ -1,6 +1,5 @@
 """ADR 0015: maintenance runs on tickets kept in the project model."""
 
-import subprocess
 from pathlib import Path
 
 import pytest

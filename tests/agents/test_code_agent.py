@@ -2,17 +2,17 @@ import json
 
 import pytest
 
-from env.adapters.python import PythonAdapter, pascal, snake
+from env.adapters.python import PythonAdapter
 from env.agents.code import CodeAgent
 from env.consistency.drift import detect_drift
 from env.llm.transport import Completion
-from tests.fakes_code import BOOKING, ENTRY, SERVICE
+from tests.fakes_code import ENTRY, whole_app
 from tests.fakes import scripted_llm
 from tests.render.test_views import design  # noqa: F401  (fixture)
 
 
 class ByClass:
-    """Answers the class prompt depending on which class it is about (calls run in parallel)."""
+    """Answers the whole-app prompt from the per-class scripts (ADR 0035)."""
 
     def __init__(self):
         self.calls = []
@@ -20,9 +20,7 @@ class ByClass:
     def complete(self, model, messages, temperature, json_mode, reasoning=None):
         system, user = messages[0]["content"], messages[1]["content"]
         self.calls.append(system.split("\n", 1)[0])
-        if "[prompt:code.entrypoint]" in system:
-            return Completion(json.dumps(ENTRY), 10, 10)
-        return Completion(json.dumps(SERVICE if "class BookingService" in user else BOOKING), 10, 10)
+        return Completion(json.dumps(whole_app(user)), 10, 10)
 
 
 def write(files, root):
@@ -50,15 +48,14 @@ def test_code_agent_fills_bodies_and_rejects_everything_else(design, tmp_path):
     write(result.files, tmp_path / "code")
     root = tmp_path / "code"
     w = " | ".join(result.warnings)
-    assert "import not allowed and dropped: import requests" in w
-    assert "fly_to_moon: not an operation of the design" in w
-    assert "list_bookings: body not usable (SyntaxError" in w, "a broken body stays a stub, the file stays valid"
-    assert "'app/booking.py' is outside the allowed glue paths or overwrites" in w and "../../etc/passwd" in w
-    assert "dependency 'left-pad' not allowed" in w and result.files["requirements.txt"] == ""
+    assert len(t.calls) == 2, "one call, and one more because the checks sent problems back"
+    service = result.files["app/booking_service.py"]
+    assert "fly_to_moon" not in service and "import requests" not in service, "the fix left the strays out"
+    assert "../../etc/passwd" in w and "dependency 'left-pad' not allowed" in w
+    assert result.files["requirements.txt"] == ""
     assert PythonAdapter().check(root).ok
     assert detect_drift(design, PythonAdapter().extract_structure(root)) == [], "bodies never change the structure"
     assert "# trace: OP-001" in result.files["app/booking.py"] and "timedelta(hours=24)" in result.files["app/booking.py"]
-    assert len(t.calls) == 3  # Booking, BookingService (Room has no operations), entry point
 
 
 @pytest.mark.req("ENV-31")
@@ -158,10 +155,6 @@ def test_every_design_element_gets_its_own_module(design, tmp_path):
     write(files, tmp_path)
     assert a.check(tmp_path).ok, a.check(tmp_path).output
     assert detect_drift(m, a.extract_structure(tmp_path)) == []
-    llm, _ = scripted_llm(tmp_path, {})
-    llm._transport = ByClass()
-    source, warnings, _ = CodeAgent(llm).fill_class(m, booking.id, files[a.module_of(m, booking.id)])
-    assert "timedelta(hours=24)" in source and not any("body not usable" in w for w in warnings)
 
 
 @pytest.mark.req("ENV-30", "ENV-40")
@@ -217,11 +210,13 @@ def test_a_repair_may_rewrite_the_constructor_but_keeps_its_traces(design, tmp_p
     a = PythonAdapter()
     path = a.module_of(m, service.id)
     skeleton = a.scaffold(m)[path]
-    good = {"imports": ["from app.room import Room"], "methods": [{"name": "__init__", "body":
-            "self.default_room = default_room if default_room is not None else Room(name='A', capacity=1)  # trace: ATT-900"}]}
-    llm, _ = scripted_llm(tmp_path, {})
-    llm._transport = Answer(good)
-    source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
+
+    def ctor(body):
+        return skeleton.replace("        self.default_room = default_room  # trace: ATT-900", body)
+    good = ctor("        self.default_room = default_room if default_room is not None else Room(name='A', capacity=1)"
+                "  # trace: ATT-900")
+    good = "from app.room import Room\n" + good
+    source, warnings = changed_file(tmp_path, m, path, good, skeleton)
     assert "else Room(name='A', capacity=1)  # trace: ATT-900" in source
     assert not any("__init__" in w for w in warnings), warnings
     write({**a.scaffold(m), path: source}, tmp_path / "code")
@@ -229,44 +224,32 @@ def test_a_repair_may_rewrite_the_constructor_but_keeps_its_traces(design, tmp_p
 
     # Live run 2026-12-02: the model wrote the right constructors but dropped the trace comments; rejecting them
     # put back `self.x = x` (None) and 66 of 131 tests failed. The trace is put back instead.
-    lossy = {"imports": ["from app.room import Room"], "methods": [{"name": "__init__", "body":
-             "if default_room is None:\n    default_room = Room(name='A', capacity=1)\nself.default_room = default_room"}]}
-    llm._transport = Answer(lossy)
-    source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
+    lossy = "from app.room import Room\n" + ctor("        if default_room is None:\n"
+                                               "            default_room = Room(name='A', capacity=1)\n"
+                                               "        self.default_room = default_room")
+    source, warnings = changed_file(tmp_path, m, path, lossy, skeleton)
     assert "default_room = Room(name='A', capacity=1)" in source, "the constructor the model wrote is used"
     assert "        self.default_room = default_room  # trace: ATT-900" in source, "its trace is put back"
     write({**a.scaffold(m), path: source}, tmp_path / "code2")
     assert detect_drift(m, a.extract_structure(tmp_path / "code2")) == []
 
-    missing = {"imports": [], "methods": [{"name": "__init__", "body": "pass"}]}  # no assignment at all
-    llm._transport = Answer(missing)
-    source, warnings, _ = CodeAgent(llm).fill_class(m, service.id, skeleton)
-    assert "self.default_room = default_room  # trace: ATT-900" in source, "a missing attribute is still set"
-
 
 @pytest.mark.req("ENV-31", "ENV-63")
-def test_a_method_the_design_lacks_is_added_and_shows_as_drift_not_dropped(design, tmp_path):
-    """A fix may need a method the class diagram does not have. Dropping it left the app broken; now it is
-    written, and drift names it, so the design is updated through a ticket (code → design)."""
+def test_a_public_method_the_design_lacks_is_not_written_but_goes_upstream(design, tmp_path):
+    """A fix may need a method the class diagram does not have. It is not written: it is a design gap that goes
+    upstream as a design ticket (ADR 0035); a private helper is an implementation detail and stays."""
     a = PythonAdapter()
     service = next(c for c in design.classes.values() if c.name == "BookingService")
     path = a.module_of(design, service.id)
-    answer = {"imports": [], "methods": [
-        {"name": "count", "signature": "def count(self) -> int", "body": "return len(self._all())"},
-        {"name": "_all", "signature": "def _all(self) -> list", "body": "return list(getattr(self, '_bookings', []))"},
-        {"name": "fly_to_moon", "body": "return 1"}]}
+    current = a.scaffold(design)[path]
+    answer = current.rstrip("\n") + ("\n\n    def count(self) -> int:\n        return len(self._all())\n"
+                                     "\n    def _all(self) -> list:\n        return []\n")
     llm, _ = scripted_llm(tmp_path, {})
-    llm._transport = Answer(answer)
-    source, warnings, _ = CodeAgent(llm).fill_class(design, service.id, a.scaffold(design)[path])
-    w = " | ".join(warnings)
-    assert "def count(self) -> int:" in source and "def _all(self) -> list:" in source
-    assert "BookingService.count: added, but not in the class diagram" in w
-    assert "_all" not in w, "a private helper is an implementation detail"
-    assert "fly_to_moon: not an operation of the design and no signature given" in w
-    write({**a.scaffold(design), path: source}, tmp_path / "code")
-    assert a.check(tmp_path / "code").ok
-    drift = [(f.kind, f.code) for f in detect_drift(design, a.extract_structure(tmp_path / "code"))]
-    assert drift == [("missing_in_design", "BookingService.count")]
+    llm._transport = Answer(_files({path: answer}))
+    out = CodeAgent(llm).change(design, a.scaffold(design), "count the bookings")
+    source = out.files[path]
+    assert "def _all(self) -> list:" in source and "def count(" not in source
+    assert any("count" in g for g in out.design_gaps), out.design_gaps
 
 
 @pytest.mark.req("ENV-31", "ENV-42")
@@ -277,9 +260,7 @@ def test_a_change_may_rewrite_a_helper_the_current_code_already_has(design, tmp_
     service = next(c for c in design.classes.values() if c.name == "BookingService")
     path = a.module_of(design, service.id)
     current = a.scaffold(design)[path].rstrip("\n") + "\n\n    def _page(self) -> str:\n        return '/tick/1'\n"
-    llm, _ = scripted_llm(tmp_path, {})
-    llm._transport = Answer({"imports": [], "methods": [{"name": "_page", "body": "return '/members/1/tick'"}]})
-    source, warnings, _ = CodeAgent(llm).change_class(design, service.id, current, "the form posts to the wrong URL")
+    source, warnings = changed_file(tmp_path, design, path, current.replace("'/tick/1'", "'/members/1/tick'"), current)
     assert "return '/members/1/tick'" in source and "'/tick/1'" not in source, "the helper is changed"
     assert source.count("def _page(") == 1 and not warnings, warnings
 
@@ -362,22 +343,22 @@ def test_the_code_agent_writes_a_missing_template_before_p4_shows_the_code(desig
     class Glue(ByClass):
         def complete(self, model, messages, temperature, json_mode, reasoning=None):
             system, user = messages[0]["content"], messages[1]["content"]
-            if "[prompt:code.entrypoint]" in system:
+            if "[prompt:code.all]" in system:
                 self.calls.append("entry")
                 files = [{"path": "app/main.py", "content": "from pathlib import Path\nfrom fastapi.templating import "
                           "Jinja2Templates\nT = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
                           "def home(request):\n    return T.TemplateResponse(request, 'index.html', {})\n"}]
                 if "index.html" in user and "does not exist" in user:
                     files.append({"path": "app/templates/index.html", "content": "<h1>Rooms</h1>"})
-                return Completion(json.dumps({**fc.ENTRY, "kind": "web", "files": files, "dependencies": [],
-                                              "run": "uvicorn app.main:app --host 0.0.0.0 --port 8000", "port": 8000}), 10, 10)
+                entry = {**fc.ENTRY, "kind": "web", "files": files, "dependencies": [],
+                         "run": "uvicorn app.main:app --host 0.0.0.0 --port 8000", "port": 8000}
+                return Completion(json.dumps(whole_app(user, entry=entry)), 10, 10)
             return super().complete(model, messages, temperature, json_mode, reasoning)
 
     llm._transport = t = Glue()
     out = CodeAgent(llm).generate(design)
     assert out.files["app/templates/index.html"].strip() == "<h1>Rooms</h1>"
     assert t.calls.count("entry") == 2, "asked once more, naming the problem"
-    assert any("index.html" in w and "repaired" in w for w in out.warnings)
 
 
 @pytest.mark.req("ENV-31", "ENV-50")
@@ -405,13 +386,14 @@ def test_the_entry_point_never_ships_the_old_template_call(design, tmp_path):
 
     class Glue(ByClass):
         def complete(self, model, messages, temperature, json_mode, reasoning=None):
-            if "[prompt:code.entrypoint]" in messages[0]["content"]:
+            if "[prompt:code.all]" in messages[0]["content"]:
                 files = [{"path": "app/main.py", "content": "from pathlib import Path\nfrom fastapi.templating import "
                           "Jinja2Templates\nT = Jinja2Templates(directory=str(Path(__file__).parent / 'templates'))\n"
                           "def home(request):\n    return T.TemplateResponse('index.html', {'request': request})\n"},
                          {"path": "app/templates/index.html", "content": "<h1>Rooms</h1>"}]
-                return Completion(json.dumps({**fc.ENTRY, "kind": "web", "files": files, "dependencies": [],
-                                              "run": "uvicorn app.main:app --host 0.0.0.0 --port 8000", "port": 8000}), 10, 10)
+                entry = {**fc.ENTRY, "kind": "web", "files": files, "dependencies": [],
+                         "run": "uvicorn app.main:app --host 0.0.0.0 --port 8000", "port": 8000}
+                return Completion(json.dumps(whole_app(messages[1]["content"], entry=entry)), 10, 10)
             return super().complete(model, messages, temperature, json_mode, reasoning)
 
     llm._transport = Glue()
@@ -432,46 +414,25 @@ class Recording(Answer):
 
 
 @pytest.mark.req("ENV-42", "ENV-31")
-def test_a_change_edits_the_current_code_and_keeps_every_method_it_does_not_touch(design, tmp_path):
+def test_a_change_sees_the_current_code_and_keeps_the_files_it_does_not_return(design, tmp_path):
     """Live run 2026-12-03 (expense tracker): every repair round rewrote the whole class from the EMPTY design
-    skeleton — the CodeAgent never saw the code it was fixing — so methods that worked were written anew and
-    25–30 passing tests broke each round; the round was put back, again and again. A change now starts from the
-    current code; only the methods it returns are replaced."""
-    m, service = _service_with_a_collaborator(design)
+    skeleton — the CodeAgent never saw the code it was fixing — so methods that worked broke each round. A change
+    shows the current files; only the files it returns change."""
     a = PythonAdapter()
-    path = a.module_of(m, service.id)
-    ops = [o.name for o in m.classes[service.id].operations]
-    current = a.scaffold(m)[path]
-    for op in ops:  # the current, working code: every method implemented
-        current = a.replace_body(current, f"{pascal(m.classes[service.id].name)}.{snake(op)}",
-                                 f"return 'working {op}'")
-    fix = {"imports": ["from typing import TYPE_CHECKING"], "methods": [{"name": ops[0], "body": "return 'fixed'"}]}
+    files = {**a.scaffold(design), "app/main.py": "# current main with _page_json\n", "requirements.txt": "fastapi\n"}
+    service = next(c for c in design.classes.values() if c.name == "BookingService")
+    path = a.module_of(design, service.id)
+    files[path] = a.replace_body(files[path], "BookingService.book", "return 'working book'")
     llm, _ = scripted_llm(tmp_path, {})
-    llm._transport = Recording(fix)
-    source, warnings, _ = CodeAgent(llm).change_class(m, service.id, current, "Fix the first method")
-    assert "return 'fixed'" in source and f"return 'working {ops[0]}'" not in source
-    for op in ops[1:]:
-        assert f"return 'working {op}'" in source, f"{op} was not part of the fix and keeps its code"
-    assert source.count("from typing import TYPE_CHECKING") == 1, "an import that is there is not added twice"
-    prompt = llm._transport.sent[0][1]["content"]
-    assert "return 'working" in prompt, "the CodeAgent sees the code it changes"
-    assert "keep every method that works exactly as it is" in prompt
+    llm._transport = t = Recording({"kind": "web", "run": "uvicorn app.main:app --port 8000", "port": 8000,
+                                 "health": "/health", "files": [{"path": "app/main.py", "content": "# fixed main\n"}]})
+    out = CodeAgent(llm).change(design, files, "Add the formatted_total key")
+    assert out.files["app/main.py"] == "# fixed main\n" and out.files[path] == files[path]
+    assert out.files["requirements.txt"] == "fastapi\n", "requirements.txt is kept when no dependency is given"
+    prompt = t.sent[0][1]["content"]
+    assert "# current main with _page_json" in prompt and "return 'working book'" in prompt
 
 
-@pytest.mark.req("ENV-42")
-def test_a_change_of_the_entry_point_sees_the_current_files_and_keeps_what_it_does_not_return(design, tmp_path):
-    from env.agents.code import CodeResult
-    answer = {"kind": "web", "run": "uvicorn app.main:app --port 8000", "port": 8000, "health": "/health",
-              "files": [{"path": "app/main.py", "content": "# fixed main\n"}], "dependencies": []}
-    llm, _ = scripted_llm(tmp_path, {})
-    llm._transport = Recording(answer)
-    out = CodeResult(files={})
-    CodeAgent(llm).entrypoint(design, out, "Add the formatted_total key",
-                              current={"app/main.py": "# current main with _page_json\n",
-                                       "requirements.txt": "fastapi\nuvicorn\n"})
-    assert out.files == {"app/main.py": "# fixed main\n"}, "requirements.txt is kept when no dependency is given"
-    prompt = llm._transport.sent[0][1]["content"]
-    assert "# current main with _page_json" in prompt and "keep everything else" in prompt
 
 
 @pytest.mark.req("ENV-30", "ENV-31")
@@ -507,3 +468,15 @@ def test_a_service_gets_its_collaborators_from_the_class_diagram(design, tmp_pat
              "r = KittyRepository()\nprint(KittyService(r).kitty_repository is r, KittyService().audit)\n")
     r = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, capture_output=True, text=True)
     assert r.stdout.splitlines() == ["KittyService KittyRepository", "True None"], r.stderr
+
+
+def _files(files: dict) -> dict:
+    return {"kind": "cli", "run": "python -m app.main", "files": [{"path": p, "content": c} for p, c in files.items()]}
+
+
+def changed_file(tmp_path, model, path, answer, current):
+    """One change call whose answer is the one file `answer`; returns that file after the merge and the warnings."""
+    llm, _ = scripted_llm(tmp_path, {})
+    llm._transport = Answer(_files({path: answer}))
+    out = CodeAgent(llm).change(model, {**PythonAdapter().scaffold(model), path: current}, "fix it")
+    return out.files[path], out.warnings

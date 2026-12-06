@@ -5,7 +5,6 @@ import re
 
 import pytest
 
-from env.agents.design import VIEWS, DesignAgent
 from env.agents.requirements import RequirementsAgent, RequirementsDraft
 from env.artefacts.store import ArtefactStore
 from env.render import diagrams, render, to_svg

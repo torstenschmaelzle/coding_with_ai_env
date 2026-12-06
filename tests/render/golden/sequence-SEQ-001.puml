@@ -3,7 +3,10 @@
 skinparam shadowing false
 skinparam hyperlinkColor #1d1d1b
 skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
 skinparam roundCorner 6
+skinparam ArrowColor #555555
+skinparam BackgroundColor #FFFFFF
 title Book room — SEQ-001
 autoactivate off
 hide footbox

@@ -156,7 +156,16 @@ class CodeAgent:
         """A change of the existing app (a ticket, a review comment, a changed design): one call with the current
         files; only the files it returns change. `current`: the app's files as they are (paths under 03-code/)."""
         base = self.adapter.scaffold(model)
-        out = CodeResult(files=dict(current))
+        current, restructured = dict(current), []
+        owner = {self.adapter.module_of(model, cid): cid for cid in model.classes}
+        for rel, cid in owner.items():  # the design's structure is applied by code, not left to the model:
+            if rel in current:  # new fields, changed signatures, moved methods; bodies and helpers stay
+                merged, _ = merge_class_file(self.adapter, model, cid, base[rel], current[rel], complete=False,
+                                             constructor=self._constructor)
+                if merged != current[rel]:
+                    current[rel] = merged
+                    restructured.append(rel)
+        out = CodeResult(files=dict(current), changed=restructured)
         shown = {p: c for p, c in current.items() if p.endswith((".py", ".html", ".css", ".js"))}
         note = CHANGE + "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(shown.items())) \
             + "\n\n--- the request ---\n" + request

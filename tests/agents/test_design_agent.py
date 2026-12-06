@@ -1,8 +1,7 @@
 import pytest
 
-from env.agents.design import VIEWS, DesignAgent, context
+from env.agents.design import context
 from env.agents.requirements import RequirementsAgent
-from env.artefacts.ops import apply_patch
 from env.artefacts.store import ArtefactStore
 from tests.fakes import DRAFT, scripted_llm
 from tests.fakes_design import ALL, build_design

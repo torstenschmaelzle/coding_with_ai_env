@@ -28,10 +28,16 @@ needs outside feedback (Huang et al. 2024).
    the read-only env-tools stay available to outside clients through `env mcp` (ADR 0019).
    - DesignAgent: the whole design in one call; every change to it is the whole design again, IDs kept by name.
    - DesignCritic: one review. A new design is reviewed whole once; every later round reviews only what a change
-     touched (and what shares a diagram with it), a finding outside that scope is dropped, a round with nothing
+     touched and its direct neighbours (associated classes, the sequences and state machines it appears in), a
+     finding outside that scope is dropped, a round with nothing
      found ends refinement, at most 3 rounds. P3 runs for EVERY ticket that changed the design, whatever its kind.
    - CodeAgent: the whole app in one call; every change of it (a ticket, a review comment, a changed design, a
-     drift repair) is one call with the current files. Designed modules are merged into their skeleton.
+     drift repair) is one call with the current files. Designed modules are merged into their skeleton. Before a
+     change, the system itself puts each current class file into the CURRENT design's skeleton (new fields, changed
+     signatures, methods moved or removed by the design); the call then sees code already in the design's shape.
+   - A whole-design revision (a diagram change, a rebuild) leaves nothing in the design suspect — the one call
+     already reconsidered every view; only code files and test modules are marked. A change that reached other
+     views is one design ticket (reviewable, revertable), also when asked for in P2.
    - TestAgent: every test in one call, at most 3 per requirement (one through the web app); after a change the
      affected requirements' tests in one call; the regression test of a bug.
    - RepairAgent: one call per round with every failure, the whole code and the whole tests.

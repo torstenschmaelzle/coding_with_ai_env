@@ -6,7 +6,6 @@ from env.adapters.base import LanguageAdapter
 from env.adapters.python import PythonAdapter
 from env.artefacts.model import ProjectModel
 from env.consistency.drift import check_code
-from tests.fakes import scripted_llm
 
 MODEL = ProjectModel.model_validate({"meta": {"name": "x"}, "classes": {"CLS-001": {
     "id": "CLS-001", "name": "Booking", "stereotype": "entity", "operations": [

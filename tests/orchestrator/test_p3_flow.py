@@ -9,7 +9,7 @@ import pytest
 from env.artefacts.store import ArtefactStore
 from env.orchestrator.runner import RunManager
 from tests.fakes import DRAFT, NO_QUESTIONS, scripted_llm
-from tests.fakes_design import ALL, CLASSES
+from tests.fakes_design import ALL, FULL
 from tests.orchestrator.test_p1_flow import to_gate
 from tests.orchestrator.test_p2_flow import approve_design
 
@@ -20,12 +20,11 @@ UNCOVERED = {"kind": "uncovered_requirement", "view": "use_cases", "elements": [
              "why": "REQ-003 (fast) is realised by no element", "suggestion": "Note the response time on Book room"}
 FINDINGS, NONE = {"findings": [GOD_CLASS, UNCOVERED]}, {"findings": []}
 
-WITH_CANCEL = copy.deepcopy(CLASSES)
-WITH_CANCEL["classes"][2]["operations"].append(
+WITH_CANCEL = copy.deepcopy(FULL)
+WITH_CANCEL["classes"]["classes"][2]["operations"].append(
     {"name": "cancel_booking", "params": [{"name": "booking", "type": "Booking"}], "returns": {"type": "bool"},
      "rule_ids": ["BR-001"]})
-ASSESS = {"views": [{"view": "classes", "request": "add cancel_booking to BookingService"}],
-          "reason": "the critique asks for an operation on BookingService"}
+APPLY = {"design.all": [FULL, WITH_CANCEL]}  # the first design, then the one call that applies the findings
 
 
 def at_p3(tmp_path, script, phases=("P1", "P2", "P3")):
@@ -62,18 +61,22 @@ def test_approving_p3_ends_the_refinement(tmp_path):
 
 @pytest.mark.req("ENV-22", "ENV-23", "ENV-06")
 def test_a_ticked_finding_becomes_a_design_change_reviewed_in_p2_then_p3_again(tmp_path):
-    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
-                                       "design.classes": [CLASSES, WITH_CANCEL]})
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], **APPLY})
     root = view.values["project_root"]
     ids_before = set(ArtefactStore(root).load().classes)
     m.resume(run, {"action": "apply", "items": ["F1"], "feedback": "keep it small"})
     v = to_gate(m, run, "P2")
     assert any(i["status"] != "approved" for i in v.gate["items"]), "the changed diagram is reviewed again"
-    asked = next(c for c in t.calls if c["prompt"] == "design.assess")["messages"][1]["content"]
-    assert "cancel_booking" in asked and "keep it small" in asked and "REQ-003" not in asked, "only F1 was ticked"
+    asked = [c for c in t.calls if c["prompt"] == "design.all"][-1]["messages"][1]["content"]
+    request = asked.split("Change request / findings to handle", 1)[1]
+    assert "cancel_booking" in request and "keep it small" in request and "REQ-003" not in request, "only F1"
     approve_design(m, run, stop_at_p3=True)
-    v = to_gate(m, run, "P3")
-    assert v.gate["round"] == 2 and v.gate["findings"] == []
+    m.wait(run)
+    v = m.view(run)
+    critiques = [c["messages"][1]["content"] for c in t.calls if c["prompt"] == "design.critique"]
+    assert len(critiques) == 2 and "ONLY these elements changed" in critiques[1], "round 2 reviews the change"
+    assert "CLS-003" in critiques[1].split("Scope:", 1)[1].split("\n", 1)[0]
+    assert v.status == "done", "round 2 found nothing: refinement ends without another gate (ADR 0035)"
     model = ArtefactStore(root).load()
     assert ids_before <= set(model.classes), "every class keeps its ID"
     assert any(o.name == "cancel_booking" for o in model.classes["CLS-003"].operations)
@@ -122,8 +125,7 @@ def test_a_headless_run_passes_p3_by_approving(tmp_path):
 
 @pytest.mark.req("ENV-05", "ENV-23")
 def test_a_finding_that_changes_nothing_returns_to_p3_with_a_notice(tmp_path):
-    m, run, _, view = at_p3(tmp_path, {"design.critique": [FINDINGS], "design.assess": [ASSESS],
-                                       "design.classes": [CLASSES, CLASSES]})  # the revision returns the same view
+    m, run, _, view = at_p3(tmp_path, {"design.critique": [FINDINGS], "design.all": [FULL]})  # the same design
     m.resume(run, {"action": "apply", "items": ["F1"]})
     v = to_gate(m, run, "P3")
     assert "changed nothing" in v.gate["notice"] and v.gate["round"] == 1
@@ -133,18 +135,17 @@ def test_a_finding_that_changes_nothing_returns_to_p3_with_a_notice(tmp_path):
 
 @pytest.mark.req("ENV-05", "ENV-23")
 def test_every_call_of_a_run_is_booked_to_it_and_a_finding_to_its_ticket(tmp_path):
-    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
-                                       "design.classes": [CLASSES, WITH_CANCEL]})
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], **APPLY})
     m.resume(run, {"action": "apply", "items": ["F1"]})
     to_gate(m, run, "P2")
     approve_design(m, run, stop_at_p3=True)
-    to_gate(m, run, "P3")
+    m.wait(run)
     u = m.llm.ledger.run_usage(run)
     assert u["total"]["calls"] == len(t.calls), "no call of the run is missing (sequences run in a pool)"
     assert {"P1", "P2", "P3"} <= set(u["phases"])
     cid = next(iter(ArtefactStore(view.values["project_root"]).load().changes))
     assert list(u["tickets"]) == [cid]
-    assert u["tickets"][cid]["calls"] >= 2, "the change-set assessment and the class revision fix the ticket"
+    assert u["tickets"][cid]["calls"] >= 2, "the one design call and the scoped critique belong to the ticket"
 
 
 NEW_ELSEWHERE = {"kind": "naming", "view": "classes", "elements": ["CLS-001"], "requirements": [],
@@ -152,31 +153,33 @@ NEW_ELSEWHERE = {"kind": "naming", "view": "classes", "elements": ["CLS-001"], "
 
 
 @pytest.mark.req("ENV-23", "NFR-06")
-def test_after_applying_the_next_round_only_verifies_what_was_applied(tmp_path):
-    """2026-12-05: a critic asked again finds something new every time. Round 2 gets the applied findings and
-    the elements they changed, and a new finding about anything else is left out by code."""
+def test_after_applying_the_next_round_only_reviews_what_changed(tmp_path):
+    """2026-12-05: a critic asked again finds something new every time. A later round reviews only what the
+    applied findings changed and its direct neighbours; a finding about anything else is left out by code."""
     still_open = {**GOD_CLASS, "why": "cancel_booking still missing on BookingService"}
-    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, {"findings": [still_open, NEW_ELSEWHERE]}],
-                                       "design.assess": [ASSESS], "design.classes": [CLASSES, WITH_CANCEL]})
+    elsewhere = {**NEW_ELSEWHERE, "elements": ["ENM-001"], "why": "BookingStatus is a vague name"}
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, {"findings": [still_open, elsewhere]}], **APPLY})
     m.resume(run, {"action": "apply", "items": ["F1"]})
     to_gate(m, run, "P2")
     approve_design(m, run, stop_at_p3=True)
     v = to_gate(m, run, "P3")
-    asked = [c for c in t.calls if c["prompt"] == "design.critique"][1]["messages"][1]["content"]
-    assert "Findings applied in the last round" in asked and "cancel_booking" in asked
-    assert "first round" not in asked.split("Findings applied in the last round")[1]
+    assert v.gate["round"] == 2 and v.gate["max_rounds"] == 3
     assert [f["why"] for f in v.gate["findings"] if f["source"] == "critic"] == [still_open["why"]], \
-        "the naming finding about another class is not part of verifying"
+        "the finding about an element the change did not touch is not part of the round"
 
 
 @pytest.mark.req("ENV-23", "NFR-06")
 def test_the_refinement_ends_after_three_rounds(tmp_path):
     rounds = [FINDINGS, FINDINGS, FINDINGS]
-    m, run, t, view = at_p3(tmp_path, {"design.critique": rounds, "design.assess": [ASSESS] * 3,
-                                       "design.classes": [CLASSES, WITH_CANCEL, CLASSES, WITH_CANCEL]})
+    m, run, t, view = at_p3(tmp_path, {"design.critique": rounds, "design.all": [FULL, WITH_CANCEL, FULL, WITH_CANCEL]})
     for _ in range(2):
         m.resume(run, {"action": "apply", "items": ["F1"]})
         to_gate(m, run, "P2")
         approve_design(m, run, stop_at_p3=True)
         v = to_gate(m, run, "P3")
-    assert v.gate["round"] == 3 and "apply" not in v.gate["options"] and "approve" in v.gate["options"]
+    assert v.gate["round"] == 3
+    m.resume(run, {"action": "apply", "items": ["F1"]})
+    to_gate(m, run, "P2")
+    approve_design(m, run, stop_at_p3=True)
+    m.wait(run)
+    assert len([c for c in t.calls if c["prompt"] == "design.critique"]) == 3, "no fourth round"

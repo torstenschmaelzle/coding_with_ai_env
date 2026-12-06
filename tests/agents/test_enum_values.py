@@ -5,7 +5,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from env.adapters.python import PythonAdapter, enum_member
+from env.adapters.python import PythonAdapter
 
 
 @pytest.mark.req("ENV-31")

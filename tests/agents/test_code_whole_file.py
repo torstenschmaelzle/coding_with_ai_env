@@ -13,7 +13,6 @@ from env.agents.code import CodeAgent
 from env.consistency.drift import detect_drift
 from env.llm.transport import Completion
 from tests.fakes import scripted_llm
-from tests.fakes_code import ENTRY
 from tests.render.test_views import design  # noqa: F401  (fixture)
 
 BOOKING_FILE = '''"""Booking."""
@@ -88,20 +87,22 @@ class BookingService:
 
 
 class Files:
-    """Answers the class prompt with whole files; `service` is a list of answers given in turn."""
+    """Answers the whole-app prompt (ADR 0035); `service` is a list of BookingService files given in turn."""
 
     def __init__(self, service, booking=BOOKING_FILE):
         self.service, self.booking, self.calls = list(service), booking, []
 
     def complete(self, model, messages, temperature, json_mode, reasoning=None):
-        system, user = messages[0]["content"], messages[1]["content"]
+        user = messages[1]["content"]
         self.calls.append(user)
-        if "[prompt:code.entrypoint]" in system:
-            return Completion(json.dumps(ENTRY), 10, 10)
-        if "class BookingService" in user:
-            text = self.service.pop(0) if len(self.service) > 1 else self.service[0]
-            return Completion(json.dumps({"source": text, "notes": ""}), 10, 10)
-        return Completion(json.dumps({"source": self.booking, "notes": ""}), 10, 10)
+        text = self.service.pop(0) if len(self.service) > 1 else self.service[0]
+        files = [{"path": "app/booking_service.py", "content": text}]
+        if "CHANGE" not in user:
+            files += [{"path": "app/booking.py", "content": self.booking}, {"path": "app/main.py", "content": MAIN}]
+        return Completion(json.dumps({"kind": "cli", "run": "python -m app.main", "files": files}), 10, 10)
+
+
+MAIN = "# trace: CMP-001\nimport argparse\n\n\ndef main():\n    argparse.ArgumentParser().parse_args()\n"
 
 
 def generate(design, tmp_path, transport):
@@ -135,7 +136,7 @@ def test_a_whole_file_keeps_its_bodies_helpers_and_imports_and_the_design_struct
 def test_a_file_that_leaves_the_design_is_sent_back_once_with_every_problem(design, tmp_path):
     t = Files([SERVICE_BAD, SERVICE_FILE])
     out = generate(design, tmp_path, t)
-    retry = [u for u in t.calls if "class BookingService" in u][1]
+    retry = t.calls[1]
     for problem in ("fly_to_moon", "helper", "requests", "list_bookings", "begin"):
         assert problem in retry, problem
     assert "def _check_length" in out.files["app/booking_service.py"], "the corrected file is used"
@@ -148,7 +149,9 @@ def test_what_is_still_outside_the_design_after_the_retry_is_dropped_and_said(de
     check(design, out.files, tmp_path / "code")
     service, w = out.files["app/booking_service.py"], " | ".join(out.warnings)
     assert "fly_to_moon" not in service and "def helper" not in service and "import requests" not in service
-    assert "fly_to_moon" in w and "requests" in w and "list_bookings" in w
+    assert "requests" in w, "a forbidden import is dropped and said"
+    gaps = " | ".join(out.design_gaps)
+    assert "fly_to_moon" in gaps and "signature" in gaps, "what needs the design goes upstream (ADR 0035)"
     assert "# trace: OP-002" in service and "def book(self, room: Room, start: datetime" in service, \
         "a renamed parameter never changes the designed signature"
 
@@ -169,9 +172,9 @@ def test_a_change_as_a_whole_file_keeps_the_methods_it_leaves_alone(design, tmp_
     changed = current.replace("return ['working list']", "return ['fixed list']")
     llm, _ = scripted_llm(tmp_path, {})
     llm._transport = Files([changed])
-    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
-    source, warnings, _ = CodeAgent(llm).change_class(design, cid, current, "Fix list_bookings")
-    assert "return ['fixed list']" in source and "return 'working book'" in source and not warnings
+    out = CodeAgent(llm).change(design, {**a.scaffold(design), "app/booking_service.py": current}, "Fix list_bookings")
+    source = out.files["app/booking_service.py"]
+    assert "return ['fixed list']" in source and "return 'working book'" in source and not out.warnings
 
 
 @pytest.mark.req("ENV-31", "ENV-41")

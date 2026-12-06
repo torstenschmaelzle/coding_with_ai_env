@@ -1116,8 +1116,11 @@ def build_p1_graph(deps: Deps, checkpointer):
                                             applied.changes, item["title"])
         log.log("orchestrator", phase, f"{target} changed ({len(applied.changes)} change(s)); going back to {phase}",
                 kind="item_changed")
-        if design_upd.get("ticket"):  # the change set re-checked every view: only code and tests can still be suspect
+        if design_upd.get("ticket"):
             notes = design_upd.pop("review_notes", notes)
+        if target not in model.requirements:
+            # the one call revised the whole design: within it nothing is left to re-check (a second call only
+            # repeated the first — ADR 0035); the closure still reaches the code files and test modules
             exclude = {x for i in p2_items(store.load(), state.get("design_generated") or []) for x in i["ids"]}
         upd = _propagate({**state, **design_upd, "review_notes": notes, "phase": phase}, store, _changed_ids(applied),
                          f"change request on {target}", exclude)
@@ -1152,7 +1155,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     def design(state: EnvState) -> EnvState:
         """The whole design in one call (ADR 0033), reviewed in one gate; after a change upstream, ONE call re-checks
         the suspect diagrams. "Redesign everything" drops the P2 draft and designs again."""
-        log, store = deps.events(state["run_id"]), ArtefactStore(state["project_root"])
+        store = ArtefactStore(state["project_root"])
         generated, views = list(state.get("design_generated") or []), list(state.get("design_views") or [])
         if state.get("design_restart") or not generated:
             store.reset()  # back to the last commit (P1): no stacked drafts
@@ -1352,11 +1355,16 @@ def build_p1_graph(deps: Deps, checkpointer):
             notes[key] = how if done.changes else "re-checked: nothing needed to change"
             if done.changes:
                 _save_snapshot(state, key, before)
-                propagated = {**propagated, **_propagate({**state, **propagated, "review_notes": notes}, store,
-                                                         {c.id for c in done.changes if c.kind != "trace"},
-                                                         f"change to {item['title']}",
-                                                         {x for i in items.values() for x in i["ids"]})}
-                notes = propagated.get("review_notes", notes)
+                # a change that reached other views is one reviewable, revertable design ticket (ADR 0017)
+                cs = _record_change_set({**state, **propagated, "review_notes": notes}, store, item["view"], request,
+                                        list(done.changes), item["title"], "", [])
+                if not cs:  # it stayed inside its own diagram: only code and tests can depend on it
+                    cs = _propagate({**state, **propagated, "review_notes": notes}, store,
+                                    {c.id for c in done.changes if c.kind != "trace"}, f"change to {item['title']}",
+                                    {x for i in items.values() for x in i["ids"]})
+                propagated = {**propagated, **cs}
+                notes = propagated.pop("review_notes", notes)
+                conflicts = propagated.pop("design_conflicts", conflicts)
             return {**propagated, "review_notes": notes, "review_action": None, "design_conflicts": conflicts,
                     "design_next": "gate", "outcome": ""}
         else:
@@ -2233,8 +2241,10 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("developer", "P7", f"Drift: the design follows the code — {cid} ({len(drift)} difference(s))",
                     kind="ticket_opened")
             return {"review_action": None, "ticket": cid, "p7_next": "design_ticket"}
+        files = sorted({d["file"] for d in drift if d.get("file")})
         cid = tickets.open_ticket(store, "code", "Bring the code in line with the design (drift found in P7):\n"
-                                  + "\n".join(f"- {d['message']}" for d in drift))
+                                  + "\n".join(f"- {d['message']}" for d in drift),
+                                  target=files[0] if len(files) == 1 else None)
         log.log("developer", "P7", f"Drift: the code follows the design — {cid} ({len(drift)} difference(s))",
                 kind="ticket_opened")
         done = _work_code_ticket(state, store, cid, store.load().changes[cid], "P7")
@@ -2441,18 +2451,18 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def _record_change_set(state, store, view, request, origin_changes, label, reason, revised) -> dict:
         log, generated = deps.events(state["run_id"]), state.get("design_generated") or []
-        marks = {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
-                 for c in origin_changes if c.kind != "trace"}
+        marks: dict[str, str] = {}
+        for c in origin_changes:  # a class added by one view and placed by a later one stays "new"
+            if c.kind != "trace" and marks.get(c.id) not in ("new", "removed"):
+                marks[c.id] = {"add": "new", "remove": "removed"}.get(c.op, "changed")
         placed: dict[str, str] = {}
-        for _, applied in revised:  # a later view updating a new element (its component) keeps it "new"
-            for c in applied.changes:
-                if c.kind != "trace" and marks.get(c.id) not in ("new", "removed"):
-                    marks[c.id] = {"add": "new", "remove": "removed"}.get(c.op, "changed")
-                moved = {(x or {}).get("component") for x in (c.before, c.after)} if c.kind == "design_class" else set()
-                for k in moved - {None} if len(moved) > 1 else ():  # a class placed in a component: the component
-                    placed.setdefault(k, "changed")  # diagram changed, but not the component's other classes
+        for c in [*origin_changes, *(x for _, applied in revised for x in applied.changes)]:
+            moved = {(x or {}).get("component") for x in (c.before, c.after)} if c.kind == "design_class" else set()
+            for k in moved - {None} if len(moved) > 1 else ():  # a class placed in a component: the component
+                placed.setdefault(k, "changed")  # diagram changed, but not the component's other classes
         upd: dict = {}
-        if not revised and not state.get("ticket"):
+        reached = {i["view"] for i in p2_items(store.load(), generated) if set(i["ids"]) & (set(marks) | set(placed))}
+        if not state.get("ticket") and reached <= {view}:
             return upd  # a change that stays inside its own view: no change set to record
         cid = state.get("ticket") or tickets.open_ticket(store, "design", request, target=view, source="developer")
         if not state.get("ticket"):
@@ -2483,8 +2493,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         return "code" if deps.code else "end"
 
     def _design_scope(store: ArtefactStore, generated: list[str], cid: str | None) -> list[str]:
-        """The design elements a ticket changed, and the elements that share a diagram with them: what a P3 round
-        after a change reviews. Empty: the ticket did not change the design."""
+        """The design elements a ticket changed and their direct neighbours: what a P3 round after a change
+        reviews. Empty: the ticket did not change the design."""
         model = store.load()
         t = model.changes.get(cid or "")
         if t is None:
@@ -2494,7 +2504,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         changed = {x for x in t.marks if x in design_ids}
         if not changed:
             return []
-        return sorted(changed | {x for i in items if set(i["ids"]) & changed for x in i["ids"]})
+        # neighbours: the classes a changed class is associated with, and the elements of the small diagrams
+        # (sequences, state machines) it appears in — the overview diagrams hold everything and would scope nothing
+        near = {e for a in model.associations.values() if {a.source, a.target} & changed for e in (a.source, a.target)}
+        near |= {x for i in items if i["key"].startswith(("sequence:", "state:")) and set(i["ids"]) & changed
+                 for x in i["ids"]}
+        return sorted(changed | near)
 
     def critique(state: EnvState) -> EnvState:
         """P3, ADR 0020 / ADR 0035: the DesignCritic reviews the design whenever it changed — whatever kind of ticket
@@ -2587,7 +2602,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         keys = ", ".join(f["key"] for f in picked)
         request = request_for(picked)
         log.log("developer", "P3", f"Apply {len(picked)} finding(s): {keys}", kind="review")
-        store, generated = ArtefactStore(state["project_root"]), state.get("design_generated") or []
+        store = ArtefactStore(state["project_root"])
         own = not state.get("ticket")  # during a ticket the findings are part of it; otherwise P3 records its own
         cid = state.get("ticket") or tickets.open_ticket(store, "design", request, source="developer")
         tickets.set_state(store, cid, "fixing", f"P3 round {state.get('p3_round') or 1}: findings {keys}")
@@ -2660,7 +2675,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {}
         tickets.add_marks(store, cid, {c.id: {"add": "new", "remove": "removed"}.get(c.op, "changed")
                                        for c in done.changes if c.kind != "trace"})
-        return _propagate(state, store, {c.id for c in done.changes if c.kind != "trace"}, f"{cid} rebuild")
+        design_ids = {x for i in p2_items(store.load(), state.get("design_generated") or []) for x in i["ids"]}
+        return _propagate(state, store, {c.id for c in done.changes if c.kind != "trace"}, f"{cid} rebuild",
+                          design_ids)  # the rebuild was the whole design: only code and tests are left suspect
 
     # ------------------------------------------------------------------ P7 bugs: reproduce first (ADR 0015)
     def _requirement_of(model, t) -> str | None:
@@ -2732,7 +2749,7 @@ def build_p1_graph(deps: Deps, checkpointer):
     def _agent_bug_fix(state: EnvState, store: ArtefactStore, cid: str, t, tid: str, rnd: int, before: dict) -> EnvState:
         """A reproduced bug fixed by the RepairAgent (ADR 0028): it sees the failing regression test and every file,
         changes the code and runs the tests itself; the regression test itself stays as written."""
-        log, root, model = deps.events(state["run_id"]), Path(state["project_root"]), store.load()
+        log, root = deps.events(state["run_id"]), Path(state["project_root"])
         reg = next((rel for x, rel in test_ids_in_files(root).items() if x == tid), None)
         save_before_repair(root)
         group = {"key": cid, "rid": None, "tests": [tid], "count": 1, "regression": True,

@@ -53,7 +53,7 @@ def test_a_requirement_change_from_the_test_gate_goes_back_and_forward_again(tmp
     rechecked = [i for i in view.gate["items"] if i["note"].startswith("re-checked")]
     assert rechecked and all("still fits" in i["note"] for i in rechecked), "the agent re-checked each suspect"
     asked_again = {c["prompt"].split(".")[1] for c in t.calls[calls_before:] if c["prompt"].startswith("design.")}
-    assert asked_again == {i["view"] for i in rechecked}, "exactly the suspect views were asked again"
+    assert asked_again == {"all"}, "the suspect views are re-checked in ONE call over the whole design (ADR 0035)"
     approve_design(m, run)
 
     view = to_gate(m, run, "P4")
@@ -69,10 +69,10 @@ def test_a_requirement_change_from_the_test_gate_goes_back_and_forward_again(tmp
 @pytest.mark.req("ENV-60", "ENV-62", "C2")
 def test_a_design_change_from_the_code_gate_regenerates_only_affected_files(tmp_path):
     import copy
-    from tests.fakes_design import CLASSES
-    revised = copy.deepcopy(CLASSES)
-    revised["classes"][0]["attributes"].append({"name": "floor", "type": "int"})  # Room gets a floor
-    m, run, t = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"), **{"design.classes": [CLASSES, revised]})
+    from tests.fakes_design import FULL
+    revised = copy.deepcopy(FULL)
+    revised["classes"]["classes"][0]["attributes"].append({"name": "floor", "type": "int"})  # Room gets a floor
+    m, run, t = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"), **{"design.all": [FULL, revised]})
     view = to_gate(m, run, "P4")
     root = Path(view.values["project_root"]) / "03-code"
     for i in view.gate["items"][:-1]:  # everything approved except the last file
@@ -101,10 +101,10 @@ def test_a_regenerated_class_keeps_what_a_repair_added(tmp_path):
     """ADR 0028, live run 2026-12-05: CR-001 regenerated the crossword's classes from the bare design skeleton and
     lost the constructors the RepairAgent had added; the next repair had to add them again."""
     import copy
-    from tests.fakes_design import CLASSES
-    revised = copy.deepcopy(CLASSES)
-    revised["classes"][0]["attributes"].append({"name": "floor", "type": "int"})
-    m, run, t = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"), **{"design.classes": [CLASSES, revised]})
+    from tests.fakes_design import FULL
+    revised = copy.deepcopy(FULL)
+    revised["classes"]["classes"][0]["attributes"].append({"name": "floor", "type": "int"})
+    m, run, t = at(tmp_path, ("P1", "P2"), phases=("P1", "P2", "P4"), **{"design.all": [FULL, revised]})
     view = to_gate(m, run, "P4")
     root = Path(view.values["project_root"]) / "03-code"
     for i in view.gate["items"][:-1]:  # the run stays at the P4 gate
@@ -121,5 +121,7 @@ def test_a_regenerated_class_keeps_what_a_repair_added(tmp_path):
     assert "floor" in room.read_text(), "the design change is in the code"
     assert "_room_helper" in room.read_text() and "_repaired_helper" in service.read_text(), \
         "what the repair added survives the regeneration"
-    regen = [c["messages"][1]["content"] for c in t.calls if c["prompt"] == "code.all"][-1]
-    assert "This is a CHANGE of existing code" in regen and "The design of this class changed" in regen
+    regen = next(c["messages"][1]["content"] for c in t.calls
+                 if c["prompt"] == "code.all" and "The design changed" in c["messages"][1]["content"])
+    assert "This is a CHANGE of the existing app" in regen
+    assert "floor: int  # trace:" in regen, "the agent sees the file already in the new design's structure"

@@ -27,9 +27,10 @@ def _members(c: DesignClass) -> list[str]:
         mods = "{abstract} " if o.abstract else ""
         prop = " {static}" if o.static else ""
         params = ", ".join(f"{p.name} : {type_label(p.type)}" for p in o.params)
-        route = f"  [{o.route}]" if o.route else ""  # the designed web API (ADR 0032)
         lines.append(f"  {{method}} {mods}{o.visibility} "
-                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns)}{prop}{route}')}")
+                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns)}{prop}')}")
+        if o.route:  # the designed web API (ADR 0032), on its own line: inline it made controllers very wide
+            lines.append(f"  {{method}} <color:#5A6B82><plain>  → {text(o.route)}</plain></color>")
     return lines
 
 
@@ -48,7 +49,11 @@ def _relation(aid: str, a: Association) -> str:
 
 
 def render_classes(model: ProjectModel, highlight_ids=frozenset()) -> str:
-    body = ["hide empty members"]
+    # readable at a glance: no "C"/"E" circles, white boxes with a tinted name row
+    # (classAttributeIconSize 0 would show + - as text, but then PlantUML garbles the route lines)
+    body = ["hide empty members", "hide circle",
+            "skinparam class {", "  BackgroundColor #FFFFFF", "  BorderColor #7A869A", "  HeaderBackgroundColor #E8EEF6",
+            "  FontStyle bold", "}", "skinparam nodesep 40", "skinparam ranksep 50"]
     for eid, e in sorted(model.enums.items()):
         body.append(f'enum "{text(e.name)}" as {alias(eid)} [[#{eid}]]{color(eid, highlight_ids)} {{')
         body += [f"  {text(lit)}" for lit in e.literals]

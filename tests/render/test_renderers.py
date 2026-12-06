@@ -109,3 +109,22 @@ def test_svg_cache_avoids_rerendering(booking_model, tmp_path):
 def test_broken_plantuml_raises_render_error(tmp_path):
     with pytest.raises(RenderError, match="line"):
         to_svg("@startuml\nclass {{{ \n@enduml\n", cache_dir=tmp_path)
+
+
+@pytest.mark.req("ENV-20", "ENV-50")
+def test_the_deployment_draws_only_paths_between_nodes_and_the_manifests_inside_the_artifact():
+    """Room booking 2026-12-06: links between components (CMP_001 -- CMP_002) were drawn in the deployment as loose
+    circles whose labels lay on the container's border, and the manifests note beside the artifact overlapped it."""
+    from env.artefacts.model import CommPath, Component, DeployArtifact, Node, ProjectModel
+    from env.render.plantuml.deployment import render_deployment
+    m = ProjectModel.empty("rb")
+    m.nodes["NOD-001"] = Node(id="NOD-001", name="Browser", kind="device")
+    m.nodes["NOD-002"] = Node(id="NOD-002", name="App", kind="container")
+    m.components["CMP-001"] = Component(id="CMP-001", name="Web API")
+    m.components["CMP-002"] = Component(id="CMP-002", name="Core")
+    m.artifacts["ART-001"] = DeployArtifact(id="ART-001", name="app image", node="NOD-002", manifests=["CMP-001", "CMP-002"])
+    m.comm_paths["CPA-001"] = CommPath(id="CPA-001", name="http", a="NOD-001", b="NOD-002", protocol="HTTP", port=8000)
+    m.comm_paths["CPA-002"] = CommPath(id="CPA-002", name="call", a="CMP-001", b="CMP-002", protocol="in-process")
+    puml = render_deployment(m)
+    assert "NOD_001 -- NOD_002 : HTTP :8000" in puml and "CMP_001" not in puml and "note" not in puml
+    assert "manifests: Web API, Core" in puml.split('artifact "', 1)[1].split('" as ART_001', 1)[0]
