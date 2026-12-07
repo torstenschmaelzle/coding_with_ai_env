@@ -67,12 +67,16 @@ def p3_outcomes(findings: list[dict], model, rnd: int) -> list[dict]:
     """Each P3 finding with what became of it: the ticket that applied it (its history says "P3 round N: findings
     F1, F3"), or left as it was. Run 13 listed eight applied findings as if they were still open."""
     applied: dict[str, str] = {}
-    for t in model.changes.values():
+    # newest ticket first: finding numbers restart per P3 pass and the rounds shown are the latest pass (room
+    # booking film: CR-003's own findings were shown as "applied in CR-001")
+    for t in reversed(list(model.changes.values())):
         for h in t.history:
             m = re.match(r"P3 round (\d+): findings (.+)", h.note or "")
             if m and int(m.group(1)) == (rnd or 1):
                 for key in re.findall(r"F\d+", m.group(2)):
                     applied.setdefault(key, t.id)
+        if applied:
+            break  # only the newest ticket's pass: an older pass's F3 is a different finding
     return [{**f, "applied": applied.get(f["key"])} for f in findings]
 
 

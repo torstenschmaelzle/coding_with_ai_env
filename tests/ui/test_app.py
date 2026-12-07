@@ -703,6 +703,12 @@ def test_a_browsed_p3_shows_which_findings_were_applied_and_by_which_ticket():
         TicketEvent(ts="t", state="fixing", note="P3 round 1: findings F1, F3")])
     out = p3_outcomes([{"key": "F1"}, {"key": "F2"}, {"key": "F3"}], m, 1)
     assert [f["applied"] for f in out] == ["CR-001", None, "CR-001"]
+    # room booking film: CR-003's own round 1 was shown as "applied in CR-001" — the numbering restarts per ticket
+    # and the shown rounds are the latest P3 pass, so the latest ticket that applied that round is the one
+    m.changes["CR-003"] = ChangeRequest(id="CR-003", name="Req", text="capacity", kind="requirement", history=[
+        TicketEvent(ts="t", state="fixing", note="P3 round 1: findings F1, F2")])
+    out = p3_outcomes([{"key": "F1"}, {"key": "F2"}, {"key": "F3"}], m, 1)
+    assert [f["applied"] for f in out] == ["CR-003", "CR-003", None]
 
 
 @pytest.mark.req("ENV-06")
