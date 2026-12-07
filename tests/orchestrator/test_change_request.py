@@ -125,3 +125,15 @@ def test_a_regenerated_class_keeps_what_a_repair_added(tmp_path):
                  if c["prompt"] == "code.all" and "The design changed" in c["messages"][1]["content"])
     assert "This is a CHANGE of the existing app" in regen
     assert "floor: int  # trace:" in regen, "the agent sees the file already in the new design's structure"
+
+
+@pytest.mark.req("ENV-60", "ENV-62")
+def test_only_tests_whose_requirement_changed_are_rewritten():
+    """Room booking film, CR-004: one changed requirement rewrote all 22 test modules (18 minutes), because the
+    design rounds touched the use cases every test traces to. Those tests run again instead."""
+    from env.orchestrator.graph import requirement_changed
+    assert requirement_changed("suspect: REQ-005 changed (CR-004)")
+    assert requirement_changed("suspect: AC-012 changed (CR-004)")
+    assert not requirement_changed("suspect: UC-003 changed (CR-004)")
+    assert not requirement_changed("suspect: SEQ-002 changed (CR-004 (P3 F1, F2))")
+    assert requirement_changed("suspect: uses Room, which changed (CR-004)"), "a class it calls changed"

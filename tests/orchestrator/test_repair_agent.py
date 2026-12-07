@@ -202,3 +202,23 @@ def test_a_regression_test_the_agent_calls_wrong_is_corrected_once_then_the_bug_
     reg = (root / "04-tests/regression/test_cr_001.py").read_text()
     assert "pytest.raises(ValueError)" in reg and "assert svc is None" not in reg
     assert "minutes=30" not in (root / SERVICE).read_text(), "then fixed"
+
+
+def test_a_regression_test_the_agent_edits_with_a_reason_goes_to_the_test_agent(tmp_path):
+    """Room booking film, CR-002: the RepairAgent changed the regression test's too-short password and said why; the
+    change was put back and its reason lost, so two right fixes failed. An edit of the regression test, when the
+    test still fails, counts as "this test is wrong": the TestAgent corrects it with that reason, then the fix goes on."""
+    from env.artefacts.store import ArtefactStore
+    from tests.orchestrator.test_tickets import REPRODUCE_3H
+    wrong_test = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'set up wrong'  # bug check")
+    reg = "04-tests/regression/test_cr_001.py"
+
+    def edit_test(messages):
+        return answer("the test set the app up wrongly", files=[
+            {"path": reg, "content": shown(messages, reg).replace("assert svc is None", "assert svc is not None"),
+             "why": "the setup used a password BR-011 forbids"}])
+    m, run, view, root = _p7_bug(tmp_path, [edit_test, _unbug], **{"test.regression": [wrong_test, REPRODUCE_3H]})
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    notes = [h.note for h in ticket.history]
+    assert any(n.startswith("regression test corrected") and "BR-011" in n for n in notes), notes
+    assert ticket.state == "verified" and "minutes=30" not in (root / SERVICE).read_text()

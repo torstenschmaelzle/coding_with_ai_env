@@ -66,6 +66,14 @@ MAX_REGRESSION_TESTS = 10  # the regression suite keeps the newest ten; older on
 BUG_CHECK = "# bug check"  # marks the assertion of a regression test that checks the reported bug
 
 
+def requirement_changed(reason: str) -> bool:
+    """A suspect test module is rewritten only when what it checks changed (its requirement or one of its acceptance
+    criteria) or a class it calls by name changed. Tests suspect only through a use case, a sequence or a state
+    machine they trace to are kept and run again; what fails goes to the RepairAgent. Room booking film, CR-004: one changed requirement rewrote all 22
+    test modules in one 18-minute call, because the critic's rounds touched the use cases every test traces to."""
+    return bool(re.match(r"(suspect: )?((REQ|AC)-\d+ changed|uses \w+, which changed)", reason))
+
+
 def regressions_to_drop(model: "ProjectModel", keep: int) -> list[tuple[str, str]]:
     """(ticket, test) pairs to let go so at most `keep` regression tests stay: the oldest of closed tickets first;
     an open ticket's test is never dropped."""
@@ -790,7 +798,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         for rel, why in imp.code_files.items():
             code_suspect[rel] = f"suspect: {why} ({cause})"
         for rid, why in imp.test_modules.items():
-            if (root / TEST_DIR / requirement_module(rid)).exists():
+            if (root / TEST_DIR / requirement_module(rid)).exists() and not requirement_changed(
+                    test_suspect.get(requirement_module(rid), "")):  # a requirement change is not overwritten
                 test_suspect[requirement_module(rid)] = f"suspect: {why} ({cause})"
         # a test module that uses a changed class by name must be re-derived too — tests trace to requirements,
         # not to classes, so the graph alone does not reach them (ADR 0017: split GameService → TurnLoop)
@@ -1724,8 +1733,15 @@ def build_p1_graph(deps: Deps, checkpointer):
                 approvals.pop(rel, None)
                 suspect.pop(rel, None)
         plan = project_test_plan(model, state["project_root"])
-        redo = sorted({r for r in suspect if r in modules} |
+        redo = sorted({r for r in suspect if r in modules and requirement_changed(suspect[r])} |
                       {m for m, rid in modules.items() if rid in plan and not (root / m).exists()})
+        kept = sorted(r for r in suspect if r not in redo)
+        if kept:
+            log.log("orchestrator", "P5", f"Kept the tests of {len(kept)} module(s): neither their requirements nor the "
+                    "classes they call changed — they run again, and what fails goes to the RepairAgent")
+        for rel in kept:
+            notes[rel] = "re-run: " + suspect.pop(rel).removeprefix("suspect: ")
+            approvals.pop(rel, None)  # still reviewed again: the design under it changed
         if redo:
             log.log(deps.tests.name, "P5", "Rewriting the tests of " + ", ".join(modules[r] for r in redo)
                     + " in one call", kind="item_changed")
@@ -2170,8 +2186,11 @@ def build_p1_graph(deps: Deps, checkpointer):
         for rel, data in protected.items():  # the regression test is the bug's definition: never rewritten
             if (root / rel).read_bytes() != data:
                 (root / rel).write_bytes(data)
+                # its reason is kept: if the test still fails it goes to the TestAgent as "this test is wrong"
+                entry["regression_edit"] = next((c.why for c in report.changed if c.file.strip().lstrip("/") == rel
+                                                 and c.why), "") or report.summary or "it changed the test"
                 log.log("orchestrator", phase, f"{rel} is the regression test of the bug — the change to it was put "
-                        "back", level="warning")
+                        f"back; its reason: {entry['regression_edit'][:200]}", level="warning")
         aside_now = set(set_aside(root))
         gone = restore_removed_tests(root, tests_before, aside_now)
         if gone:
@@ -2834,6 +2853,11 @@ def build_p1_graph(deps: Deps, checkpointer):
         entry, _ = _repair_round(state, "P7", [group], [], [], protect={reg} if reg else set())
         close_round(root)
         wrong = next((g for g in entry["groups"] if g.get("classification") == "WRONG_REGRESSION_TEST"), None)
+        if not wrong and reg and entry.get("regression_edit") and next(
+                (c.outcome for c in run_tests(root, paths=[reg]).cases if c.tst == tid), None) != "passed":
+            # room booking film, CR-002: it changed the test's too-short password and said why; putting the change
+            # back and dropping the reason made two right fixes fail. Its edit is its report that the test is wrong.
+            wrong = {"explanation": entry["regression_edit"]}
         if wrong and not any(h.note.startswith("regression test corrected") for h in t.history):
             # the RepairAgent says the regression test itself is wrong: it is corrected once (by the TestAgent,
             # without the code), must still fail on the current code, and the fix goes on; its code changes go back
