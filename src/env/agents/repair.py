@@ -110,7 +110,8 @@ def failures_text(groups: list[dict], limit: int = 14_000) -> str:
     out, used = [], 0
     for g in groups:
         tests = ", ".join(g.get("tests") or []) or g["key"]
-        block = f"--- {g['key']} ({tests})\n{(g.get('output') or g['failure'])[-2500:]}"
+        shown = g.get("evidence") or (g.get("output") or g["failure"])[-2500:]  # the evidence pack keeps the head
+        block = f"--- {g['key']} ({tests})\n{shown}"
         if used + len(block) > limit:
             out.append(f"… {len(groups) - len(out)} more group(s)")
             break

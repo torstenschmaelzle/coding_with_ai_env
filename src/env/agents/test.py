@@ -387,7 +387,44 @@ def client():
         del sys.modules[name]
     from fastapi.testclient import TestClient
     with TestClient(importlib.import_module("app.main").app) as c:
+        _record(c)
         yield c
+
+
+_HTTP = []  # the requests the current test made: written next to a failure for the repair (spec D1)
+
+
+def _record(c):
+    """What a test sees does not change; each request is noted as `METHOD path data=… → status`."""
+    original = c.request
+
+    def request(method, url, *args, **kwargs):
+        data = kwargs.get("data") or kwargs.get("json") or kwargs.get("params") or ""
+        head = f"{method} {url} data={str(data)[:200]}"
+        try:
+            r = original(method, url, *args, **kwargs)
+        except Exception as e:
+            _HTTP.append(f"{head} → raised {type(e).__name__}: {str(e)[:200]}")
+            raise
+        _HTTP.append(f"{head} → {r.status_code}")
+        return r
+    c.request = request
+
+
+@pytest.fixture(autouse=True)
+def _http_log():
+    _HTTP.clear()
+    yield
+
+
+@pytest.hookimpl(hookwrapper=True)
+def pytest_runtest_makereport(item, call):
+    outcome = yield
+    rep = outcome.get_result()
+    import os
+    folder = os.environ.get("ENV_EVIDENCE_DIR")
+    if folder and rep.when == "call" and rep.failed and _HTTP:
+        Path(folder, item.name + ".http.txt").write_text("\\n".join(_HTTP[-10:]), encoding="utf-8")
 
 
 @pytest.fixture

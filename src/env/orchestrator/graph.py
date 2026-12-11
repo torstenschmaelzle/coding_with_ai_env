@@ -46,6 +46,7 @@ from env.deploy.render import DEPLOY_DIR, Entry, render_deploy, resolve_port
 from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import project_test_plan
+from env.testing.evidence import evidence_pack
 from env.testing.mutants import check_strength
 from env.testing.edit import add_imports, remove_test, replace_test_body
 from env.testing.static import code_problems
@@ -2166,6 +2167,10 @@ def build_p1_graph(deps: Deps, checkpointer):
         rnd = len(series) + 1
         given_up = {g["key"] for e in series for g in e["groups"] if g.get("needs_developer")}
         todo = [g for g in groups if g["key"] not in given_up]
+        # spec D1: the agent gets what each failing test really did, gathered before it is asked (the app's own
+        # P6 checks are not tests: they keep their check output)
+        todo = [g for g in todo if g.get("key") == "deployment"] + evidence_pack(
+            root, [g for g in todo if g.get("key") != "deployment"])
         entry = {"round": rnd, "before": _signature(groups), "groups": [], "changed": [], "tickets": [],
                  "design_tickets": [], "stopped": None, "set_aside": []}
         history = [*(history or []), *[e for e in series if e not in (history or [])]]

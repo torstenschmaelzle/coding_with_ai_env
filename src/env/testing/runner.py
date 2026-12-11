@@ -87,7 +87,8 @@ def save_set_aside(project_root: Path | str, data: dict[str, dict]) -> None:
 
 
 def run_tests(project_root: Path | str, select: list[str] | None = None, timeout: int = 180,
-              paths: list[str] | None = None) -> TestRun:
+              paths: list[str] | None = None, extra_args: list[str] | tuple = (),
+              env_extra: dict | None = None) -> TestRun:
     """Run the generated tests. `paths` (relative to the project) limits the run to those files, so one test can
     run even when another module does not import — a collection error elsewhere aborts a whole-folder run."""
     root = Path(project_root).resolve()  # pytest runs *inside* the project: relative paths would point nowhere
@@ -95,10 +96,10 @@ def run_tests(project_root: Path | str, select: list[str] | None = None, timeout
     report.parent.mkdir(parents=True, exist_ok=True)
     report.unlink(missing_ok=True)
     env = {k: os.environ[k] for k in SAFE_ENV if k in os.environ}
-    env |= {"PYTHONPATH": str(root / CODE_DIR), "PYTHONDONTWRITEBYTECODE": "1"}
+    env |= {"PYTHONPATH": str(root / CODE_DIR), "PYTHONDONTWRITEBYTECODE": "1", **(env_extra or {})}
     # one module that does not import must not hide the others (live run 2026-12-02: 1 bad import, 126 tests unrun)
     cmd = [sys.executable, "-m", "pytest", *(paths or [TEST_DIR]), "-q", "-p", "no:cacheprovider", f"--junitxml={report}",
-           "-o", "junit_family=xunit2", "--continue-on-collection-errors"]
+           "-o", "junit_family=xunit2", "--continue-on-collection-errors", *extra_args]
     skip = sorted(set_aside(root))  # a test proposed for removal is not run until the developer decides
     expr = " or ".join(f"tst{t.split('-')[1]}" for t in select or [])
     if skip:
