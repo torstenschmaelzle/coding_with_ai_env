@@ -17,7 +17,7 @@ from env.artefacts.model import ProjectModel
 from env.llm.client import LLMClient, LLMResult
 
 from .code import CodeAgent, interfaces, is_design_gap, merge_class_file
-from .prompts import load_prompt
+from .prompts import load_prompt, playbook
 
 if TYPE_CHECKING:
     from env.tools import ToolContext
@@ -126,7 +126,7 @@ class RepairAgent:
         r = self.llm.call(self.name, load_prompt("repair.oneshot"), {
             "count": count, "failures": failures_text(groups, limit=30_000), "requirements": requirements_text(model),
             "interfaces": interfaces(model, self.adapter), "files": "\n\n".join(texts) or "(none)",
-            "history": history or "(none)"}, OneShotRepair, phase=phase)
+            "history": history or "(none)", "playbook": playbook()}, OneShotRepair, phase=phase)
         answer, changed, notes, gaps = r.value, [], [], []
         owner = {f"{CODE_DIR}/{self.adapter.module_of(model, cid)}": cid for cid in model.classes}
         for f in answer.files:

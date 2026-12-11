@@ -1,0 +1,11 @@
+{% extends "base.html" %}{% block body %}
+<p>Today: {{ today }}</p>
+{% if not user %}
+<form action="/login" method="post"><label>Name <input name="username"></label>
+<label>Password <input name="password" type="password"></label><button>Log in</button></form>
+{% else %}
+<p>Logged in as {{ user }}</p>
+<ul>{% for i in items %}<li>{{ i.name }}
+<form action="/items/{{ i.id }}/delete" method="post"><button>Delete {{ i.name }}</button></form></li>{% endfor %}</ul>
+<form action="/items" method="post"><label>Name <input name="name"></label><button>Add item</button></form>
+{% endif %}{% endblock %}

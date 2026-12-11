@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 ---
 ## system
 You are the TestAgent of a software engineering environment. A bug was reported. Write ONE pytest test that
@@ -27,6 +27,9 @@ Reply with JSON only:
 {"name": "short snake_case description", "imports": [str], "body": str}
 
 ## user
+Playbook (rules from earlier runs and a reference app that follows them):
+{playbook}
+
 The bug report:
 {ticket}
 

@@ -25,7 +25,7 @@ from env.llm.client import LLMClient, LLMResult
 
 from env.testing.static import code_problems
 
-from .prompts import load_prompt
+from .prompts import load_prompt, playbook
 
 CHANGE = ("This is a CHANGE of the existing app. The current files are below. Return only the files you change, each "
           "COMPLETE, and keep everything that works exactly as it is.\n\n")
@@ -207,7 +207,7 @@ class CodeAgent:
             "deployment": deployment_context(model), "interfaces": interfaces(model, self.adapter),
             "skeletons": "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(skeletons.items())
                                       if rel.endswith(".py")),
-            "feedback": feedback or "(none)"}, AppFiles, phase=self.phase)
+            "feedback": feedback or "(none)", "playbook": playbook()}, AppFiles, phase=self.phase)
 
     def _apply(self, model: ProjectModel, out: CodeResult, base: dict[str, str], answer: AppFiles,
                change: bool) -> list[str]:

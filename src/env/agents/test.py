@@ -26,7 +26,7 @@ from env.llm.client import LLMClient, LLMResult
 from env.testing.derive import PlannedCase, TestPlan
 from env.testing.edit import checks_something, drop_contradicted_asserts, never_none
 
-from .prompts import load_prompt
+from .prompts import load_prompt, playbook
 
 
 # Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
@@ -196,7 +196,7 @@ class TestAgent:
         rules = "\n".join(f"- {bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
         res = self.llm.call(self.name, load_prompt("test.all"), {
             "cases": "\n".join(cases), "rules": rules, "api": api or "(none)", "interface": iface,
-            "feedback": feedback or "(none)"}, AllTestsDraft, phase=self.phase)
+            "feedback": feedback or "(none)", "playbook": playbook()}, AllTestsDraft, phase=self.phase)
         if progress:
             progress(f"{len(res.value.tests)} test(s) for {len(plan)} requirement(s) written in one call", res)
         out, first = [], True
@@ -309,7 +309,7 @@ class TestAgent:
         r = self.llm.call(self.name, load_prompt("test.regression"), {
             "ticket": f"{ticket_id}: {text}", "evidence": evidence[-2500:] or "(none)",
             "requirement": requirement_text(model, rid) if rid else "(not linked to a requirement)",
-            "interface": interface(model), "api": api or "(none)"}, RegressionDraft, phase="P7")
+            "interface": interface(model), "api": api or "(none)", "playbook": playbook()}, RegressionDraft, phase="P7")
         unique = list(dict.fromkeys(import_line(i) for i in r.value.imports))
         imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
         warnings = [f"import {i!r} not allowed in tests — dropped" for i in unique if not ALLOWED_IMPORT.match(i)]
