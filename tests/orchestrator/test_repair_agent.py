@@ -222,3 +222,37 @@ def test_a_regression_test_the_agent_edits_with_a_reason_goes_to_the_test_agent(
     notes = [h.note for h in ticket.history]
     assert any(n.startswith("regression test corrected") and "BR-011" in n for n in notes), notes
     assert ticket.state == "verified" and "minutes=30" not in (root / SERVICE).read_text()
+
+
+# ---------------------------------------------------------------- predict and verify (spec D2)
+def _predicts_but_changes_nothing(messages):
+    from tests.orchestrator.test_p5_flow import SERVICE_PATH, shown
+    text = messages[1]["content"]
+    head = text.split("Failing now", 1)[-1] if "Failing now" in text else text.split("What your change missed", 1)[-1]
+    tids = sorted(set(re.findall(r"TST-\d+", head.split("All files", 1)[0].split("Requirements", 1)[0])))
+    return {"summary": "looked at it", "set_aside": [], "remaining": [], "files": [
+        {"path": SERVICE_PATH, "content": shown(messages, SERVICE_PATH), "why": "no change", "predicts": tids}]}
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_missed_prediction_gets_one_follow_up(tmp_path, monkeypatch):
+    from tests.fakes_code import WORKING_SERVICE
+    from tests.orchestrator.test_p5_flow import failing_p5, writes
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, **{"repair.oneshot": [_predicts_but_changes_nothing],
+                                                            "repair.followup": [writes(WORKING_SERVICE)]})
+    entry = view.gate["repair"]["entries"][0]
+    assert entry["follow_ups"] == 1 and entry["missed"], "the prediction failed, one follow-up fixed it"
+    assert view.gate["counts"] == {"passed": 2} and not view.gate.get("failures")
+    follow = next(c for c in t.calls if c["prompt"] == "repair.followup")["messages"][1]["content"]
+    assert "predicted to pass" in follow and "TST-" in follow
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_follow_ups_capped_at_two(tmp_path, monkeypatch):
+    from tests.orchestrator.test_p5_flow import failing_p5
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, **{"repair.oneshot": [_predicts_but_changes_nothing],
+                                                            "repair.followup": [_predicts_but_changes_nothing]})
+    entry = view.gate["repair"]["entries"][0]
+    assert entry["follow_ups"] == 2
+    rounds = len(view.gate["repair"]["entries"])
+    assert [c["prompt"] for c in t.calls].count("repair.followup") == 2 * rounds, "two per round, no more"

@@ -51,12 +51,14 @@ class RepairReport(BaseModel):
     remaining: list[Remaining] = []
     design_gaps: list[DesignGap] = []  # what the fix needed that the design does not allow: goes upstream
     refusals: list[str] = []  # what the system did not write, each with its reason: shown to the next round
+    predicts: list[str] = []  # spec D2: the tests the written files are said to make pass
 
 
 class NewFile(BaseModel):
     path: str
     content: str
     why: str = ""
+    predicts: list[str] = []  # spec D2: the tests this change will make pass — the system checks it at once
 
 
 class AsideProposal(BaseModel):
@@ -132,8 +134,16 @@ class RepairAgent:
         They are written through the checked `write_file` / `set_aside_test` (paths inside 03-code/ and 04-tests/,
         Python must parse, a test set aside needs its criterion). Room booking 2026-12-06: a tool loop that read the
         files one by one stopped at its round cap with nothing fixed."""
-        from env.tools.workspace import SetAsideArg, WriteArg, set_aside_test, write_file
-        root = Path(project_root)
+        count = sum(int(g.get("count") or len(g.get("tests") or []) or 1) for g in groups)
+        r = self.llm.call(self.name, load_prompt("repair.oneshot"), {
+            "count": count, "failures": failures_text(groups, limit=30_000), "requirements": requirements_text(model),
+            "interfaces": interfaces(model, self.adapter), "files": self._files(Path(project_root)),
+            "history": history or "(none)", "playbook": playbook()}, OneShotRepair, phase=phase)
+        return self._apply(model, Path(project_root), r, tools)
+
+    @staticmethod
+    def _files(root: Path) -> str:
+        """Every app and test file, whole, up to the size limit (the same view for a round and its follow-ups)."""
         texts, names, used = [], [], 0
         for d in (CODE_DIR, TEST_DIR):
             for p in sorted((root / d).rglob("*")) if (root / d).exists() else []:
@@ -148,11 +158,23 @@ class RepairAgent:
                 texts.append(f"--- {rel} ---\n{text}")
         if names:
             texts.append("(not shown, too large together: " + ", ".join(names) + ")")
-        count = sum(int(g.get("count") or len(g.get("tests") or []) or 1) for g in groups)
-        r = self.llm.call(self.name, load_prompt("repair.oneshot"), {
-            "count": count, "failures": failures_text(groups, limit=30_000), "requirements": requirements_text(model),
-            "interfaces": interfaces(model, self.adapter), "files": "\n\n".join(texts) or "(none)",
-            "history": history or "(none)", "playbook": playbook()}, OneShotRepair, phase=phase)
+        return "\n\n".join(texts) or "(none)"
+
+    def follow_up(self, model: ProjectModel, project_root: Path | str, missed: list[dict], phase: str,
+                  tools: "ToolContext", history: str = "") -> LLMResult[RepairReport]:
+        """Spec D2: ONE more call inside the round for what the round's change missed (a predicted test that did not
+        pass, a test it broke), with each one's evidence; its files go through the same checks as the round's."""
+        text = "\n\n".join(f"{m['test']}: predicted to {m['predicted']}, it {m['actual']}\n{m.get('evidence') or ''}"
+                            for m in missed)
+        r = self.llm.call(self.name, load_prompt("repair.followup"), {
+            "playbook": playbook(), "missed": text or "(none)", "files": self._files(Path(project_root)),
+            "history": history or "(none)"}, OneShotRepair, phase=phase)
+        return self._apply(model, Path(project_root), r, tools)
+
+    def _apply(self, model: ProjectModel, root: Path, r, tools: "ToolContext") -> LLMResult[RepairReport]:
+        """Write an answer's files through the checks: conftest is the environment's, designed traces stay, a
+        class file is merged against its design (what goes beyond it is a design gap), paths are checked."""
+        from env.tools.workspace import SetAsideArg, WriteArg, set_aside_test, write_file
         answer, changed, notes, gaps = r.value, [], [], []
         owner = {f"{CODE_DIR}/{self.adapter.module_of(model, cid)}": cid for cid in model.classes}
         for f in answer.files:
@@ -186,8 +208,11 @@ class RepairAgent:
             if said.startswith("refused"):
                 notes.append(f"set aside {a.test}: {said}")
         summary = answer.summary + (" — not applied: " + "; ".join(notes) if notes else "")
+        written = {c.file for c in changed}
         report = RepairReport(summary=summary, changed=changed, remaining=answer.remaining, design_gaps=gaps,
-                              refusals=notes)
+                              refusals=notes, predicts=sorted({p for f in answer.files
+                                                               if f.path.strip().lstrip("/") in written
+                                                               for p in f.predicts}))
         return replace(r, value=report)
 
 

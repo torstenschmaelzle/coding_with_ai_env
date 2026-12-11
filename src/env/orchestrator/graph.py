@@ -64,6 +64,7 @@ ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
 TEST_REPAIR_ROUNDS = 4  # P5: repair rounds while each one lowers the failing tests, then the developer (NFR-06)
 REPAIR_ROUNDS = 2  # P6 (the app itself) and P7 fixes: rounds, then the developer decides (a round costs minutes)
+MAX_FOLLOW_UPS = 2  # spec D2: follow-up calls inside one round for what its change missed, then it is judged
 MAX_P3_ROUNDS = 3  # P3: critique rounds; round 1 of a new design is whole, every later one only what changed
 MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
 REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good
@@ -2258,6 +2259,59 @@ def build_p1_graph(deps: Deps, checkpointer):
             rows.append(row)
         return "\n".join(rows)
 
+    def _follow_up(state: EnvState, phase: str, rnd: int, todo: list[dict], report, entry: dict,
+                   history: list[dict], protected: dict) -> object:
+        """Spec D2, the small version (in place; the round's snapshot stays the undo point): run every test after
+        the round's files are written. A predicted test that did not pass, or a test that passed before and fails
+        now, is a miss; the misses go back to the RepairAgent with their evidence, at most MAX_FOLLOW_UPS times.
+        Then the round is judged as before. A fix that waits for the design or the environment is not followed up."""
+        root, log = Path(state["project_root"]), deps.events(state["run_id"])
+        entry["follow_ups"], entry["missed"] = 0, []
+        if report.design_gaps or any(r.kind == "environment_fault" for r in report.remaining) or not report.changed:
+            return report
+        failing_before = {x for g in todo for x in g.get("tests") or []}
+        predicted = set(report.predicts)
+        for _ in range(MAX_FOLLOW_UPS):
+            outcomes = {c.tst: c.outcome for c in run_tests(root).cases if c.tst}
+            missed = [{"test": x, "predicted": "pass", "actual": outcomes.get(x, "did not run")}
+                      for x in sorted(predicted) if outcomes.get(x) != "passed"]
+            missed += [{"test": x, "predicted": "pass (it passed before this round)", "actual": o}
+                       for x, o in sorted(outcomes.items())
+                       if o in ("failed", "error") and x not in failing_before and x not in predicted]
+            if not missed:
+                break
+            packs = evidence_pack(root, [{"key": m["test"], "tests": [m["test"]], "count": 1,
+                                          "failure": f"{m['test']} was predicted to {m['predicted']}; it {m['actual']}"}
+                                         for m in missed])
+            for m, g in zip(missed, packs):
+                m["evidence"] = g.get("evidence", "")
+            log.log("orchestrator", phase, f"Round {rnd}: {len(missed)} test(s) did not do what the repair said "
+                    f"({', '.join(m['test'] for m in missed[:8])}) — one follow-up call", kind="repair_round", round=rnd)
+            try:
+                fu = _with_retry(state, deps, f"repair round {rnd} follow-up", lambda: deps.repair.follow_up(
+                    store_model(state), root, missed, phase, ToolContext(root), _round_history(history)),
+                    agent=deps.repair.name, phase=phase)
+            except StepFailed:
+                break
+            for rel, data in protected.items():  # the regression test stays the bug's definition here too
+                (root / rel).write_bytes(data)
+            entry["follow_ups"] += 1
+            entry["missed"] = list(dict.fromkeys([*entry["missed"], *(m["test"] for m in missed)]))
+            f = fu.value
+            report = report.model_copy(update={
+                "summary": f"{report.summary} · follow-up {entry['follow_ups']}: {f.summary}".strip(" ·"),
+                "changed": [*report.changed, *f.changed], "remaining": [*report.remaining, *f.remaining],
+                "design_gaps": [*report.design_gaps, *f.design_gaps], "refusals": [*report.refusals, *f.refusals]})
+            log.log(deps.repair.name, phase, f"Follow-up {entry['follow_ups']}: {f.summary}",
+                    tokens=fu.prompt_tokens + fu.completion_tokens, cached=fu.cached)
+            if f.design_gaps or not f.changed:
+                break
+            predicted = set(f.predicts) or {m["test"] for m in missed}
+        return report
+
+    def store_model(state: EnvState):
+        return ArtefactStore(state["project_root"]).load()
+
     def _repair_round(state: EnvState, phase: str, groups: list[dict], series: list[dict],
                      history: list[dict] | None = None, protect: set[str] = frozenset()) -> tuple[dict, EnvState]:
         """One repair round (ADR 0026, ADR 0035): ONE RepairAgent call that sees every failure, the whole code and
@@ -2314,6 +2368,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         entry["summary"] = report.summary
         log.log(deps.repair.name, phase, f"Round {rnd}: {report.summary}" if report.summary else f"Round {rnd} ended",
                 tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
+        report = _follow_up(state, phase, rnd, todo, report, entry, history, protected)
         why = {c.file.strip().lstrip("/"): c.why for c in report.changed}
         changed = {f: why.get(f) or why.get(f.removeprefix(f"{CODE_DIR}/")) or report.summary or "changed by the RepairAgent"
                    for f in changed_since_snapshot(root)}
