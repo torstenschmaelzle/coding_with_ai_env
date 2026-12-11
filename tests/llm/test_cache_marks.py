@@ -23,7 +23,7 @@ def test_claude_stays_with_one_host_and_the_charged_cost_is_read(monkeypatch):
     from env.llm.transport import OpenRouterTransport
     sent = []
 
-    def post(self, body):
+    def post(self, body, attempt=0):
         sent.append(body)
         return httpx.Response(200, json={"choices": [{"message": {"content": "ok"}}],
                                           "usage": {"prompt_tokens": 5, "completion_tokens": 1, "cost": 0.0123,

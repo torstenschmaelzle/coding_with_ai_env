@@ -92,16 +92,24 @@ class OpenRouterTransport:
         self.retried += 1
         self._sleep(delay)
 
-    def _post(self, body: dict) -> httpx.Response:
+    DEADLINE_CAP = 900.0
+
+    def _deadline_for(self, attempt: int) -> float:
+        """The time attempt `attempt` (0-based) gets: the deadline, doubled after every cut-off, at most 15 minutes. A
+        stuck call is still given up after `deadline`; a healthy answer longer than that gets room on the retry
+        (live run 2026-12-11: a ~200 s repair answer was cut at 180 s four times and never finished)."""
+        return min(self._deadline * 2 ** attempt, max(self._deadline, self.DEADLINE_CAP))
+
+    def _post(self, body: dict, attempt: int = 0) -> httpx.Response:
         """POST with a total deadline: the body is read chunk by chunk and the attempt is given up once it runs
-        longer than `deadline` seconds, however steadily the provider keeps the connection alive."""
-        start = self._clock()
+        longer than its deadline, however steadily the provider keeps the connection alive."""
+        start, deadline = self._clock(), self._deadline_for(attempt)
         with self._client.stream("POST", self._url, json=body, headers=self._headers) as r:
             chunks = []
             for chunk in r.iter_bytes():  # decoded (gzip) here: the Response below must not decode it again
                 chunks.append(chunk)
-                if self._clock() - start > self._deadline:
-                    raise Deadline(f"no complete answer within {self._deadline:.0f} s")
+                if self._clock() - start > deadline:
+                    raise Deadline(f"no complete answer within {deadline:.0f} s")
             headers = [(k, v) for k, v in r.headers.multi_items() if k.lower() not in ("content-encoding", "content-length")]
             return httpx.Response(r.status_code, headers=headers, content=b"".join(chunks), request=r.request)
 
@@ -145,7 +153,7 @@ class OpenRouterTransport:
         for attempt in range(self._retries + 1):
             last = attempt == self._retries
             try:
-                r = self._post(body)
+                r = self._post(body, attempt)
             except httpx.HTTPError as e:
                 if last:
                     raise LLMError(f"cannot reach the LLM provider after {attempt + 1} attempt(s): "

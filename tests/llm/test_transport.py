@@ -195,3 +195,31 @@ def test_a_compressed_answer_is_read_once_and_decoded_once():
     c = transport(lambda r: httpx.Response(200, headers={"content-encoding": "gzip"},
                                            content=gzip.compress(body))).complete("m", [], 0, True)
     assert (c.text, c.prompt_tokens, c.completion_tokens) == ('{"ok": true}', 2, 3)
+
+
+@pytest.mark.req("ENV-05", "NFR-03")
+def test_an_answer_longer_than_the_deadline_gets_more_time_on_each_retry():
+    """Live run 2026-12-11 (tic-tac-toe): a repair answer needed ~200 s; every attempt was cut at 180 s and started
+    over with the same 180 s, so it could never finish (8 attempts, no repair). A retry after a cut-off now gets twice
+    the time, up to a cap."""
+    now = [0.0]
+
+    def slow_answer():  # a healthy answer that takes 250 s to arrive
+        for _ in range(25):
+            now[0] += 10
+            yield b" "
+        yield b'{"choices": [{"message": {"content": "{\\"a\\": 1}"}}]}'
+
+    def answer(request):
+        return httpx.Response(200, content=slow_answer())
+
+    t = OpenRouterTransport("https://openrouter.test/api/v1", "k", retries=3, sleep=lambda s: None, deadline=180,
+                            clock=lambda: now[0], client=httpx.Client(transport=httpx.MockTransport(answer)))
+    c = t.complete("m", [], 0, True)
+    assert c.text == '{"a": 1}' and t.retried == 1
+
+
+@pytest.mark.req("ENV-05", "NFR-03")
+def test_the_growing_deadline_is_capped():
+    t = OpenRouterTransport("https://openrouter.test/api/v1", "k", deadline=180)
+    assert [t._deadline_for(a) for a in range(4)] == [180, 360, 720, 900]
