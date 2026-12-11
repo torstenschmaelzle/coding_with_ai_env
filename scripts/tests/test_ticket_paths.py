@@ -109,8 +109,10 @@ def test_the_driver_stops_at_a_gate_that_offers_no_approve(tmp_path):
 @pytest.mark.req("ENV-60")
 def test_the_driver_confirms_a_drop_the_repair_agent_proposed_and_reports_it(tmp_path):
     from env.testing.runner import save_set_aside, set_aside
+    (tmp_path / "04-tests").mkdir()
+    (tmp_path / "04-tests/test_req_003.py").write_text('@pytest.mark.trace("TST-007")\ndef test_x():\n    pass\n')
     save_set_aside(tmp_path, {"TST-007": {"reason": "asserts the opposite of AC-005", "criterion": "AC-005",
-                                          "module": "test_req_003.py"}})
+                                          "name": "test_x", "verifies": ["REQ-003"]}})  # as the RepairAgent writes it
     m = _Gates([{"gate": "P5", "options": ["revise", "drop_set_aside", "keep_test"]},
                 {"gate": "P7", "options": ["approve"]}], tmp_path)
     m.resume = (lambda orig: lambda run, reply: (save_set_aside(tmp_path, {}), orig(run, reply)))(m.resume)
@@ -126,3 +128,14 @@ def test_a_scenario_home_resumes_its_own_run_whatever_its_name(tmp_path):
     import json
     (tmp_path / "runs.json").write_text(json.dumps([{"run_id": "tic-1", "name": "Tic-tac-toe"}]))
     assert tp._run_id(tmp_path, name=None) == "tic-1"
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_stops_when_a_drop_decision_changes_nothing(tmp_path):
+    """Live run 2026-12-11: the gate refused the decision, the proposal stayed, the driver sent it 40 times."""
+    from env.testing.runner import save_set_aside
+    save_set_aside(tmp_path, {"TST-007": {"reason": "wrong", "criterion": "AC-005", "verifies": ["REQ-003"]}})
+    m = _Gates([{"gate": "P5", "options": ["revise", "drop_set_aside", "keep_test"]}], tmp_path)
+    m.resume = lambda run, reply: m.sent.append(reply)
+    out = tp.advance(m, "r")
+    assert out["end"] == "stopped at P5" and "TST-007" in out["problems"][0] and len(m.sent) == 1

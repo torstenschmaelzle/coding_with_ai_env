@@ -129,9 +129,14 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
             return out("error gate", [str(gate.get("message"))])
         aside = set_aside(v.values.get("project_root") or "") if "drop_set_aside" in (options or []) else {}
         if aside:
+            from env.orchestrator.graph import test_ids_in_files
             tid, p = next(iter(sorted(aside.items())))
-            decisions.append(f"{name}: dropped {tid} as the RepairAgent proposed ({p.get('reason', '')})")
-            m.resume(run, {"action": "drop_set_aside", "item": p.get("module", ""), "fields": {"test": tid}})
+            note = f"{name}: dropped {tid} as the RepairAgent proposed ({p.get('reason', '')})"
+            if note in decisions:  # the gate refused it: the proposal is still there
+                return out(f"stopped at {name}", [f"{name}: dropping {tid} as proposed changed nothing"])
+            decisions.append(note)
+            module = test_ids_in_files(Path(v.values["project_root"])).get(tid, "").removeprefix("04-tests/")
+            m.resume(run, {"action": "drop_set_aside", "item": module, "fields": {"test": tid}})
             continue
         problems = gate_problems(gate)
         if problems and "repair" in (options or []) and not retried.get(name):
