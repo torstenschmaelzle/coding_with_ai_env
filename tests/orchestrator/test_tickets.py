@@ -654,3 +654,20 @@ def test_the_page_map_for_a_bug_starts_with_the_pages_its_ticket_names(tmp_path,
     _work_bug(m, run, "Posting to /bookings with 2 h 20 min on /rooms/1 is accepted; it must be rejected")
     to_gate(m, run, "P4")
     assert ["/bookings", "/rooms/1"] in asked
+
+
+@pytest.mark.req("ENV-61", "ENV-12")
+def test_a_new_requirement_that_only_repeats_another_is_removed_and_the_ticket_says_so(tmp_path):
+    from tests.orchestrator.test_p1_reconcile import DUPLICATE, CLEAN
+    new = GROUPS_3H["changes"][1]["requirement"]
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H],
+                                            "requirements.check": [CLEAN, DUPLICATE],
+                                            "requirements.revise": [{**new, "remove": "REQ-001 covers it"}]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P1")
+    model = ArtefactStore(view.values["project_root"]).load()
+    assert "Groups book rooms together" not in [r.name for r in model.requirements.values()]
+    marks = model.changes["CR-001"].marks
+    assert list(marks.values()).count("removed") == 2 and marks.get("REQ-002") == "changed"

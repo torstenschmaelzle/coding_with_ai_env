@@ -139,3 +139,11 @@ def test_the_driver_stops_when_a_drop_decision_changes_nothing(tmp_path):
     m.resume = lambda run, reply: m.sent.append(reply)
     out = tp.advance(m, "r")
     assert out["end"] == "stopped at P5" and "TST-007" in out["problems"][0] and len(m.sent) == 1
+
+
+@pytest.mark.req("ENV-60")
+def test_gate_problems_refuses_a_p1_requirement_nothing_can_test_or_in_conflict():
+    gate = {"gate": "P1", "requirements": [{"id": "REQ-014", "acceptance": []},
+                                            {"id": "REQ-011", "acceptance": [{"id": "AC-020"}]}],
+            "items": [{"key": "REQ-003", "status": "conflict"}, {"key": "REQ-011", "status": "pending"}]}
+    assert tp.gate_problems(gate) == ["P1 REQ-014: no acceptance criterion", "P1 REQ-003: conflict"]

@@ -102,3 +102,39 @@ def test_the_requirement_card_shows_before_after_and_undo(tmp_path):
     assert "reconciled this on its own" in panel and "Before → after" in panel
     assert REVISED_R2["description"] in panel and RECONCILED_R2["description"] in panel
     assert 'value="undo_reconcile"' in panel
+
+
+EMPTY_R2 = {**REVISED_R2, "description": "Nothing beyond REQ-001.", "acceptance": []}
+REMOVED_R2 = {**REVISED_R2, "remove": "REQ-001 already says everything this one says"}
+
+
+@pytest.mark.req("ENV-12", "ENV-13")
+def test_a_requirement_that_only_repeats_another_is_removed_when_reconciled(tmp_path):
+    """Tic-tac-toe run 2026-12-11: told to drop the duplicate part, the agent could only rewrite REQ-014, so it left an
+    empty shell with no criteria; P6 then found a requirement nothing could test. Now it may remove it."""
+    m, t, run, view = change_r2(tmp_path, [DUPLICATE], revisions=(REVISED_R2, REMOVED_R2))
+    assert "remove" in revise_feedback(t)[1], "the ask says the agent may remove it"
+    model = ArtefactStore(view.values["project_root"]).load()
+    assert "REQ-002" not in model.requirements and "REQ-002" not in items(view)
+    assert not [x for x in model.traces if "REQ-002" in (x.source, x.target)]
+    assert any("Removed REQ-002" in e["msg"] and "REQ-001 already says" in e["msg"] for e in m.events(run))
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    assert m.view(run).values["outcome"] == "approved"
+
+
+@pytest.mark.req("ENV-12", "NFR-06")
+def test_a_requirement_left_without_criteria_goes_back_to_the_agent_once(tmp_path):
+    """A requirement nothing can test is caught where it is made (P1), by the agent that can fix it — not at P6."""
+    m, t, run, view = change_r2(tmp_path, [CLEAN, CLEAN], revisions=(EMPTY_R2, REVISED_R2))
+    asks = revise_feedback(t)
+    assert len(asks) == 2 and "acceptance criterion" in asks[1]
+    assert ArtefactStore(view.values["project_root"]).load().requirements["REQ-002"].acceptance
+
+
+@pytest.mark.req("ENV-12", "NFR-06")
+def test_a_requirement_still_without_criteria_is_not_approved(tmp_path):
+    m, t, run, view = change_r2(tmp_path, [CLEAN, CLEAN], revisions=(EMPTY_R2, EMPTY_R2))
+    assert len(revise_feedback(t)) == 2, "asked once, never a loop"
+    assert items(view)["REQ-002"]["status"] == "conflict" and "no acceptance criterion" in items(view)["REQ-002"]["note"]
+    assert "approve" not in view.gate["options"] or view.gate["conflicts"].get("REQ-002")

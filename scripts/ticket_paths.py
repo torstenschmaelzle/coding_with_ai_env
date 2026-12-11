@@ -28,6 +28,9 @@ NAME = "Kaffeekasse"
 def gate_problems(gate: dict) -> list[str]:
     """What failed on a gate. A gate with problems is never approved by this script."""
     name = gate.get("gate")
+    if name == "P1":  # tic-tac-toe run 2026-12-11: an empty REQ-014 was approved here and failed only at P6
+        return ([f"P1 {r['id']}: no acceptance criterion" for r in gate.get("requirements") or [] if not r.get("acceptance")]
+                + [f"P1 {i['key']}: conflict" for i in gate.get("items") or [] if i.get("status") == "conflict"])
     if name == "P2":
         return [f"P2 {i['key']}: {i['status']}" for i in gate.get("items") or [] if i.get("status") in ("finding", "conflict")]
     if name == "P4":

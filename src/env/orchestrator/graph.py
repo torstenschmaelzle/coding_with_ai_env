@@ -264,7 +264,10 @@ def _drop_conflicts(conflicts: dict, rid: str) -> dict:
 RECONCILE_ASK = ("Resolve these conflicts with the other requirements, keeping what this requirement must say:\n{lines}\n"
                  "For a duplicate, state the shared behaviour in ONE requirement only: drop it from this one when the "
                  "other covers it. For a contradiction, keep the side the developer's latest change asked for. Do not "
-                 "add references to other requirements.")
+                 "add references to other requirements. If nothing of this requirement is left that another one "
+                 "does not already say, remove it: set \"remove\" to why.")
+NO_CRITERION = ("it has no acceptance criterion, so nothing can test it: give at least one testable criterion, or "
+                "remove it if it says nothing of its own")
 
 
 def _req_fields(model, rid: str) -> dict:
@@ -284,23 +287,33 @@ def reconcile(state: dict, deps: "Deps", store: ArtefactStore, conflicts: dict, 
     agent, log = deps.agent, deps.events(state["run_id"])
     reconciled, changed = dict(state.get("reconciled") or {}), set()
     for rid in rids:
-        found = conflicts.get(rid) or []
-        if not found or rid not in store.load().requirements:
-            continue
         model = store.load()
+        if rid not in model.requirements:
+            continue
+        found = [c for c in conflicts.get(rid) or [] if c.get("kind") != "untestable"]
+        empty = not model.requirements[rid].acceptance  # caught here, where the agent can fix it, not at P6
+        if not found and not empty:
+            continue
         before = _req_fields(model, rid)
-        ask = RECONCILE_ASK.format(lines="\n".join(f"- {c['kind']} with {c['other']}: {c['reason']}" for c in found))
-        log.log(agent.name, "P1", f"Reconciling {rid}: " + ", ".join(f"{c['kind']} with {c['other']}" for c in found),
-                kind="item_changed")
+        lines = [f"- {c['kind']} with {c['other']}: {c['reason']}" for c in found] + ([f"- {NO_CRITERION}"] if empty else [])
+        ask = RECONCILE_ASK.format(lines="\n".join(lines))
+        log.log(agent.name, "P1", f"Reconciling {rid}: " + ", ".join(
+            [f"{c['kind']} with {c['other']}" for c in found] + (["no acceptance criterion"] if empty else [])),
+            kind="item_changed")
         try:
-            patch, warnings, res = agent.revise_one(model, state["description"], rid, ask)
+            patch, warnings, res = agent.revise_one(model, state["description"], rid, ask, allow_remove=True)
             applied = store.apply(patch)
         except (LLMError, PatchError) as e:  # the conflict stays with the developer, as before ADR 0027
             log.log(agent.name, "P1", f"Could not reconcile {rid}: {e}", level="warning")
             continue
-        store.set_status([rid], "draft")
         changed |= _changed_ids(applied)
         conflicts = _drop_conflicts(conflicts, rid)
+        if rid not in store.load().requirements:  # it only repeated another requirement: removed
+            notes.pop(rid, None)
+            log.log(agent.name, "P1", f"Removed {rid}: {res.value.remove.strip()}", kind="item_changed",
+                    tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
+            continue
+        store.set_status([rid], "draft")
         try:
             left, _ = agent.check(store.load(), rid)
         except LLMError as e:
@@ -324,6 +337,13 @@ def reconcile(state: dict, deps: "Deps", store: ArtefactStore, conflicts: dict, 
                 tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="conflict")
         for w in warnings:
             log.log(agent.name, "P1", w, level="warning")
+    model = store.load()
+    for rid in rids:  # still nothing to test: blocking, like a contradiction — the developer decides
+        if rid in model.requirements and not model.requirements[rid].acceptance:
+            conflicts[rid] = [*[c for c in conflicts.get(rid) or [] if c.get("kind") != "untestable"],
+                              {"other": rid, "kind": "untestable", "reason": "no acceptance criterion: nothing can test it"}]
+            notes[rid] = (notes.get(rid, "") + "; " if notes.get(rid) else "") + \
+                "no acceptance criterion — give one, or remove the requirement"
     return conflicts, notes, reconciled, changed
 
 
@@ -735,12 +755,12 @@ def build_p1_graph(deps: Deps, checkpointer):
                             level="warning", tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached, kind="conflict")
             except LLMError as e:
                 log.log(agent.name, "P1", f"Conflict check for {key} failed: {e}", level="warning")
-            if action == "change_item" and conflicts.get(key):  # the agent's change: it reconciles, once (ADR 0027)
+            if action == "change_item":  # the agent's change: a conflict or no criterion, it reconciles once (ADR 0027)
                 conflicts, notes, reconciled, more = reconcile({**state, "reconciled": reconciled}, deps, store,
                                                                conflicts, notes, [key])
                 changed |= more
             propagated = _propagate({**state, "review_notes": notes}, store, changed, f"{key} {how}"[:120], {key})
-            notes = {**propagated.get("review_notes", notes), key: notes[key]}
+            notes = {**propagated.get("review_notes", notes), **({key: notes[key]} if key in notes else {})}
         else:
             log.log("orchestrator", "P1", f"Cannot {action} {key}", level="warning")
         done = complete(p1_items(store.load(), conflicts))
@@ -2674,6 +2694,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 log.log(agent.name, "P1", f"Conflict check for {rid} failed: {e}", level="warning")
         conflicts, rnotes, reconciled, _ = reconcile(state, deps, store, conflicts, {},
                                                      [k for k, v in marks.items() if v != "removed"])
+        left = store.load().requirements
+        marks = {k: ("removed" if v != "removed" and k not in left else v) for k, v in marks.items()}
         counts = {k: list(marks.values()).count(k) for k in ("changed", "new", "removed")}
         tickets.set_state(store, cid, "fixing", f"change set: {counts['changed']} changed, {counts['new']} new, "
                           f"{counts['removed']} removed" + (f"; fundamental — {cs.reason}" if cs.fundamental else ""),

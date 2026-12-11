@@ -155,14 +155,23 @@ class RequirementsAgent:
         patch, warnings = self.to_patch(result.value, clarifications, result.provenance)
         return DraftResult(result.value, patch, warnings, result)
 
-    def revise_one(self, model, description: str, rid: str, feedback: str):
-        """Change ONE requirement as the developer asks; criteria that stay keep their AC- IDs."""
+    def revise_one(self, model, description: str, rid: str, feedback: str, allow_remove: bool = False):
+        """Change ONE requirement as the developer asks; criteria that stay keep their AC- IDs. With `allow_remove`
+        (reconcile) the agent may instead remove a requirement that says nothing another one does not already say:
+        rewriting was its only option, and it left an empty shell nothing could test (tic-tac-toe run 2026-12-11)."""
         result = self.llm.call(self.name, load_prompt("requirements.revise"), {
             "description": description, "requirement": requirement_text(model, rid), "others": _others(model, rid),
             "feedback": feedback}, RevisedRequirement, phase=self.phase)
-        patch, warnings = requirement_patch(model, rid, result.value, f"developer asked: {feedback}"[:200],
-                                            provenance=result.provenance, agent=self.name)
-        return patch, warnings, result
+        why = result.value.remove.strip()
+        if why and allow_remove:
+            from env.artefacts.reconcile import removal_ops
+            ops = removal_ops(model, "requirement", [rid], f"removed: {why}"[:200])
+            return ModelPatch(agent=self.name, phase="P1", provenance=result.provenance, summary=f"{rid} removed",
+                              ops=ops), [], result
+        warnings = [f"{rid}: the agent proposed removing it ({why}) — kept, only reconciling may remove"] if why else []
+        patch, more = requirement_patch(model, rid, result.value, f"developer asked: {feedback}"[:200],
+                                        provenance=result.provenance, agent=self.name)
+        return patch, warnings + more, result
 
     def check(self, model, rid: str) -> tuple[list[Conflict], LLMResult]:
         """Does `rid` contradict or duplicate another requirement? Unknown partners are ignored."""
@@ -243,6 +252,7 @@ class RevisedRequirement(BaseModel):
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[RevisedCriterion] = []
     flags: list[Flag] = []
+    remove: str = ""  # why this requirement says nothing of its own: it goes (reconcile only)
 
 
 class Conflict(BaseModel):
