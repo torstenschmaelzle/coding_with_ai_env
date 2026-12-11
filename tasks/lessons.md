@@ -1,5 +1,17 @@
 # Lessons
 
+## When an agent fails, ask why it could not succeed (2026-12-11)
+
+**Pattern:** in the tic-tac-toe run every stop looked like a new bug, and fixing each one alone only moved the
+failure to the next run. Seen from the agent, they were four causes: a limit that cut off a healthy answer (180 s
+deadline); an answer format that could not express what we asked for (reconcile could rewrite, not remove, so it
+left an empty REQ-014); missing information (a re-check told the DesignAgent THAT REQ-014 changed, not what); and a
+problem caught later than where it was made (an empty requirement found at P6, where no agent can fix it).
+
+**Rule:** for every stop ask: did the agent lack information, did our own system block it, did a needless limit cut it
+off, or was the problem caught at a phase that cannot fix it? Fix that cause, and look for the same cause elsewhere.
+Let a live run finish without mid-run fixes; classify afterwards.
+
 ## A step that changes generated code never drops anything silently (2026-12-06)
 
 **Pattern:** the design merge rebuilt each agent file inside the design skeleton, branch by branch. Anything no
