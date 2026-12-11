@@ -51,3 +51,4 @@ what C4 graders look for.
 | [0033](0033-lean-pipeline.md) | Lean pipeline: one call per design step, findings inform, every loop ends after one attempt | Proposed | 2026-12-05 |
 | [0034](0034-one-call-code-tests-repair.md) | One call each for the code, the tests and every repair; a few tests per requirement | Proposed | 2026-12-06 |
 | [0035](0035-one-pipeline.md) | One pipeline: one call per agent, checks run by the system, tickets triaged and sent upstream (supersedes 0033, 0034) | Proposed | 2026-12-06 |
+| [0036](0036-verified-repair-and-tickets.md) | Verified repair, a seeded-fault loop and tickets that run without a rewind (amends 0022, 0026, 0035) | Proposed | 2026-12-11 |

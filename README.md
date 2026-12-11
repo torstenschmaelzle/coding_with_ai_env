@@ -8,8 +8,8 @@ with the developer approving every step and all artefacts kept consistent under 
 
 > Status: **W4** — P1–P7 run end to end: requirements, design (all views, reviewed one at a time), a P3 design
 > critique whose ticked findings become design change sets (ADR 0020), code, tests per requirement, deployment that
-> must really run, and maintenance tickets with change sets (ADR 0014–0017). The analysis agents look things up with
-> read-only tools over MCP (ADR 0018, 0019). Stack: Python, LangGraph, DeepSeek
+> must really run, and maintenance tickets with change sets (ADR 0014–0017). Every agent is one call with its whole
+> context; the system runs every check (ADR 0035, 0036). Stack: Python, LangGraph, DeepSeek
 > V4.1 Flash via OpenRouter, FastAPI + HTMX, PlantUML. See [`docs/implementation-plan.md`](docs/implementation-plan.md).
 
 ## Repository map
@@ -87,9 +87,9 @@ Projects are created under `.env-home/projects/<run-id>/` (git-ignored, one git 
 
 ### env-tools over MCP
 
-The agents that analyse failures and assess changes look things up with eleven read-only tools (ADR 0018), and
-reach them through an MCP server that serves only their step's tools (ADR 0019). Any MCP client can use the same
-server for one of your projects, e.g. Claude Code:
+Eleven read-only tools look things up in a project (ADR 0018). Since ADR 0035 the environment's own agents do not
+call tools: each gets its whole context in one call. The tools stay available to outside clients through an MCP
+server (ADR 0019), e.g. Claude Code:
 
 ```bash
 claude mcp add env-tools -- "$PWD/.venv/bin/python" -m env.mcp --project "$PWD/.env-home/projects/<run-id>"
