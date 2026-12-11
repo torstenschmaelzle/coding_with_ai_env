@@ -53,11 +53,13 @@ def operations_of(model: ProjectModel, rid: str) -> list[str]:
 
 
 def _functions(source: str) -> dict[str, tuple[int, int]]:
-    """OP-ID -> line range of the function whose `def` line carries `# trace: OP-…`."""
+    """OP-ID -> line range of the function whose header (`def` line or wrapped signature) carries `# trace: OP-…`."""
     lines, out = source.splitlines(), {}
     for node in ast.walk(ast.parse(source)):
         if isinstance(node, (ast.FunctionDef, ast.AsyncFunctionDef)):
-            m = TRACE_OP.search(lines[node.lineno - 1])
+            # any header line: a wrapped signature carries the trace on its closing `) -> X:` line
+            header = lines[node.lineno - 1:max(node.lineno, node.body[0].lineno - 1)]
+            m = next((m for ln in header if (m := TRACE_OP.search(ln))), None)
             if m:
                 out[m.group(1)] = (node.lineno, node.end_lineno or node.lineno)
     return out

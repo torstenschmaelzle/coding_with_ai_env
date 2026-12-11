@@ -298,11 +298,20 @@ class PythonAdapter:
             # an attribute that names a collaborator (room_repository: RoomRepository) AND the association to it are
             # one constructor parameter, not two (room booking 2026-12-05: "duplicate argument 'room_repository'",
             # every module that imported the service failed, and each repair rebuilt the same skeleton)
-            wired = {snake(model.classes[t].name) for t, _ in collab}
-            attrs = [a for a in c.attributes if ident(a.name) not in wired]
-            traced = {ident(a.name): a.id for a in c.attributes if ident(a.name) in wired}
+            # The same holds for an attribute of the collaborator's TYPE under another name (tic-tac-toe 2026-12-11:
+            # `repository: GameRepository` beside a `uses` gave `repository` AND `game_repository`; the CodeAgent
+            # joined them in a wrapped conditional): the collaborator's parameter takes the attribute's name.
+            param, traced = {}, {}  # collaborator -> parameter name; parameter name -> the attribute's trace
+            for t, _ in collab:
+                a = (next((a for a in c.attributes if ident(a.name) == snake(model.classes[t].name)), None)
+                     or next((a for a in c.attributes if a.type.ref == t and a.type.collection is None
+                              and ident(a.name) not in traced), None))
+                param[t] = ident(a.name) if a else snake(model.classes[t].name)
+                if a:
+                    traced[param[t]] = a.id
+            attrs = [a for a in c.attributes if a.id not in traced.values()]
             args = [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in attrs]
-            args += [f"{snake(model.classes[t].name)}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab]
+            args += [f"{param[t]}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab]
             needs.update(t for t, _ in collab)
             body.append(f"    def __init__(self, {', '.join(args)}) -> None:")
             if exc:  # str(error) is the message, as callers and tests expect
@@ -310,7 +319,7 @@ class PythonAdapter:
                 body.append(f"        super().__init__(*[v for v in ({values},) if v is not None])")
             body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in attrs]
             for t, build in collab:  # traced only when an attribute names it: else the association is the element
-                p, cls = snake(model.classes[t].name), pascal(model.classes[t].name)
+                p, cls = param[t], pascal(model.classes[t].name)
                 line = f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}"
                 body.append(line + (f"  # trace: {traced[p]}" if p in traced else ""))
         for o in c.operations:
@@ -388,8 +397,10 @@ class PythonAdapter:
                             for st in ast.walk(item):  # attributes of plain classes are set in __init__
                                 targets = st.targets if isinstance(st, ast.Assign) else [st.target] if isinstance(st, ast.AnnAssign) else []
                                 for tg in targets:
+                                    # the trace may sit on any line of the statement: a wrapped assignment carries
+                                    # it on its closing line (tic-tac-toe 2026-12-11, reported as missing at P4)
                                     if (isinstance(tg, ast.Attribute) and isinstance(tg.value, ast.Name)
-                                            and tg.value.id == "self" and TRACE.search(lines[st.lineno - 1])):
+                                            and tg.value.id == "self" and trace(st)):
                                         out.symbols.append(CodeSymbol(f"{node.name}.{tg.attr}", "attribute", rel,
                                                                       st.lineno, st.end_lineno, trace(st)))
                         elif isinstance(item, ast.AnnAssign) and isinstance(item.target, ast.Name):

@@ -110,3 +110,34 @@ def test_an_attribute_and_an_association_to_the_same_collaborator_are_one_parame
         (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / rel).write_text(content)
     assert not [f for f in detect_drift(model, PythonAdapter().extract_structure(tmp_path)) if f.severity == "error"]
+
+
+@pytest.mark.req("ENV-30")
+def test_an_attribute_typed_as_a_collaborator_is_that_collaborator(tmp_path):
+    """Tic-tac-toe 2026-12-11 (Kaffeekasse 2026-12-06 before it): `repository: GameRepository` beside a `uses`
+    GameRepository gave two parameters, `repository` and `game_repository`. The CodeAgent joined them in a wrapped
+    conditional that the drift check could not read. An attribute of a collaborator's type is that collaborator:
+    one parameter under the attribute's name, built by default, with the attribute's trace."""
+    import ast
+    import subprocess
+    from env.artefacts.model import ProjectModel
+    from env.consistency.drift import detect_drift
+    model = ProjectModel.model_validate({"meta": {"name": "x"}, "classes": {
+        "CLS-001": {"id": "CLS-001", "name": "GameRepository", "stereotype": "repository"},
+        "CLS-002": {"id": "CLS-002", "name": "GameService", "stereotype": "service", "attributes": [
+            {"id": "ATT-007", "name": "repository", "type": {"name": "GameRepository", "ref": "CLS-001"}}]}},
+        "associations": {"ASC-001": {"id": "ASC-001", "name": "uses", "source": "CLS-002", "target": "CLS-001",
+                                     "kind": "dependency"}}})
+    files = PythonAdapter().scaffold(model)
+    src = files["app/game_service.py"]
+    init = next(n for n in ast.walk(ast.parse(src)) if isinstance(n, ast.FunctionDef) and n.name == "__init__")
+    assert [a.arg for a in init.args.args] == ["self", "repository"], src
+    assert "self.repository = repository if repository is not None else GameRepository()  # trace: ATT-007" in src
+    for rel, content in files.items():
+        (tmp_path / rel).parent.mkdir(parents=True, exist_ok=True)
+        (tmp_path / rel).write_text(content)
+    assert not [f for f in detect_drift(model, PythonAdapter().extract_structure(tmp_path)) if f.severity == "error"]
+    probe = ("from app.game_service import GameService\nfrom app.game_repository import GameRepository\n"
+             "r = GameRepository()\nprint(type(GameService().repository).__name__, GameService(r).repository is r)\n")
+    r = subprocess.run([sys.executable, "-c", probe], cwd=tmp_path, capture_output=True, text=True)
+    assert r.stdout.splitlines() == ["GameRepository True"], r.stderr

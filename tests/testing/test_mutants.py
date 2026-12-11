@@ -90,3 +90,16 @@ def test_strength_keeps_fault_details(tmp_path, monkeypatch):
     s = mutants.check_strength(root, None, {"REQ-001": "test_req_001.py"}, per_requirement=2, timeout=60)
     first = s["REQ-001"]["faults"][0]
     assert mutants.Fault(**first["fault"]).label == first["label"]
+
+
+@pytest.mark.req("ENV-43")
+def test_an_operation_with_a_wrapped_signature_is_found_by_its_trace(tmp_path):
+    """Tic-tac-toe live run 2026-12-11 (same cause as the wrapped attribute): a signature over several lines carries
+    its `# trace:` on the closing line; reading only the `def` line skipped the operation without a word."""
+    from env.testing.mutants import _functions
+    src = ('class Booking:\n'
+           '    def allowed(\n'
+           '        self, hours: int\n'
+           '    ) -> bool:  # trace: OP-001\n'
+           '        return hours <= 2\n')
+    assert _functions(src) == {"OP-001": (2, 5)}
