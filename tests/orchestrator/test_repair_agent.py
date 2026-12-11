@@ -256,3 +256,31 @@ def test_follow_ups_capped_at_two(tmp_path, monkeypatch):
     assert entry["follow_ups"] == 2
     rounds = len(view.gate["repair"]["entries"])
     assert [c["prompt"] for c in t.calls].count("repair.followup") == 2 * rounds, "two per round, no more"
+
+
+def _drops_the_failing_test(messages):
+    """A follow-up that 'fixes' the miss by deleting the failing test from its module (not setting it aside)."""
+    from tests.orchestrator.test_p5_flow import shown
+    text = messages[1]["content"]
+    tid = re.findall(r"TST-\d+", text.split("What your change missed", 1)[1])[0]
+    num = tid.split("-")[1]
+    module = next((m for m in re.findall(r"^--- (04-tests/\S+\.py) ---$", text, re.M)
+                   if f"def test_tst{num}_" in shown(messages, m)), None)
+    if module is None:  # already gone
+        return {"summary": "nothing", "set_aside": [], "remaining": [], "files": []}
+    src = shown(messages, module)
+    start = src.index(f'@pytest.mark.trace("{tid}")')
+    nxt = src.find("@pytest.mark.trace(", start + 10)
+    return {"summary": "removed a wrong test", "set_aside": [], "remaining": [], "files": [
+        {"path": module, "content": src[:start] + (src[nxt:] if nxt > 0 else ""), "why": "wrong test"}]}
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_follow_up_that_deletes_a_failing_test_gets_it_back(tmp_path, monkeypatch):
+    """Review 2026-12-11: the guard against dropped tests ran before the follow-ups, so a follow-up could make a red
+    test green by deleting it."""
+    from tests.orchestrator.test_p5_flow import failing_p5
+    m, run, view, t = failing_p5(tmp_path, monkeypatch, **{"repair.oneshot": [_predicts_but_changes_nothing],
+                                                            "repair.followup": [_drops_the_failing_test]})
+    assert any("without setting them aside" in e["msg"] for e in m.events(run))
+    assert view.gate.get("failures"), "the deleted test came back and still fails"

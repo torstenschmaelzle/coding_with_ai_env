@@ -640,3 +640,17 @@ def test_code_ticket_waits_for_upstream_design_ticket_and_is_requeued(tmp_path, 
     model = ArtefactStore(root).load()
     assert model.changes[design].state == "closed"
     assert model.changes["CR-001"].state in ("open", "reproduced") and not model.changes["CR-001"].blocked_by
+
+
+
+@pytest.mark.req("ENV-40", "ENV-60")
+def test_the_page_map_for_a_bug_starts_with_the_pages_its_ticket_names(tmp_path, monkeypatch):
+    """Spec D6: the regression test gets the map with the routes named in the ticket first, so a 6000-character
+    budget never cuts off the bug's own page (review 2026-12-11)."""
+    import env.orchestrator.graph as graph
+    asked = []
+    monkeypatch.setattr(graph, "page_map", lambda root, entry, first=None: asked.append(first) or "")
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch)
+    _work_bug(m, run, "Posting to /bookings with 2 h 20 min on /rooms/1 is accepted; it must be rejected")
+    to_gate(m, run, "P4")
+    assert ["/bookings", "/rooms/1"] in asked

@@ -28,6 +28,18 @@ def survivors(strength: dict[str, dict], rids: set[str], per_req: int = 2, total
     return out[:total]
 
 
+def _norm_label(text: str) -> str:
+    text = " ".join(text.replace("->", "→").split())
+    return text[len("FAULT "):] if text.startswith("FAULT ") else text
+
+
+def match_label(said: str, labels: list[str]) -> str | None:
+    """The surviving fault an answer names, tolerant of how a model echoes the FAULT line (a leading "FAULT ", "->"
+    for "→", spacing); None when it names none (review 2026-12-11: an exact match dropped every answer)."""
+    want = _norm_label(said)
+    return next((label for label in labels if _norm_label(label) == want), None)
+
+
 def _run(root: Path, fault: Fault | None, module: str, test_name: str, module_text: str, timeout: int):
     with tempfile.TemporaryDirectory(prefix="env-kill-") as tmp:
         copy = Path(tmp)

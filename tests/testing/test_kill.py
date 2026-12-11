@@ -85,3 +85,13 @@ def test_survivors_caps_and_orders():
     got = survivors(strength, {"REQ-001"}, per_req=2)
     assert [s["fault"]["kind"] for s in got] == ["compare", "boolop"] and {s["rid"] for s in got} == {"REQ-001"}
     assert len(survivors(strength, {"REQ-001", "REQ-002"}, per_req=2, total=3)) == 3
+
+
+@pytest.mark.req("ENV-44")
+@pytest.mark.parametrize("said", ["app/x.py:12 (OP-003): a <= b → a < b", "FAULT app/x.py:12 (OP-003): a <= b → a < b",
+                                  "app/x.py:12 (OP-003):  a <= b -> a < b", " app/x.py:12 (OP-003): a <= b → a < b\n"])
+def test_a_fault_is_found_however_the_model_echoes_its_line(said):
+    from env.testing.kill import match_label
+    assert match_label(said, ["app/y.py:3 (OP-001): x → y", "app/x.py:12 (OP-003): a <= b → a < b"]) == \
+        "app/x.py:12 (OP-003): a <= b → a < b"
+    assert match_label("app/x.py:13 (OP-003): a <= b → a < b", ["app/x.py:12 (OP-003): a <= b → a < b"]) is None

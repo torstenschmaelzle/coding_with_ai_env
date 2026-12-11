@@ -33,7 +33,8 @@ class CritiqueFinding(BaseModel):
 def finding_key(f: "CritiqueFinding | dict") -> str:
     """What a finding is about, independent of its wording: its kind and the IDs it cites (spec D8)."""
     d = f if isinstance(f, dict) else f.model_dump()
-    return f"{d['kind']}:{','.join(sorted(set(d.get('elements') or []) | set(d.get('requirements') or [])))}"
+    kind = f"{d['kind']}/{d['rule']}" if d.get("rule") else d["kind"]  # a rule finding: its rule, not only "inconsistency"
+    return f"{kind}:{','.join(sorted(set(d.get('elements') or []) | set(d.get('requirements') or [])))}"
 
 
 class Critique(BaseModel):

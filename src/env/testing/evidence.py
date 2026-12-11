@@ -48,6 +48,22 @@ def _sites(output: str) -> str:
     return "\n".join(f"- {site}" + (f" ({n}×)" if n > 1 else "") for site, n in counts.most_common())
 
 
+_APP_FRAME = re.compile(r"(^|[\s\"/])(03-code/)?app/[\w/]+\.py[\":]")
+
+
+def _app_frames(output: str, limit: int = 1500) -> str:
+    """The traceback lines in the app's own files (03-code/app/…) with the line after each, and the `E` lines: the
+    junit message is cut at 3000 characters, which framework frames fill for a server exception (review
+    2026-12-11)."""
+    lines, keep = (output or "").splitlines(), []
+    for i, line in enumerate(lines):
+        if _APP_FRAME.search(line) and "site-packages" not in line:
+            keep += lines[i:i + 2]
+        elif line.startswith("E "):
+            keep.append(line)
+    return clip_middle("\n".join(dict.fromkeys(keep)), limit)
+
+
 def _rerun(root: Path, tst: str, timeout: int) -> str:
     with tempfile.TemporaryDirectory(prefix="env-evidence-") as tmp:
         run = run_tests(root, select=[tst], timeout=timeout, extra_args=["--tb=long", "--showlocals"],
@@ -58,7 +74,9 @@ def _rerun(root: Path, tst: str, timeout: int) -> str:
         if case is None or case.outcome == "passed":
             return f"Re-run of {tst}: {'it passed this time (flaky?)' if case else 'it did not run'}."
         http = "\n".join(p.read_text(encoding="utf-8", errors="replace") for p in sorted(Path(tmp).glob("*.http.txt")))
-    text = f"Re-run of {tst} ({case.outcome}) with locals:\n{case.message.strip()}"
+    frames = _app_frames(run.output)
+    text = (f"Re-run of {tst} ({case.outcome})" + (f" — where it failed in the app:\n{frames}\n" if frames else "")
+            + f"\nWith locals:\n{case.message.strip()}")
     return text + (f"\nHTTP requests the test made (last 10):\n{http.strip()}" if http.strip() else "")
 
 

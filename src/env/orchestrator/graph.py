@@ -48,7 +48,7 @@ from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import project_test_plan
 from env.testing.evidence import evidence_pack
-from env.testing.kill import survivors, verify_kill
+from env.testing.kill import match_label, survivors, verify_kill
 from env.testing.pagemap import page_map
 from env.testing.mutants import Fault, _functions, check_strength
 from env.testing.edit import add_imports, remove_test, replace_test_body
@@ -1239,7 +1239,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 store.set_status(i["ids"], "draft")  # the developer confirms it
                 notes[i["key"]] = "re-checked: " + ("updated" if done and done.changes else "still fits")
             upd["review_notes"] = notes
-            if cid:  # what the DesignAgent re-checked and left as it was is no longer marked suspect (spec D8)
+            if cid and done is not None:  # re-checked and left as it was: no longer suspect (spec D8); a failed
+                # re-check (no answer applied) proves nothing (review 2026-12-11)
                 changed = {c.id for c in (done.changes if done else [])}
                 marks = store.load().changes[cid].marks
                 fit = [x for i in suspects for x in i["ids"] if x not in changed and marks.get(x) == "suspect"]
@@ -1660,18 +1661,22 @@ def build_p1_graph(deps: Deps, checkpointer):
         return _start_test_repair({"phase": "P5", "test_summary": _run_tests(state, summary), "test_approvals": {},
                                    "test_suspect": {}, "review_notes": {}}, state)
 
-    def _pages(state: EnvState) -> str:
+    def _pages(state: EnvState, first: list[str] | None = None) -> str:
         """The running app's pages for a test call (spec D6); "" for a command-line app or when it cannot be read —
         a test call never fails for want of a page map."""
         entry = (state.get("code_summary") or {}).get("entry")
         if not entry:
             return ""
         try:
-            return page_map(Path(state["project_root"]), Entry.from_summary(entry))
+            return page_map(Path(state["project_root"]), Entry.from_summary(entry), first=first)
         except Exception as e:  # noqa: BLE001 — evidence, not a gate
             deps.events(state["run_id"]).log("orchestrator", state.get("phase") or "P5",
                                              f"No page map: {type(e).__name__}: {e}"[:300], level="warning")
             return ""
+
+    def _routes_in(text: str) -> list[str]:
+        """The paths a ticket names ("/bookings", "/rooms/1"): their pages come first in its page map (spec D6)."""
+        return list(dict.fromkeys(r.rstrip(".,;:)") for r in re.findall(r"(?<![\w.:/])/[A-Za-z0-9_\-/{}]+", text or "")))
 
     def _start_test_repair(result: EnvState, state: EnvState | None = None) -> EnvState:
         """After a test run in P5: failing tests are repaired on their own before the gate (ADR 0026)."""
@@ -1717,7 +1722,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {**summary, "kill": kill}
         by_label = {i["label"]: i for i in items}
         for kt in res.value.tests:
-            item = by_label.get(kt.fault.strip())
+            item = by_label.get(match_label(kt.fault, list(by_label)) or "")
             if item is None:
                 kill["dropped"].append({"fault": kt.fault, "reason": "it names no surviving fault"})
                 continue
@@ -1745,7 +1750,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             path.write_text(text.replace("TST-0000", tid).replace("test_tst0000_", f"test_tst{tid.split('-')[1]}_"),
                             encoding="utf-8")
             kill["added"].append({"tst": tid, "fault": kt.fault, "rid": rid})
-        kill["judged"] = [j.model_dump() for j in res.value.judged if j.fault.strip() in by_label]
+        kill["judged"] = [{**j.model_dump(), "fault": match_label(j.fault, list(by_label))} for j in res.value.judged
+                          if match_label(j.fault, list(by_label))]
         eq = len(kill["judged"])
         kill["after"] = {"caught": before["caught"] + len(kill["added"]), "total": before["total"] - eq,
                          "equivalent": eq}
@@ -2260,7 +2266,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         return "\n".join(rows)
 
     def _follow_up(state: EnvState, phase: str, rnd: int, todo: list[dict], report, entry: dict,
-                   history: list[dict], protected: dict) -> object:
+                   history: list[dict], protected: dict, groups: list[dict]) -> object:
         """Spec D2, the small version (in place; the round's snapshot stays the undo point): run every test after
         the round's files are written. A predicted test that did not pass, or a test that passed before and fails
         now, is a miss; the misses go back to the RepairAgent with their evidence, at most MAX_FOLLOW_UPS times.
@@ -2269,7 +2275,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         entry["follow_ups"], entry["missed"] = 0, []
         if report.design_gaps or any(r.kind == "environment_fault" for r in report.remaining) or not report.changed:
             return report
-        failing_before = {x for g in todo for x in g.get("tests") or []}
+        # every test that failed before the round, also those waiting for the developer (not in `todo`): they are not
+        # "broken by this round" (review 2026-12-11)
+        failing_before = {x for g in [*groups, *todo] for x in g.get("tests") or []}
         predicted = set(report.predicts)
         for _ in range(MAX_FOLLOW_UPS):
             outcomes = {c.tst: c.outcome for c in run_tests(root).cases if c.tst}
@@ -2347,6 +2355,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", phase, entry["stopped"], level="warning", kind="repair_round", round=rnd)
             return entry, {}
         report = res.value
+        # the follow-ups first, so every guard below also covers what they wrote (review 2026-12-11: a follow-up
+        # could delete a failing test past the restore)
+        report = _follow_up(state, phase, rnd, todo, report, entry, history, protected, groups)
         for rel, data in protected.items():  # the regression test is the bug's definition: never rewritten
             if (root / rel).read_bytes() != data:
                 (root / rel).write_bytes(data)
@@ -2368,7 +2379,6 @@ def build_p1_graph(deps: Deps, checkpointer):
         entry["summary"] = report.summary
         log.log(deps.repair.name, phase, f"Round {rnd}: {report.summary}" if report.summary else f"Round {rnd} ended",
                 tokens=res.prompt_tokens + res.completion_tokens, cached=res.cached)
-        report = _follow_up(state, phase, rnd, todo, report, entry, history, protected)
         why = {c.file.strip().lstrip("/"): c.why for c in report.changed}
         changed = {f: why.get(f) or why.get(f.removeprefix(f"{CODE_DIR}/")) or report.summary or "changed by the RepairAgent"
                    for f in changed_since_snapshot(root)}
@@ -2823,7 +2833,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             agent=deps.critic.name, phase="P3")
         for w in warnings:
             log.log(deps.critic.name, "P3", w, level="warning")
-        items = [{"source": "rules", "kind": "inconsistency" if not f.rule.startswith("COV-REQ") else
+        items = [{"source": "rules", "rule": f.rule, "kind": "inconsistency" if not f.rule.startswith("COV-REQ") else
                   "uncovered_requirement", "view": FIXED_IN.get(f.rule, ""), "elements": list(f.ids),
                   "requirements": [i for i in f.ids if i in model.requirements], "why": f"{f.rule}: {f.message}",
                   "suggestion": ""} for f in rules]
@@ -3010,7 +3020,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                              f"{MAX_REGRESSION_TESTS} tests")
             log.log("orchestrator", "P7", f"Let {old_tid} of the closed {old_cid} go: the regression suite keeps the "
                     f"newest {MAX_REGRESSION_TESTS}", kind="ticket_status")
-        evidence, pages = t.evidence, _pages(state)
+        evidence, pages = t.evidence, _pages(state, _routes_in(t.text))
         for attempt in (1, 2):
             reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
                 store.load(), cid, t.text, evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
@@ -3136,7 +3146,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                   f"{analysis.fix}\nThe wrong test was:\n{src[-3000:]}")
         reg = _with_retry(state, deps, f"correct {tid}", lambda: deps.tests.regression(
             model, cid, report, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
-            pages=_pages(state)),
+            pages=_pages(state, _routes_in(t.text))),
             agent=deps.tests.name, phase="P7")
         for w in reg.warnings:
             log.log(deps.tests.name, "P7", w, level="warning")

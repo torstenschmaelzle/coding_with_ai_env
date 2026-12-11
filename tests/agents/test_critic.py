@@ -93,3 +93,11 @@ def test_critique_drops_decided_finding(designed, tmp_path):
     assert [f.why for f in found] == ["new"]
     assert any("already decided: unclear_responsibility:CLS-003" in w for w in warnings)
     assert "unclear_responsibility:CLS-003" in t.calls[0]["messages"][1]["content"], "the critic is told"
+
+
+@pytest.mark.req("ENV-23")
+def test_rule_findings_keep_their_rule_in_the_key():
+    from env.agents.critic import finding_key
+    a = {"kind": "inconsistency", "rule": "SEQ-OP", "elements": ["CLS-001"], "requirements": []}
+    b = {"kind": "inconsistency", "rule": "COV-UC", "elements": ["CLS-001"], "requirements": []}
+    assert finding_key(a) != finding_key(b)

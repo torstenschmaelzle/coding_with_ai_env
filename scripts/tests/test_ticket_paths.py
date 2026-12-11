@@ -50,7 +50,7 @@ def test_save_refuses_when_home_in_use(tmp_path):
     tp.save(home, tmp_path / "beds", "kaffeekasse-p6")
     assert (tmp_path / "beds/kaffeekasse-p6/projects/r1").is_dir()
     restored = tmp_path / "home2"
-    tp.restore(tmp_path / "beds", "kaffeekasse-p6", restored)
+    tp.restore(tmp_path / "beds", "kaffeekasse-p6", restored, guard=False)
     assert (restored / "runs.json").read_text() == '[{"id": "r1"}]'
 
 
@@ -60,3 +60,10 @@ def test_reject_path_drives_the_real_run_manager(tmp_path):
     m, run, view, t = deployed(tmp_path)
     out = tp.drive_path(m, run, {"open": {"kind": "requirement", "text": "Members can pay by card."}, "reject": True})
     assert out["problems"] == [] and out["end"].endswith("rejected")
+
+
+@pytest.mark.req("ENV-60")
+def test_build_and_restore_refuse_a_home_outside_the_test_beds(tmp_path):
+    with pytest.raises(SystemExit, match="test beds"):
+        tp.guard_home(tmp_path / ".env-home")
+    tp.guard_home(tp.BEDS / "_home")

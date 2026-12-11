@@ -61,13 +61,22 @@ def _copy(src: Path, dst: Path) -> None:
         shutil.copytree(src / "projects", dst / "projects", symlinks=True)
 
 
+def guard_home(home: Path) -> None:
+    """`build` and `restore` replace the home folder: only one inside the test beds, never the environment's real
+    home with every run in it (review 2026-12-11)."""
+    if not Path(home).resolve().is_relative_to(BEDS.resolve()):
+        raise SystemExit(f"{home} is outside the test beds ({BEDS}): refusing to replace it")
+
+
 def save(home: Path, beds: Path, name: str) -> None:
     if home_in_use(home):
         raise SystemExit(f"{home} is in use by a running server: stop it before saving the test bed")
     _copy(home, beds / name)
 
 
-def restore(beds: Path, name: str, home: Path) -> None:
+def restore(beds: Path, name: str, home: Path, guard: bool = True) -> None:
+    if guard:
+        guard_home(home)
     if home_in_use(home):
         raise SystemExit(f"{home} is in use by a running server: stop it before restoring a test bed")
     if not (beds / name).is_dir():
@@ -184,6 +193,7 @@ def main(argv: list[str] | None = None) -> int:
     a = ap.parse_args(argv)
     home = Path(a.home)
     sys.path.insert(0, str(HERE.parent / "src"))
+    guard_home(home)
     if a.cmd == "build":
         if home.exists():
             if home_in_use(home):

@@ -373,8 +373,10 @@ def form_submit_check(base: str, pages: list[str], timeout: float = 5, accounts:
     return Check(name, True, "; ".join(sent)[:500] or "no forms")
 
 
-_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
-_JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
+_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
+_JS_TYPE = re.compile(r"""\btype\s*=\s*["']?([^"'\s>]+)""", re.I)
+_JINJA_BLOCK = re.compile(r"\{%.*?%\}|\{#.*?#\}", re.S)  # tags and comments render to nothing here
+_JINJA_VALUE = re.compile(r"\{\{.*?\}\}", re.S)
 
 
 def js_syntax_check(code: Path) -> Check:
@@ -388,17 +390,36 @@ def js_syntax_check(code: Path) -> Check:
     bad, n = [], 0
     with tempfile.TemporaryDirectory(prefix="env-js-") as tmp:
         for f in sorted(Path(code).rglob("*.html")):
-            for i, script in enumerate(_SCRIPT.findall(f.read_text(encoding="utf-8", errors="replace"))):
-                if not script.strip():
+            for i, (attrs, script) in enumerate(_SCRIPT.findall(f.read_text(encoding="utf-8", errors="replace"))):
+                kind = (_JS_TYPE.search(attrs).group(1).lower() if _JS_TYPE.search(attrs) else "text/javascript")
+                if not script.strip() or kind not in ("text/javascript", "application/javascript", "module"):
                     continue
                 n += 1
                 js = Path(tmp) / f"s{n}.js"
-                js.write_text(_JINJA.sub("0", script), encoding="utf-8")
-                r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=30)
+                js.write_text(_JINJA_VALUE.sub("0", _JINJA_BLOCK.sub("", script)), encoding="utf-8")
+                r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=30, env=_env())
                 if r.returncode:
                     err = next((x for x in r.stderr.splitlines() if "Error" in x), r.stderr.strip()[:200])
                     bad.append(f"{f.relative_to(code)} script {i + 1}: {err}")
     return Check(name, not bad, "; ".join(bad)[:500] if bad else f"{n} script(s) parse")
+
+
+def _data_files(code: Path) -> dict[Path, bytes]:
+    """Every file of the app that is not Python source: its data (JSON, SQLite, uploads), as it was."""
+    return {f: f.read_bytes() for f in Path(code).rglob("*")
+            if f.is_file() and f.suffix not in (".py", ".pyc") and "__pycache__" not in f.parts}
+
+
+def _restore_data(code: Path, before: dict[Path, bytes]) -> None:
+    """Put the app's data back as it was before the smoke check: what the check created goes, what it changed or
+    deleted comes back. P6 commits and ships 03-code, so a check must leave no rows behind."""
+    for f in _data_files(code):
+        if f not in before:
+            f.unlink()
+    for f, content in before.items():
+        if not f.is_file() or f.read_bytes() != content:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(content)
 
 
 def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
@@ -415,6 +436,7 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
         elif not _port_free(port):
             res.checks.append(Check("app port is free", False, IN_USE.format(port=port)))
             return res
+        data = _data_files(code)  # the checks submit forms: the app's data is put back afterwards (review 2026-12-11)
         p = subprocess.Popen(cmd, cwd=code, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         try:
             ok, detail = _probe_http(f"http://127.0.0.1:{port}{entry.health or '/'}", timeout)
@@ -447,6 +469,7 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             except subprocess.TimeoutExpired:
                 p.kill()
                 full = ""
+            _restore_data(code, data)
         res.log = full[-3000:]
         crash = _crashed(full)
         if crash:  # a page that failed with 500 leaves its traceback in the server output

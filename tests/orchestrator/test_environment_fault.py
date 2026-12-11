@@ -62,3 +62,19 @@ def test_an_unproven_fault_is_treated_as_unsolved(tmp_path, monkeypatch):
     entry = view.gate["repair"]["entries"][0]
     assert "environment_fault" not in entry
     assert "environment fault not accepted" in entry["groups"][0]["explanation"]
+
+
+@pytest.mark.req("ENV-42")
+@pytest.mark.parametrize("path", ["./03-code/app/services.py", "app/services.py", "03-code/./app/x.py",
+                                  "04-tests/../04-tests/test_req_001.py"])
+def test_a_file_the_agent_may_write_is_recognised_however_it_is_spelled(path):
+    from env.agents.repair import agent_may_write
+    assert agent_may_write(path)
+
+
+@pytest.mark.req("ENV-42")
+@pytest.mark.parametrize("path", ["04-tests/conftest.py", "./04-tests/conftest.py", "src/env/agents/test.py",
+                                  "03-code/../src/env/x.py"])
+def test_an_environment_file_is_not_writable(path):
+    from env.agents.repair import agent_may_write
+    assert not agent_may_write(path)

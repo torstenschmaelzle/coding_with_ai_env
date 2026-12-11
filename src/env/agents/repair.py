@@ -82,7 +82,12 @@ def _squash(text: str) -> str:
 
 
 def agent_may_write(path: str) -> bool:
-    rel = path.strip().lstrip("/")
+    """03-code/ and 04-tests/ except the conftest, however the path is spelled ("./03-code/…", "a/../b", or the
+    CodeAgent's own `app/…` style, which means 03-code/app/…)."""
+    import posixpath
+    rel = posixpath.normpath(path.strip().lstrip("/"))
+    if rel.startswith("app/"):
+        rel = f"{CODE_DIR}/{rel}"
     return rel.startswith((f"{CODE_DIR}/", f"{TEST_DIR}/")) and rel != f"{TEST_DIR}/conftest.py"
 
 

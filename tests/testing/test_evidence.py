@@ -87,3 +87,25 @@ def test_pack_contains_http_log_and_locals(tmp_path):
 def test_pack_survives_a_hanging_test(tmp_path):
     root = project(tmp_path, HANGING)
     assert "timed out" in evidence_pack(root, [group("TST-002")], timeout=1)[0]["evidence"]
+
+
+@pytest.mark.req("ENV-42")
+def test_evidence_keeps_app_frames_of_a_server_exception(tmp_path):
+    """Review 2026-12-11: the junit message (3000 characters) was filled by starlette/anyio frames; the frame in
+    03-code that raised was never in the pack."""
+    root = project(tmp_path, '''def test_tst003_book(client):
+    r = client.post("/book")
+    assert r.status_code == 200
+''')
+    (root / "03-code/app/svc.py").write_text("def book(n):\n    raise ValueError('room is gone: ' + str(n))\n")
+    (root / "03-code/app/main.py").write_text(APP + '''
+
+from app import svc
+
+
+@app.post("/book")
+def book():
+    return svc.book(7)
+''')
+    [g] = evidence_pack(root, [group("TST-003")], budget=4000)
+    assert "app/svc.py" in g["evidence"] and "room is gone" in g["evidence"]

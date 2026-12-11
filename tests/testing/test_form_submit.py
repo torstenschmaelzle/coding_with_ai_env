@@ -86,3 +86,38 @@ def test_js_check_finds_await_outside_async(tmp_path):
     assert (not c.ok and "index.html" in c.detail) if shutil.which("node") else c.detail.startswith("skipped")
     (tmp_path / "app/templates/index.html").write_text("<script>async function f(){ await g(); }</script>")
     assert js_syntax_check(tmp_path).ok
+
+
+@pytest.mark.req("ENV-51")
+def test_js_check_accepts_valid_jinja_loops_comments_and_templates(tmp_path):
+    (tmp_path / "app/templates").mkdir(parents=True)
+    (tmp_path / "app/templates/index.html").write_text(
+        "<script>{# the rooms #}const rooms = [{% for x in xs %}{id: {{ x.id }}},{% endfor %}];</script>"
+        '<script type="text/template"><div>{{ name }}</div></script>')
+    c = js_syntax_check(tmp_path)
+    assert c.ok, c.detail
+
+
+DATA_APP = CRASH.replace('''@app.post("/items")
+def add(when: str = Form(...)):
+    raise RuntimeError("boom")''', '''@app.post("/items")
+def add(when: str = Form(...)):
+    from pathlib import Path
+    p = Path(__file__).parent / "data.json"
+    p.write_text(p.read_text() + when)
+    return {"ok": True}''')
+
+
+@pytest.mark.req("ENV-51")
+def test_p6_form_check_leaves_the_apps_data_as_it_was(tmp_path):
+    """Review 2026-12-11: the check POSTed rows and pressed delete forms in the project's real data, which P6 then
+    committed and shipped."""
+    from env.deploy.verify import _free_port, verify_deploy
+    (tmp_path / "03-code/app").mkdir(parents=True)
+    (tmp_path / "03-code/app/__init__.py").write_text("")
+    (tmp_path / "03-code/app/main.py").write_text(DATA_APP)
+    (tmp_path / "03-code/app/data.json").write_text("seed")
+    port = _free_port()
+    res = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
+    assert any(c.name == "every form submits without a server error" and c.ok for c in res.checks), res.checks
+    assert (tmp_path / "03-code/app/data.json").read_text() == "seed"
