@@ -25,14 +25,16 @@ Rules for the files you return:
 
 If something cannot be fixed by you, list it in "remaining": "design_conflict" (two design views demand
 different things), "spec_ambiguity" (the requirement is unclear or contradicts another), "wrong_regression_test"
-(a bug's regression test checks something the bug report does not say), "unsolved".
+(a bug's regression test checks something the bug report does not say), "environment_fault" (the cause is in a
+file you may not change — `04-tests/conftest.py`, the environment's merge or a check; name it in "file" and quote
+the failing line you saw, word for word, in "evidence"), "unsolved".
 
 Reply with JSON only:
 {"summary": str (2-3 sentences: what was wrong and what you changed),
  "files": [{"path": str, "content": str, "why": str}],
  "set_aside": [{"test": "TST-…", "criterion": "AC-… | BR-…", "reason": str}],
- "remaining": [{"tests": [str], "kind": "design_conflict" | "spec_ambiguity" | "wrong_regression_test" | "unsolved",
-                "reason": str, "elements": [str]}]}
+ "remaining": [{"tests": [str], "kind": "design_conflict" | "spec_ambiguity" | "wrong_regression_test" |
+                "environment_fault" | "unsolved", "reason": str, "elements": [str], "file": str, "evidence": str}]}
 
 ## user
 Playbook (rules from earlier runs and a reference app that follows them):

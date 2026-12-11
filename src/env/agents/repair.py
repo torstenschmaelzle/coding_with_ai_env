@@ -32,9 +32,12 @@ class Changed(BaseModel):
 
 class Remaining(BaseModel):
     tests: list[str] = []
-    kind: Literal["design_conflict", "spec_ambiguity", "wrong_regression_test", "unsolved"] = "unsolved"
+    kind: Literal["design_conflict", "spec_ambiguity", "wrong_regression_test", "environment_fault",
+                  "unsolved"] = "unsolved"
     reason: str = ""
     elements: list[str] = []
+    file: str = ""  # environment_fault: the environment file the cause sits in (conftest, the merge, a guard)
+    evidence: str = ""  # environment_fault: the failing line the agent saw, quoted from its input
 
 
 class DesignGap(BaseModel):
@@ -47,6 +50,7 @@ class RepairReport(BaseModel):
     changed: list[Changed] = []
     remaining: list[Remaining] = []
     design_gaps: list[DesignGap] = []  # what the fix needed that the design does not allow: goes upstream
+    refusals: list[str] = []  # what the system did not write, each with its reason: shown to the next round
 
 
 class NewFile(BaseModel):
@@ -66,6 +70,27 @@ class OneShotRepair(BaseModel):
     files: list[NewFile] = []
     set_aside: list[AsideProposal] = []
     remaining: list[Remaining] = []
+
+
+CITATION = 30  # characters of the agent's evidence that must appear in what it was shown
+
+
+def _squash(text: str) -> str:
+    return " ".join(text.split())
+
+
+def agent_may_write(path: str) -> bool:
+    rel = path.strip().lstrip("/")
+    return rel.startswith((f"{CODE_DIR}/", f"{TEST_DIR}/")) and rel != f"{TEST_DIR}/conftest.py"
+
+
+def environment_fault_accepted(r: Remaining, shown: str) -> bool:
+    """Spec D3: "the environment is wrong" is believed only when the file it names is one the agent may not change
+    and the evidence it cites is really in the failures it was shown; otherwise a cheap model could use it to escape
+    any hard failure."""
+    cited = _squash(r.evidence)
+    return (r.kind == "environment_fault" and bool(r.file) and not agent_may_write(r.file)
+            and len(cited) >= CITATION and cited in _squash(shown))
 
 
 ALL_FILES_LIMIT = 160_000  # characters of code and tests shown whole in one repair call
@@ -160,7 +185,8 @@ class RepairAgent:
             if said.startswith("refused"):
                 notes.append(f"set aside {a.test}: {said}")
         summary = answer.summary + (" — not applied: " + "; ".join(notes) if notes else "")
-        report = RepairReport(summary=summary, changed=changed, remaining=answer.remaining, design_gaps=gaps)
+        report = RepairReport(summary=summary, changed=changed, remaining=answer.remaining, design_gaps=gaps,
+                              refusals=notes)
         return replace(r, value=report)
 
 

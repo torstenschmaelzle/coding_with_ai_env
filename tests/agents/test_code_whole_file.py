@@ -262,3 +262,21 @@ def test_a_default_the_agent_gives_a_designed_field_is_kept_with_its_trace(desig
     out, problems = merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
     kept = next(x for x in out.splitlines() if x.strip().startswith(f"{att.name}:"))
     assert "= None" in kept and att.id in kept and not problems, (kept, problems)
+
+
+class FilesWithDb(Files):
+    """The whole app plus a module no class owns (room booking CR-007: `app/db.py` was dropped, nothing imported)."""
+
+    def complete(self, model, messages, temperature, json_mode, reasoning=None):
+        c = super().complete(model, messages, temperature, json_mode, reasoning)
+        data = json.loads(c.text)
+        data["files"].append({"path": "app/db.py", "content": "import sqlite3\n\n\ndef connect():\n"
+                                                              "    return sqlite3.connect(':memory:')\n"})
+        return Completion(json.dumps(data), 10, 10)
+
+
+@pytest.mark.req("ENV-30", "ENV-05")
+def test_a_new_module_inside_app_is_written_and_said(design, tmp_path):
+    out = generate(design, tmp_path, FilesWithDb([SERVICE_FILE]))
+    assert "def connect()" in out.files.get("app/db.py", "")
+    assert any("app/db.py" in w and "not in the design" in w for w in out.warnings), out.warnings

@@ -11,6 +11,7 @@ developer approves them one review item at a time (ADR 0014) and the phase commi
 
 # implements: ENV-02, ENV-05, ENV-11, ENV-12, ENV-64
 
+import datetime as dt
 import json
 import ast
 import re
@@ -35,7 +36,7 @@ from env.agents.requirements import MAX_ROUNDS as MAX_QUESTION_ROUNDS
 from env.agents.requirements import (Clarification, RequirementsAgent, assess_change, change_set_patch,
                                      current_draft, form_to_revision, requirement_patch, requirement_text)
 from env.agents.change import ChangeAnalyst
-from env.agents.repair import RepairAgent
+from env.agents.repair import RepairAgent, agent_may_write, environment_fault_accepted, failures_text
 from env.agents.test import TestAgent, regression_file, requirement_module, write_test_files
 from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
@@ -2149,6 +2150,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                 row += f"\n  {e['stopped']}"
             if e.get("reverted"):
                 row += f"\n  put back (made more tests fail): {', '.join(e['reverted'])}"
+            if e.get("refusals"):
+                row += "\n  refused by the system: " + "; ".join(e["refusals"])[:600]
             rows.append(row)
         return "\n".join(rows)
 
@@ -2218,7 +2221,29 @@ def build_p1_graph(deps: Deps, checkpointer):
             entry["waits"] = f"the fix needs a design change first ({gap_ticket}) — its code was not written"
             log.log("orchestrator", phase, entry["waits"], level="warning", kind="repair_round", round=rnd)
         left_by_test = {t: r for r in report.remaining for t in r.tests}
+        entry["refusals"] = list(report.refusals)
+        shown = failures_text(todo, limit=30_000)  # exactly what the agent was given
         for r in report.remaining:  # what the agent may not or could not change: tickets, as in ADR 0026
+            if r.kind == "environment_fault":
+                if environment_fault_accepted(r, shown):
+                    fault = {"file": r.file, "reason": r.reason, "evidence": r.evidence}
+                    entry["environment_fault"] = fault
+                    entry["waits"] = f"environment problem in {r.file}: {r.reason}"
+                    out = root / ".env-run" / "environment-faults.jsonl"
+                    out.parent.mkdir(parents=True, exist_ok=True)
+                    with out.open("a", encoding="utf-8") as fh:
+                        fh.write(json.dumps({"ts": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
+                                             "phase": phase, "round": rnd, **fault}) + "\n")
+                    log.log(deps.repair.name, phase, entry["waits"], level="warning", kind="environment_fault",
+                            round=rnd)
+                else:
+                    why = ("it names a file the agent may change" if agent_may_write(r.file) else
+                           "its evidence is not in the failures it was shown")
+                    unsolved = r.model_copy(update={"kind": "unsolved",
+                                                    "reason": f"environment fault not accepted ({why}): {r.reason}"})
+                    for t in r.tests:
+                        left_by_test[t] = unsolved
+                continue
             if r.kind == "spec_ambiguity":
                 rid = next((x for t in r.tests if t in model.tests for x in model.tests[t].verifies
                             if x in model.requirements), next((x for x in r.elements if x in model.requirements), None))
@@ -2248,7 +2273,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             if mine:
                 r = mine[0]
                 ge.update(classification=r.kind.upper(), explanation=r.reason,
-                          needs_developer=r.kind in ("design_conflict", "spec_ambiguity"),
+                          needs_developer=r.kind in ("design_conflict", "spec_ambiguity", "environment_fault"),
                           action="ticket for the developer" if r.kind != "unsolved" else "not solved this round")
             entry["groups"].append(ge)
         notes, code_approvals = dict(state.get("review_notes") or {}), dict(state.get("code_approvals") or {})
