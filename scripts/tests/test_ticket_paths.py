@@ -70,9 +70,14 @@ def test_build_and_restore_refuse_a_home_outside_the_test_beds(tmp_path):
 
 
 @pytest.mark.req("ENV-60")
-def test_gate_problems_refuses_a_p2_finding():
+def test_gate_problems_refuses_a_p2_conflict_but_leaves_a_finding_to_the_design_agent():
+    """Tic-tac-toe 2026-12-11 (attempt 4): the driver stopped on "GameService is in no component". At P2 approve is
+    what sends a consistency finding to the DesignAgent for its one fix attempt; a conflict with a requirement is
+    the developer's to decide."""
     gate = {"gate": "P2", "items": [{"key": "class", "status": "finding"}, {"key": "use_case", "status": "approved"}]}
-    assert tp.gate_problems(gate) == ["P2 class: finding"]
+    assert tp.gate_problems(gate) == []
+    gate["items"].append({"key": "states", "status": "conflict"})
+    assert tp.gate_problems(gate) == ["P2 states: conflict"]
 
 
 
@@ -80,7 +85,7 @@ class _Gates:
     """A run manager that shows one gate after another and records what the driver answered."""
 
     def __init__(self, gates, root):
-        self.gates, self.root, self.sent = list(gates), str(root), []
+        self.gates, self.root, self.sent, self.notes, self.later = list(gates), str(root), [], [], []
 
     def wait(self, run, timeout=0):
         pass
@@ -91,8 +96,12 @@ class _Gates:
         return SimpleNamespace(status="waiting" if g else "done", gate=g, error=None,
                                values={"project_root": self.root})
 
+    def events(self, run, since=0):
+        return self.notes[since:]
+
     def resume(self, run, reply):
         self.sent.append(reply)
+        self.notes, self.later = self.notes + self.later, []  # what the run logs in answer to this reply
         g = self.gates[0]
         if reply.get("action") in g.get("options", []):
             self.gates.pop(0)
@@ -154,3 +163,27 @@ def test_a_resumed_scenario_starts_at_the_ticket_named():
     tickets = {"requirement": {}, "design": {}, "code": {}}
     assert list(tp.tickets_from(tickets, "design")) == ["design", "code"]
     assert list(tp.tickets_from(tickets, None)) == ["requirement", "design", "code"]
+
+
+@pytest.mark.req("ENV-60")
+def test_a_scenario_always_asks_the_model(tmp_path):
+    """Tic-tac-toe 2026-12-11 (Kaffeekasse 2026-12-06 before it): the "fresh" run used the default `replay` mode and
+    took P1–P3 from the cache. The rule "use LLM_MODE=live" lived only in the failure log; the driver now holds it."""
+    assert tp.scenario_mode({}) == "record"
+    assert tp.scenario_mode({"LLM_MODE": "replay"}) == "record"
+    assert tp.scenario_mode({"LLM_MODE": "replay-strict"}) == "record"
+    assert tp.scenario_mode({"LLM_MODE": "live"}) == "live"
+    assert tp._manager(tmp_path, mode="record").llm.config.mode == "record"
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_sends_p2_findings_to_the_design_agent_and_reports_what_is_left(tmp_path):
+    gates = _Gates([{"gate": "P2", "options": ["approve"], "items": [{"key": "class", "status": "finding",
+                     "findings": [{"rule": "COV-CMP", "message": "GameService is in no component"}]}]}], tmp_path)
+    gates.later = [{"agent": "orchestrator", "phase": "P2", "level": "warning",
+                    "msg": "Note (COV-CMP): GameService is in no component"}]
+    out = tp.advance(gates, "run")
+    assert gates.sent == [{"action": "approve"}]
+    assert out["decisions"] == [
+        "P2: approve sent 1 consistency finding(s) to the DesignAgent (GameService is in no component)",
+        "P2: left as a note after its fix attempt: Note (COV-CMP): GameService is in no component"]

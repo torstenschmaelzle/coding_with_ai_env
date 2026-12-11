@@ -31,8 +31,8 @@ def gate_problems(gate: dict) -> list[str]:
     if name == "P1":  # tic-tac-toe run 2026-12-11: an empty REQ-014 was approved here and failed only at P6
         return ([f"P1 {r['id']}: no acceptance criterion" for r in gate.get("requirements") or [] if not r.get("acceptance")]
                 + [f"P1 {i['key']}: conflict" for i in gate.get("items") or [] if i.get("status") == "conflict"])
-    if name == "P2":
-        return [f"P2 {i['key']}: {i['status']}" for i in gate.get("items") or [] if i.get("status") in ("finding", "conflict")]
+    if name == "P2":  # a finding is not a stop: approve sends it to the DesignAgent (see `advance`)
+        return [f"P2 {i['key']}: {i['status']}" for i in gate.get("items") or [] if i.get("status") == "conflict"]
     if name == "P4":
         out = [] if gate.get("check_ok", True) else [
             "P4 import check failed: " + " ".join((gate.get("check_output") or "").split())[-300:]]
@@ -89,12 +89,22 @@ def restore(beds: Path, name: str, home: Path, guard: bool = True) -> None:
     _copy(beds / name, home)
 
 
-def _manager(home: Path):
+def scenario_mode(env) -> str:
+    """A final scenario shows what the model does now: never answers replayed from the cache (tic-tac-toe 2026-12-11,
+    Kaffeekasse 2026-12-06: the default `replay` mode served an older run's answers). `record` asks the model and
+    keeps the answers for a later replay; `live` is kept when asked for."""
+    return "live" if env.get("LLM_MODE") == "live" else "record"
+
+
+def _manager(home: Path, mode: str | None = None):
     import os
     from env.llm.client import LLMClient
     from env.llm.config import LLMConfig
     from env.orchestrator.runner import RunManager
-    return RunManager(home, LLMClient(LLMConfig.from_env()), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
+    config = LLMConfig.from_env()
+    if mode:
+        config.mode = mode
+    return RunManager(home, LLMClient(config), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
                       seeded_faults=int(os.environ.get("SEEDED_FAULTS", "4")))
 
 
@@ -152,7 +162,20 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
         if problems:
             return out(f"stopped at {name}", problems)
         passed.append(name)
+        # P2: approve gives the DesignAgent one fix attempt for the consistency findings, then approves with what is
+        # left as notes (tic-tac-toe 2026-12-11: stopping instead meant the agent never saw "GameService is in no
+        # component"). Both are reported, so nothing is approved unseen.
+        found = [f.get("message", "") for i in gate.get("items") or [] if name == "P2" and i.get("status") == "finding"
+                 for f in i.get("findings") or []]
+        since = len(m.events(run)) if found else 0
+        if found:
+            decisions.append(f"P2: approve sent {len(found)} consistency finding(s) to the DesignAgent ("
+                             + "; ".join(found) + ")")
         m.resume(run, {"action": "approve"})
+        if found:
+            _wait(m, run)
+            decisions += [f"P2: left as a note after its fix attempt: {e['msg']}" for e in m.events(run, since)
+                          if e.get("phase") == "P2" and str(e.get("msg", "")).startswith("Note (")]
     return out("too many gates")
 
 
@@ -217,14 +240,17 @@ def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = Fa
     guard_home(home)
     if home.exists() and home_in_use(home):
         raise SystemExit(f"{home} is in use by a running server")
+    import os
+    mode = scenario_mode(os.environ)
+    print(f"LLM mode: {mode} (a scenario never replays cached answers)", flush=True)
     if resume:  # the same run, continued at the gate where it waits (the driver stopped, not the run)
-        m, run = _manager(home), _run_id(home, name=None)
+        m, run = _manager(home, mode), _run_id(home, name=None)
         if m.view(run).status == "stopped":
             m.continue_run(run)
     else:
         if home.exists():
             shutil.rmtree(home)
-        m = _manager(home)
+        m = _manager(home, mode)
         text = description.read_text()
         run = m.start(text.split(":", 1)[0].split(".", 1)[0][:40] or "Scenario", text)
     rows = ["| step | gates passed | end state | rounds | tokens | developer decisions | problems |",
