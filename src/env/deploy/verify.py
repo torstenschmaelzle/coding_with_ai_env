@@ -317,6 +317,90 @@ def _session(cmd: list[str], code: Path, env: dict, stdin: str, name: str, res: 
     return Check(name, crash is None, crash or f"ended with exit code {r.returncode}")
 
 
+def _fill(field: dict) -> str:
+    """What a person would type into an empty field (spec D7); a preset value is kept."""
+    import datetime as _dt
+    if field["value"]:
+        return field["value"]
+    tomorrow = (_dt.date.today() + _dt.timedelta(days=1)).isoformat()
+    kind = field["type"]
+    if kind == "select":
+        return field["options"][0] if field["options"] else ""
+    return {"checkbox": "on", "date": tomorrow, "time": "10:00", "datetime-local": f"{tomorrow}T10:00",
+            "number": "1", "email": "test@example.com", "password": "secret123"}.get(kind, "test")
+
+
+def form_submit_check(base: str, pages: list[str], timeout: float = 5, accounts: list[dict] = ()) -> Check:
+    """Submit every form on `pages` like a browser, with one cookie jar (spec D7). A login form gets the first
+    seeded account, and the pages are walked again logged in. Fails on a 5xx or a traceback in the answer; a 404
+    after an earlier delete form is an answer, not a crash."""
+    import httpx
+    from env.testing.pagemap import parse_page
+    name, sent, bad = "every form submits without a server error", [], []
+    acc = accounts[0] if accounts else None
+    with httpx.Client(base_url=base, follow_redirects=True, timeout=timeout) as c:
+        for logged_in in (False, True):
+            for path in pages:
+                try:
+                    forms = parse_page(c.get(path).text)["forms"]
+                except httpx.HTTPError as e:
+                    bad.append(f"GET {path} → {type(e).__name__}")
+                    continue
+                for f in forms:
+                    is_login = any(x["type"] == "password" for x in f["fields"])
+                    if is_login and logged_in:
+                        continue
+                    data = {x["name"]: _fill(x) for x in f["fields"]}
+                    if is_login and acc:
+                        for x in f["fields"]:
+                            if x["type"] == "password":
+                                data[x["name"]] = acc["password"]
+                            elif any(k in x["name"].lower() for k in ("username", "user", "name", "login", "email")):
+                                data[x["name"]] = acc["username"]
+                    method, action = f["method"].upper(), f["action"] or path
+                    try:
+                        r = c.request(method, action, **({"params": data} if method == "GET" else {"data": data}))
+                    except httpx.HTTPError as e:
+                        bad.append(f"{method} {action} → {type(e).__name__}")
+                        continue
+                    sent.append(f"{method} {action} → {r.status_code}")
+                    if r.status_code >= 500 or "Traceback (most recent call last)" in r.text:
+                        bad.append(f"{method} {action} → {r.status_code}")
+            if not acc:
+                break
+    if bad:
+        return Check(name, False, "; ".join(bad)[:500])
+    return Check(name, True, "; ".join(sent)[:500] or "no forms")
+
+
+_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)[^>]*>(.*?)</script>", re.S | re.I)
+_JINJA = re.compile(r"\{\{.*?\}\}|\{%.*?%\}", re.S)
+
+
+def js_syntax_check(code: Path) -> Check:
+    """Every inline page script parses (`node --check`). Jinja placeholders become `0` first."""
+    import shutil as _sh
+    import tempfile
+    name = "page scripts parse"
+    node = _sh.which("node")
+    if not node:
+        return Check(name, True, "skipped: Node.js is not installed")
+    bad, n = [], 0
+    with tempfile.TemporaryDirectory(prefix="env-js-") as tmp:
+        for f in sorted(Path(code).rglob("*.html")):
+            for i, script in enumerate(_SCRIPT.findall(f.read_text(encoding="utf-8", errors="replace"))):
+                if not script.strip():
+                    continue
+                n += 1
+                js = Path(tmp) / f"s{n}.js"
+                js.write_text(_JINJA.sub("0", script), encoding="utf-8")
+                r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=30)
+                if r.returncode:
+                    err = next((x for x in r.stderr.splitlines() if "Error" in x), r.stderr.strip()[:200])
+                    bad.append(f"{f.relative_to(code)} script {i + 1}: {err}")
+    return Check(name, not bad, "; ".join(bad)[:500] if bad else f"{n} script(s) parse")
+
+
 def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
     res = SmokeResult("local")
     code = root / "03-code"
@@ -345,6 +429,11 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
                 info = _route_info(root, entry)
                 if makes_pages(code):
                     res.checks.append(form_check(code, [r for r in info if r["path"] != entry.health]))
+                    from env.testing.pagemap import login_candidates
+                    res.checks.append(form_submit_check(f"http://127.0.0.1:{port}",
+                                                        _routes(root, entry, info)[:20] or ["/"],
+                                                        accounts=login_candidates(code)))
+                    res.checks.append(js_syntax_check(code))
                 for path in [r for r in _routes(root, entry, info) if r not in ("/", entry.health)][:20]:
                     status, body = _get(f"http://127.0.0.1:{port}{path}")
                     res.checks.append(Check(f"GET {path}", status is not None and status < 500,

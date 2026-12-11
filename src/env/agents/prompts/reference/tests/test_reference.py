@@ -38,3 +38,10 @@ def test_each_browser_sees_only_its_own_login(client, other_client):
 
 def test_wrong_password_is_refused(client):
     assert "Wrong name or password" in _login(client, password="nope").text
+
+
+def test_add_after_deleting_every_item(client):
+    _login(client)
+    client.post("/items/1/delete")
+    r = client.post("/items", data={"name": "lamp"})
+    assert r.status_code == 200 and "lamp" in r.text

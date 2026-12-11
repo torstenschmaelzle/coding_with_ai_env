@@ -51,7 +51,7 @@ def add_item(request: Request, name: str = Form(...)):
         return RedirectResponse("/?error=Please+log+in", status_code=303)
     if not name.strip() or len(name) > MAX_NAME:
         return RedirectResponse(f"/?error=A+name+has+1+to+{MAX_NAME}+characters", status_code=303)
-    ITEMS.append({"id": max(i["id"] for i in ITEMS) + 1, "name": name.strip(), "owner": user})
+    ITEMS.append({"id": max((i["id"] for i in ITEMS), default=1) + 1, "name": name.strip(), "owner": user})
     return RedirectResponse("/", status_code=303)
 
 
