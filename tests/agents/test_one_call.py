@@ -127,13 +127,16 @@ def test_all_tests_are_one_call_and_land_in_their_requirement_modules(tmp_path):
 
 
 @pytest.mark.req("ENV-40")
-def test_a_few_cases_per_requirement_and_one_of_them_goes_through_the_web_app():
-    ac = [PlannedCase("REQ-1", f"AC-{i}", "Given …") for i in range(3)]
+def test_one_case_per_acceptance_criterion_and_one_through_the_web_app():
+    """2026-12-11: the cap of three left 9 of 35 tic-tac-toe criteria untested; every planned case (192) left 11 %
+    wrong tests. Now every acceptance criterion gets its test, plus one end-to-end case; the other techniques only
+    for a requirement without criteria, up to the cap."""
+    ac = [PlannedCase("REQ-1", f"AC-{i}", "Given …") for i in range(5)]
     extra = [PlannedCase("REQ-1", "BR-1", "rule", "boundary"), PlannedCase("REQ-1", "OP-1", "op", "happy path", "unit")]
     system = PlannedCase("REQ-1", "UC-1", "flow", "system", "system", "integration")
-    assert capped([*ac, *extra, system], 3) == [ac[0], ac[1], system]
-    assert capped([ac[0], *extra], 3) == [ac[0], *extra]
-    assert capped([*ac, system], 1) == [ac[0]]
+    assert capped([*ac, *extra, system], 3) == [*ac, system], "every criterion, more than the cap"
+    assert capped([ac[0], *extra], 3) == [ac[0]], "no boundary or negative case beside a criterion"
+    assert capped([*extra, system], 2) == [extra[0], system], "no criterion: up to the cap, the web app kept"
     assert capped([system, extra[0]], 1) == [system]
 
 
@@ -185,3 +188,24 @@ def test_a_cut_off_repair_that_drops_designed_code_is_refused(design, tmp_path):
     assert "CLS-009" in res.value.summary and "OP-001" in res.value.summary and not res.value.changed
 
 
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_the_repair_call_shows_the_failing_test_files_and_names_the_passing_ones(tmp_path):
+    """Test-volume experiment 2026-12-11: 173 passing tests were 80 % of the repair call. Only the files with a
+    failing test are shown whole (the code always); the others are named, so the agent knows they must keep passing.
+    A failure without tests (the app does not start) still shows every test file."""
+    from env.agents.repair import RepairAgent, failing_test_files
+    (tmp_path / "03-code/app").mkdir(parents=True)
+    (tmp_path / "03-code/app/game.py").write_text("X = 1\n")
+    (tmp_path / "04-tests").mkdir()
+    (tmp_path / "04-tests/conftest.py").write_text("# fixtures\n")
+    (tmp_path / "04-tests/test_req_001.py").write_text("def test_tst0001_a():\n    assert True\n")
+    (tmp_path / "04-tests/test_req_002.py").write_text("def test_tst0002_b():\n    assert False\n")
+    shown = failing_test_files(tmp_path, [{"key": "04-tests/test_req_002.py", "tests": ["TST-0002"]}])
+    assert shown == {"04-tests/test_req_002.py"}
+    view = RepairAgent._files(tmp_path, shown)
+    assert "assert False" in view and "X = 1" in view and "# fixtures" in view
+    assert "assert True" not in view and "04-tests/test_req_001.py" in view, "a passing file is named, not shown"
+    assert failing_test_files(tmp_path, [{"key": "deployment", "tests": []}]) is None
+    assert "assert True" in RepairAgent._files(tmp_path, None)

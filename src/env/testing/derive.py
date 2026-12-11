@@ -303,17 +303,22 @@ def _system_cases(model: ProjectModel, tr: _Traces, web_api: str) -> list[Planne
     return out
 
 
-TESTS_PER_REQ = 3  # a few per requirement (ADR 0035): what a correct app must pass, not every variation
+TESTS_PER_REQ = 3  # cases for a requirement WITHOUT acceptance criteria (ADR 0035)
 
 
 def capped(cases: list[PlannedCase], cap: int) -> list[PlannedCase]:
-    """At most `cap` cases, in plan order: the acceptance criteria first, but one end-to-end system case (through
-    the web app a user uses) keeps its place whenever there is one — room booking 2026-12-05 passed 137 class-level
-    tests while no page could book a room."""
+    """One case per acceptance criterion, all of them, plus one end-to-end system case (through the web app a user
+    uses) when there is one — room booking 2026-12-05 passed 137 class-level tests while no page could book a room.
+    Boundary, negative, unit and scenario cases only for a requirement without criteria, up to `cap`: the
+    test-volume experiment of 2026-12-11 (every derived case, 192 tests) gave 11 % wrong tests, most of them
+    negative cases whose outcome no requirement states, and added 1.5 % line coverage; the cap of three per
+    requirement had left 9 of 35 criteria untested."""
     acs = [c for c in cases if c.technique == "acceptance"]
-    reserved = [c for c in cases if c.kind == SYSTEM][:1] if cap > 1 else []
-    keep = acs[:cap - len(reserved)] + reserved
-    keep += [c for c in cases if c not in keep][:max(0, cap - len(keep))]
+    reserved = [c for c in cases if c.kind == SYSTEM][:1] if cap > 1 or acs else []
+    if acs:
+        keep = acs + reserved
+    else:
+        keep = reserved + [c for c in cases if c not in reserved][:max(0, cap - len(reserved))]
     return [c for c in cases if c in keep]
 
 

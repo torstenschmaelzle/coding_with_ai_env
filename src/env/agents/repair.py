@@ -6,6 +6,7 @@ hurt. Every change is still reviewed at the gate.
 
 # implements: ENV-41, ENV-42, ENV-60, NFR-06
 
+import re
 from dataclasses import replace
 from pathlib import Path
 from typing import TYPE_CHECKING, Literal
@@ -127,6 +128,26 @@ def failures_text(groups: list[dict], limit: int = 14_000) -> str:
     return "\n".join(out) or "(none)"
 
 
+def failing_test_files(root: Path, groups: list[dict]) -> set[str] | None:
+    """The test files (relative to the project) holding a failing test of `groups`; None — every file — when a
+    group names no test (the app does not start, pytest ran nothing): then any test may be the clue."""
+    files = [p for p in sorted((root / TEST_DIR).rglob("test_*.py")) if "__pycache__" not in p.parts] \
+        if (root / TEST_DIR).exists() else []
+    out: set[str] = set()
+    for g in groups:
+        tests = g.get("tests") or []
+        if not tests:
+            return None
+        for t in tests:
+            m = re.fullmatch(r"TST-(\d+)", t)
+            name = f"def test_tst{m.group(1)}_" if m else f"def {t}("
+            hit = [p for p in files if name in p.read_text(encoding="utf-8", errors="replace")]
+            if not hit:
+                return None  # a test we cannot place: show them all rather than hide its file
+            out.update(p.relative_to(root).as_posix() for p in hit)
+    return out
+
+
 class RepairAgent:
     name = "RepairAgent"
 
@@ -142,19 +163,26 @@ class RepairAgent:
         count = sum(int(g.get("count") or len(g.get("tests") or []) or 1) for g in groups)
         r = self.llm.call(self.name, load_prompt("repair.oneshot"), {
             "count": count, "failures": failures_text(groups, limit=30_000), "requirements": requirements_text(model),
-            "interfaces": interfaces(model, self.adapter), "files": self._files(Path(project_root)),
+            "interfaces": interfaces(model, self.adapter),
+            "files": self._files(Path(project_root), failing_test_files(Path(project_root), groups)),
             "history": history or "(none)", "playbook": playbook()}, OneShotRepair, phase=phase)
         return self._apply(model, Path(project_root), r, tools)
 
     @staticmethod
-    def _files(root: Path) -> str:
-        """Every app and test file, whole, up to the size limit (the same view for a round and its follow-ups)."""
-        texts, names, used = [], [], 0
+    def _files(root: Path, tests: set[str] | None = None) -> str:
+        """Every app file and every test file in `tests` (None: all), whole, up to the size limit; the other test
+        files by name only. Test-volume experiment 2026-12-11: 173 passing tests were 80 % of the call and took it
+        past ten minutes; a passing test the fix breaks is caught by the re-run (the round is put back) and seen by
+        the next round."""
+        texts, names, hidden, used = [], [], [], 0
         for d in (CODE_DIR, TEST_DIR):
             for p in sorted((root / d).rglob("*")) if (root / d).exists() else []:
                 if not p.is_file() or "__pycache__" in p.parts or p.suffix not in SHOWN:
                     continue
                 rel = p.relative_to(root).as_posix()
+                if d == TEST_DIR and tests is not None and rel not in tests and p.name != "conftest.py":
+                    hidden.append(rel)
+                    continue
                 text = p.read_text(encoding="utf-8", errors="replace")
                 if used + len(text) > ALL_FILES_LIMIT:
                     names.append(rel)
@@ -163,6 +191,9 @@ class RepairAgent:
                 texts.append(f"--- {rel} ---\n{text}")
         if names:
             texts.append("(not shown, too large together: " + ", ".join(names) + ")")
+        if hidden:  # first: after the last file it read as part of that file
+            texts.insert(0, "(test files whose tests all pass, not shown — they must keep passing: "
+                         + ", ".join(hidden) + ")")
         return "\n\n".join(texts) or "(none)"
 
     def follow_up(self, model: ProjectModel, project_root: Path | str, missed: list[dict], phase: str,
