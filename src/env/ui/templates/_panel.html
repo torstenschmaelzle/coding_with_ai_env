@@ -527,7 +527,13 @@
     <section class="artefact design" data-rid="{{ rid }}">
       <h3>Tickets</h3>
       {% if not gate.tickets %}<p class="muted">No tickets yet.</p>{% endif %}
-      <div class="split"><div>{% for t in gate.tickets %}{% include "_ticket.html" %}{% endfor %}</div>
+      {% set suggested = gate.tickets|selectattr("suggested")|list %}
+      {% if suggested %}<h4>Suggested by the system <span class="muted">— not in the queue until you accept it</span></h4>
+      <ul class="suggestions">{% for t in suggested %}<li><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> {{ t.text|truncate(160) }} <span class="muted">from {{ t.source|replace("_", " ") }}</span>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel" class="inline"><input type="hidden" name="item" value="{{ t.id }}">
+          <button name="action" value="accept_suggestion" class="primary">Accept</button>
+          <button name="action" value="dismiss_suggestion" class="quiet">Dismiss</button></form></li>{% endfor %}</ul>{% endif %}
+      <div class="split"><div>{% for t in gate.tickets if not t.suggested %}{% include "_ticket.html" %}{% endfor %}</div>
         <aside id="element" class="element"><p class="muted">Click an ID in a ticket to see what it is traced to.</p></aside></div>
     </section>
   </div>

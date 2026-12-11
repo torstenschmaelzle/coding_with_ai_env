@@ -26,7 +26,9 @@ def _now() -> str:
 
 
 def open_ticket(store: ArtefactStore, kind: str, text: str, target: str | None = None, source: str = "developer",
-                evidence: str = "", seeds: list[str] | None = None) -> str:
+                evidence: str = "", seeds: list[str] | None = None, state: str = "open") -> str:
+    """A new ticket. `state="suggested"` (spec D9): filed by the system or an agent where no step waits on it — it
+    is listed for the developer to accept or dismiss and is not part of the queue (not in OPEN_STATES)."""
     model = store.load()
     ids = [s for s in (seeds or ([target] if target else [])) if is_id(s)]
     ids = [i for i in ids if any(i in getattr(model, c) for c in ("requirements", "classes", "use_cases", "sequences",
@@ -34,8 +36,8 @@ def open_ticket(store: ArtefactStore, kind: str, text: str, target: str | None =
     patch = ModelPatch(agent=source, phase="P7", summary=f"ticket: {text[:60]}", ops=[ModelOp(
         op="add", kind="change_request", id="$t", reason=f"opened by {source}", fields={
             "name": text.strip().splitlines()[0][:80] or kind, "kind": kind, "text": text, "target": target,
-            "source": source, "evidence": evidence[-4000:], "seeds": ids, "state": "open",
-            "history": [{"ts": _now(), "state": "open", "note": f"opened by {source}"}]})])
+            "source": source, "evidence": evidence[-4000:], "seeds": ids, "state": state,
+            "history": [{"ts": _now(), "state": state, "note": f"opened by {source}"}]})])
     return store.apply(patch).resolved["$t"]
 
 
@@ -58,7 +60,7 @@ def rows(store: ArtefactStore) -> list[dict]:
                     "commit": t.commit, "history": [h.model_dump() for h in t.history],
                     "open": t.state in OPEN_STATES, "fundamental": t.fundamental, "impact_summary": t.impact_summary,
                     "marks": dict(t.marks), "blocked_by": t.blocked_by, "suggested_kind": t.suggested_kind,
-                    "suggestion": t.suggestion})
+                    "suggestion": t.suggestion, "suggested": t.state == "suggested"})
     return sorted(out, key=lambda r: (not r["open"], r["id"]), reverse=False)
 
 

@@ -559,3 +559,84 @@ def test_disputed_mark_is_cleared(tmp_path):
     assert not {k for k, v in ticket.marks.items() if v == "suspect"} & fits, "no longer marked as changed"
     assert ticket.marks.get("REQ-002") == "changed", "the requirement change itself stays"
     assert any(h.note.startswith("marks cleared: ") and "CLS-003" in h.note for h in ticket.history)
+
+
+# ---------------------------------------------------------------- suggestions and blocked_by (spec D9)
+@pytest.mark.req("ENV-60")
+def test_smoke_ticket_starts_suggested_and_not_in_queue(tmp_path):
+    from env.orchestrator import tickets as tk
+    store = ArtefactStore(tmp_path)
+    store.init("Kaffeekasse")
+    cid = tk.open_ticket(store, "bug", "The home page answered 500 once", source="smoke_test", state="suggested")
+    t = store.load().changes[cid]
+    assert t.state == "suggested" and t.history[0].state == "suggested"
+    assert "suggested" not in tk.OPEN_STATES
+    [row] = tk.rows(store)
+    assert row["open"] is False and row["suggested"] is True
+
+
+@pytest.mark.req("ENV-60")
+def test_accept_and_dismiss_suggestion(tmp_path):
+    from env.orchestrator import tickets as tk
+    m, run, view, t = deployed(tmp_path)
+    store = ArtefactStore(view.values["project_root"])
+    a = tk.open_ticket(store, "requirement", "Show the price", source="design_agent", state="suggested")
+    b = tk.open_ticket(store, "requirement", "Add a logo", source="design_agent", state="suggested")
+    m.resume(run, {"action": "accept_suggestion", "item": a})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "dismiss_suggestion", "item": b})
+    view = to_gate(m, run, "P7")
+    model = store.load()
+    assert model.changes[a].state == "open" and model.changes[a].history[-1].note == "accepted by the developer"
+    assert model.changes[b].state == "rejected" and model.changes[b].history[-1].note == "dismissed by the developer"
+    assert {"accept_suggestion", "dismiss_suggestion"} <= set(view.gate["options"])
+
+
+@pytest.mark.req("ENV-60", "ENV-03")
+def test_ui_posts_accept_suggestion(tmp_path):
+    from fastapi.testclient import TestClient
+    from env.orchestrator import tickets as tk
+    from env.ui.app import create_app
+    m, run, view, t = deployed(tmp_path)
+    store = ArtefactStore(view.values["project_root"])
+    cid = tk.open_ticket(store, "requirement", "Show the price", source="design_agent", state="suggested")
+    m.resume(run, {"action": "open_ticket", "feedback": ""})  # a no-op round: the gate lists the tickets again
+    to_gate(m, run, "P7")
+    c = TestClient(create_app(m))
+    page = c.get(f"/runs/{run}/panel").text
+    assert "Suggested by the system" in page and 'value="accept_suggestion"' in page
+    c.post(f"/runs/{run}/resume?checkpoint={m.view(run).checkpoint}", data={"item": cid, "action": "accept_suggestion"})
+    to_gate(m, run, "P7")
+    assert store.load().changes[cid].state == "open"
+
+
+@pytest.mark.req("ENV-62", "ENV-60")
+def test_code_ticket_waits_for_upstream_design_ticket_and_is_requeued(tmp_path, monkeypatch):
+    """ADR 0035: a fix that needs the design first waits (`blocked_by`) and comes back once that change ships."""
+    import re
+    from tests.fakes_design import FULL
+    from tests.orchestrator.test_p3_flow import WITH_CANCEL
+    from tests.orchestrator.test_repair_agent import _unbug
+
+    def conflict(messages):
+        tid = re.findall(r"TST-\d+", messages[1]["content"])[0]
+        return {"summary": "BookingService needs a cancel step first", "files": [], "set_aside": [], "remaining": [
+            {"tests": [tid], "kind": "design_conflict", "reason": "BookingService has no cancel_booking operation",
+             "elements": ["CLS-003"]}]}
+
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, **{"repair.oneshot": [conflict, _unbug],
+                                                                "design.all": [FULL, WITH_CANCEL]})
+    root = Path(view.values["project_root"])
+    _work_bug(m, run)
+    view = to_gate(m, run, "P7")
+    model = ArtefactStore(root).load()
+    bug = model.changes["CR-001"]
+    assert bug.blocked_by and model.changes[bug.blocked_by].kind == "design"
+    design = bug.blocked_by
+    assert model.changes[design].state == "open", "a design ticket the repair needs is not a suggestion"
+    with using(WORKING_SERVICE):  # the CodeAgent's regenerated service works, so the design change can ship
+        m.resume(run, {"action": "work_ticket", "item": design})
+        forward(m, run)
+    model = ArtefactStore(root).load()
+    assert model.changes[design].state == "closed"
+    assert model.changes["CR-001"].state in ("open", "reproduced") and not model.changes["CR-001"].blocked_by

@@ -284,7 +284,8 @@ class TicketEvent(Strict):
     note: str = ""
 
 
-TicketState = Literal["open", "reproduced", "fixing", "verified", "closed", "rejected", "cannot_reproduce", "undone"]
+TicketState = Literal["suggested", "open", "reproduced", "fixing", "verified", "closed", "rejected",
+                      "cannot_reproduce", "undone"]
 
 
 class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)

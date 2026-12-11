@@ -955,7 +955,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 next((k for k in known if k in v.finding), v.finding.strip("[] ")[:200])
             if v.fault == "requirement":
                 cid = tickets.open_ticket(store, "requirement", f"{v.finding}\nThe DesignAgent: {v.reason}",
-                                          source="design_agent")
+                                          source="design_agent", state="suggested")  # no step waits on it (D9)
                 log.log(deps.design.name, "P2", f"{cid}: the requirement, not the design, is at fault — {v.reason[:200]}",
                         kind="ticket_opened")
             elif v.fault == "check":
@@ -2428,7 +2428,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         reply = interrupt({"gate": "P7", "phase": "P7", "tickets": tickets.rows(store),
                            "deploy": state.get("deploy_summary") or {}, "earlier": _earlier(state, True),
                            "notice": state.get("p7_notice") or "", "drift": _drift(state),
-                           "options": ["open_ticket", "work_ticket", "reject_ticket", "undo_ticket", "repair_drift", "retriage", "keep_kind"]})
+                           "options": ["open_ticket", "work_ticket", "reject_ticket", "undo_ticket", "repair_drift", "retriage", "keep_kind",
+                                       "accept_suggestion", "dismiss_suggestion"]})
         return {"review_action": reply, "outcome": "", "p7_notice": ""}
 
     def _repair_drift(state: EnvState, store: ArtefactStore, direction: str) -> EnvState:
@@ -2493,6 +2494,17 @@ def build_p1_graph(deps: Deps, checkpointer):
         if action == "repair_drift":
             return _repair_drift(state, store, fields.get("direction") or "code_from_design")
         cid = act.get("item") or fields.get("ticket")
+        if action in ("accept_suggestion", "dismiss_suggestion"):  # spec D9
+            t = store.load().changes.get(cid or "")
+            if t is None or t.state != "suggested":
+                log.log("orchestrator", "P7", f"{cid} is not a suggestion", level="warning")
+                return {"review_action": None, "p7_next": "p7_gate"}
+            accept = action == "accept_suggestion"
+            tickets.set_state(store, cid, "open" if accept else "rejected",
+                              "accepted by the developer" if accept else "dismissed by the developer")
+            log.log("developer", "P7", f"{'Accepted' if accept else 'Dismissed'} the suggestion {cid}",
+                    kind="ticket_status")
+            return {"review_action": None, "p7_next": "p7_gate"}
         if action == "undo_ticket":
             try:
                 sha = tickets.undo(store, cid or "")
