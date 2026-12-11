@@ -28,6 +28,9 @@ class CritiqueFinding(BaseModel):
     requirements: list[str] = Field(default_factory=list)
     why: str
     suggestion: str = ""
+    # does leaving it make the app wrong (behaviour, a requirement, two views the code cannot both follow)? False:
+    # how the diagrams present things. Only these are applied; a round without one ends refinement (2026-12-11)
+    affects_app: bool = True
 
 
 def finding_key(f: "CritiqueFinding | dict") -> str:

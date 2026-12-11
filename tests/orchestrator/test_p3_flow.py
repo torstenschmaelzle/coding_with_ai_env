@@ -207,3 +207,40 @@ def test_dismissed_findings_not_raised_in_next_round(tmp_path):
     m.wait(run)
     decided = m.view(run).values["p3_decided"]
     assert set(decided) == {"unclear_responsibility:CLS-003", "uncovered_requirement:REQ-003"}
+
+
+POLISH = {"kind": "inconsistency", "view": "use_cases", "elements": ["CLS-003"], "requirements": [],
+          "why": "UC-002 includes UC-004 where an extend would read better", "suggestion": "Make it an extend",
+          "affects_app": False}
+
+
+@pytest.mark.req("ENV-23", "ENV-02")
+def test_refinement_ends_when_no_finding_matters_for_the_app(tmp_path):
+    """Tic-tac-toe 2026-12-11: every refinement ran into its 3-round cap (8/6/5, 5/5/4, 6/5/6 findings); by round 3
+    the critic asked for include/extend arrows and Java-style getters. A finding the critic marks as not affecting
+    the app is a note: a round with nothing else ends the refinement, here after round 2."""
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, {"findings": [POLISH]}], **APPLY})
+    m.resume(run, {"action": "apply", "items": ["F1"]})
+    to_gate(m, run, "P2")
+    approve_design(m, run, stop_at_p3=True)
+    m.wait(run)
+    v = m.view(run)
+    assert v.status == "done", "no gate for a round with only diagram notes"
+    notes = [e["msg"] for e in m.events(run) if e.get("phase") == "P3" and "diagram only" in e["msg"]]
+    assert notes and "include" in notes[0], notes
+
+
+@pytest.mark.req("ENV-23", "ENV-02")
+def test_a_new_design_with_only_diagram_notes_goes_on_to_the_code(tmp_path):
+    llm, t = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
+                                     "requirements.check": [{"conflicts": []}], **ALL,
+                                     "design.critique": [{"findings": [POLISH]}]})
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2", "P3"))
+    run = m.start("Room booking", "Students book rooms.")
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve"})
+    to_gate(m, run, "P2")
+    approve_design(m, run, stop_at_p3=True)
+    m.wait(run)
+    v = m.view(run)
+    assert v.status == "done" and v.values.get("p3_done")

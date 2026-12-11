@@ -233,3 +233,18 @@ def test_the_driver_reads_the_ticket_file_before_every_ticket(tmp_path):
     assert tp.next_ticket(f, None, {"requirement"}) is None, "removed from the file: never opened"
     f.write_text('{"requirement": {}, "design": {"open": {}}, "code": {"open": {}}}')
     assert tp.next_ticket(f, "code", set()) == ("code", {"open": {}})
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_applies_only_the_refinement_findings_that_matter_for_the_app(tmp_path):
+    p3 = {"gate": "P3", "options": ["apply", "approve", "reject"],
+          "findings": [{"key": "F1", "kind": "inconsistency", "source": "critic", "affects_app": True},
+                       {"key": "F2", "kind": "naming", "source": "critic", "affects_app": False},
+                       {"key": "F3", "kind": "inconsistency", "source": "rules"}]}
+    gates = _Gates([p3, {"gate": "P2", "options": ["approve"], "items": []},
+                    {**p3, "findings": [{"key": "F1", "kind": "naming", "source": "critic", "affects_app": False}]}],
+                   tmp_path)
+    out = tp.advance(gates, "run")
+    assert gates.sent == [{"action": "apply", "items": ["F1", "F3"], "feedback": ""}, {"action": "approve"},
+                          {"action": "approve"}], "a round with only diagram notes is approved"
+    assert out["decisions"] == ["P3: applied 2 refinement finding(s): F1 inconsistency, F3 inconsistency"]

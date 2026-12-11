@@ -2922,7 +2922,13 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log(deps.critic.name, "P3", f"{len(items)} finding(s) in round {rnd}"
                 + (": " + "; ".join(f"{i['key']} {i['kind']}" for i in items) if items else " — the design looks sound"),
                 tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached, kind="critique")
-        if scope and not items:  # nothing left in what changed: refinement is done without a gate
+        # a finding that does not affect the app (diagram notation, layout, naming taste) is a note, never a reason
+        # for another round: refinement ends when nothing else is left (tic-tac-toe 2026-12-11: every refinement ran
+        # into its cap, round 3 asking for include/extend arrows and getters)
+        notes = [i for i in items if i["source"] == "critic" and not i.get("affects_app", True)]
+        for i in notes:
+            log.log(deps.critic.name, "P3", f"Note, diagram only ({i['kind']}): {i['why']}")
+        if scope and not items or items and len(notes) == len(items):
             return {**upd, "p3_round": rnd, "p3_findings": [], "p3_done": True, "p3_next": _after_p3()}
         return {**upd, "phase": "P3", "p3_round": rnd, "p3_findings": items, "p3_notice": "", "p3_next": "gate"}
 

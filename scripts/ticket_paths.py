@@ -154,7 +154,8 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
             module = test_ids_in_files(Path(v.values["project_root"])).get(tid, "").removeprefix("04-tests/")
             m.resume(run, {"action": "drop_set_aside", "item": module, "fields": {"test": tid}})
             continue
-        found = gate.get("findings") or []
+        # a finding the critic marks as not affecting the app is a diagram note: never applied (2026-12-11)
+        found = [f for f in gate.get("findings") or [] if f.get("source") == "rules" or f.get("affects_app", True)]
         if name == "P3" and found and "apply" in (options or []) and applied < P3_ROUNDS:
             # a developer applies the refinement: every finding of the round, as the P3 gate offers (tic-tac-toe
             # 2026-12-11: approving unapplied, the critic's 8 points never changed the design)
