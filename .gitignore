@@ -28,3 +28,4 @@ node_modules/
 # Downloaded tools (scripts/fetch_plantuml.py)
 .tools/
 .superpowers/
+.env-testbeds/

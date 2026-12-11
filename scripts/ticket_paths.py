@@ -1,0 +1,222 @@
+"""Drive every ticket path on a saved test bed (spec D10).
+
+    ticket_paths.py build --save kaffeekasse-p6
+    ticket_paths.py run --from kaffeekasse-p6 --path <name>|all
+
+`build` runs the Kaffeekasse description to P7, approving only gates with nothing failed; otherwise it stops and
+prints the problems. `run` restores the saved state for each path, drives the ticket through its gates the same
+way, and writes `.env-testbeds/<name>/report.md`. It uses the same `RunManager` API as the UI, so a path exercises
+the code a developer uses. A saved state is for testing tickets only — never for the final scenarios.
+The test bed is restored into the same home it was built in: the saved state holds absolute project paths.
+"""
+
+# implements: ENV-60, ENV-61, ENV-64
+
+import argparse
+import json
+import shutil
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+BEDS = HERE.parent / ".env-testbeds"
+NAME = "Kaffeekasse"
+
+
+def gate_problems(gate: dict) -> list[str]:
+    """What failed on a gate. A gate with problems is never approved by this script."""
+    name = gate.get("gate")
+    if name == "P4":
+        out = [] if gate.get("check_ok", True) else [
+            "P4 import check failed: " + " ".join((gate.get("check_output") or "").split())[-300:]]
+        return out + [f"P4 drift: {d}" for d in gate.get("drift") or []]
+    if name == "P5":
+        out = [f"P5 failing: {f.get('label') or f.get('test') or f}" for f in gate.get("failures") or []]
+        return out + [f"P5 blocked: {b}" for b in gate.get("blocked") or []]
+    if name == "P6":
+        return [f"P6 check failed: {c['name']}" + (f" ({c['detail']})" if c.get("detail") else "")
+                for c in gate.get("checks") or [] if not c.get("ok")]
+    return []
+
+
+def home_in_use(home: Path) -> bool:
+    db = home / "checkpoints.sqlite"
+    if not db.exists():
+        return False
+    r = subprocess.run(["lsof", "-t", str(db)], capture_output=True, text=True)
+    return bool(r.stdout.strip())
+
+
+def _copy(src: Path, dst: Path) -> None:
+    if dst.exists():
+        shutil.rmtree(dst)
+    dst.mkdir(parents=True)
+    for f in src.glob("checkpoints.sqlite*"):
+        shutil.copy2(f, dst / f.name)
+    if (src / "runs.json").exists():
+        shutil.copy2(src / "runs.json", dst / "runs.json")
+    if (src / "projects").is_dir():
+        shutil.copytree(src / "projects", dst / "projects", symlinks=True)
+
+
+def save(home: Path, beds: Path, name: str) -> None:
+    if home_in_use(home):
+        raise SystemExit(f"{home} is in use by a running server: stop it before saving the test bed")
+    _copy(home, beds / name)
+
+
+def restore(beds: Path, name: str, home: Path) -> None:
+    if home_in_use(home):
+        raise SystemExit(f"{home} is in use by a running server: stop it before restoring a test bed")
+    if not (beds / name).is_dir():
+        raise SystemExit(f"no saved test bed {name!r} in {beds}")
+    _copy(beds / name, home)
+
+
+def _manager(home: Path):
+    import os
+    from env.llm.client import LLMClient
+    from env.llm.config import LLMConfig
+    from env.orchestrator.runner import RunManager
+    return RunManager(home, LLMClient(LLMConfig.from_env()), deploy_mode=os.environ.get("DEPLOY_MODE", "auto"),
+                      seeded_faults=int(os.environ.get("SEEDED_FAULTS", "4")))
+
+
+def _wait(m, run: str, timeout: float = 1800):
+    deadline = time.monotonic() + timeout
+    while True:
+        m.wait(run, timeout=2)
+        v = m.view(run)
+        if v.status != "running" or time.monotonic() > deadline:
+            return v
+
+
+def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
+    """Approve gates that show no problem until `until`; stop at the first gate with one."""
+    passed, rounds = [], 0
+    for _ in range(max_gates):
+        v = _wait(m, run)
+        gate = v.gate or {}
+        name = gate.get("gate")
+        rounds += int(((gate.get("repair") or {}).get("rounds")) or 0)
+        if v.status != "waiting":
+            return {"passed": passed, "end": f"{v.status}: {v.error or ''}".strip(": "), "problems": [], "rounds": rounds}
+        if name == until:
+            return {"passed": passed, "end": until, "problems": [], "rounds": rounds}
+        if name == "P1.questions":
+            m.resume(run, {"action": "skip"})
+            continue
+        if name == "error":
+            return {"passed": passed, "end": "error gate", "problems": [str(gate.get("message"))], "rounds": rounds}
+        problems = gate_problems(gate)
+        if problems:
+            return {"passed": passed, "end": f"stopped at {name}", "problems": problems, "rounds": rounds}
+        passed.append(name)
+        m.resume(run, {"action": "approve"})
+    return {"passed": passed, "end": "too many gates", "problems": [], "rounds": rounds}
+
+
+def _cost(m, run: str, since: int) -> int:
+    return sum(int(e.get("tokens") or 0) for e in m.events(run, since))
+
+
+def _ticket(m, run: str) -> dict | None:
+    rows = (m.view(run).gate or {}).get("tickets") or []
+    return max(rows, key=lambda r: r["id"]) if rows else None
+
+
+def _add_public_method(root: Path) -> str:
+    """The hand edit for the drift paths: one public method the design does not have."""
+    target = next(p for p in sorted((root / "03-code" / "app").rglob("*.py")) if "class " in p.read_text())
+    text = target.read_text()
+    cls = next(line for line in text.splitlines() if line.startswith("class "))
+    target.write_text(text.replace(cls, cls + "\n    def export_csv(self) -> str:\n        return \"\"\n", 1))
+    return str(target.relative_to(root))
+
+
+def drive_path(m, run: str, spec: dict) -> dict:
+    since = len(m.events(run))
+    if "drift" in spec:
+        root = Path(m.view(run).values["project_root"])
+        _add_public_method(root)
+        m.resume(run, {"action": "repair_drift", "fields": {"direction": spec["drift"]}})
+    else:
+        o = spec["open"]
+        m.resume(run, {"action": "open_ticket", "fields": {"kind": o["kind"]}, "feedback": o["text"]})
+        v = _wait(m, run)
+        t = _ticket(m, run)
+        if t is None:
+            return {"passed": [], "end": "no ticket opened", "problems": [], "rounds": 0, "cost": _cost(m, run, since)}
+        if spec.get("reject"):
+            m.resume(run, {"action": "reject_ticket", "item": t["id"], "feedback": "not now"})
+            _wait(m, run)
+            t = _ticket(m, run)
+            return {"passed": [], "end": f"{t['id']} {t['state']}", "problems": [] if t["state"] == "rejected" else
+                    [f"expected rejected, got {t['state']}"], "rounds": 0, "cost": _cost(m, run, since)}
+        m.resume(run, {"action": "work_ticket", "item": t["id"]})
+    out = advance(m, run)
+    t = _ticket(m, run)
+    if spec.get("undo") and t and out["end"] == "P7":
+        m.resume(run, {"action": "undo_ticket", "item": t["id"]})
+        _wait(m, run)
+        t = _ticket(m, run)
+    out["end"] += f" · {t['id']} {t['state']}" if t else ""
+    out["cost"] = _cost(m, run, since)
+    return out
+
+
+def _run_id(home: Path) -> str:
+    runs = json.loads((home / "runs.json").read_text())
+    return next(r["run_id"] for r in reversed(runs) if r.get("name") == NAME)
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--home", default=str(HERE.parent / ".env-testbeds" / "_home"))
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    b = sub.add_parser("build")
+    b.add_argument("--save", required=True)
+    r = sub.add_parser("run")
+    r.add_argument("--from", dest="bed", required=True)
+    r.add_argument("--path", default="all")
+    a = ap.parse_args(argv)
+    home = Path(a.home)
+    sys.path.insert(0, str(HERE.parent / "src"))
+    if a.cmd == "build":
+        if home.exists():
+            if home_in_use(home):
+                raise SystemExit(f"{home} is in use by a running server")
+            shutil.rmtree(home)
+        m = _manager(home)
+        run = m.start(NAME, (HERE / "ticket_paths" / "kaffeekasse.md").read_text())
+        out = advance(m, run)
+        print(json.dumps(out, indent=2))
+        if out["end"] != "P7":
+            return 1
+        m.stop_all_apps()
+        del m
+        save(home, BEDS, a.save)
+        print(f"saved {BEDS / a.save}")
+        return 0
+    paths = json.loads((HERE / "ticket_paths" / "tickets.json").read_text())
+    names = list(paths) if a.path == "all" else [a.path]
+    rows = ["| path | gates passed | end state | rounds | tokens | problems |", "|---|---|---|---|---|---|"]
+    for name in names:
+        restore(BEDS, a.bed, home)
+        m = _manager(home)
+        run = _run_id(home)
+        if m.view(run).status == "stopped":  # a saved state waits at P7; only a crashed node is continued
+            m.continue_run(run)
+        out = drive_path(m, run, paths[name])
+        m.stop_all_apps()
+        rows.append(f"| {name} | {', '.join(out['passed']) or '—'} | {out['end']} | {out['rounds']} | {out['cost']} | "
+                    + ("; ".join(out["problems"]).replace("|", "/")[:400] or "—") + " |")
+        print(rows[-1], flush=True)
+    (BEDS / a.bed / "report.md").write_text("\n".join(rows) + "\n")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
