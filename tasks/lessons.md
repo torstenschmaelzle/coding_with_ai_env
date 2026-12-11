@@ -12,6 +12,11 @@ problem caught later than where it was made (an empty requirement found at P6, w
 off, or was the problem caught at a phase that cannot fix it? Fix that cause, and look for the same cause elsewhere.
 Let a live run finish without mid-run fixes; classify afterwards.
 
+**Two more (2026-12-11, attempt 3):** a check that parses what an agent writes accepts every valid layout of it
+(a `# trace:` on the closing line of a wrapped statement is still the trace) — otherwise correct code is "missing"
+and no repair can help. And a rule that lives only in a log is not a rule: if a run must never replay the cache, the
+driver enforces it.
+
 ## A step that changes generated code never drops anything silently (2026-12-06)
 
 **Pattern:** the design merge rebuilt each agent file inside the design skeleton, branch by branch. Anything no
