@@ -8,6 +8,10 @@
       <span class="muted">· {{ ok }} of {{ r.tests|length }} passed</span>
       {% if r.strength and r.strength.total %}{% set s = r.strength %}<span class="chip st-{{ 'pass' if s.caught == s.total else 'partial' if s.caught else 'fail' }}" title="Small faults seeded into the code this requirement traces to; only its own tests ran against each">{{ s.caught }} of {{ s.total }} seeded faults caught</span>{% endif %}</summary>
     {% if r.strength and r.strength.faults %}<p class="muted">Seeded faults: {% for f in r.strength.faults %}{{ f.label }} — {{ "caught" if f.caught else "survived" }}{{ "; " if not loop.last }}{% endfor %}</p>{% endif %}
+    {% set k = gate.kill if gate is defined and gate else none %}{% if k %}{% set mine = r.strength.faults|map(attribute="label")|list if r.strength else [] %}
+    {% for a in k.added if a.rid == r.id %}<p class="muted">New test {{ a.tst }} catches {{ a.fault }}</p>{% endfor %}
+    {% for j in k.judged if j.fault in mine %}<p class="muted">Judged {{ j.verdict|replace("_", " ") }}: {{ j.fault }} — {{ j.reason }}</p>{% endfor %}
+    {% for d in k.dropped if d.fault in mine %}<p class="muted">No test kept for {{ d.fault }}: {{ d.reason }}</p>{% endfor %}{% endif %}
     {% if not r.tests %}<p class="muted">No acceptance criteria — nothing to test.</p>{% endif %}
     <ul class="ac">{% for t in r.tests %}
       <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>

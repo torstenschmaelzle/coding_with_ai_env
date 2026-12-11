@@ -268,7 +268,7 @@ class DesignDecision(Element):  # DEC-
 
 class TestCase(Element):  # TST-
     verifies: list[str]  # REQ/AC/UC/SEQ/TRN
-    level: Literal["unit", "integration", "scenario", "smoke", "regression"] = "unit"
+    level: Literal["unit", "integration", "scenario", "smoke", "regression", "strength"] = "unit"
     technique: str = ""  # e.g. boundary value, state transition
     oracle_ref: str | None = None  # AC-/BR- the expected values come from
     oracle_quote: str = ""  # exact text of the oracle

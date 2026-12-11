@@ -40,6 +40,9 @@ class ScriptedTransport:
         if "[prompt:change.analyse]" in system and "change.analyse" not in self.script:
             self.calls.append({"prompt": "change.analyse", "messages": messages})
             return Completion(json.dumps(agree(messages)), 50, 10)
+        if "[prompt:test.kill]" in system and "test.kill" not in self.script:  # unscripted: nothing to add
+            self.calls.append({"prompt": "test.kill", "messages": messages})
+            return Completion(json.dumps({"tests": [], "judged": []}), 50, 10)
         if "[prompt:repair.oneshot]" in system and "repair.oneshot" not in self.script:
             self.calls.append({"prompt": "repair.oneshot", "messages": messages})
             return Completion(json.dumps(NO_REPAIR), 50, 10)

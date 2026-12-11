@@ -37,7 +37,8 @@ from env.agents.requirements import (Clarification, RequirementsAgent, assess_ch
                                      current_draft, form_to_revision, requirement_patch, requirement_text)
 from env.agents.change import ChangeAnalyst
 from env.agents.repair import RepairAgent, agent_may_write, environment_fault_accepted, failures_text
-from env.agents.test import TestAgent, regression_file, requirement_module, write_test_files
+from env.agents.test import (ALLOWED_IMPORT, TestAgent, import_line, regression_file, requirement_module, strength_function,
+                             write_test_files, _slug)
 from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm import usage
@@ -47,7 +48,8 @@ from env.deploy.verify import Check, verify_deploy
 from env.tools import ToolContext
 from env.testing.derive import project_test_plan
 from env.testing.evidence import evidence_pack
-from env.testing.mutants import check_strength
+from env.testing.kill import survivors, verify_kill
+from env.testing.mutants import Fault, _functions, check_strength
 from env.testing.edit import add_imports, remove_test, replace_test_body
 from env.testing.static import code_problems
 from env.testing.webapi import web_api
@@ -1623,7 +1625,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         feedback = state.get("test_feedback", "")
         if state.get("test_summary") and not feedback:  # tests exist: keep them, update what the change touched
             store.reset(("model",))
-            return _start_test_repair(_tests_update(state, store))
+            return _start_test_repair(_tests_update(state, store), state)
         store.reset(("model", TEST_DIR))
         model = store.load()
         plan = project_test_plan(model, state["project_root"])
@@ -1646,14 +1648,89 @@ def build_p1_graph(deps: Deps, checkpointer):
         summary = {"warnings": build.warnings, "tokens": build.tokens,
                    "provenance": "REPLAY" if build.cached else "LIVE"}
         return _start_test_repair({"phase": "P5", "test_summary": _run_tests(state, summary), "test_approvals": {},
-                                   "test_suspect": {}, "review_notes": {}})
+                                   "test_suspect": {}, "review_notes": {}}, state)
 
-    def _start_test_repair(result: EnvState) -> EnvState:
+    def _start_test_repair(result: EnvState, state: EnvState | None = None) -> EnvState:
         """After a test run in P5: failing tests are repaired on their own before the gate (ADR 0026)."""
         summary = result["test_summary"]
         summary["repair"] = {"rounds": 0, "max": TEST_REPAIR_ROUNDS, "stopped": None, "entries": []}
         go = bool(summary.get("failures")) and deps.repair is not None
+        if not go and state is not None:
+            result = {**result, "test_summary": _kill_survivors({**state, **result}, summary)}
         return {**result, "test_next": "tests_repair" if go else "test_gate"}
+
+    def _kill_survivors(state: EnvState, summary: dict) -> dict:
+        """Spec D4, once per P5 pass as it reaches the gate: the seeded faults that survived the tests of passing
+        requirements go to the TestAgent in ONE call; a test is kept only when the system proves it passes on the
+        real code and fails with its fault. Never blocking: a failed call is logged and P5 goes on."""
+        if summary.get("kill") is not None or not deps.seeded_faults or deps.tests is None or summary.get("blocked"):
+            return summary
+        log, store, root = deps.events(state["run_id"]), ArtefactStore(state["project_root"]), Path(state["project_root"])
+        strength = {r["id"]: r["strength"] for r in summary.get("rows") or [] if r.get("strength")}
+        rids = set(strength)
+        if state.get("ticket"):  # inside a ticket: only the requirements whose tests it touched
+            marked = set(tickets.active_marks(store, state["ticket"]))
+            rids = {r for r in rids if f"{TEST_DIR}/{requirement_module(r)}" in marked or r in marked}
+        before = {k: sum(strength[r][k] for r in rids) for k in ("caught", "total")}
+        kill = {"added": [], "dropped": [], "judged": [], "before": before, "after": {**before, "equivalent": 0}}
+        items = survivors(strength, rids)
+        if not items:
+            return {**summary, "kill": kill}
+        for i in items:  # the function each fault sits in, for the agent
+            src = root / CODE_DIR / i["fault"]["file"]
+            text = src.read_text(encoding="utf-8") if src.is_file() else ""
+            span = _functions(text).get(i["fault"]["op"]) if text else None
+            i["source"] = "\n".join(text.splitlines()[span[0] - 1:span[1]]) if span else ""
+        modules = {r: root / TEST_DIR / requirement_module(r) for r in rids}
+        tests_of = {r: p.read_text(encoding="utf-8") for r, p in modules.items() if p.is_file()}
+        log.log(deps.tests.name, "P5", f"{len(items)} seeded fault(s) survived: asking for tests that catch them",
+                kind="check")
+        model = store.load()
+        try:
+            res = deps.tests.kill(model, items, tests_of)
+        except Exception as e:  # never blocking (spec D4)
+            kill["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+            log.log("orchestrator", "P5", f"The seeded-fault loop failed: {kill['error']}", level="warning")
+            return {**summary, "kill": kill}
+        by_label = {i["label"]: i for i in items}
+        for kt in res.value.tests:
+            item = by_label.get(kt.fault.strip())
+            if item is None:
+                kill["dropped"].append({"fault": kt.fault, "reason": "it names no surviving fault"})
+                continue
+            rid, slug = item["rid"], _slug(kt.name)
+            path = modules[rid]
+            current = path.read_text(encoding="utf-8") if path.is_file() else "import pytest\n"
+            imports = [line for line in dict.fromkeys(import_line(x) for x in kt.imports)
+                       if ALLOWED_IMPORT.match(line) and line not in current]
+            body = "\n".join("    " + x if x.strip() else x for x in kt.body.strip("\n").splitlines())
+            head, sep, rest = current.partition("import pytest\n")
+            text = (head + sep + "".join(f"{x}\n" for x in imports) + rest if sep else
+                    "".join(f"{x}\n" for x in imports) + current).rstrip("\n") + "\n\n\n" + \
+                strength_function("TST-0000", slug, body)
+            ok, why = verify_kill(root, Fault(**item["fault"]), path.name, f"test_tst0000_{slug}", text)
+            if not ok:
+                kill["dropped"].append({"fault": kt.fault, "reason": why})
+                continue
+            applied = store.apply(ModelPatch(agent=deps.tests.name, phase="P5", summary=f"strength test for {rid}", ops=[
+                ModelOp(op="add", kind="test_case", id="$k", reason=f"catches the seeded fault {kt.fault}", fields={
+                    "name": kt.name[:120], "verifies": [rid], "level": "strength",
+                    "technique": "catches a seeded fault", "oracle_quote": kt.criterion}),
+                ModelOp(op="link", kind="trace", id="$k", reason=f"strength test for {rid}",
+                        fields={"target": rid, "type": "verifies", "origin": "llm"})]))
+            tid = applied.resolved["$k"]
+            path.write_text(text.replace("TST-0000", tid).replace("test_tst0000_", f"test_tst{tid.split('-')[1]}_"),
+                            encoding="utf-8")
+            kill["added"].append({"tst": tid, "fault": kt.fault, "rid": rid})
+        kill["judged"] = [j.model_dump() for j in res.value.judged if j.fault.strip() in by_label]
+        eq = len(kill["judged"])
+        kill["after"] = {"caught": before["caught"] + len(kill["added"]), "total": before["total"] - eq,
+                         "equivalent": eq}
+        log.log(deps.tests.name, "P5", f"Seeded-fault loop: {len(kill['added'])} test(s) added, "
+                f"{len(kill['dropped'])} dropped, {eq} fault(s) judged equivalent or beyond the requirements — "
+                f"caught {before['caught']}/{before['total']} → {kill['after']['caught']}/{kill['after']['total']}",
+                kind="check")
+        return {**summary, "kill": kill}
 
     def tests_repair(state: EnvState) -> EnvState:
         """One automatic repair round in P5, then all tests run again; loops until they pass or a stopping
@@ -1691,6 +1768,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         elif stop:
             log.log("orchestrator", "P5", f"Automatic repair stopped: {stop} — {sum(g['count'] for g in left)} "
                     "failure(s) left for the developer", level="warning", kind="repair_round", stopped=stop)
+        if not (left and not stop):
+            summary = _kill_survivors(state, summary)
         return {**updates, "test_summary": summary, "test_next": "tests_repair" if left and not stop else "test_gate"}
 
     def _rewrite_tests(state: EnvState, store: ArtefactStore, rid: "str | list[str]", feedback: str = ""):

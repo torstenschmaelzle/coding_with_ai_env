@@ -16,6 +16,7 @@ import ast
 import builtins
 import re
 from dataclasses import dataclass, field, replace
+from typing import Literal
 
 from pydantic import BaseModel
 
@@ -300,6 +301,14 @@ class TestAgent:
                              summary=f"{len(b.functions)} test(s) for {len(plan)} requirement(s)")
         return b
 
+    def kill(self, model: ProjectModel, items: list[dict], tests_of: dict[str, str], pages: str = ""
+             ) -> LLMResult["KillAnswer"]:
+        """ONE call for every surviving seeded fault (spec D4): a test per fault, or a verdict. The caller proves
+        each test before keeping it."""
+        return self.llm.call(self.name, load_prompt("test.kill"), {
+            "playbook": playbook(), "pages": pages or "(none)",
+            "faults": kill_faults_text(model, items, tests_of)}, KillAnswer, phase=self.phase)
+
     def regression(self, model: ProjectModel, ticket_id: str, text: str, evidence: str,
                    rid: str | None, api: str = "") -> "Regression":
         """ONE test that reproduces a reported bug: it must fail now and pass after the fix (ADR 0015). `api`: the
@@ -461,6 +470,54 @@ def write_test_files(build: TestBuild, resolved: dict[str, str], model: ProjectM
                 "", "import pytest", *build.imports.get(rid, []), "", ""]
         files[f"04-tests/{requirement_module(rid)}"] = "\n".join(head) + "\n\n".join(funcs)
     return files
+
+
+# ---------------------------------------------------------------- the seeded-fault loop (spec D4)
+class KillTest(BaseModel):
+    fault: str
+    requirement: str = ""
+    criterion: str = ""
+    name: str
+    body: str
+    imports: list[str] = []
+
+
+class Judged(BaseModel):
+    fault: str
+    verdict: Literal["equivalent", "beyond_requirements"]
+    reason: str = ""
+
+
+class KillAnswer(BaseModel):
+    tests: list[KillTest] = []
+    judged: list[Judged] = []
+
+
+def kill_faults_text(model: ProjectModel, items: list[dict], tests_of: dict[str, str]) -> str:
+    """Each surviving fault under its requirement: the requirement with its criteria, its current tests, then per
+    fault the `FAULT <label>` line, where it sits and what it changes, and the function it is in."""
+    from env.agents.requirements import requirement_text
+    out = []
+    for rid in dict.fromkeys(i["rid"] for i in items):
+        out.append(f"REQUIREMENT {rid}\n{requirement_text(model, rid) if rid in model.requirements else rid}")
+        out.append(f"Current tests of {rid}:\n{tests_of.get(rid) or '(none)'}")
+        for i in [i for i in items if i["rid"] == rid]:
+            f = i["fault"]
+            out.append(f"FAULT {i['label']}\n  in 03-code/{f['file']}:{f['line']}: {f['before']} → {f['after']}"
+                       + (f"\n  function:\n{i['source']}" if i.get("source") else ""))
+    return "\n\n".join(out)
+
+
+def strength_function(tid: str, slug: str, body: str) -> str:
+    """One test function, named after its TST- ID like every generated test; fixtures it uses are parameters."""
+    num = tid.split("-")[1]
+    try:
+        used = {n.id for n in ast.walk(ast.parse(f"def f():\n{body}\n")) if isinstance(n, ast.Name)}
+    except SyntaxError:
+        used = set()
+    params = ", ".join(f for f in FIXTURES if f in used)
+    return "\n".join([f'@pytest.mark.trace("{tid}")', f"def test_tst{num}_{slug}({params}):",
+                      docstring(f"{tid}: catches a seeded fault the other tests missed.", "    "), body, ""])
 
 
 # ---------------------------------------------------------------- reproduce-first (ADR 0015)
