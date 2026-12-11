@@ -72,7 +72,7 @@ def test_build_and_restore_refuse_a_home_outside_the_test_beds(tmp_path):
 @pytest.mark.req("ENV-60")
 def test_gate_problems_refuses_a_p2_conflict_but_leaves_a_finding_to_the_design_agent():
     """Tic-tac-toe 2026-12-11 (attempt 4): the driver stopped on "GameService is in no component". At P2 approve is
-    what sends a consistency finding to the DesignAgent for its one fix attempt; a conflict with a requirement is
+    what sends a consistency finding to the DesignAgent for its fix attempts; a conflict with a requirement is
     the developer's to decide."""
     gate = {"gate": "P2", "items": [{"key": "class", "status": "finding"}, {"key": "use_case", "status": "approved"}]}
     assert tp.gate_problems(gate) == []
@@ -186,7 +186,7 @@ def test_the_driver_sends_p2_findings_to_the_design_agent_and_reports_what_is_le
     assert gates.sent == [{"action": "approve"}]
     assert out["decisions"] == [
         "P2: approve sent 1 consistency finding(s) to the DesignAgent (GameService is in no component)",
-        "P2: left as a note after its fix attempt: Note (COV-CMP): GameService is in no component"]
+        "P2: left as a note after its fix attempts: Note (COV-CMP): GameService is in no component"]
 
 
 @pytest.mark.req("ENV-60")

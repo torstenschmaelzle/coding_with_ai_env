@@ -176,8 +176,8 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
         if problems:
             return out(f"stopped at {name}", problems)
         passed.append(name)
-        # P2: approve gives the DesignAgent one fix attempt for the consistency findings, then approves with what is
-        # left as notes (tic-tac-toe 2026-12-11: stopping instead meant the agent never saw "GameService is in no
+        # P2: approve gives the DesignAgent up to three fix attempts for the consistency findings, then approves
+        # with what is left as notes (tic-tac-toe 2026-12-11: stopping instead meant the agent never saw "GameService is in no
         # component"). Both are reported, so nothing is approved unseen.
         found = [f.get("message", "") for i in gate.get("items") or [] if name == "P2" and i.get("status") == "finding"
                  for f in i.get("findings") or []]
@@ -188,7 +188,7 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
         m.resume(run, {"action": "approve"})
         if found:
             _wait(m, run)
-            decisions += [f"P2: left as a note after its fix attempt: {e['msg']}" for e in m.events(run, since)
+            decisions += [f"P2: left as a note after its fix attempts: {e['msg']}" for e in m.events(run, since)
                           if e.get("phase") == "P2" and str(e.get("msg", "")).startswith("Note (")]
     return out("too many gates")
 
