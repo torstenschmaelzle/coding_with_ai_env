@@ -62,12 +62,16 @@ from .review import complete, file_hash, in_conflict, p1_items, p2_items, p4_ite
 
 ITEM_ACTIONS = ["approve_item", "edit_item", "change_item", "accept_conflict"]  # review decisions (ADR 0014)
 MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR-06)
-TEST_REPAIR_ROUNDS = 4  # P5: repair rounds while each one lowers the failing tests, then the developer (NFR-06)
-REPAIR_ROUNDS = 2  # P6 (the app itself) and P7 fixes: rounds, then the developer decides (a round costs minutes)
+# One rule for every repair loop (2026-12-11): up to FIX_ROUNDS rounds, each sees what the earlier ones tried and
+# why it failed; it ends early only on success, then the developer decides about what is left (NFR-06). Caps of 1,
+# 2 and 4 rounds and a "no progress" stop had cut off agents that a further round with the reasons could fix.
+FIX_ROUNDS = 3
+TEST_REPAIR_ROUNDS = FIX_ROUNDS  # P5: failing tests
+REPAIR_ROUNDS = FIX_ROUNDS  # P6 (the app itself) and P7 fixes
 MAX_FOLLOW_UPS = 2  # spec D2: follow-up calls inside one round for what its change missed, then it is judged
 KILL_ROUNDS = 3  # P5: seeded-fault rounds; each sees why its earlier tests were dropped
 MAX_P3_ROUNDS = 3  # P3: critique rounds; round 1 of a new design is whole, every later one only what changed
-MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
+MAX_FIX_ROUNDS = FIX_ROUNDS  # P7: fix attempts for a reproduced bug before the developer decides
 REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good
 MAX_REGRESSION_TESTS = 10  # the regression suite keeps the newest ten; older ones of closed tickets go (logged)
 BUG_CHECK = "# bug check"  # marks the assertion of a regression test that checks the reported bug
@@ -564,9 +568,6 @@ def repair_stop(groups: list[dict], series: list[dict], cap: int) -> str | None:
         tickets_ = sorted({g["ticket"] for e in series for g in e["groups"] if g.get("ticket")})
         return "only failures the agents may not change are left — they need the developer" + (
             f" (ticket {', '.join(tickets_)})" if tickets_ else "")
-    if last and sum(c for _, c in last["before"]) <= failing(groups):
-        # every round must lower the failing tests: more rounds only pay while they help (ADR 0035)
-        return f"no progress: round {last['round']} did not lower the failing tests"
     return None
 
 
@@ -1400,9 +1401,12 @@ def build_p1_graph(deps: Deps, checkpointer):
             # findings inform: one fault-judged fix attempt per finding set, then everything is approved
             open_keys = sorted(f.key for f in _findings(store.load(), generated))
             if open_keys and open_keys != state.get("p2_autofixed"):
-                log.log("orchestrator", "P2", f"{len(open_keys)} consistency finding(s): one attempt by the "
-                        "DesignAgent, then the design is approved with what is left as notes", kind="activity")
-                _repair(state, store, "approve")
+                log.log("orchestrator", "P2", f"{len(open_keys)} consistency finding(s): up to {FIX_ROUNDS} attempts "
+                        "by the DesignAgent, then the design is approved with what is left as notes", kind="activity")
+                for attempt in range(1, FIX_ROUNDS + 1):
+                    if not _findings(store.load(), generated):
+                        break
+                    _repair(state, store, "approve", attempt)
             left = _findings(store.load(), generated)
             items = {i["key"]: i for i in p2_items(store.load(), generated, conflicts=conflicts)}
             for i in items.values():
@@ -2488,6 +2492,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             entry["waits"] = f"the fix needs a design change first ({gap_ticket}) — its code was not written"
             log.log("orchestrator", phase, entry["waits"], level="warning", kind="repair_round", round=rnd)
         left_by_test = {t: r for r in report.remaining for t in r.tests}
+        left_untested: list = []
         entry["refusals"] = list(report.refusals)
         shown = failures_text(todo, limit=30_000)  # exactly what the agent was given
         for r in report.remaining:  # what the agent may not or could not change: tickets, as in ADR 0026
@@ -2532,8 +2537,13 @@ def build_p1_graph(deps: Deps, checkpointer):
                 continue
             for t in r.tests:
                 left_by_test[t] = r.model_copy(update={"reason": f"{r.reason} → ticket {cid}"})
+            if not r.tests:  # about a check without tests (P6: the app does not start)
+                left_untested.append(r.model_copy(update={"reason": f"{r.reason} → ticket {cid}"}))
         for g in todo:
-            mine = [left_by_test[t] for t in g.get("tests") or [] if t in left_by_test]
+            # a group without tests takes what was left without tests: else an unclear requirement behind a P6
+            # check was never "for the developer", and the rounds asked the same question to the cap
+            mine = [left_by_test[t] for t in g.get("tests") or [] if t in left_by_test] or (
+                left_untested if not g.get("tests") else [])
             ge = {"key": g["key"], "rid": g.get("rid"), "tests": g.get("tests", []), "frames": [], "file": "",
                   "fix": "", "classification": "REPAIR", "explanation": report.summary or "",
                   "action": "changed " + ", ".join(sorted(changed)) if changed else "nothing changed"}
@@ -2805,13 +2815,15 @@ def build_p1_graph(deps: Deps, checkpointer):
         touched = {c.id for c in applied.changes} | {(c.after or {}).get("component") for c in applied.changes}
         return [i for i in items if touched & set(i["ids"])]
 
-    def _repair(state: EnvState, store: ArtefactStore, label: str) -> list[tuple[str, object]]:
+    def _repair(state: EnvState, store: ArtefactStore, label: str, attempt: int = 1) -> list[tuple[str, object]]:
         """The open consistency findings, fixed in ONE call over the whole design; the agent says for each whose
-        fault it is (design / requirement / check)."""
+        fault it is (design / requirement / check). A later attempt is told these survived its earlier ones."""
         open_ = _findings(store.load(), state.get("design_generated") or [])
         if not open_:
             return []
-        request = ("Fix these consistency findings, each only if the design is at fault; for each one say in "
+        request = ((f"Attempt {attempt} of {FIX_ROUNDS}: these findings are STILL open after your earlier attempt(s) "
+                    "— the design as it is now is below; change what the message names. " if attempt > 1 else "")
+                   + "Fix these consistency findings, each only if the design is at fault; for each one say in "
                    "\"verdicts\" whose fault it is (design / requirement / check) and why, with \"finding\" = "
                    "the key in brackets:\n" + "\n".join(f"- [{f.key}] {f.message}" for f in open_))
         done = _revise_design(state, store, request, f"{label} — consistency")

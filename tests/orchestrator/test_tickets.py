@@ -428,8 +428,9 @@ def test_an_open_finding_informs_and_does_not_block_approving_the_design(tmp_pat
         m.resume(run, {"action": "approve"})
         view = to_gate_any(m, run)
     assert view.gate["gate"] != "P2", "approved although a finding is open"
-    assert len([c for c in t.calls[calls:] if c["prompt"] == "design.all"]) <= 1, \
-        "at most one try to address the findings, then the design moves on"
+    tries = [c for c in t.calls[calls:] if c["prompt"] == "design.all"]
+    assert len(tries) == 3, "the finding stays: three tries (one rule for every loop, 2026-12-11), then it moves on"
+    assert "STILL open" in tries[-1]["messages"][1]["content"], "a later try is told the finding survived"
 
 
 # ---------------------------------------------------------------- ship anyway and tickets in work (ADR 0026)

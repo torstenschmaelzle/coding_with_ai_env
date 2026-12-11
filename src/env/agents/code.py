@@ -4,7 +4,7 @@ The call sees everything: requirements with their acceptance criteria and rules,
 deployment, every interface and the skeleton of every designed file. The design is the contract on names: each class
 file it returns is merged into its skeleton (`merge_class_file`), so class names, signatures and `# trace:` comments
 come from the design. Code then checks the result (design names, designed routes, templates and paths); only if it
-finds something does ONE more call get the problems with the current files.
+finds something do up to FIX_ROUNDS more calls get the problems still open, with the current files.
 """
 
 # implements: ENV-30, ENV-31
@@ -24,6 +24,8 @@ from env.deploy.render import command_problem, default_command
 from env.llm.client import LLMClient, LLMResult
 
 from env.testing.static import code_problems
+
+FIX_ROUNDS = 3  # fix calls while the checks still find problems (the pipeline's one rule, NFR-06)
 
 from .prompts import load_prompt, playbook
 
@@ -186,22 +188,26 @@ class CodeAgent:
         problems += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
         problems += self.adapter.asset_problems(out.files)
         problems += code_problems(out.files)  # undefined names, unsafe code (ADR 0035)
-        if not problems:
-            return
-        current = {p: c for p, c in out.files.items() if p.endswith((".py", ".html", ".css", ".js"))}
-        note = (CHANGE + "The app has these problems; fix them:\n" + "\n".join(f"- {p}" for p in problems)
-                + "\n\n" + "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(current.items())))
-        fix = self._ask(model, base, note)
-        out.tokens += fix.prompt_tokens + fix.completion_tokens
-        out.cached = out.cached and fix.cached
-        left = self._apply(model, out, base, fix.value, change=True)
-        left += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
-        left += self.adapter.asset_problems(out.files)
-        left += code_problems(out.files)
+        left, first = problems, len(problems)
+        for attempt in range(1, FIX_ROUNDS + 1):  # each fix sees the current files: what earlier ones changed
+            if not left:
+                break
+            current = {p: c for p, c in out.files.items() if p.endswith((".py", ".html", ".css", ".js"))}
+            note = (CHANGE + (f"Attempt {attempt} of {FIX_ROUNDS}: these problems are STILL there after your earlier "
+                              "fix(es) — the files below are as they are now.\n" if attempt > 1 else "")
+                    + "The app has these problems; fix them:\n" + "\n".join(f"- {p}" for p in left)
+                    + "\n\n" + "\n\n".join(f"--- {rel} ---\n{text}" for rel, text in sorted(current.items())))
+            fix = self._ask(model, base, note)
+            out.tokens += fix.prompt_tokens + fix.completion_tokens
+            out.cached = out.cached and fix.cached
+            left = self._apply(model, out, base, fix.value, change=True)
+            left += [f"designed route {x} is not served" for x in missing_routes(model, out.files)]
+            left += self.adapter.asset_problems(out.files)
+            left += code_problems(out.files)
+            if log:
+                log(f"Fix {attempt} of {FIX_ROUNDS}: {first} problem(s) found, {len(left)} still open", fix)
         out.warnings += [f"{p} — still open" for p in dict.fromkeys(left) if not is_design_gap(p)]
         out.design_gaps = [p for p in dict.fromkeys(left) if is_design_gap(p)]
-        if log:
-            log(f"{len(problems)} problem(s) sent back once; {len(left)} still open", fix)
 
     def _ask(self, model: ProjectModel, skeletons: dict[str, str], feedback: str) -> LLMResult:
         return self.llm.call(self.name, load_prompt("code.all"), {

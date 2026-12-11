@@ -290,7 +290,7 @@ def test_failing_tests_are_repaired_in_one_call_before_the_p5_gate(tmp_path, mon
     g = view.gate
     assert g["counts"] == {"passed": 2}, "the repaired code passes every generated test"
     rep = g["repair"]
-    assert rep["rounds"] == 1 and rep["stopped"] is None and rep["max"] == 4
+    assert rep["rounds"] == 1 and rep["stopped"] is None and rep["max"] == 3
     assert rep["entries"][0]["changed"] == [SERVICE_PATH]
     [call] = [c for c in t.calls if c["prompt"] == "repair.oneshot"]
     assert "NotImplementedError" in call["messages"][1]["content"], "the failure is in the one call"
@@ -299,12 +299,16 @@ def test_failing_tests_are_repaired_in_one_call_before_the_p5_gate(tmp_path, mon
 
 
 @pytest.mark.req("ENV-42", "NFR-06")
-def test_every_p5_round_must_lower_the_failing_tests(tmp_path, monkeypatch):
+def test_a_round_without_progress_is_followed_by_the_next_until_the_cap(tmp_path, monkeypatch):
+    """2026-12-11: one rule for every repair loop — up to three rounds, each with the earlier ones in view; a round
+    that fixed nothing no longer ends the series (it had cut off fixes a further round with the reasons found)."""
     from tests.fakes_code import SERVICE
     m, run, view, t = failing_p5(tmp_path, monkeypatch, repaired=SERVICE)  # the "fix" changes nothing
     rep = view.gate["repair"]
-    assert rep["rounds"] == 1 and "no progress" in rep["stopped"] and "did not lower" in rep["stopped"]
-    assert len([c for c in t.calls if c["prompt"] == "repair.oneshot"]) == 1, "no second round without progress"
+    assert rep["rounds"] == 3 and "3 automatic repair round(s) used" in rep["stopped"]
+    calls = [c for c in t.calls if c["prompt"] == "repair.oneshot"]
+    assert len(calls) == 3
+    assert "Round 1" in calls[1]["messages"][1]["content"], "a later round sees what the earlier one did"
 
 
 @pytest.mark.req("ENV-42", "NFR-06")

@@ -352,10 +352,10 @@ def test_repairs_are_bounded_and_an_ambiguous_spec_changes_no_code(tmp_path, mon
 
 
 @pytest.mark.req("ENV-42", "NFR-06")
-def test_p6_repair_stops_when_a_round_makes_no_progress(tmp_path, monkeypatch):
+def test_p6_repair_runs_its_three_rounds_then_hands_over(tmp_path, monkeypatch):
     m, run, view, t = at_failing_p6(tmp_path, monkeypatch, repairable=False)  # the "repaired" entry point still raises
-    [rep] = view.gate["repairs"]
-    assert rep["changed"] and "no progress" in view.gate["repair_stop"]
+    reps = view.gate["repairs"]
+    assert len(reps) == 3 and reps[0]["changed"] and "3 automatic repair round(s) used" in view.gate["repair_stop"]
     assert "approve" not in view.gate["options"] and "ship_anyway" not in view.gate["options"]
     assert any(e["kind"] == "repair_round" and e.get("stopped") for e in m.events(run))
 
@@ -414,7 +414,7 @@ def test_a_failing_generated_test_is_never_approved_in_p5_nor_deployed_in_p6(tmp
     run = m.start("Room booking", "Students book rooms.")
     approve_through(m, run, ("P1", "P2", "P4"))  # the default fake: list_bookings is broken, a test fails
     view = to_gate(m, run, "P5")
-    assert "no progress" in view.gate["repair"]["stopped"], "P5 tried and handed back"
+    assert "3 automatic repair round(s) used" in view.gate["repair"]["stopped"], "P5 tried and handed back"
     assert "approve" not in view.gate["options"] and {"repair", "drop_test", "change_earlier"} <= set(view.gate["options"])
     m.resume(run, {"action": "approve"})  # sent anyway: every module is approved, but the phase stays open
     view = to_gate(m, run, "P5")
@@ -540,7 +540,7 @@ def test_repair_again_is_offered_in_p5_where_failing_tests_are_repaired(tmp_path
     from tests.orchestrator.test_repair_agent import fixed_service
     from tests.fakes import NO_REPAIR
     t = CodeAwareTransport({"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT],
-                            "repair.oneshot": [NO_REPAIR, fixed_service], **ALL})
+                            "repair.oneshot": [NO_REPAIR, NO_REPAIR, NO_REPAIR, fixed_service], **ALL})
     llm = LLMClient(LLMConfig(api_key="x", mode="live", cache_path=tmp_path / "llm.sqlite"), t)
     m = RunManager(tmp_path / "home", llm, deploy_mode="local")
     run = m.start("Room booking", "Students book rooms.")

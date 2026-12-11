@@ -162,9 +162,9 @@ def test_a_red_p5_gate_offers_no_approval_and_a_wrong_test_is_removed_with_its_r
 def test_p5_gate_explains_what_the_automatic_repair_tried_and_lists_the_repaired_code(tmp_path, monkeypatch):
     from tests.fakes_code import SERVICE
     from tests.orchestrator.test_p5_flow import failing_p5
-    m, run, _, _ = failing_p5(tmp_path, monkeypatch, repaired=SERVICE)  # stops: no progress
+    m, run, _, _ = failing_p5(tmp_path, monkeypatch, repaired=SERVICE)  # stops: three rounds used
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
-    assert "Automatic repair: 1 round(s) of at most 4" in html and "no progress" in html
+    assert "Automatic repair: 3 round(s) of at most 3" in html and "3 automatic repair round(s) used" in html
 
 
 @pytest.mark.req("ENV-42", "ENV-04", "NFR-06")
@@ -173,7 +173,7 @@ def test_p6_gate_lists_each_repair_round_with_its_groups_and_why_it_stopped(tmp_
     m, run, _, _ = at_failing_p6(tmp_path, monkeypatch, repairable=False)
     html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
     assert "Repair round 1" in html and "main.py raises on start" in html and "03-code/app/main.py" in html
-    assert "The automatic repair stopped: no progress" in html and "Repair again" in html
+    assert "The automatic repair stopped: 3 automatic repair round(s) used" in html and "Repair again" in html
     assert "Approve deployment" not in html
 
 

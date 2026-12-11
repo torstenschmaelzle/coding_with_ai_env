@@ -76,6 +76,26 @@ def test_problems_go_back_once_with_the_current_files_and_only_changed_files_ret
     assert not [w for w in out.warnings if "still open" in w], out.warnings
 
 
+@pytest.mark.req("ENV-30", "ENV-31", "NFR-06")
+def test_problems_still_open_go_back_again_up_to_three_fix_calls(design, tmp_path):
+    """2026-12-11, one rule for every loop: a fix call that leaves a problem is followed by another, told what is
+    still open with the files as they are now; after three the rest is a warning for the gate."""
+    bad = {"kind": "cli", "run": "python -m app.main", "files": [
+        {"path": "app/booking_service.py", "content": SERVICE_BAD}]}
+    good = {"kind": "cli", "run": "python -m app.main", "files": [
+        {"path": "app/booking_service.py", "content": SERVICE_FILE}]}
+    t = WholeApp(_app(SERVICE_BAD), bad, good)
+    out = _agent(tmp_path, t).generate(design)
+    assert len(t.calls) == 3, "the second fix comes because the first left problems"
+    assert "STILL there" in t.calls[2] and "Attempt 2 of 3" in t.calls[2]
+    assert "STILL there" not in t.calls[1], "the first fix is not told about earlier ones"
+    assert not [w for w in out.warnings if "still open" in w], out.warnings
+    t = WholeApp(_app(SERVICE_BAD), bad, bad, bad)
+    out = _agent(tmp_path, t).generate(design)
+    assert len(t.calls) == 4, "three fix calls, then it stops"
+    assert [w for w in out.warnings if "still open" in w], "what is left goes to the gate"
+
+
 def _cases_of(messages) -> list[tuple[str, int]]:
     import re
     out, rid = [], None

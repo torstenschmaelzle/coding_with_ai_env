@@ -44,7 +44,7 @@ REGISTRY: dict[str, AgentSpec] = {
         reads=("approved requirements and rules", "the current design as PlantUML", "the change request or findings"),
         writes="ModelPatch per view (IDs kept by reconcile); verdicts on findings",
         prompts=("design.all",),
-        loop_cap="one call, then one fix call for consistency findings; what is left informs",
+        loop_cap="one call, then up to 3 fix calls while consistency findings are open; what is left informs",
     ),
     "DesignCritic": AgentSpec(
         name="DesignCritic",
@@ -55,7 +55,7 @@ REGISTRY: dict[str, AgentSpec] = {
         reads=("approved requirements", "all design views (PlantUML with IDs)", "open consistency findings"),
         writes="findings (kind, view, element and requirement IDs, why, suggestion) — never the model",
         prompts=("design.critique",),
-        loop_cap="one review; the ticked findings are applied in one DesignAgent call",
+        loop_cap="up to 3 review rounds; the findings that matter for the app are applied, then reviewed again",
     ),
     "CodeAgent": AgentSpec(
         name="CodeAgent",
@@ -67,7 +67,7 @@ REGISTRY: dict[str, AgentSpec] = {
                "skeletons of the designed files", "the current files (a change)"),
         writes="files in 03-code/ (designed modules merged into the skeleton, glue in allowed paths)",
         prompts=("code.all",),
-        loop_cap="one call, then one fix call if the checks (design names, routes, templates) find something",
+        loop_cap="one call, then up to 3 fix calls while the checks (design names, routes, templates) find something",
     ),
     "TestAgent": AgentSpec(
         name="TestAgent",
@@ -79,7 +79,7 @@ REGISTRY: dict[str, AgentSpec] = {
                "the web app's routes", "bug evidence"),
         writes="TestCase elements + test files",
         prompts=("test.all", "test.regression"),
-        loop_cap="one call",
+        loop_cap="one call for all tests, then up to 3 rounds for the seeded faults that survive",
     ),
     "ChangeAnalyst": AgentSpec(
         name="ChangeAnalyst",
@@ -103,6 +103,6 @@ REGISTRY: dict[str, AgentSpec] = {
                "every file of 03-code and 04-tests", "earlier repair rounds"),
         writes="files in 03-code/ and 04-tests/ (checked writes, reviewed at the gate); set-aside proposals",
         prompts=("repair.oneshot",),
-        loop_cap="one call per round, 2 rounds, then the developer decides; what made more tests fail is put back",
+        loop_cap="one call per round, up to 3 rounds, then the developer decides; what made more tests fail is put back",
     ),
 }
