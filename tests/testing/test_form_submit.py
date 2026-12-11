@@ -121,3 +121,56 @@ def test_p6_form_check_leaves_the_apps_data_as_it_was(tmp_path):
     res = verify_deploy(tmp_path, Entry("web", f"uvicorn app.main:app --port {port}", port, "/health"), mode="local")
     assert any(c.name == "every form submits without a server error" and c.ok for c in res.checks), res.checks
     assert (tmp_path / "03-code/app/data.json").read_text() == "seed"
+
+
+BUTTON = '''from fastapi import FastAPI, Form
+from fastapi.responses import HTMLResponse, RedirectResponse
+
+app = FastAPI()
+
+
+@app.get("/health")
+def health():
+    return {"ok": True}
+
+
+@app.get("/", response_class=HTMLResponse)
+def index():
+    cells = "".join(f'<form method="post" action="/move"><button class="cell" type="submit" name="cell" '
+                    f'value="{i}"></button></form>' for i in range(9))
+    return f'<html><body>{cells}<form method="post" action="/broken"><button>Go</button></form></body></html>'
+
+
+@app.post("/move")
+def move(cell: str = Form(...)):
+    return RedirectResponse("/", status_code=303)
+
+
+@app.post("/broken")
+def broken(item_id: int = Form(...)):
+    return RedirectResponse("/", status_code=303)
+'''
+
+
+@pytest.mark.req("ENV-51")
+def test_a_form_is_sent_with_its_clicked_button_and_a_422_is_a_broken_form(tmp_path):
+    """Tic-tac-toe 2026-12-11: each board cell is a form whose button carries `name="cell" value="4"`. The check
+    left the button out, every move answered 422, and the check passed it — so a form that really sends nothing the
+    route expects (here /broken) passed too. A browser sends the clicked button; 405 and 422 mean the form and its
+    route disagree."""
+    from env.testing.pagemap import parse_page
+    page = parse_page('<form method="post" action="/move"><button name="cell" value="4">4</button>'
+                      '<button name="other" value="x">x</button></form>')
+    assert page["forms"][0]["fields"] == [{"name": "cell", "type": "submit", "value": "4", "options": []}], \
+        "the first named submit button is what a click sends"
+    (tmp_path / "03-code/app").mkdir(parents=True)
+    (tmp_path / "03-code/app/__init__.py").write_text("")
+    (tmp_path / "03-code/app/main.py").write_text(BUTTON)
+    app = running(tmp_path)
+    try:
+        c = form_submit_check(app.url.rstrip("/"), ["/"])
+    finally:
+        stop(app)
+    assert not c.ok
+    assert c.detail.startswith("POST /broken → 422"), c.detail
+    assert "/move → 422" not in c.detail

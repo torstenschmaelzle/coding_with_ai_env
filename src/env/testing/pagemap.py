@@ -36,6 +36,13 @@ class _Page(HTMLParser):
                                "fields": []})
         elif tag == "a" and a.get("href"):
             self.links.append(a["href"])
+        elif tag in ("button", "input") and self.forms and a.get("name") and (
+                (a.get("type") or "submit").lower() if tag == "button" else a.get("type", "").lower()) == "submit":
+            # a click sends the clicked button's name and value, as a browser does; the first named one stands for
+            # the click (tic-tac-toe 2026-12-11: `<button name="cell" value="4">` was left out, every move got 422)
+            if not any(x["type"] == "submit" for x in self.forms[-1]["fields"]):
+                self.forms[-1]["fields"].append({"name": a["name"], "type": "submit", "value": a.get("value", ""),
+                                                 "options": []})
         elif tag in ("input", "textarea", "select") and self.forms and a.get("name"):
             if a.get("type", "").lower() in ("submit", "button", "reset", "image"):
                 return

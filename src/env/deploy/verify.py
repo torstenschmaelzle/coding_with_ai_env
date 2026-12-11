@@ -332,8 +332,8 @@ def _fill(field: dict) -> str:
 
 def form_submit_check(base: str, pages: list[str], timeout: float = 5, accounts: list[dict] = ()) -> Check:
     """Submit every form on `pages` like a browser, with one cookie jar (spec D7). A login form gets the first
-    seeded account, and the pages are walked again logged in. Fails on a 5xx or a traceback in the answer; a 404
-    after an earlier delete form is an answer, not a crash."""
+    seeded account, and the pages are walked again logged in. Fails on a 5xx or a traceback in the answer, and on
+    405/422 (the form and its route disagree); a 404 after an earlier delete form is an answer, not a crash."""
     import httpx
     from env.testing.pagemap import parse_page
     name, sent, bad = "every form submits without a server error", [], []
@@ -366,6 +366,9 @@ def form_submit_check(base: str, pages: list[str], timeout: float = 5, accounts:
                     sent.append(f"{method} {action} → {r.status_code}")
                     if r.status_code >= 500 or "Traceback (most recent call last)" in r.text:
                         bad.append(f"{method} {action} → {r.status_code}")
+                    elif r.status_code in (405, 422):  # the form does not send what its route takes: broken in
+                        bad.append(f"{method} {action} → {r.status_code} (the form does not send what the route "
+                                   "expects)")  # any browser (tic-tac-toe 2026-12-11: 422 passed as "no crash")
             if not acc:
                 break
     if bad:
