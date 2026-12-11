@@ -79,3 +79,14 @@ def test_strong_tests_catch_the_boundary_fault_weak_ones_do_not(tmp_path):
     assert _caught(strong, boundary(strong), "test_req_001.py", timeout=60)
     assert not _caught(weak, boundary(weak), "test_req_001.py", timeout=60), "1 h passes with 2 h or 3 h"
     assert (weak / "03-code/app/booking.py").read_text() == CODE, "faults run in a copy, never in the project"
+
+
+@pytest.mark.req("ENV-43", "ENV-44")
+def test_strength_keeps_fault_details(tmp_path, monkeypatch):
+    """The seeded-fault loop (spec D4) needs each surviving fault itself, not only its label."""
+    import env.testing.mutants as mutants
+    root = project(tmp_path, WEAK)
+    monkeypatch.setattr(mutants, "operations_of", lambda model, rid: ["OP-001"])
+    s = mutants.check_strength(root, None, {"REQ-001": "test_req_001.py"}, per_requirement=2, timeout=60)
+    first = s["REQ-001"]["faults"][0]
+    assert mutants.Fault(**first["fault"]).label == first["label"]

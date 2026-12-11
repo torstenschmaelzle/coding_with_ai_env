@@ -15,7 +15,7 @@ import re
 import shutil
 import tempfile
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
+from dataclasses import asdict, dataclass
 from pathlib import Path
 
 from env.artefacts.model import ProjectModel
@@ -155,5 +155,5 @@ def check_strength(project_root: Path | str, model: ProjectModel, modules: dict[
     for (rid, f), hit in zip(jobs, caught):
         out[rid]["total"] += 1
         out[rid]["caught"] += hit
-        out[rid]["faults"].append({"label": f.label, "caught": hit})
+        out[rid]["faults"].append({"label": f.label, "caught": hit, "fault": asdict(f)})
     return out
