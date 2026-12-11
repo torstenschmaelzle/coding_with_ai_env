@@ -505,7 +505,9 @@ def kill_faults_text(model: ProjectModel, items: list[dict], tests_of: dict[str,
         for i in [i for i in items if i["rid"] == rid]:
             f = i["fault"]
             out.append(f"FAULT {i['label']}\n  in 03-code/{f['file']}:{f['line']}: {f['before']} → {f['after']}"
-                       + (f"\n  function:\n{i['source']}" if i.get("source") else ""))
+                       + (f"\n  function:\n{i['source']}" if i.get("source") else "")
+                       + "".join(f"\n  EARLIER TEST, dropped because it {t['why']}:\n{t['body']}"
+                                 for t in i.get("tried") or []))
     return "\n\n".join(out)
 
 

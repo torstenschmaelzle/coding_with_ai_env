@@ -17,6 +17,10 @@ Let a live run finish without mid-run fixes; classify afterwards.
 and no repair can help. And a rule that lives only in a log is not a rule: if a run must never replay the cache, the
 driver enforces it.
 
+**And (2026-12-11, showcase run):** every loop needs a stop condition the agent can state, not only a cap — the
+critic could not say "this does not matter", so refinement always ran to its cap. And every check must be at least
+as strict as the user: a form check that does not click like a browser passes broken forms.
+
 ## A step that changes generated code never drops anything silently (2026-12-06)
 
 **Pattern:** the design merge rebuilt each agent file inside the design skeleton, branch by branch. Anything no

@@ -65,6 +65,7 @@ MAX_PATCH_REPAIRS = 1  # automatic re-drafts when a draft does not validate (NFR
 TEST_REPAIR_ROUNDS = 4  # P5: repair rounds while each one lowers the failing tests, then the developer (NFR-06)
 REPAIR_ROUNDS = 2  # P6 (the app itself) and P7 fixes: rounds, then the developer decides (a round costs minutes)
 MAX_FOLLOW_UPS = 2  # spec D2: follow-up calls inside one round for what its change missed, then it is judged
+KILL_ROUNDS = 3  # P5: seeded-fault rounds; each sees why its earlier tests were dropped
 MAX_P3_ROUNDS = 3  # P3: critique rounds; round 1 of a new design is whole, every later one only what changed
 MAX_FIX_ROUNDS = 2  # P7: fix attempts for a reproduced bug before the developer decides (NFR-06)
 REGRESSION_DIR = "regression"  # inside 04-tests: tests that reproduced a bug, kept for good
@@ -1763,8 +1764,10 @@ def build_p1_graph(deps: Deps, checkpointer):
 
     def _kill_survivors(state: EnvState, summary: dict) -> dict:
         """Spec D4, once per P5 pass as it reaches the gate: the seeded faults that survived the tests of passing
-        requirements go to the TestAgent in ONE call; a test is kept only when the system proves it passes on the
-        real code and fails with its fault. Never blocking: a failed call is logged and P5 goes on."""
+        requirements go to the TestAgent, in up to KILL_ROUNDS rounds; a test is kept only when the system proves it
+        passes on the real code and fails with its fault. A round sees the faults still open and, for each, the
+        tests it tried before and why they were dropped (tic-tac-toe 2026-12-11: one call, a dropped test was never
+        explained, the rest of the survivors never asked for). Never blocking: a failed call is logged, P5 goes on."""
         if summary.get("kill") is not None or not deps.seeded_faults or deps.tests is None or summary.get("blocked"):
             return summary
         log, store, root = deps.events(state["run_id"]), ArtefactStore(state["project_root"]), Path(state["project_root"])
@@ -1774,63 +1777,81 @@ def build_p1_graph(deps: Deps, checkpointer):
             marked = set(tickets.active_marks(store, state["ticket"]))
             rids = {r for r in rids if f"{TEST_DIR}/{requirement_module(r)}" in marked or r in marked}
         before = {k: sum(strength[r][k] for r in rids) for k in ("caught", "total")}
-        kill = {"added": [], "dropped": [], "judged": [], "before": before, "after": {**before, "equivalent": 0}}
-        items = survivors(strength, rids)
-        if not items:
-            return {**summary, "kill": kill}
-        for i in items:  # the function each fault sits in, for the agent
-            src = root / CODE_DIR / i["fault"]["file"]
-            text = src.read_text(encoding="utf-8") if src.is_file() else ""
-            span = _functions(text).get(i["fault"]["op"]) if text else None
-            i["source"] = "\n".join(text.splitlines()[span[0] - 1:span[1]]) if span else ""
+        kill = {"added": [], "dropped": [], "judged": [], "before": before, "after": {**before, "equivalent": 0},
+                "rounds": 0}
+        handled: set[str] = set()  # labels caught by a new test or judged
+        tried: dict[str, list[dict]] = {}  # label -> earlier tests and why they were dropped
         modules = {r: root / TEST_DIR / requirement_module(r) for r in rids}
-        tests_of = {r: p.read_text(encoding="utf-8") for r, p in modules.items() if p.is_file()}
-        log.log(deps.tests.name, "P5", f"{len(items)} seeded fault(s) survived: asking for tests that catch them",
-                kind="check")
-        model = store.load()
-        try:
-            res = deps.tests.kill(model, items, tests_of, _pages(state))
-        except Exception as e:  # never blocking (spec D4)
-            kill["error"] = f"{type(e).__name__}: {str(e)[:300]}"
-            log.log("orchestrator", "P5", f"The seeded-fault loop failed: {kill['error']}", level="warning")
-            return {**summary, "kill": kill}
-        by_label = {i["label"]: i for i in items}
-        for kt in res.value.tests:
-            item = by_label.get(match_label(kt.fault, list(by_label)) or "")
-            if item is None:
-                kill["dropped"].append({"fault": kt.fault, "reason": "it names no surviving fault"})
-                continue
-            rid, slug = item["rid"], _slug(kt.name)
-            path = modules[rid]
-            current = path.read_text(encoding="utf-8") if path.is_file() else "import pytest\n"
-            imports = [line for line in dict.fromkeys(import_line(x) for x in kt.imports)
-                       if ALLOWED_IMPORT.match(line) and line not in current]
-            body = "\n".join("    " + x if x.strip() else x for x in kt.body.strip("\n").splitlines())
-            head, sep, rest = current.partition("import pytest\n")
-            text = (head + sep + "".join(f"{x}\n" for x in imports) + rest if sep else
-                    "".join(f"{x}\n" for x in imports) + current).rstrip("\n") + "\n\n\n" + \
-                strength_function("TST-0000", slug, body)
-            ok, why = verify_kill(root, Fault(**item["fault"]), path.name, f"test_tst0000_{slug}", text)
-            if not ok:
-                kill["dropped"].append({"fault": kt.fault, "reason": why})
-                continue
-            applied = store.apply(ModelPatch(agent=deps.tests.name, phase="P5", summary=f"strength test for {rid}", ops=[
-                ModelOp(op="add", kind="test_case", id="$k", reason=f"catches the seeded fault {kt.fault}", fields={
-                    "name": kt.name[:120], "verifies": [rid], "level": "strength",
-                    "technique": "catches a seeded fault", "oracle_quote": kt.criterion}),
-                ModelOp(op="link", kind="trace", id="$k", reason=f"strength test for {rid}",
-                        fields={"target": rid, "type": "verifies", "origin": "llm"})]))
-            tid = applied.resolved["$k"]
-            path.write_text(text.replace("TST-0000", tid).replace("test_tst0000_", f"test_tst{tid.split('-')[1]}_"),
-                            encoding="utf-8")
-            kill["added"].append({"tst": tid, "fault": kt.fault, "rid": rid})
-        kill["judged"] = [{**j.model_dump(), "fault": match_label(j.fault, list(by_label))} for j in res.value.judged
-                          if match_label(j.fault, list(by_label))]
+        for rnd in range(1, KILL_ROUNDS + 1):
+            open_ = {r: {**s, "faults": [f for f in s.get("faults", []) if f.get("label") not in handled]}
+                     for r, s in strength.items()}
+            items = survivors(open_, rids)
+            if not items:
+                break
+            for i in items:  # the function each fault sits in, and what was tried before, for the agent
+                src = root / CODE_DIR / i["fault"]["file"]
+                text = src.read_text(encoding="utf-8") if src.is_file() else ""
+                span = _functions(text).get(i["fault"]["op"]) if text else None
+                i["source"] = "\n".join(text.splitlines()[span[0] - 1:span[1]]) if span else ""
+                i["tried"] = tried.get(i["label"], [])
+            tests_of = {r: p.read_text(encoding="utf-8") for r, p in modules.items() if p.is_file()}
+            log.log(deps.tests.name, "P5", f"Seeded-fault round {rnd} of {KILL_ROUNDS}: {len(items)} fault(s) "
+                    "survived — asking for tests that catch them", kind="check")
+            kill["rounds"] = rnd
+            try:
+                res = deps.tests.kill(store.load(), items, tests_of, _pages(state))
+            except Exception as e:  # never blocking (spec D4)
+                kill["error"] = f"{type(e).__name__}: {str(e)[:300]}"
+                log.log("orchestrator", "P5", f"The seeded-fault loop failed: {kill['error']}", level="warning")
+                break
+            by_label = {i["label"]: i for i in items}
+            progress = 0
+            for kt in res.value.tests:
+                label = match_label(kt.fault, list(by_label)) or ""
+                item = by_label.get(label)
+                if item is None:
+                    kill["dropped"].append({"fault": kt.fault, "reason": "it names no surviving fault"})
+                    continue
+                rid, slug = item["rid"], _slug(kt.name)
+                path = modules[rid]
+                current = path.read_text(encoding="utf-8") if path.is_file() else "import pytest\n"
+                imports = [line for line in dict.fromkeys(import_line(x) for x in kt.imports)
+                           if ALLOWED_IMPORT.match(line) and line not in current]
+                body = "\n".join("    " + x if x.strip() else x for x in kt.body.strip("\n").splitlines())
+                head, sep, rest = current.partition("import pytest\n")
+                text = (head + sep + "".join(f"{x}\n" for x in imports) + rest if sep else
+                        "".join(f"{x}\n" for x in imports) + current).rstrip("\n") + "\n\n\n" + \
+                    strength_function("TST-0000", slug, body)
+                ok, why = verify_kill(root, Fault(**item["fault"]), path.name, f"test_tst0000_{slug}", text)
+                if not ok:
+                    kill["dropped"].append({"fault": kt.fault, "reason": why})
+                    tried.setdefault(label, []).append({"body": kt.body.strip()[:800], "why": why})
+                    continue
+                applied = store.apply(ModelPatch(agent=deps.tests.name, phase="P5", summary=f"strength test for {rid}", ops=[
+                    ModelOp(op="add", kind="test_case", id="$k", reason=f"catches the seeded fault {kt.fault}", fields={
+                        "name": kt.name[:120], "verifies": [rid], "level": "strength",
+                        "technique": "catches a seeded fault", "oracle_quote": kt.criterion}),
+                    ModelOp(op="link", kind="trace", id="$k", reason=f"strength test for {rid}",
+                            fields={"target": rid, "type": "verifies", "origin": "llm"})]))
+                tid = applied.resolved["$k"]
+                path.write_text(text.replace("TST-0000", tid).replace("test_tst0000_", f"test_tst{tid.split('-')[1]}_"),
+                                encoding="utf-8")
+                kill["added"].append({"tst": tid, "fault": kt.fault, "rid": rid})
+                handled.add(label)
+                progress += 1
+            for j in res.value.judged:
+                label = match_label(j.fault, list(by_label))
+                if label and label not in handled:
+                    kill["judged"].append({**j.model_dump(), "fault": label})
+                    handled.add(label)
+                    progress += 1
+            if not progress and all(len(tried.get(i["label"], [])) >= 2 for i in items):
+                break  # every open fault failed twice with its reasons in view: a third try would repeat them
         eq = len(kill["judged"])
         kill["after"] = {"caught": before["caught"] + len(kill["added"]), "total": before["total"] - eq,
                          "equivalent": eq}
-        log.log(deps.tests.name, "P5", f"Seeded-fault loop: {len(kill['added'])} test(s) added, "
-                f"{len(kill['dropped'])} dropped, {eq} fault(s) judged equivalent or beyond the requirements — "
+        log.log(deps.tests.name, "P5", f"Seeded-fault loop ({kill['rounds']} round(s)): {len(kill['added'])} test(s) "
+                f"added, {len(kill['dropped'])} dropped, {eq} fault(s) judged equivalent or beyond the requirements — "
                 f"caught {before['caught']}/{before['total']} → {kill['after']['caught']}/{kill['after']['total']}",
                 kind="check")
         return {**summary, "kill": kill}
