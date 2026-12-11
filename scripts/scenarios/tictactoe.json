@@ -1,0 +1,7 @@
+{
+  "requirement": {"open": {"kind": "requirement", "text": "Keep a score: the page shows how many games X has won, how many O has won and how many were a draw, until the server restarts. New game keeps the score."}},
+  "design": {"open": {"kind": "design", "text": "Move the check for three in a row and for a draw into its own class, so the game class only manages turns and the board."}},
+  "code": {"open": {"kind": "code", "text": "Show whose turn it is in bold above the board, e.g. \"Turn: X\"."}},
+  "bug": {"open": {"kind": "bug", "text": "After a game is won, players can still click empty cells and place more marks."}},
+  "drift-code-from-design": {"drift": "code_from_design"}
+}

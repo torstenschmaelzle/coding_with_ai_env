@@ -28,6 +28,8 @@ NAME = "Kaffeekasse"
 def gate_problems(gate: dict) -> list[str]:
     """What failed on a gate. A gate with problems is never approved by this script."""
     name = gate.get("gate")
+    if name == "P2":
+        return [f"P2 {i['key']}: {i['status']}" for i in gate.get("items") or [] if i.get("status") in ("finding", "conflict")]
     if name == "P4":
         out = [] if gate.get("check_ok", True) else [
             "P4 import check failed: " + " ".join((gate.get("check_output") or "").split())[-300:]]
@@ -104,7 +106,7 @@ def _wait(m, run: str, timeout: float = 1800):
 
 def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
     """Approve gates that show no problem until `until`; stop at the first gate with one."""
-    passed, rounds = [], 0
+    passed, rounds, retried = [], 0, {}
     for _ in range(max_gates):
         v = _wait(m, run)
         gate = v.gate or {}
@@ -120,6 +122,11 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
         if name == "error":
             return {"passed": passed, "end": "error gate", "problems": [str(gate.get("message"))], "rounds": rounds}
         problems = gate_problems(gate)
+        if problems and "repair" in (gate.get("options") or []) and not retried.get(name):
+            retried[name] = True  # what a developer may press once: the system repairs again on its own
+            passed.append(f"{name} (repair again)")
+            m.resume(run, {"action": "repair"})
+            continue
         if problems:
             return {"passed": passed, "end": f"stopped at {name}", "problems": problems, "rounds": rounds}
         passed.append(name)
@@ -176,6 +183,41 @@ def drive_path(m, run: str, spec: dict) -> dict:
     return out
 
 
+def scenario(home: Path, description: Path, ticket_file: Path) -> int:
+    """A final scenario: one clean run, no saved state, no rewind. Build to P7, then each ticket in order on the same
+    run. Stops at the first gate with a problem (never approved blind) and says so in the report."""
+    guard_home(home)
+    if home.exists():
+        if home_in_use(home):
+            raise SystemExit(f"{home} is in use by a running server")
+        shutil.rmtree(home)
+    m = _manager(home)
+    text = description.read_text()
+    run = m.start(text.split(":", 1)[0].split(".", 1)[0][:40] or "Scenario", text)
+    rows = ["| step | gates passed | end state | rounds | tokens | problems |", "|---|---|---|---|---|---|"]
+    out = advance(m, run)
+    out["cost"] = _cost(m, run, 0)
+    report = home / "report.md"
+
+    def row(name, o):
+        rows.append(f"| {name} | {', '.join(o['passed']) or '—'} | {o['end']} | {o['rounds']} | {o['cost']} | "
+                    + ("; ".join(o["problems"]).replace("|", "/")[:600] or "—") + " |")
+        print(rows[-1], flush=True)
+        report.write_text(f"# Scenario {home.name} — run {run}\n\n" + "\n".join(rows) + "\n")
+
+    row("build", out)
+    if out["end"] != "P7":
+        m.stop_all_apps()
+        return 1
+    for name, spec in json.loads(ticket_file.read_text()).items():
+        o = drive_path(m, run, spec)
+        row(name, o)
+        if not o["end"].startswith("P7"):
+            break
+    m.stop_all_apps()
+    return 0
+
+
 def _run_id(home: Path) -> str:
     runs = json.loads((home / "runs.json").read_text())
     return next(r["run_id"] for r in reversed(runs) if r.get("name") == NAME)
@@ -187,12 +229,18 @@ def main(argv: list[str] | None = None) -> int:
     sub = ap.add_subparsers(dest="cmd", required=True)
     b = sub.add_parser("build")
     b.add_argument("--save", required=True)
+    s = sub.add_parser("scenario", help="one clean run: build, then every ticket in order on the same run")
+    s.add_argument("--name", required=True)
+    s.add_argument("--description", required=True)
+    s.add_argument("--tickets", required=True)
     r = sub.add_parser("run")
     r.add_argument("--from", dest="bed", required=True)
     r.add_argument("--path", default="all")
     a = ap.parse_args(argv)
     home = Path(a.home)
     sys.path.insert(0, str(HERE.parent / "src"))
+    if a.cmd == "scenario":
+        return scenario(BEDS / a.name, Path(a.description), Path(a.tickets))
     guard_home(home)
     if a.cmd == "build":
         if home.exists():

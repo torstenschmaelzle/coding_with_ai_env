@@ -67,3 +67,10 @@ def test_build_and_restore_refuse_a_home_outside_the_test_beds(tmp_path):
     with pytest.raises(SystemExit, match="test beds"):
         tp.guard_home(tmp_path / ".env-home")
     tp.guard_home(tp.BEDS / "_home")
+
+
+@pytest.mark.req("ENV-60")
+def test_gate_problems_refuses_a_p2_finding():
+    gate = {"gate": "P2", "items": [{"key": "class", "status": "finding"}, {"key": "use_case", "status": "approved"}]}
+    assert tp.gate_problems(gate) == ["P2 class: finding"]
+
