@@ -74,3 +74,48 @@ def test_gate_problems_refuses_a_p2_finding():
     gate = {"gate": "P2", "items": [{"key": "class", "status": "finding"}, {"key": "use_case", "status": "approved"}]}
     assert tp.gate_problems(gate) == ["P2 class: finding"]
 
+
+
+class _Gates:
+    """A run manager that shows one gate after another and records what the driver answered."""
+
+    def __init__(self, gates, root):
+        self.gates, self.root, self.sent = list(gates), str(root), []
+
+    def wait(self, run, timeout=0):
+        pass
+
+    def view(self, run):
+        from types import SimpleNamespace
+        g = self.gates[0] if self.gates else None
+        return SimpleNamespace(status="waiting" if g else "done", gate=g, error=None,
+                               values={"project_root": self.root})
+
+    def resume(self, run, reply):
+        self.sent.append(reply)
+        g = self.gates[0]
+        if reply.get("action") in g.get("options", []):
+            self.gates.pop(0)
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_stops_at_a_gate_that_offers_no_approve(tmp_path):
+    """Live run 2026-12-11: P5 offered no approve (a drop proposal was open); the driver pressed approve 35 times."""
+    m = _Gates([{"gate": "P5", "options": ["revise", "reject"]}], tmp_path)
+    out = tp.advance(m, "r")
+    assert out["end"] == "stopped at P5" and "no approve" in out["problems"][0] and len(m.sent) == 0
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_confirms_a_drop_the_repair_agent_proposed_and_reports_it(tmp_path):
+    from env.testing.runner import save_set_aside, set_aside
+    save_set_aside(tmp_path, {"TST-007": {"reason": "asserts the opposite of AC-005", "criterion": "AC-005",
+                                          "module": "test_req_003.py"}})
+    m = _Gates([{"gate": "P5", "options": ["revise", "drop_set_aside", "keep_test"]},
+                {"gate": "P7", "options": ["approve"]}], tmp_path)
+    m.resume = (lambda orig: lambda run, reply: (save_set_aside(tmp_path, {}), orig(run, reply)))(m.resume)
+    out = tp.advance(m, "r")
+    assert m.sent[0] == {"action": "drop_set_aside", "item": "test_req_003.py", "fields": {"test": "TST-007"}}
+    assert out["end"] == "P7"
+    assert out["decisions"] == ["P5: dropped TST-007 as the RepairAgent proposed (asserts the opposite of AC-005)"]
+    assert not set_aside(tmp_path)

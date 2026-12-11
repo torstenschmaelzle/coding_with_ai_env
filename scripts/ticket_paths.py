@@ -105,33 +105,47 @@ def _wait(m, run: str, timeout: float = 1800):
 
 
 def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
-    """Approve gates that show no problem until `until`; stop at the first gate with one."""
-    passed, rounds, retried = [], 0, {}
+    """Approve gates that show no problem until `until`; stop at the first gate with one. The one decision the driver
+    takes as the developer: it confirms a test drop the RepairAgent proposed, and lists each one in `decisions`."""
+    from env.testing.runner import set_aside
+    passed, rounds, retried, decisions = [], 0, {}, []
+
+    def out(end: str, problems: list | None = None) -> dict:
+        return {"passed": passed, "end": end, "problems": problems or [], "rounds": rounds, "decisions": decisions}
+
     for _ in range(max_gates):
         v = _wait(m, run)
         gate = v.gate or {}
-        name = gate.get("gate")
+        name, options = gate.get("gate"), gate.get("options")
         rounds += int(((gate.get("repair") or {}).get("rounds")) or 0)
         if v.status != "waiting":
-            return {"passed": passed, "end": f"{v.status}: {v.error or ''}".strip(": "), "problems": [], "rounds": rounds}
+            return out(f"{v.status}: {v.error or ''}".strip(": "))
         if name == until:
-            return {"passed": passed, "end": until, "problems": [], "rounds": rounds}
+            return out(until)
         if name == "P1.questions":
             m.resume(run, {"action": "skip"})
             continue
         if name == "error":
-            return {"passed": passed, "end": "error gate", "problems": [str(gate.get("message"))], "rounds": rounds}
+            return out("error gate", [str(gate.get("message"))])
+        aside = set_aside(v.values.get("project_root") or "") if "drop_set_aside" in (options or []) else {}
+        if aside:
+            tid, p = next(iter(sorted(aside.items())))
+            decisions.append(f"{name}: dropped {tid} as the RepairAgent proposed ({p.get('reason', '')})")
+            m.resume(run, {"action": "drop_set_aside", "item": p.get("module", ""), "fields": {"test": tid}})
+            continue
         problems = gate_problems(gate)
-        if problems and "repair" in (gate.get("options") or []) and not retried.get(name):
+        if problems and "repair" in (options or []) and not retried.get(name):
             retried[name] = True  # what a developer may press once: the system repairs again on its own
             passed.append(f"{name} (repair again)")
             m.resume(run, {"action": "repair"})
             continue
+        if not problems and options is not None and "approve" not in options:
+            problems = [f"{name} offers no approve (options: {', '.join(options)})"]
         if problems:
-            return {"passed": passed, "end": f"stopped at {name}", "problems": problems, "rounds": rounds}
+            return out(f"stopped at {name}", problems)
         passed.append(name)
         m.resume(run, {"action": "approve"})
-    return {"passed": passed, "end": "too many gates", "problems": [], "rounds": rounds}
+    return out("too many gates")
 
 
 def _cost(m, run: str, since: int) -> int:
@@ -183,27 +197,37 @@ def drive_path(m, run: str, spec: dict) -> dict:
     return out
 
 
-def scenario(home: Path, description: Path, ticket_file: Path) -> int:
+def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = False) -> int:
     """A final scenario: one clean run, no saved state, no rewind. Build to P7, then each ticket in order on the same
     run. Stops at the first gate with a problem (never approved blind) and says so in the report."""
     guard_home(home)
-    if home.exists():
-        if home_in_use(home):
-            raise SystemExit(f"{home} is in use by a running server")
-        shutil.rmtree(home)
-    m = _manager(home)
-    text = description.read_text()
-    run = m.start(text.split(":", 1)[0].split(".", 1)[0][:40] or "Scenario", text)
-    rows = ["| step | gates passed | end state | rounds | tokens | problems |", "|---|---|---|---|---|---|"]
+    if home.exists() and home_in_use(home):
+        raise SystemExit(f"{home} is in use by a running server")
+    if resume:  # the same run, continued at the gate where it waits (the driver stopped, not the run)
+        m, run = _manager(home), _run_id(home)
+        if m.view(run).status == "stopped":
+            m.continue_run(run)
+    else:
+        if home.exists():
+            shutil.rmtree(home)
+        m = _manager(home)
+        text = description.read_text()
+        run = m.start(text.split(":", 1)[0].split(".", 1)[0][:40] or "Scenario", text)
+    rows = ["| step | gates passed | end state | rounds | tokens | developer decisions | problems |",
+            "|---|---|---|---|---|---|---|"]
     out = advance(m, run)
     out["cost"] = _cost(m, run, 0)
     report = home / "report.md"
+    earlier = report.read_text() + "\n(driver resumed)\n\n" if resume and report.exists() else ""
 
     def row(name, o):
         rows.append(f"| {name} | {', '.join(o['passed']) or '—'} | {o['end']} | {o['rounds']} | {o['cost']} | "
+                    + ("; ".join(o.get("decisions") or []).replace("|", "/") or "—") + " | "
                     + ("; ".join(o["problems"]).replace("|", "/")[:600] or "—") + " |")
         print(rows[-1], flush=True)
-        report.write_text(f"# Scenario {home.name} — run {run}\n\n" + "\n".join(rows) + "\n")
+        report.write_text(earlier or f"# Scenario {home.name} — run {run}\n\n")
+        with report.open("a") as f:
+            f.write("\n".join(rows) + "\n")
 
     row("build", out)
     if out["end"] != "P7":
@@ -233,6 +257,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--name", required=True)
     s.add_argument("--description", required=True)
     s.add_argument("--tickets", required=True)
+    s.add_argument("--resume", action="store_true", help="continue the scenario's run where it waits")
     r = sub.add_parser("run")
     r.add_argument("--from", dest="bed", required=True)
     r.add_argument("--path", default="all")
@@ -240,7 +265,7 @@ def main(argv: list[str] | None = None) -> int:
     home = Path(a.home)
     sys.path.insert(0, str(HERE.parent / "src"))
     if a.cmd == "scenario":
-        return scenario(BEDS / a.name, Path(a.description), Path(a.tickets))
+        return scenario(BEDS / a.name, Path(a.description), Path(a.tickets), a.resume)
     guard_home(home)
     if a.cmd == "build":
         if home.exists():
