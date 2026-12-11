@@ -117,11 +117,14 @@ def _wait(m, run: str, timeout: float = 1800):
             return v
 
 
+P3_ROUNDS = 3  # as many refinement rounds as P3 offers (MAX_P3_ROUNDS)
+
+
 def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
     """Approve gates that show no problem until `until`; stop at the first gate with one. The one decision the driver
     takes as the developer: it confirms a test drop the RepairAgent proposed, and lists each one in `decisions`."""
     from env.testing.runner import set_aside
-    passed, rounds, retried, decisions = [], 0, {}, []
+    passed, rounds, retried, decisions, applied = [], 0, {}, [], 0
 
     def out(end: str, problems: list | None = None) -> dict:
         return {"passed": passed, "end": end, "problems": problems or [], "rounds": rounds, "decisions": decisions}
@@ -150,6 +153,16 @@ def advance(m, run: str, until: str = "P7", max_gates: int = 40) -> dict:
             decisions.append(note)
             module = test_ids_in_files(Path(v.values["project_root"])).get(tid, "").removeprefix("04-tests/")
             m.resume(run, {"action": "drop_set_aside", "item": module, "fields": {"test": tid}})
+            continue
+        found = gate.get("findings") or []
+        if name == "P3" and found and "apply" in (options or []) and applied < P3_ROUNDS:
+            # a developer applies the refinement: every finding of the round, as the P3 gate offers (tic-tac-toe
+            # 2026-12-11: approving unapplied, the critic's 8 points never changed the design)
+            applied += 1
+            passed.append("P3 (apply)")
+            decisions.append(f"P3: applied {len(found)} refinement finding(s): "
+                             + ", ".join(f"{f.get('key')} {f.get('kind', '')}".strip() for f in found))
+            m.resume(run, {"action": "apply", "items": [f["key"] for f in found], "feedback": ""})
             continue
         problems = gate_problems(gate)
         if problems and "repair" in (options or []) and not retried.get(name):

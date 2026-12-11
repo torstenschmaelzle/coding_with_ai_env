@@ -187,3 +187,21 @@ def test_the_driver_sends_p2_findings_to_the_design_agent_and_reports_what_is_le
     assert out["decisions"] == [
         "P2: approve sent 1 consistency finding(s) to the DesignAgent (GameService is in no component)",
         "P2: left as a note after its fix attempt: Note (COV-CMP): GameService is in no component"]
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_applies_the_refinement_findings(tmp_path):
+    """Tic-tac-toe 2026-12-11: the DesignCritic found 8 points and the driver approved the design without applying
+    one, so refinement never changed the design. A developer applies them: every finding of a round is ticked, at
+    most as many rounds as P3 offers, then the design is approved."""
+    p3 = {"gate": "P3", "options": ["apply", "approve", "reject"],
+          "findings": [{"key": "F1", "kind": "naming", "why": "unclear name"},
+                       {"key": "F2", "kind": "inconsistency", "why": "L2: GameService is in no component"}]}
+    gates = _Gates([p3, {"gate": "P2", "options": ["approve"], "items": []}, {**p3, "findings": []}], tmp_path)
+    out = tp.advance(gates, "run")
+    assert gates.sent == [{"action": "apply", "items": ["F1", "F2"], "feedback": ""}, {"action": "approve"},
+                          {"action": "approve"}]
+    assert out["decisions"] == ["P3: applied 2 refinement finding(s): F1 naming, F2 inconsistency"]
+    many = _Gates([p3] * (tp.P3_ROUNDS + 1), tmp_path)
+    tp.advance(many, "run")
+    assert [s["action"] for s in many.sent] == ["apply"] * tp.P3_ROUNDS + ["approve"]
