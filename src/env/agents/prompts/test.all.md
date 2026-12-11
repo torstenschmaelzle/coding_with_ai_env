@@ -1,5 +1,5 @@
 ---
-version: 3
+version: 4
 ---
 ## system
 You are the TestAgent of a software engineering environment. Write ALL pytest tests of the application in ONE
@@ -43,6 +43,9 @@ Reply with JSON only:
 ## user
 Playbook (rules from earlier runs and a reference app that follows them):
 {playbook}
+
+Pages of the running app — take routes, field names and values from here, never guess them (or "(none)"):
+{pages}
 
 Planned cases per requirement (index: (technique) [oracle] oracle text, then what to check):
 {cases}

@@ -182,7 +182,7 @@ class TestAgent:
     def __init__(self, llm: LLMClient):
         self.llm = llm
 
-    def _all(self, model, plan, iface, feedback, progress) -> list:
+    def _all(self, model, plan, iface, feedback, progress, pages="") -> list:
         """ONE call for every planned case of every requirement; split back per requirement so the checks below are
         the same as for per-requirement calls. Room booking 2026-12-06: 40 parallel calls wrote 137 tests that did
         not agree with each other on how to set the app up."""
@@ -197,7 +197,7 @@ class TestAgent:
         rules = "\n".join(f"- {bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
         res = self.llm.call(self.name, load_prompt("test.all"), {
             "cases": "\n".join(cases), "rules": rules, "api": api or "(none)", "interface": iface,
-            "feedback": feedback or "(none)", "playbook": playbook()}, AllTestsDraft, phase=self.phase)
+            "feedback": feedback or "(none)", "playbook": playbook(), "pages": pages or "(none)"}, AllTestsDraft, phase=self.phase)
         if progress:
             progress(f"{len(res.value.tests)} test(s) for {len(plan)} requirement(s) written in one call", res)
         out, first = [], True
@@ -217,10 +217,11 @@ class TestAgent:
         return out
 
     def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
-                 progress=None) -> TestBuild:
-        """Every planned case in ONE call (`_all`), then the checks every test passes before it is kept."""
+                 progress=None, pages: str = "") -> TestBuild:
+        """Every planned case in ONE call (`_all`), then the checks every test passes before it is kept. `pages`:
+        the running app as a user sees it (spec D6)."""
         iface = interface(model)
-        results = self._all(model, plan, iface, feedback, progress) if plan else []
+        results = self._all(model, plan, iface, feedback, progress, pages) if plan else []
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))
         b.warnings += [f"{rid}: no test could be planned — no acceptance criterion, operation, scenario or use case "
@@ -310,7 +311,7 @@ class TestAgent:
             "faults": kill_faults_text(model, items, tests_of)}, KillAnswer, phase=self.phase)
 
     def regression(self, model: ProjectModel, ticket_id: str, text: str, evidence: str,
-                   rid: str | None, api: str = "") -> "Regression":
+                   rid: str | None, api: str = "", pages: str = "") -> "Regression":
         """ONE test that reproduces a reported bug: it must fail now and pass after the fix (ADR 0015). `api`: the
         web app's routes, as the P5 system tests get them (Kaffeekasse run 2026-12-04: without them the test
         posted to a guessed `/tick`, got a 404, and no fix of the real bug could make it pass)."""
@@ -318,7 +319,7 @@ class TestAgent:
         r = self.llm.call(self.name, load_prompt("test.regression"), {
             "ticket": f"{ticket_id}: {text}", "evidence": evidence[-2500:] or "(none)",
             "requirement": requirement_text(model, rid) if rid else "(not linked to a requirement)",
-            "interface": interface(model), "api": api or "(none)", "playbook": playbook()}, RegressionDraft, phase="P7")
+            "interface": interface(model), "api": api or "(none)", "playbook": playbook(), "pages": pages or "(none)"}, RegressionDraft, phase="P7")
         unique = list(dict.fromkeys(import_line(i) for i in r.value.imports))
         imports = [i for i in unique if ALLOWED_IMPORT.match(i)]
         warnings = [f"import {i!r} not allowed in tests — dropped" for i in unique if not ALLOWED_IMPORT.match(i)]

@@ -49,6 +49,7 @@ from env.tools import ToolContext
 from env.testing.derive import project_test_plan
 from env.testing.evidence import evidence_pack
 from env.testing.kill import survivors, verify_kill
+from env.testing.pagemap import page_map
 from env.testing.mutants import Fault, _functions, check_strength
 from env.testing.edit import add_imports, remove_test, replace_test_body
 from env.testing.static import code_problems
@@ -1635,7 +1636,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         def progress(msg, r):
             log.log(deps.tests.name, "P5", msg, tokens=r.prompt_tokens + r.completion_tokens, cached=r.cached)
 
-        build = _with_retry(state, deps, "tests", lambda: deps.tests.generate(model, plan, feedback, progress),
+        pages = _pages(state)
+        build = _with_retry(state, deps, "tests", lambda: deps.tests.generate(model, plan, feedback, progress, pages),
                             agent=deps.tests.name, phase="P5")
         for w in build.warnings:
             log.log(deps.tests.name, "P5", w, level="warning")
@@ -1649,6 +1651,19 @@ def build_p1_graph(deps: Deps, checkpointer):
                    "provenance": "REPLAY" if build.cached else "LIVE"}
         return _start_test_repair({"phase": "P5", "test_summary": _run_tests(state, summary), "test_approvals": {},
                                    "test_suspect": {}, "review_notes": {}}, state)
+
+    def _pages(state: EnvState) -> str:
+        """The running app's pages for a test call (spec D6); "" for a command-line app or when it cannot be read —
+        a test call never fails for want of a page map."""
+        entry = (state.get("code_summary") or {}).get("entry")
+        if not entry:
+            return ""
+        try:
+            return page_map(Path(state["project_root"]), Entry.from_summary(entry))
+        except Exception as e:  # noqa: BLE001 — evidence, not a gate
+            deps.events(state["run_id"]).log("orchestrator", state.get("phase") or "P5",
+                                             f"No page map: {type(e).__name__}: {e}"[:300], level="warning")
+            return ""
 
     def _start_test_repair(result: EnvState, state: EnvState | None = None) -> EnvState:
         """After a test run in P5: failing tests are repaired on their own before the gate (ADR 0026)."""
@@ -1687,7 +1702,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 kind="check")
         model = store.load()
         try:
-            res = deps.tests.kill(model, items, tests_of)
+            res = deps.tests.kill(model, items, tests_of, _pages(state))
         except Exception as e:  # never blocking (spec D4)
             kill["error"] = f"{type(e).__name__}: {str(e)[:300]}"
             log.log("orchestrator", "P5", f"The seeded-fault loop failed: {kill['error']}", level="warning")
@@ -1778,7 +1793,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         log, model = deps.events(state["run_id"]), store.load()
         rids = [rid] if isinstance(rid, str) else list(rid)
         plan = {k: v for k, v in project_test_plan(model, state["project_root"]).items() if k in rids}
-        build = _with_retry(state, deps, f"tests {rid}", lambda: deps.tests.generate(model, plan, feedback),
+        pages = _pages(state)
+        build = _with_retry(state, deps, f"tests {rid}", lambda: deps.tests.generate(model, plan, feedback, pages=pages),
                             agent=deps.tests.name, phase="P5")
         old = [tid for tid, t in model.tests.items() if set(rids) & set(t.verifies)
                and getattr(t, "level", "") != "regression"]  # a bug's regression test stays
@@ -2913,10 +2929,11 @@ def build_p1_graph(deps: Deps, checkpointer):
                              f"{MAX_REGRESSION_TESTS} tests")
             log.log("orchestrator", "P7", f"Let {old_tid} of the closed {old_cid} go: the regression suite keeps the "
                     f"newest {MAX_REGRESSION_TESTS}", kind="ticket_status")
-        evidence = t.evidence
+        evidence, pages = t.evidence, _pages(state)
         for attempt in (1, 2):
             reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
-                store.load(), cid, t.text, evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR)),
+                store.load(), cid, t.text, evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
+                pages=pages),
                 agent=deps.tests.name, phase="P7")
             for w in reg.warnings:
                 log.log(deps.tests.name, "P7", w, level="warning")
@@ -3037,7 +3054,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         report = (f"{t.text}\n\nAn earlier regression test for this bug was wrong: {analysis.explanation}\n"
                   f"{analysis.fix}\nThe wrong test was:\n{src[-3000:]}")
         reg = _with_retry(state, deps, f"correct {tid}", lambda: deps.tests.regression(
-            model, cid, report, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR)),
+            model, cid, report, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
+            pages=_pages(state)),
             agent=deps.tests.name, phase="P7")
         for w in reg.warnings:
             log.log(deps.tests.name, "P7", w, level="warning")

@@ -1,5 +1,5 @@
 ---
-version: 5
+version: 6
 ---
 ## system
 You are the TestAgent of a software engineering environment. A bug was reported. Write ONE pytest test that
@@ -29,6 +29,9 @@ Reply with JSON only:
 ## user
 Playbook (rules from earlier runs and a reference app that follows them):
 {playbook}
+
+Pages of the running app — take routes, field names and values from here, never guess them (or "(none)"):
+{pages}
 
 The bug report:
 {ticket}
