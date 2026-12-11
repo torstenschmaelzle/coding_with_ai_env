@@ -229,6 +229,12 @@ def drive_path(m, run: str, spec: dict) -> dict:
             t = _ticket(m, run)
             return {"passed": [], "end": f"{t['id']} {t['state']}", "problems": [] if t["state"] == "rejected" else
                     [f"expected rejected, got {t['state']}"], "rounds": 0, "cost": _cost(m, run, since)}
+        if t.get("suggested_kind") and t["suggested_kind"] != t.get("kind"):
+            # the ChangeAnalyst objects to the kind: a developer reads that before working the ticket (tic-tac-toe
+            # 2026-12-11: a "code" ticket for new visible behaviour was worked although the ticket said otherwise)
+            return {"passed": [], "end": f"stopped at P7 · {t['id']} {t['state']}", "rounds": 0,
+                    "problems": [f"the ChangeAnalyst thinks {t['id']} is a {t['suggested_kind']} change, not "
+                                 f"{t.get('kind')}: {t.get('suggestion', '')}"], "cost": _cost(m, run, since)}
         m.resume(run, {"action": "work_ticket", "item": t["id"]})
     out = advance(m, run)
     t = _ticket(m, run)
@@ -239,6 +245,13 @@ def drive_path(m, run: str, spec: dict) -> dict:
     out["end"] += f" · {t['id']} {t['state']}" if t else ""
     out["cost"] = _cost(m, run, since)
     return out
+
+
+def next_ticket(ticket_file: Path, first: str | None, done: set) -> tuple[str, dict] | None:
+    """The next ticket to open, read from the file just now: a ticket taken out of the file (or the file emptied)
+    while the run works is never opened (tic-tac-toe 2026-12-11: the list was read once and ran on)."""
+    todo = tickets_from(json.loads(Path(ticket_file).read_text()), first)
+    return next(((n, spec) for n, spec in todo.items() if n not in done), None)
 
 
 def tickets_from(tickets: dict, first: str | None) -> dict:
@@ -286,7 +299,10 @@ def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = Fa
     if out["end"] != "P7":
         m.stop_all_apps()
         return 1
-    for name, spec in tickets_from(json.loads(ticket_file.read_text()), first).items():
+    done: set = set()
+    while nxt := next_ticket(ticket_file, first, done):
+        name, spec = nxt
+        done.add(name)
         o = drive_path(m, run, spec)
         row(name, o)
         if not o["end"].startswith("P7"):

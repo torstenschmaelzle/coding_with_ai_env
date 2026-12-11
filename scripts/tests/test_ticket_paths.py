@@ -205,3 +205,31 @@ def test_the_driver_applies_the_refinement_findings(tmp_path):
     many = _Gates([p3] * (tp.P3_ROUNDS + 1), tmp_path)
     tp.advance(many, "run")
     assert [s["action"] for s in many.sent] == ["apply"] * tp.P3_ROUNDS + ["approve"]
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_stops_when_the_change_analyst_disagrees_with_the_kind(tmp_path):
+    """Tic-tac-toe 2026-12-11: the ChangeAnalyst said the tab-title ticket was a requirement change; the ticket showed
+    it, and the driver worked the ticket as a code ticket anyway. A developer reads the objection: the driver stops."""
+    p7 = {"gate": "P7", "options": ["open_ticket", "work_ticket", "retriage", "keep_kind"], "tickets": []}
+    shown = {**p7, "tickets": [{"id": "CR-006", "kind": "code", "state": "open", "suggested_kind": "requirement",
+                                "suggestion": "the tab title is new visible behaviour"}]}
+    gates = _Gates([p7, shown], tmp_path)
+    out = tp.drive_path(gates, "run", {"open": {"kind": "code", "text": "Show the state in the tab title."}})
+    assert [s["action"] for s in gates.sent] == ["open_ticket"], "the ticket is not worked"
+    assert out["end"] == "stopped at P7 · CR-006 open"
+    assert out["problems"] == ["the ChangeAnalyst thinks CR-006 is a requirement change, not code: "
+                               "the tab title is new visible behaviour"]
+
+
+@pytest.mark.req("ENV-60")
+def test_the_driver_reads_the_ticket_file_before_every_ticket(tmp_path):
+    """Tic-tac-toe 2026-12-11: the list was read once at P7, so emptying the file did not stop a ticket that had
+    not been opened yet."""
+    f = tmp_path / "t.json"
+    f.write_text('{"requirement": {"open": {}}, "design": {"open": {}}, "code": {"open": {}}}')
+    assert tp.next_ticket(f, None, set()) == ("requirement", {"open": {}})
+    f.write_text('{"requirement": {"open": {}}}')
+    assert tp.next_ticket(f, None, {"requirement"}) is None, "removed from the file: never opened"
+    f.write_text('{"requirement": {}, "design": {"open": {}}, "code": {"open": {}}}')
+    assert tp.next_ticket(f, "code", set()) == ("code", {"open": {}})
