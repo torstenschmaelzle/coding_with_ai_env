@@ -30,6 +30,12 @@ class CritiqueFinding(BaseModel):
     suggestion: str = ""
 
 
+def finding_key(f: "CritiqueFinding | dict") -> str:
+    """What a finding is about, independent of its wording: its kind and the IDs it cites (spec D8)."""
+    d = f if isinstance(f, dict) else f.model_dump()
+    return f"{d['kind']}:{','.join(sorted(set(d.get('elements') or []) | set(d.get('requirements') or [])))}"
+
+
 class Critique(BaseModel):
     findings: list[CritiqueFinding] = Field(default_factory=list)
 
@@ -46,8 +52,8 @@ class DesignCritic:
     def __init__(self, llm: LLMClient):
         self.llm = llm
 
-    def critique(self, model: ProjectModel, rule_findings: list[str], scope: list[str] | None = None
-                 ) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
+    def critique(self, model: ProjectModel, rule_findings: list[str], scope: list[str] | None = None,
+                 decided: set[str] = frozenset()) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
         """ONE review (every view as PlantUML, every requirement), cleaned by code: unknown IDs dropped (and
         reported), unknown views emptied, duplicates removed, at most MAX_FINDINGS. `scope`: after a change, only
         these elements are reviewed — a finding that cites none of them is dropped (critics invent problems, and
@@ -59,7 +65,8 @@ class DesignCritic:
             "requirements": reqs, "design": _design_text(model),
             "rule_findings": "\n".join(f"- {f}" for f in rule_findings) or "(none)",
             "scope": ("ONLY these elements changed — review them and what they directly touch, nothing else: "
-                      + ", ".join(scope)) if scope else "the whole design (a new design)"},
+                      + ", ".join(scope)) if scope else "the whole design (a new design)",
+            "decided": "\n".join(f"- {k}" for k in sorted(decided)) or "(none)"},
             Critique, phase=self.phase)
         own = owners(model)
         known, warnings, out, seen = set(own), [], [], set()
@@ -82,6 +89,9 @@ class DesignCritic:
             if not f.why.strip() or sig in seen:
                 continue
             seen.add(sig)
+            if finding_key(f) in decided:  # applied or dismissed by the developer in an earlier round (spec D8)
+                warnings.append(f"already decided: {finding_key(f)}")
+                continue
             out.append(f)
         if scope:
             inside = set(scope)

@@ -24,7 +24,7 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.types import interrupt
 
 from env.agents.code import CodeAgent
-from env.agents.critic import DesignCritic
+from env.agents.critic import finding_key, DesignCritic
 from env.agents.design import FIXED_IN, VIEW_TITLES, VIEWS, DesignAgent
 from env.adapters.python import finish_code
 from env.artefacts.validate import validate as validate_model
@@ -177,6 +177,7 @@ class EnvState(TypedDict, total=False):
     ticket_seeds: list[str]  # IDs the approved change set touched: where the impact closure starts
     ticket_origin: str  # the gate a change set came from (p7_gate | design_gate): where a no-op goes back
     p3_findings: list[dict]  # P3 (ADR 0020): the current critique, each {key, source, kind, view, elements, …}
+    p3_decided: list[str]  # spec D8: finding keys (kind:IDs) the developer applied or dismissed — not raised again
     p3_round: int  # P3 rounds so far (a round = one critique; applying findings starts the next)
     p3_done: bool  # the developer approved the first P3: later rounds only review what a change touched
     p3_own: bool  # the applied findings have their own design ticket (no other ticket was being worked on)
@@ -1237,6 +1238,12 @@ def build_p1_graph(deps: Deps, checkpointer):
                 store.set_status(i["ids"], "draft")  # the developer confirms it
                 notes[i["key"]] = "re-checked: " + ("updated" if done and done.changes else "still fits")
             upd["review_notes"] = notes
+            if cid:  # what the DesignAgent re-checked and left as it was is no longer marked suspect (spec D8)
+                changed = {c.id for c in (done.changes if done else [])}
+                marks = store.load().changes[cid].marks
+                fit = [x for i in suspects for x in i["ids"] if x not in changed and marks.get(x) == "suspect"]
+                tickets.clear_marks(store, cid, list(dict.fromkeys(fit)),
+                                    "the DesignAgent re-checked them: they still fit")
             if done and done.changes:
                 upd.update(_propagate({**state, **upd}, store, {c.id for c in done.changes if c.kind != "trace"},
                                       "re-check of the suspect diagrams", {x for i in suspects for x in i["ids"]}))
@@ -2743,8 +2750,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log(deps.critic.name, "P3", f"Critique round {rnd} of {MAX_P3_ROUNDS}: {len(rules)} rule finding(s); the "
                 "critic reviews " + (f"what changed ({len(scope)} element(s))" if scope else "the whole design"),
                 kind="phase_started")
+        decided = set(state.get("p3_decided") or [])
         found, warnings, r = _with_retry(state, deps, "critique the design", lambda: deps.critic.critique(
-            model, [f"{f.rule} {'+'.join(f.ids)}: {f.message}" for f in rules], scope or None),
+            model, [f"{f.rule} {'+'.join(f.ids)}: {f.message}" for f in rules], scope or None, decided),
             agent=deps.critic.name, phase="P3")
         for w in warnings:
             log.log(deps.critic.name, "P3", w, level="warning")
@@ -2753,6 +2761,9 @@ def build_p1_graph(deps: Deps, checkpointer):
                   "requirements": [i for i in f.ids if i in model.requirements], "why": f"{f.rule}: {f.message}",
                   "suggestion": ""} for f in rules]
         items += [{"source": "critic", **f.model_dump()} for f in found]
+        for it in [i for i in items if i["source"] == "rules" and finding_key(i) in decided]:
+            log.log(deps.critic.name, "P3", f"already decided: {finding_key(it)}")
+        items = [i for i in items if i["source"] != "rules" or finding_key(i) not in decided]
         for n, it in enumerate(items, 1):
             it["key"] = f"F{n}"
         log.log(deps.critic.name, "P3", f"{len(items)} finding(s) in round {rnd}"
@@ -2776,7 +2787,9 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": reply, "p3_next": "apply"}
         deps.events(state["run_id"]).log("developer", "P3", f"Design approved after {state.get('p3_round') or 1} "
                                          "critique round(s)", kind="phase_approved")
-        return {"p3_done": True, "review_action": None, "p3_next": _after_p3()}
+        dismissed = [finding_key(f) for f in state.get("p3_findings") or []]  # shown and not applied (spec D8)
+        return {"p3_done": True, "review_action": None, "p3_next": _after_p3(),
+                "p3_decided": list(dict.fromkeys([*(state.get("p3_decided") or []), *dismissed]))}
 
     def p3_apply(state: EnvState) -> EnvState:
         """Apply the ticked findings in ONE call over the whole design (IDs survive by name), recorded as one design
@@ -2813,6 +2826,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"review_action": None, "p3_next": "gate",
                     "p3_notice": "The DesignAgent changed nothing for these findings — say in the comment what to "
                                  "change and apply again, or approve the design."}
+        upd["p3_decided"] = list(dict.fromkeys([*(state.get("p3_decided") or []), *(finding_key(f) for f in picked)]))
         return {**upd, "ticket": cid, "phase": "P2", "p3_ticket": cid, "p3_own": own, "review_action": None,
                 "design_next": "", "outcome": "", "p3_next": "design_gate"}
 

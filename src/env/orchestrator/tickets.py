@@ -62,6 +62,20 @@ def rows(store: ArtefactStore) -> list[dict]:
     return sorted(out, key=lambda r: (not r["open"], r["id"]), reverse=False)
 
 
+def clear_marks(store: ArtefactStore, cid: str, ids: list[str], reason: str) -> None:
+    """Drop marks an agent disputed with a reason (spec D8), so they do not travel on to P4 and P5; the history
+    says which and why."""
+    t = store.load().changes.get(cid)
+    gone = [i for i in ids if t is not None and i in t.marks]
+    if not gone:
+        return
+    history = [h.model_dump() for h in t.history] + [
+        {"ts": _now(), "state": t.state, "note": f"marks cleared: {', '.join(gone)} — {reason}"}]
+    store.apply(ModelPatch(agent="orchestrator", phase="P7", summary=f"{cid}: marks cleared", ops=[ModelOp(
+        op="update", kind="change_request", id=cid, reason=reason,
+        fields={"marks": {k: v for k, v in t.marks.items() if k not in gone}, "history": history})]))
+
+
 def add_marks(store: ArtefactStore, cid: str | None, marks: dict[str, str], **fields) -> None:
     """Record what a ticket touched (ADR 0016): ID or file -> new / changed / removed / suspect. A stronger mark
     is never weakened (new and changed stay, suspect does not overwrite them)."""

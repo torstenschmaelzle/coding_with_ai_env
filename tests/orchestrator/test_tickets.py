@@ -524,3 +524,38 @@ def test_the_regression_suite_keeps_at_most_ten_tests(tmp_path):
         m.tests[f"TST-{i:03d}"] = TestCase(id=f"TST-{i:03d}", name="r", verifies=[], level="regression")
     drop = regressions_to_drop(m, keep=MAX_REGRESSION_TESTS - 1)  # room for the new one
     assert drop == [("CR-002", "TST-002"), ("CR-003", "TST-003"), ("CR-004", "TST-004")], drop
+
+
+@pytest.mark.req("ENV-61")
+def test_clear_marks_removes_them_with_a_history_note(tmp_path):
+    from env.orchestrator import tickets as tk
+    store = ArtefactStore(tmp_path)
+    store.init("Kaffeekasse")
+    cid = tk.open_ticket(store, "design", "Move the money into a BalanceService")
+    tk.add_marks(store, cid, {"CLS-001": "suspect", "CLS-002": "changed"})
+    tk.clear_marks(store, cid, ["CLS-001"], "the DesignAgent re-checked it: still fits")
+    t = store.load().changes[cid]
+    assert t.marks == {"CLS-002": "changed"}
+    assert t.history[-1].note == "marks cleared: CLS-001 — the DesignAgent re-checked it: still fits"
+
+
+@pytest.mark.req("ENV-61", "ENV-62")
+def test_disputed_mark_is_cleared(tmp_path):
+    """Spec D8 (equipment ticket: 4 marks disputed, 9 of 14 test modules rewritten anyway): a suspect design
+    element the DesignAgent re-checks and leaves as it is loses its mark, with the reason in the history."""
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"},
+                   "feedback": "Groups book rooms together, up to 3 h"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P1")
+    root = view.values["project_root"]
+    m.resume(run, {"action": "approve"})
+    view = to_gate(m, run, "P2")
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    fits = {i for item in view.gate["items"] if (item.get("note") or "").startswith("re-checked: still fits")
+            for i in item["ids"]}
+    assert fits, "the scripted DesignAgent leaves the suspect diagrams as they are"
+    assert not {k for k, v in ticket.marks.items() if v == "suspect"} & fits, "no longer marked as changed"
+    assert ticket.marks.get("REQ-002") == "changed", "the requirement change itself stays"
+    assert any(h.note.startswith("marks cleared: ") and "CLS-003" in h.note for h in ticket.history)

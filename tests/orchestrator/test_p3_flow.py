@@ -156,7 +156,7 @@ NEW_ELSEWHERE = {"kind": "naming", "view": "classes", "elements": ["CLS-001"], "
 def test_after_applying_the_next_round_only_reviews_what_changed(tmp_path):
     """2026-12-05: a critic asked again finds something new every time. A later round reviews only what the
     applied findings changed and its direct neighbours; a finding about anything else is left out by code."""
-    still_open = {**GOD_CLASS, "why": "cancel_booking still missing on BookingService"}
+    still_open = {**GOD_CLASS, "kind": "naming", "why": "cancel_booking reads oddly next to Booking.cancel"}
     elsewhere = {**NEW_ELSEWHERE, "elements": ["ENM-001"], "why": "BookingStatus is a vague name"}
     m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, {"findings": [still_open, elsewhere]}], **APPLY})
     m.resume(run, {"action": "apply", "items": ["F1"]})
@@ -170,7 +170,7 @@ def test_after_applying_the_next_round_only_reviews_what_changed(tmp_path):
 
 @pytest.mark.req("ENV-23", "NFR-06")
 def test_the_refinement_ends_after_three_rounds(tmp_path):
-    rounds = [FINDINGS, FINDINGS, FINDINGS]
+    rounds = [{"findings": [{**GOD_CLASS, "kind": k}]} for k in ("unclear_responsibility", "naming", "missing_element")]
     m, run, t, view = at_p3(tmp_path, {"design.critique": rounds, "design.all": [FULL, WITH_CANCEL, FULL, WITH_CANCEL]})
     for _ in range(2):
         m.resume(run, {"action": "apply", "items": ["F1"]})
@@ -183,3 +183,27 @@ def test_the_refinement_ends_after_three_rounds(tmp_path):
     approve_design(m, run, stop_at_p3=True)
     m.wait(run)
     assert len([c for c in t.calls if c["prompt"] == "design.critique"]) == 3, "no fourth round"
+
+
+@pytest.mark.req("ENV-23", "NFR-06")
+def test_an_applied_finding_is_not_raised_again_in_the_next_round(tmp_path):
+    """Spec D8: "AC-006 Invalid date" and "only one sequence" came back in every round."""
+    again = {**GOD_CLASS, "why": "BookingService still mixes booking and cancelling"}
+    m, run, t, view = at_p3(tmp_path, {"design.critique": [FINDINGS, {"findings": [again]}], **APPLY})
+    m.resume(run, {"action": "apply", "items": ["F1"]})
+    to_gate(m, run, "P2")
+    approve_design(m, run, stop_at_p3=True)
+    m.wait(run)
+    v = m.view(run)
+    assert v.status == "done", "the only finding of round 2 was decided: nothing left, refinement ends"
+    assert "unclear_responsibility:CLS-003" in v.values["p3_decided"]
+    assert any("already decided" in e["msg"] for e in m.events(run))
+
+
+@pytest.mark.req("ENV-23")
+def test_dismissed_findings_not_raised_in_next_round(tmp_path):
+    m, run, _, view = at_p3(tmp_path, {"design.critique": [FINDINGS]})
+    m.resume(run, {"action": "approve"})
+    m.wait(run)
+    decided = m.view(run).values["p3_decided"]
+    assert set(decided) == {"unclear_responsibility:CLS-003", "uncovered_requirement:REQ-003"}
