@@ -147,3 +147,10 @@ def test_gate_problems_refuses_a_p1_requirement_nothing_can_test_or_in_conflict(
                                             {"id": "REQ-011", "acceptance": [{"id": "AC-020"}]}],
             "items": [{"key": "REQ-003", "status": "conflict"}, {"key": "REQ-011", "status": "pending"}]}
     assert tp.gate_problems(gate) == ["P1 REQ-014: no acceptance criterion", "P1 REQ-003: conflict"]
+
+
+@pytest.mark.req("ENV-60")
+def test_a_resumed_scenario_starts_at_the_ticket_named():
+    tickets = {"requirement": {}, "design": {}, "code": {}}
+    assert list(tp.tickets_from(tickets, "design")) == ["design", "code"]
+    assert list(tp.tickets_from(tickets, None)) == ["requirement", "design", "code"]

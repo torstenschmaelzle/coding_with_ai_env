@@ -205,7 +205,13 @@ def drive_path(m, run: str, spec: dict) -> dict:
     return out
 
 
-def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = False) -> int:
+def tickets_from(tickets: dict, first: str | None) -> dict:
+    """The tickets from `first` on (all without one): a resumed scenario does not open a ticket twice."""
+    names = list(tickets)
+    return {n: tickets[n] for n in names[names.index(first):]} if first else dict(tickets)
+
+
+def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = False, first: str | None = None) -> int:
     """A final scenario: one clean run, no saved state, no rewind. Build to P7, then each ticket in order on the same
     run. Stops at the first gate with a problem (never approved blind) and says so in the report."""
     guard_home(home)
@@ -241,7 +247,7 @@ def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = Fa
     if out["end"] != "P7":
         m.stop_all_apps()
         return 1
-    for name, spec in json.loads(ticket_file.read_text()).items():
+    for name, spec in tickets_from(json.loads(ticket_file.read_text()), first).items():
         o = drive_path(m, run, spec)
         row(name, o)
         if not o["end"].startswith("P7"):
@@ -267,6 +273,7 @@ def main(argv: list[str] | None = None) -> int:
     s.add_argument("--description", required=True)
     s.add_argument("--tickets", required=True)
     s.add_argument("--resume", action="store_true", help="continue the scenario's run where it waits")
+    s.add_argument("--from", dest="first", help="the first ticket to open (after --resume)")
     r = sub.add_parser("run")
     r.add_argument("--from", dest="bed", required=True)
     r.add_argument("--path", default="all")
@@ -274,7 +281,7 @@ def main(argv: list[str] | None = None) -> int:
     home = Path(a.home)
     sys.path.insert(0, str(HERE.parent / "src"))
     if a.cmd == "scenario":
-        return scenario(BEDS / a.name, Path(a.description), Path(a.tickets), a.resume)
+        return scenario(BEDS / a.name, Path(a.description), Path(a.tickets), a.resume, a.first)
     guard_home(home)
     if a.cmd == "build":
         if home.exists():
