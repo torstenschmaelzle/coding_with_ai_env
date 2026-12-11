@@ -101,7 +101,7 @@ class LLMClient:
                 self._transports[provider] = OpenAITransport(PROVIDERS["openai"].base_url, key)
             else:
                 # a total limit per attempt; V4 Pro on "high" needs more than 180 s for a class diagram (2026-12-05)
-                deadline = float(os.environ.get("ENV_LLM_DEADLINE", "180"))
+                deadline = float(os.environ.get("ENV_LLM_DEADLINE", "1800"))
                 self._transports[provider] = OpenRouterTransport(self.config.base_url, key, deadline=deadline)
         return self._transports[provider]
 

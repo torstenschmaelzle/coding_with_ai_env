@@ -83,7 +83,7 @@ Projects are created under `.env-home/projects/<run-id>/` (git-ignored, one git 
 | `ENV_RUN_BUDGET_USD` | hard dollar cap per run; once spent, the run stops at the error gate | off |
 | `ENV_OR_MAX_OUT` | OpenRouter: highest price per M output tokens a DeepSeek host may charge (`0`: no cap) | `0.30` |
 | `ENV_LLM_MAX_OUT` | most tokens one DeepSeek answer may have | `32000` |
-| `ENV_LLM_DEADLINE` | seconds one attempt of a call may take | `180` |
+| `ENV_LLM_DEADLINE` | seconds one attempt of a call may take before it counts as hung | `1800` |
 
 ### env-tools over MCP
 

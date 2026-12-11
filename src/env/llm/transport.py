@@ -75,7 +75,7 @@ class OpenRouterTransport:
 
     def __init__(self, base_url: str, api_key: str, client: httpx.Client | None = None, timeout: float = 120,
                  retries: int = 3, backoff: float = 1.0, sleep: Callable[[float], None] = time.sleep,
-                 deadline: float = 180, clock: Callable[[], float] = time.monotonic):
+                 deadline: float = 1800, clock: Callable[[], float] = time.monotonic):
         self._url = base_url.rstrip("/") + "/chat/completions"
         self._headers = {"Authorization": f"Bearer {api_key}"}
         self._client = client or httpx.Client(timeout=timeout)
@@ -92,13 +92,11 @@ class OpenRouterTransport:
         self.retried += 1
         self._sleep(delay)
 
-    DEADLINE_CAP = 900.0
-
     def _deadline_for(self, attempt: int) -> float:
-        """The time attempt `attempt` (0-based) gets: the deadline, doubled after every cut-off, at most 15 minutes. A
-        stuck call is still given up after `deadline`; a healthy answer longer than that gets room on the retry
-        (live run 2026-12-11: a ~200 s repair answer was cut at 180 s four times and never finished)."""
-        return min(self._deadline * 2 ** attempt, max(self._deadline, self.DEADLINE_CAP))
+        """The time every attempt gets. The deadline only catches a call that hangs, so it is far above any healthy
+        answer: a shorter one cut off long answers and asked again (live runs 2026-12-11: a ~200 s repair answer cut
+        at 180 s four times; a critique that took 17 minutes in retries)."""
+        return self._deadline
 
     def _post(self, body: dict, attempt: int = 0) -> httpx.Response:
         """POST with a total deadline: the body is read chunk by chunk and the attempt is given up once it runs
