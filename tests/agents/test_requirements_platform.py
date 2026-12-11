@@ -9,7 +9,7 @@ the prompts that carry the platform into clarify and draft.
 import pytest
 
 from env.adapters.python import ALLOWED_THIRD_PARTY, PythonAdapter, platform_conflicts
-from env.agents.requirements import MAX_QUESTIONS, MAX_ROUNDS, Clarification, RequirementsAgent
+from env.agents.requirements import MAX_ROUNDS, Clarification, RequirementsAgent
 from env.artefacts.model import ProjectModel
 from env.artefacts.ops import apply_patch
 from tests.fakes import NO_QUESTIONS, QUESTIONS, scripted_llm
@@ -101,8 +101,9 @@ def test_the_live_todo_description_conflicts_on_storage_and_javascript():
 
 # ---------------------------------------------------------------- clarify: platform, backstop, limits
 @pytest.mark.req("ENV-11", "NFR-06")
-def test_limits_are_raised_but_still_capped_in_code():
-    assert MAX_ROUNDS == 4 and MAX_QUESTIONS == 8
+def test_rounds_are_capped_in_code_but_the_questions_of_a_round_are_not():
+    """2026-12-11: at most three rounds, like every loop; a round carries every question the agent has."""
+    assert MAX_ROUNDS == 3
 
 
 @pytest.mark.req("ENV-11")
@@ -111,8 +112,8 @@ def test_clarify_prompt_carries_the_platform_and_the_limits(tmp_path):
     RequirementsAgent(llm).clarify("A Python CLI that converts temperatures.", answered=[], round=1)
     system, user = (m["content"] for m in t.calls[0]["messages"])
     assert PythonAdapter.platform in user
-    assert "round 1 of at most 4" in user
-    for rule in ("at most 8 questions", "I can only build", "working instructions", "coverage checklist",
+    assert "round 1 of at most 3" in user
+    for rule in ("Ask EVERY open question", "I can only build", "working instructions", "coverage checklist",
                  "ready = true only when"):
         assert rule in system, rule
 
@@ -159,12 +160,12 @@ def test_no_platform_question_without_a_conflict_or_after_round_one(tmp_path):
 
 
 @pytest.mark.req("ENV-11")
-def test_at_most_eight_questions_per_round(tmp_path):
+def test_every_question_of_a_round_is_kept_and_the_platform_one_first(tmp_path):
     many = {"questions": [{"question": f"Q{i}?", "why": "", "options": [], "assumption_if_unanswered": "x"}
                           for i in range(12)], "ready": False}
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [many]})
     out = RequirementsAgent(llm).clarify(TODO, answered=[], round=1).value
-    assert len(out.questions) == 8 and out.questions[0].question.startswith("I can only build")
+    assert len(out.questions) == 13 and out.questions[0].question.startswith("I can only build")
 
 
 # ---------------------------------------------------------------- draft: platform and the "adapted" flag

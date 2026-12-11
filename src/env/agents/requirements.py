@@ -22,8 +22,9 @@ from env.llm.client import LLMClient, LLMResult
 
 from .prompts import load_prompt
 
-MAX_ROUNDS = 4  # question rounds; the cap is enforced in code (NFR-06), "Skip all" ends them any time
-MAX_QUESTIONS = 8  # per round
+MAX_ROUNDS = 3  # question rounds, the pipeline's one rule (2026-12-11); "Skip all" ends them any time
+# no cap on the questions of a round: the agent asks every open question it has (departure board 2026-12-11: a
+# cap of 8 left the rest to later rounds, so a cap of rounds would cut off questions it already knew)
 Flag = Literal["ambiguous", "untestable", "conflict", "adapted"]  # adapted: rewritten as its platform equivalent
 
 
@@ -140,7 +141,7 @@ class RequirementsAgent:
             missed = platform_question(self.adapter.platform_conflicts(description), questions)
             if missed:
                 questions.insert(0, missed)
-        result.value = ClarifyOutput(questions=questions[:MAX_QUESTIONS],
+        result.value = ClarifyOutput(questions=questions,
                                      ready=result.value.ready and not questions)
         return result
 
