@@ -1117,11 +1117,41 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log(deps.code.name, phase, w, level="warning")
         return changed, out
 
-    def _work_code_ticket(state: EnvState, store: ArtefactStore, cid: str, t, phase: str) -> EnvState | None:
+    def _request_test(state: EnvState, store: ArtefactStore, cid: str, t, phase: str) -> str | None:
+        """ONE test of what a code ticket asks for, written before the change and kept with the app like a bug's
+        regression test: P5 tests come from requirements, and a code ticket has none (tic-tac-toe run 2026-12-11:
+        "Turn: X" in bold shipped untested). Never blocks the ticket: without a test it goes on as before."""
+        log, root = deps.events(state["run_id"]), Path(state["project_root"])
+        if deps.tests is None:
+            return None
+        try:
+            reg = deps.tests.regression(store.load(), cid, "Requested change — the app does not do this yet; the test "
+                                        f"checks the requested behaviour: {t.text}", t.evidence, _requirement_of(
+                                            store.load(), t), api=web_api(root / CODE_DIR),
+                                        pages=_pages(state, _routes_in(t.text)))
+        except (LLMError, SyntaxError, ValueError) as e:
+            log.log(deps.tests.name, phase, f"{cid}: no test of the request could be written ({e})", level="warning")
+            return None
+        tid = store.apply(reg.patch).resolved["$reg"]
+        path = _regression_path(root, cid)
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(regression_file(tid, reg.name, cid, reg.body, reg.imports,
+                                        why="the test of what this code ticket asked for"), encoding="utf-8")
+        case = next((c for c in run_tests(root, paths=[path.relative_to(root).as_posix()]).cases if c.tst == tid), None)
+        log.log(deps.tests.name, phase, f"{cid}: {tid} tests the request — " + (
+            "it fails before the change, as it should" if case and case.outcome != "passed" else
+            "it already passes, so it guards the behaviour but does not show the change"), kind="ticket_status",
+            tokens=reg.llm.prompt_tokens + reg.llm.completion_tokens, cached=reg.llm.cached)
+        return tid
+
+    def _work_code_ticket(state: EnvState, store: ArtefactStore, cid: str, t, phase: str,
+                          request_test: bool = True) -> EnvState | None:
         """A code ticket: one change of the app with the ticket as the request; the developer reviews it in P4.
-        None: the answer changed nothing."""
+        None: the answer changed nothing. A drift repair writes no test of its request: the P6 check "design and
+        code agree" already guards it."""
         log, model = deps.events(state["run_id"]), store.load()
         request = t.text + (f"\n(The developer points at {t.target}.)" if t.target else "")
+        tid = _request_test(state, store, cid, t, phase) if request_test else None
         changed, out = _change_code(state, model, request, phase)
         up = _upstream(store, f"The code ticket {cid}", [("", g) for g in out.design_gaps], "code_agent", phase, log)
         if up:  # the change needs the design first: nothing of it stays, the ticket waits (ADR 0035)
@@ -1132,7 +1162,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         if not changed:
             log.log("orchestrator", phase, f"{cid}: the change left every file as it was", level="warning")
             return None
-        tickets.set_state(store, cid, "fixing", f"{', '.join(changed)} changed with the ticket as the request")
+        tickets.set_state(store, cid, "fixing", f"{', '.join(changed)} changed with the ticket as the request",
+                          **({"regression_test": tid} if tid else {}))
         notes = dict(state.get("review_notes") or {})
         for f in changed:
             notes[f] = f"changed for {cid}: {t.text[:80]}"
@@ -1228,6 +1259,28 @@ def build_p1_graph(deps: Deps, checkpointer):
         return {"outcome": "rejected"}
 
     # ------------------------------------------------------------------ P2 design
+    def _requirement_changes(store: ArtefactStore) -> str:
+        """Each requirement as the current design was approved against it (the last P2 commit) and as it is now: a
+        re-check that only hears THAT REQ-014 changed guessed the opposite meaning (tic-tac-toe run 2026-12-11)."""
+        sha = store.last_commit("P2")
+        before = store.load_at(sha) if sha else None
+        if before is None:
+            return ""
+        now, lines = store.load(), []
+
+        def text(r) -> str:
+            return f"{r.name}: {r.description} " + " ".join(
+                f"[{a.id}: given {a.given}; when {a.when}; then {a.then}]" for a in r.acceptance)
+        for rid in sorted(set(before.requirements) | set(now.requirements)):
+            old, new = before.requirements.get(rid), now.requirements.get(rid)
+            if old is None:
+                lines.append(f"- {rid} is new — now: {text(new)}")
+            elif new is None:
+                lines.append(f"- {rid} was removed — before: {text(old)}")
+            elif text(old) != text(new) or old.kind != new.kind:
+                lines.append(f"- {rid} — before: {text(old)}\n  now: {text(new)}")
+        return ("\n\nWhat changed in the requirements since the design was approved:\n" + "\n".join(lines)) if lines else ""
+
     def design(state: EnvState) -> EnvState:
         """The whole design in one call (ADR 0033), reviewed in one gate; after a change upstream, ONE call re-checks
         the suspect diagrams. "Redesign everything" drops the P2 draft and designs again."""
@@ -1253,7 +1306,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             done = _revise_design({**state, **upd, "design_generated": generated}, store,
                                   "Something these diagrams depend on changed: " + "; ".join(whys) + ". Diagrams: "
                                   + ", ".join(i["title"] for i in suspects) + ". Change them only where they no "
-                                  "longer fit; if they still fit, leave them as they are.", "re-check")
+                                  "longer fit; if they still fit, leave them as they are."
+                                  + _requirement_changes(store), "re-check")
             notes = dict(upd.get("review_notes") or state.get("review_notes") or {})
             for i in suspects:
                 store.set_status(i["ids"], "draft")  # the developer confirms it
@@ -2537,7 +2591,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                                   target=files[0] if len(files) == 1 else None)
         log.log("developer", "P7", f"Drift: the code follows the design — {cid} ({len(drift)} difference(s))",
                 kind="ticket_opened")
-        done = _work_code_ticket(state, store, cid, store.load().changes[cid], "P7")
+        done = _work_code_ticket(state, store, cid, store.load().changes[cid], "P7", request_test=False)
         if done is None:
             return {"review_action": None, "p7_next": "p7_gate"}
         return {**done, "p7_next": "code_gate"}

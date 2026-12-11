@@ -538,7 +538,8 @@ class Regression:
     llm: LLMResult
 
 
-def regression_file(tid: str, slug: str, ticket_id: str, body: str, imports: list[str]) -> str:
+def regression_file(tid: str, slug: str, ticket_id: str, body: str, imports: list[str],
+                    why: str = "written to reproduce the bug before it was fixed") -> str:
     """The regression test module: one test, named after its TST- ID so the runner maps the result."""
     num = tid.split("-")[1]
     try:  # the conftest fixtures the body uses are requested as parameters, like in every generated test
@@ -546,7 +547,7 @@ def regression_file(tid: str, slug: str, ticket_id: str, body: str, imports: lis
     except SyntaxError:
         used = set()
     params = ", ".join(f for f in FIXTURES if f in used)
-    return "\n".join([docstring(f"Regression test for {ticket_id} — written to reproduce the bug before it was fixed."),
+    return "\n".join([docstring(f"Regression test for {ticket_id} — {why}."),
                       "", "import pytest", *imports, "", "",
                       f'@pytest.mark.trace("{tid}")', f"def test_tst{num}_{slug}({params}):", docstring(f"{tid}: reproduces {ticket_id}.", "    "),
                       body, ""])

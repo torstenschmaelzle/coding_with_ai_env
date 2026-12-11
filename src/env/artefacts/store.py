@@ -79,6 +79,17 @@ class ArtefactStore:
     def load(self) -> ProjectModel:
         return ProjectModel.model_validate_json(self.model_path.read_text(encoding="utf-8"))
 
+    def load_at(self, sha: str) -> ProjectModel | None:
+        """The model as committed at `sha`; None when it had none."""
+        try:
+            return ProjectModel.model_validate_json(self._git("show", f"{sha}:model/model.json"))
+        except Exception:  # no such commit or no model in it
+            return None
+
+    def last_commit(self, gate: str) -> str | None:
+        """The newest commit made at `gate` ("P2", …)."""
+        return next((sha for sha, subject, _ in self.history() if subject.startswith(f"{gate}:")), None)
+
     def save(self, model: ProjectModel) -> None:
         self.write_model(_dump(model))
 

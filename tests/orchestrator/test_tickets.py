@@ -158,7 +158,7 @@ def test_a_code_ticket_changes_its_file_and_goes_through_code_review(tmp_path):
     calls = len(t.calls)
     m.resume(run, {"action": "work_ticket", "item": "CR-001"})
     view = to_gate(m, run, "P4")
-    assert [c["prompt"] for c in t.calls[calls:]] [:1] == ["code.all"]
+    assert [c["prompt"] for c in t.calls[calls:]][:2] == ["test.regression", "code.all"]  # its test first
     assert "cancel() must log the reason" in t.calls[calls]["messages"][1]["content"]
     item = next(i for i in view.gate["items"] if i["key"] == "app/booking.py")
     assert item["status"] == "pending" and "CR-001" in item["note"]
@@ -671,3 +671,26 @@ def test_a_new_requirement_that_only_repeats_another_is_removed_and_the_ticket_s
     assert "Groups book rooms together" not in [r.name for r in model.requirements.values()]
     marks = model.changes["CR-001"].marks
     assert list(marks.values()).count("removed") == 2 and marks.get("REQ-002") == "changed"
+
+
+@pytest.mark.req("ENV-60", "ENV-62", "ENV-40")
+def test_a_code_ticket_gets_a_test_of_its_request_that_stays_with_the_app(tmp_path):
+    """Tic-tac-toe run 2026-12-11: "show whose turn it is in bold" closed with no test of it — P5 tests come from
+    requirements and a code ticket has none, so a later change could drop the line and every check would pass."""
+    m, run, view, t = deployed(tmp_path)
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": "app/booking.py"},
+                   "feedback": "cancel() must log the reason"})
+    to_gate(m, run, "P7")
+    calls = len(t.calls)
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P4")
+    asked = [c for c in t.calls[calls:] if c["prompt"] == "test.regression"]
+    assert asked and "cancel() must log the reason" in asked[0]["messages"][1]["content"]
+    assert [c["prompt"] for c in t.calls[calls:]].index("test.regression") < \
+        [c["prompt"] for c in t.calls[calls:]].index("code.all"), "the test is written before the change"
+    root = Path(view.values["project_root"])
+    ticket = ArtefactStore(root).load().changes["CR-001"]
+    assert ticket.regression_test and (root / "04-tests/regression/test_cr_001.py").is_file()
+    view = forward(m, run)
+    assert view.gate["tickets"][0]["state"] == "closed"
+    assert (root / "04-tests/regression/test_cr_001.py").is_file(), "it stays with the app"

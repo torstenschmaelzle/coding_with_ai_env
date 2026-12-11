@@ -38,3 +38,14 @@ def test_reference_app_tests_pass_with_generated_conftest(tmp_path):
     run = run_tests(tmp_path)
     assert run.returncode == 0, run.output[-3000:]
     assert run.counts.get("passed", 0) >= 5
+
+
+@pytest.mark.req("ENV-40")
+def test_absence_is_checked_on_the_exact_message_in_the_playbook_and_its_reference():
+    """Tic-tac-toe run 2026-12-11: tests asserted `'wins' not in page`; the score line of another requirement
+    ("X wins: 0, …") put the word there, and two correct tests had to be dropped. The reference test did the same."""
+    import re
+    assert "NOT shown" in playbook() and "exact message" in playbook()
+    ref = Path(str(files("env.agents").joinpath("prompts", "reference", "tests", "test_reference.py"))).read_text()
+    for absent in re.findall(r'assert "([^"]+)" not in', ref):
+        assert len(absent.split()) >= 3, f"{absent!r}: a fragment, not the exact message"

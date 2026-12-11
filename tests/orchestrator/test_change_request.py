@@ -137,3 +137,21 @@ def test_only_tests_whose_requirement_changed_are_rewritten():
     assert not requirement_changed("suspect: UC-003 changed (CR-004)")
     assert not requirement_changed("suspect: SEQ-002 changed (CR-004 (P3 F1, F2))")
     assert requirement_changed("suspect: uses Room, which changed (CR-004)"), "a class it calls changed"
+
+
+@pytest.mark.req("ENV-60", "ENV-61")
+def test_the_design_re_check_is_told_what_changed_not_only_that_it_changed(tmp_path):
+    """Tic-tac-toe run 2026-12-11: the re-check said "REQ-014 changed"; the DesignAgent wrote "the new text of REQ-014
+    is not in the context", guessed the opposite meaning and filed a ticket against the requirement."""
+    m, run, t = at(tmp_path, ("P1", "P2", "P4"))
+    to_gate(m, run, "P5")
+    calls_before = len(t.calls)
+    m.resume(run, {"action": "change_earlier", "fields": {"target": "REQ-002"}, "feedback": "The limit is 3 h"})
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve_item", "item": "REQ-002"})
+    to_gate(m, run, "P2")
+    [ask] = [c["messages"][1]["content"] for c in t.calls[calls_before:] if c["prompt"] == "design.all"]
+    assert "What changed in the requirements" in ask
+    part = ask.split("What changed in the requirements", 1)[1]
+    assert "REQ-002" in part and "before:" in part and "now:" in part
+    assert "Booking lasts at most 3 h" in part.split("now:", 1)[1], "the new text is in the notice"

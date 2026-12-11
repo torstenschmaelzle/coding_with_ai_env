@@ -21,3 +21,6 @@ and its tests pass.
    `/tick` or a guessed time format "08:00" vs "2026-12-08T08:00" reproduces nothing).
 10. A rejection: assert the message the user sees (or the 4xx status), then that nothing changed. Never expect a
    5xx, never `pytest.raises(Exception)` for input no rule rejects.
+11. To check that something is NOT shown, look for the exact message the criterion names ("Logged in as demo",
+   "Cell 5 is already taken"), never a single word on the whole page: other requirements put their text on the
+   same page (a score line "X wins: 0" contains "wins").

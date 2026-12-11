@@ -33,7 +33,7 @@ def test_ids_do_not_start_at_one_because_data_is_seeded(client):
 def test_each_browser_sees_only_its_own_login(client, other_client):
     _login(client)
     assert "Logged in as demo" in client.get("/").text
-    assert "Logged in as" not in other_client.get("/").text
+    assert "Logged in as demo" not in other_client.get("/").text
 
 
 def test_wrong_password_is_refused(client):

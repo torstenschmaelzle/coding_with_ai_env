@@ -9,6 +9,7 @@ from env.llm.transport import Completion
 NO_TESTS = {"imports": [], "tests": []}
 
 
+REQUEST_TEST = {"name": "the_request_holds", "imports": [], "body": "assert True  # bug check"}
 NO_REPAIR = {"summary": "nothing found to change", "files": [], "set_aside": [], "remaining": []}
 
 
@@ -46,6 +47,9 @@ class ScriptedTransport:
         if "[prompt:test.kill]" in system and "test.kill" not in self.script:  # unscripted: nothing to add
             self.calls.append({"prompt": "test.kill", "messages": messages})
             return Completion(json.dumps({"tests": [], "judged": []}), 50, 10)
+        if "[prompt:test.regression]" in system and "test.regression" not in self.script:  # unscripted: a test
+            self.calls.append({"prompt": "test.regression", "messages": messages})  # of a code ticket's request
+            return Completion(json.dumps(REQUEST_TEST), 50, 10)
         if "[prompt:repair.oneshot]" in system and "repair.oneshot" not in self.script:
             self.calls.append({"prompt": "repair.oneshot", "messages": messages})
             return Completion(json.dumps(NO_REPAIR), 50, 10)
