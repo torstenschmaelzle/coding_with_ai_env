@@ -204,7 +204,7 @@ def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = Fa
     if home.exists() and home_in_use(home):
         raise SystemExit(f"{home} is in use by a running server")
     if resume:  # the same run, continued at the gate where it waits (the driver stopped, not the run)
-        m, run = _manager(home), _run_id(home)
+        m, run = _manager(home), _run_id(home, name=None)
         if m.view(run).status == "stopped":
             m.continue_run(run)
     else:
@@ -242,9 +242,10 @@ def scenario(home: Path, description: Path, ticket_file: Path, resume: bool = Fa
     return 0
 
 
-def _run_id(home: Path) -> str:
+def _run_id(home: Path, name: str | None = NAME) -> str:
+    """The newest run called `name` in this home; with name=None the newest run (a scenario home has only one)."""
     runs = json.loads((home / "runs.json").read_text())
-    return next(r["run_id"] for r in reversed(runs) if r.get("name") == NAME)
+    return next(r["run_id"] for r in reversed(runs) if name is None or r.get("name") == name)
 
 
 def main(argv: list[str] | None = None) -> int:

@@ -119,3 +119,10 @@ def test_the_driver_confirms_a_drop_the_repair_agent_proposed_and_reports_it(tmp
     assert out["end"] == "P7"
     assert out["decisions"] == ["P5: dropped TST-007 as the RepairAgent proposed (asserts the opposite of AC-005)"]
     assert not set_aside(tmp_path)
+
+
+@pytest.mark.req("ENV-60")
+def test_a_scenario_home_resumes_its_own_run_whatever_its_name(tmp_path):
+    import json
+    (tmp_path / "runs.json").write_text(json.dumps([{"run_id": "tic-1", "name": "Tic-tac-toe"}]))
+    assert tp._run_id(tmp_path, name=None) == "tic-1"
