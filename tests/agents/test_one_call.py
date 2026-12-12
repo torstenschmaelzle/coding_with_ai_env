@@ -220,3 +220,14 @@ def test_tests_may_import_the_whole_standard_library():
         assert ALLOWED_IMPORT.match(ok), ok
     for bad in ("import requests", "import numpy", "from httpx import get"):
         assert not ALLOWED_IMPORT.match(bad), bad
+
+
+@pytest.mark.req("ENV-30")
+def test_a_critic_finding_about_what_the_code_is_built_from_always_counts():
+    """Departure board 2026-12-11: a broken signature was marked "diagram only" and never applied."""
+    from env.agents.critic import CritiqueFinding
+    sig = CritiqueFinding(kind="inconsistency", elements=["CLS-001"], why="the signature of find() has no stop id",
+                          affects_app=False)
+    op = CritiqueFinding(kind="naming", elements=["OP-004"], why="unclear name", affects_app=False)
+    layout = CritiqueFinding(kind="naming", elements=["CLS-002"], why="the box label is long", affects_app=False)
+    assert sig.affects_app and op.affects_app and not layout.affects_app

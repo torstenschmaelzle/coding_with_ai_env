@@ -9,7 +9,7 @@ applied as a design change set (ADR 0017) and reviewed again in P2. Code checks 
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from env.artefacts.model import ProjectModel
 from env.llm.client import LLMClient, LLMResult
@@ -31,6 +31,17 @@ class CritiqueFinding(BaseModel):
     # does leaving it make the app wrong (behaviour, a requirement, two views the code cannot both follow)? False:
     # how the diagrams present things. Only these are applied; a round without one ends refinement (2026-12-11)
     affects_app: bool = True
+
+    @model_validator(mode="after")
+    def _code_facing_always_counts(self) -> "CritiqueFinding":
+        """What the code is built from — an operation, an attribute, a signature, a route, an uncovered requirement —
+        always affects the app, whatever the critic marked: departure board 2026-12-11, a broken signature was
+        marked "diagram only" and left out of refinement."""
+        text = f"{self.why} {self.suggestion}".lower()
+        if self.kind == "uncovered_requirement" or any(e.startswith(("OP-", "ATT-")) for e in self.elements) or \
+                any(w in text for w in ("signature", "parameter", "return type", "route", "endpoint")):
+            self.affects_app = True
+        return self
 
 
 def finding_key(f: "CritiqueFinding | dict") -> str:
