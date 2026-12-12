@@ -27,12 +27,13 @@ from env.agents.repair import RepairAgent
 from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
+from env.adapters.python import PythonAdapter
 from env.deploy.render import Entry
 from env.deploy.verify import RunningApp, start_app
 from env.llm.client import LLMClient
 
 from .events import EventLog
-from .graph import Deps, build_p1_graph
+from .graph import Deps, build_p1_graph, drift_rows
 
 
 @dataclass
@@ -86,6 +87,7 @@ class RunManager:
                     repair=RepairAgent(llm) if "P5" in phases else None,
                     change=ChangeAnalyst(llm), seeded_faults=seeded_faults if "P5" in phases else 0)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
+        self._adapter = deps.code.adapter if deps.code else PythonAdapter()
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run
         self.log = _server_log(self.home / "server.log")
@@ -176,7 +178,11 @@ class RunManager:
         if run_id in self._errors:
             return RunView(run_id, info.name, "error", values=values, error=self._errors[run_id])
         if state.interrupts:
-            return RunView(run_id, info.name, "waiting", gate=state.interrupts[0].value, values=values,
+            gate = state.interrupts[0].value
+            if isinstance(gate, dict) and gate.get("gate") == "P7" and values.get("project_root"):
+                # the code may have been edited by hand since the gate was built: drift is read now (ENV-63)
+                gate = {**gate, "drift": drift_rows(values["project_root"], self._adapter)}
+            return RunView(run_id, info.name, "waiting", gate=gate, values=values,
                            checkpoint=(state.config or {}).get("configurable", {}).get("checkpoint_id"))
         if state.next:
             return RunView(run_id, info.name, "stopped", values=values)  # crashed mid-node: can be continued

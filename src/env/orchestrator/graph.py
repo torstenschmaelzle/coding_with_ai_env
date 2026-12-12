@@ -543,6 +543,23 @@ def _traces_only_removed_elements(source: str, model) -> bool:
     return bool(ids) and not any(i in model.classes or i in model.enums for i in ids)
 
 
+def drift_rows(project_root, adapter) -> list[dict]:
+    """Design and code that no longer agree (ENV-63), each with the file it is about. Read again whenever P7 is
+    shown: a hand edit made while P7 waits must show up there (tic-tac-toe 2026-12-12: it was computed only when
+    the gate was built, so the developer's own edit never appeared and the drift button never came)."""
+    model, root = ArtefactStore(project_root).load(), Path(project_root) / CODE_DIR
+    if not root.exists():
+        return []
+    rows = []
+    for f in detect_drift(model, adapter.extract_structure(root)):
+        m = re.search(r"\((app/[^:)]+\.py)", f.message)
+        owner = next((cid for cid, c in model.classes.items()
+                      if f.design_id == cid or f.design_id in {x.id for x in [*c.attributes, *c.operations]}), None)
+        rows.append({"kind": f.kind, "message": f.message,
+                     "file": m.group(1) if m else (adapter.module_of(model, owner) if owner else None)})
+    return rows
+
+
 def restore_removed_tests(root: Path, before: dict[str, str], keep: set[str]) -> list[str]:
     """A test function the repair removed without setting it aside comes back: its whole file is restored from the
     snapshot (ADR 0028 — dropping a test is the developer's decision, never a side effect of a fix)."""
@@ -2593,19 +2610,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         return entry, updates
 
     def _drift(state: EnvState) -> list[dict]:
-        """Design and code that no longer agree (ENV-63), each with the file it is about."""
-        model, root = ArtefactStore(state["project_root"]).load(), Path(state["project_root"]) / CODE_DIR
-        if not root.exists():
-            return []
-        adapter = deps.code.adapter
-        rows = []
-        for f in detect_drift(model, adapter.extract_structure(root)):
-            m = re.search(r"\((app/[^:)]+\.py)", f.message)
-            owner = next((cid for cid, c in model.classes.items()
-                          if f.design_id == cid or f.design_id in {x.id for x in [*c.attributes, *c.operations]}), None)
-            rows.append({"kind": f.kind, "message": f.message,
-                         "file": m.group(1) if m else (adapter.module_of(model, owner) if owner else None)})
-        return rows
+        return drift_rows(state["project_root"], deps.code.adapter)
 
     def p7_gate(state: EnvState) -> EnvState:
         """After a deployment that runs: the ticket queue, and the drift between design and code with the two
