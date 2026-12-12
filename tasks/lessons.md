@@ -1,5 +1,16 @@
 # Lessons
 
+## Test the seams, and a new guard is tested against every scenario (2026-12-12, final run)
+
+**Pattern:** the final run's stops all sat where two parts meet: refinement inside a ticket followed by a code update,
+a repair merge followed by a design-gap undo, a drift ticket followed by the normal change propagation, a merge rule
+for a bare field line meeting a line that already had a default. And one stop came from a guard added the same
+morning (no network modules in tests) that blocked what a requirement explicitly asked for (a local stand-in).
+
+**Rule:** when a step runs inside another (a ticket, a repair, a drift), ask what it may change there and limit it to
+that. A new guard or allow-list is checked against what each scenario's requirements ask for before a live run, and
+whatever a guard drops is told to the agent, never only logged.
+
 ## One rule for every loop, and no "locked" without a way out (2026-12-12)
 
 **Pattern:** in the showcase runs the loops had 1, 2, 3 or 4 rounds and several ended on "no progress" or "made it
