@@ -70,5 +70,5 @@ with removed classes went through (room booking), the upstream ticket closed wit
 loop ran inside tickets without blocking.
 
 Fixed on `feat/final-fixes` before the rerun: F1 `1e0d597`, F3 `2eccc4c`, F4 `12062a3`, F2 `dbc6f22` (refinement in a
-ticket; the code update itself is unchanged), F5 `bf32e04`, F8 `751eab7`, F7 `0050ece`, F6 `e067021` (the merge kept
+ticket; the code update itself is unchanged), F5 `bf32e04`, F8 `e1e5267`, F7 `ff2fed3`, F6 `09d3dc7` (the merge kept
 the old default of a designed field). F9 (test strength) stays a known limit.
