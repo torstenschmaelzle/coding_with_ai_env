@@ -226,3 +226,17 @@ def test_a_healthy_long_answer_is_never_cut_off():
     that hangs: 30 minutes for every attempt."""
     t = OpenRouterTransport("https://openrouter.test/api/v1", "k")
     assert [t._deadline_for(a) for a in range(4)] == [1800] * 4
+
+
+def cut(text='{"summary": "No input JSON was provided"'):
+    return httpx.Response(200, json={"choices": [{"message": {"content": text}, "finish_reason": "length"}],
+                                     "usage": {"prompt_tokens": 1, "completion_tokens": 64000}})
+
+
+@pytest.mark.req("ENV-05")
+def test_an_answer_cut_off_at_the_output_cap_is_asked_once_more():
+    """Departure board 2026-12-12: two repair answers ran to 64 000 tokens and were applied as "changed nothing"."""
+    t = transport(sequence(cut(), ok('{"a": 1}')))
+    assert t.complete("m", [], 0, True).text == '{"a": 1}'
+    t = transport(sequence(cut(), cut('{"b"'), ok()))
+    assert t.complete("m", [], 0, True).text == '{"b"', "only once: a second cut-off answer takes the normal path"

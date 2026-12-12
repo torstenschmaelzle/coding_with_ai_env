@@ -148,6 +148,7 @@ class OpenRouterTransport:
             body["tools"] = tools
         if json_mode:
             body["response_format"] = {"type": "json_object"}
+        cut_off = False
         for attempt in range(self._retries + 1):
             last = attempt == self._retries
             try:
@@ -172,6 +173,12 @@ class OpenRouterTransport:
             text, calls = message.get("content"), message.get("tool_calls") or []
             if not text and not calls and not last:  # providers occasionally return an empty completion
                 self._wait(attempt, None)
+                continue
+            if choices and choices[0].get("finish_reason") == "length" and not cut_off and not last:
+                # cut off at the output cap: asked once more, a fresh answer usually ends. Departure board
+                # 2026-12-12 (CR-006): two repair answers reasoned to 64 000 tokens, were applied as "changed
+                # nothing", and the code ticket was left with its rounds used up
+                cut_off = True
                 continue
             usage = data.get("usage") or {}
             return Completion(text=text or "",
