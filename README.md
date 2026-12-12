@@ -67,7 +67,7 @@ give feedback and regenerate, or reject. A small project takes about 5 minutes a
 **Headless** (same graph, gates answered from a script, default: approve everything):
 
 ```bash
-env run showcases/small-task-cli/00-input/description.md
+env run showcases/small-tictactoe/00-input/description.md
 env run showcases/medium-room-booking/00-input/description.md --script showcases/medium-room-booking/00-input/answers.json
 ```
 

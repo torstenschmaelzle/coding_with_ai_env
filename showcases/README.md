@@ -1,18 +1,18 @@
 # Showcase Projects
 
 Three projects of increasing complexity, each developed end to end **with the environment**:
-initial description → requirements → design → code → tests → deployment → ≥ 1 maintenance change.
-Chosen in [ADR 0011](../docs/decisions/0011-showcase-projects.md) (Proposed).
+initial description → requirements → design → code → tests → deployment → maintenance tickets of every kind
+(requirement, design, code, bug, drift). Chosen in [ADR 0011](../docs/decisions/0011-showcase-projects.md);
+tic-tac-toe replaced the Task CLI as the small project (see the ADR's note of 2026-12-11).
 
-| Folder | Size | Project | Maintenance change | Status |
-|---|---|---|---|---|
-| `small-task-cli/` | small | Task CLI — to-do list with priorities and due dates | bug report: due-date sorting (code + tests path) | not started |
-| `medium-room-booking/` | medium (live demo) | HSG room booking — FastAPI + SQLite + simple HTML, booking state machine | CR-001 "rooms can be blocked for exams" + hand-edited code drift | not started |
-| `large-departure-board/` | larger | St. Gallen departure board — Swiss transport API, backend + live SSE board, TS frontend | requirement change: favourite stop; failures in `FAILURES.md` | not started |
+| Folder | Size | Project | What it stresses |
+|---|---|---|---|
+| `small-tictactoe/` | small | Tic-tac-toe for two players at one computer | game rules, turn and result states |
+| `medium-room-booking/` | medium | HSG room booking: students book rooms, staff manage them | booking rules, time, roles |
+| `large-departure-board/` | larger | St. Gallen departure board from the Swiss transport API, updating live | external API, live updates, failure handling |
 
-Each showcase folder contains all generated artefacts plus:
-- `RUN-LOG.md` — what the developer typed, which clarifying questions came back, what was changed
-  manually, which runs were live or replayed, what failed;
-- `QUALITY.md` — the quality rubric (requirements precision, UML correctness, code follows design,
-  tests catch mutants, deployment runs);
-- the maintenance change request with its diffs and green tests.
+`00-input/` holds the description the run started from. The scenario driver `scripts/ticket_paths.py` runs a
+showcase (`scenario --name … --description … --tickets …`); the developer answers the clarifying questions and
+decides at the gates, the driver only presses the mechanical buttons. After the final run each folder holds the
+generated project: `model/model.json` (requirements, design, tests, traces, tickets), `03-code/`, `04-tests/`,
+`05-deploy/`, the run's `history/events.jsonl` and the driver's `report.md`.

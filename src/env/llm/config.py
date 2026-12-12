@@ -65,8 +65,6 @@ class LLMConfig:
     daily_token_limit: int | None = None  # tokens of non-cached calls per UTC day; None = only the provider's limit
     max_repairs: int = 2
     # Tool loop limits (ADR 0018): the round cap is per agent step (registry.py); these hold for every step.
-    tool_token_budget: int = 60_000  # prompt + completion tokens of one call's tool rounds
-    tool_timeout: float = 120.0  # seconds for one call's tool rounds
     # Hidden reasoning tokens were ~95 % of DeepSeek's completion tokens (live run 2026-11-15): a 700-token
     # answer cost 11.8k tokens and minutes. "off" disables reasoning, "default" sends nothing.
     reasoning: Reasoning = "low"

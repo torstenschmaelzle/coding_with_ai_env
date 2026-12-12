@@ -26,7 +26,7 @@ src/env/
   cli.py          env run | demo check | demo reset | metrics
 tests/            tests of the environment itself, each marked @pytest.mark.req("ENV-xx")
 scripts/          repo tooling: docs check, commit lint, changelog, traceability report (+ tests)
-showcases/        small-task-cli/, medium-room-booking/, large-departure-board/
+showcases/        small-tictactoe/, medium-room-booking/, large-departure-board/
 ```
 
 ## Module reference

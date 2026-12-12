@@ -1,1 +1,6 @@
-{}
+{
+ "bug": {"open": {"kind": "bug", "text": "Opening the board of a stop id that does not exist, e.g. /board/9999999999, shows 'Departures are currently unavailable' with HTTP 200 instead of HTTP 404 with 'Unknown stop' as REQ-004 requires. The real transport API answers such an id with HTTP 200 and the body {\"station\": null, \"stationboard\": []}."}},
+ "requirement": {"open": {"kind": "requirement", "text": "A board can show only selected lines: /board/{stop_id}?lines=4,72 lists only the departures of lines 4 and 72, the JSON endpoint takes the same parameter, and the page's 30-second update keeps the filter. Without the parameter every line is shown."}},
+ "design": {"open": {"kind": "design", "text": "Move the stop search out of BoardService into its own class (for example StopSearchService), so BoardService only handles the departures of a board: their cache, refresh and fallback."}},
+ "code": {"open": {"kind": "code", "text": "Make delays stand out on a screen across the room: show a positive delay in red and an early departure in green."}}
+}
