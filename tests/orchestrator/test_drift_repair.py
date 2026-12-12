@@ -49,6 +49,9 @@ def test_design_from_code_opens_a_design_ticket_with_the_differences(tmp_path):
     model = ArtefactStore(m.view(run).values["project_root"]).load()
     ticket = next(c for c in model.changes.values() if c.text.startswith("Bring the design in line"))
     assert ticket.kind == "design" and "extend" in ticket.text
+    booking = next(k for k, c in model.classes.items() if c.name == "Booking")
+    assert ticket.seeds == [booking] and "nothing else" in ticket.text, \
+        "only the drifted class (tic-tac-toe 2026-12-12: one method changed 24 elements)"
     assert ticket.impact_summary, "it is worked at once: the DesignAgent's change is analysed for its impact"
 
 

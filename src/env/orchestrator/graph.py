@@ -2674,9 +2674,15 @@ def build_p1_graph(deps: Deps, checkpointer):
         if not drift:
             return {"review_action": None, "p7_next": "p7_gate", "p7_notice": "Design and code agree: no drift."}
         if direction == "design_from_code":
-            text = ("Bring the design in line with the code (drift found in P7):\n"
+            model = store.load()
+            owner = {deps.code.adapter.module_of(model, c): c for c in model.classes} if deps.code else {}
+            seeds = sorted({owner[d["file"]] for d in drift if d.get("file") in owner})
+            # only the differences, only their classes: tic-tac-toe 2026-12-12, one hand-written method made the
+            # DesignAgent change 24 elements in 5 views and marked 10 code files for re-checking
+            text = ("Bring the design in line with the code (drift found in P7). Add or change exactly these "
+                    "members in the class diagram, with the signatures the code has, and nothing else:\n"
                     + "\n".join(f"- {d['message']}" for d in drift))
-            cid = tickets.open_ticket(store, "design", text)
+            cid = tickets.open_ticket(store, "design", text, seeds=seeds or None)
             log.log("developer", "P7", f"Drift: the design follows the code — {cid} ({len(drift)} difference(s))",
                     kind="ticket_opened")
             return {"review_action": None, "ticket": cid, "p7_next": "design_ticket"}
