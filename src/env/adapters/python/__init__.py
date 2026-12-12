@@ -314,8 +314,14 @@ class PythonAdapter:
             # A designed constructor (an operation __init__) names what must be passed in: those parameters come
             # first, required, and are never built here (departure board rerun 2026-12-12, CR-006: "the composition
             # root passes every part in" became a method `init` beside a constructor that still built each part)
-            given = {ident(p.name) for p in ctor.params} if ctor else set()
-            args = [f"{ident(p.name)}: {self._type(model, p.type, needs)}" for p in ctor.params] if ctor else []
+            # only a part that is a class of the design must be passed in; a plain value keeps its default
+            # (CR-006, second try: TransportClient(base_url, timeout_seconds) required both, main failed to import)
+            parts = [p for p in (ctor.params if ctor else []) if p.type.ref in model.classes]
+            given = {ident(p.name) for p in parts}
+            args = [f"{ident(p.name)}: {self._type(model, p.type, needs)}" for p in parts]
+            args += [f"{ident(p.name)}: {self._type(model, p.type, needs)} | None = None"
+                     for p in (ctor.params if ctor else []) if p not in parts]
+            given |= {ident(p.name) for p in (ctor.params if ctor else [])}
             args += [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in attrs
                      if ident(a.name) not in given]
             args += [f"{param[t]}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab

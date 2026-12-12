@@ -500,3 +500,19 @@ def test_a_designed_constructor_is_the_constructor_and_builds_nothing_itself(des
     assert "default_room if default_room is not None" not in src, "a designed parameter is required, never built"
     write(a.scaffold(m), tmp_path / "code")
     assert detect_drift(m, a.extract_structure(tmp_path / "code")) == [], "the constructor is the designed operation"
+
+
+@pytest.mark.req("ENV-31", "ENV-42")
+def test_a_designed_constructor_keeps_plain_values_optional(design):
+    """Departure board rerun 2026-12-12 (CR-006, second try): TransportClient's designed __init__(base_url,
+    timeout_seconds) made both required, `TransportClient()` in main failed the import check and P4 stopped. Only a
+    part that is a class of the design must be passed in; a plain value keeps its default."""
+    from env.artefacts.model import Operation, Parameter, TypeRef
+    m, service = _service_with_a_collaborator(design)
+    room = next(k for k, c in m.classes.items() if c.name == "Room")
+    service.operations.append(Operation(id="OP-901", name="__init__", params=[
+        Parameter(name="default_room", type=TypeRef(name="Room", ref=room)),
+        Parameter(name="timeout_seconds", type=TypeRef(name="float"))]))
+    a = PythonAdapter()
+    src = a.scaffold(m)[a.module_of(m, service.id)]
+    assert "def __init__(self, default_room: Room, timeout_seconds: float | None = None" in src, src
