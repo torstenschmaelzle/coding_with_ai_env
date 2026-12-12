@@ -152,6 +152,13 @@ ERROR = re.compile(r"(Error|Exception)$")
 TYPE_LABEL = re.compile(r"^\s*[A-Za-z_][\w.]*(\[[\w., |]+\])?\s*$")
 
 
+def _type_name(model: ProjectModel, ref: str) -> str:
+    """A declared type may be held as an element ID (CLS-…, ENM-…): compared by its name, since the arrow says the
+    name (2026-12-12: every return of a model class was reported as wrong)."""
+    el = model.classes.get(ref) or model.enums.get(ref)
+    return el.name if el else ref
+
+
 def _return_types(model: ProjectModel) -> list[RuleFinding]:
     """L6. A return arrow answers the latest open call between the same two participants; when its label names a
     model type (a class or an enum), that type must be the one the called operation declares. A label that is a
@@ -173,7 +180,7 @@ def _return_types(model: ProjectModel) -> list[RuleFinding]:
                 said = set(WORD.findall(msg.args)) & types
                 if call and said:
                     cid, op = op_of[call[2]]
-                    if not said & set(WORD.findall(op.returns.name if op.returns else "None")):
+                    if not said & set(WORD.findall(_type_name(model, op.returns.name) if op.returns else "None")):
                         seen = wrong.setdefault((sid, cid, op.id), (set(), []))
                         seen[0].update(said)
                         seen[1].append(msg.id)
@@ -181,7 +188,8 @@ def _return_types(model: ProjectModel) -> list[RuleFinding]:
     for (sid, cid, oid), (said, msgs) in wrong.items():
         op = op_of[oid][1]
         declared = "None" if op.returns is None else \
-            f"{op.returns.collection}[{op.returns.name}]" if op.returns.collection else op.returns.name
+            f"{op.returns.collection}[{_type_name(model, op.returns.name)}]" if op.returns.collection else \
+            _type_name(model, op.returns.name)
         out.append(RuleFinding("L6", (sid, cid, oid), f"{model.sequences[sid].name}: {model.classes[cid].name}."
                                f"{op.name} answers its caller with {', '.join(sorted(said))} (message"
                                f"{'s' if len(msgs) > 1 else ''} {', '.join(msgs)}), but the class diagram declares "

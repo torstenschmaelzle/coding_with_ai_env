@@ -558,6 +558,8 @@ def build_states(d: StateDraft, m: ProjectModel) -> Build:
             continue
         trans = []
         for j, t in enumerate(sm.transitions):
+            if "[*]" in (t.source, t.target):  # the UML start/end pseudo-state: the start is `initial`, no state
+                continue  # (tic-tac-toe 2026-12-12: four `[*]→…` transitions were reported as unknown states)
             if t.source not in states or t.target not in states:
                 b.warnings.append(f"state machine {sm.name}: transition {t.source}→{t.target} unknown state, dropped")
                 continue

@@ -124,6 +124,7 @@ def test_l6_a_sequence_returns_what_the_class_diagram_declares():
     ("ValidationError: the PageView could not be built", "Expense", None),
     ("error: PageView not found", "Expense", None),        # a sentence names no type
     ("message: 'PageView cancelled'", "Expense", None),
+    ("Expense", "CLS-001", None),  # 2026-12-12: the declared type held as the class ID, the arrow says its name
 ])
 def test_l6_stays_quiet_when_the_return_agrees_or_names_no_type(answer, declared, collection):
     assert not [f for f in check(_returns_model(answer, declared, collection), ["classes", "sequences"])

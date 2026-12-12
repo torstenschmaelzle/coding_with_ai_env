@@ -89,3 +89,18 @@ def test_a_controller_operation_keeps_the_route_the_design_gives_it():
         DOperation(name="get_rooms", route=" get /api/rooms "), DOperation(name="helper")])])
     ops = next(o for o in build_classes(d, ProjectModel.empty("x")).ops if o.kind == "design_class").fields["operations"]
     assert [o.get("route") for o in ops] == ["GET /api/rooms", None]
+
+
+@pytest.mark.req("ENV-23")
+def test_start_and_end_pseudo_states_are_not_unknown_states():
+    """Tic-tac-toe 2026-12-12: four `[*]→…` transitions were dropped with the warning "unknown state"."""
+    from env.agents.design import DStateMachine, DTransition, StateDraft, build_states
+    from env.artefacts.model import DesignClass, ProjectModel
+    m = ProjectModel.empty("ttt")
+    m.classes["CLS-001"] = DesignClass(id="CLS-001", name="Game", stereotype="entity")
+    d = StateDraft(machines=[DStateMachine(name="Game", class_id="CLS-001", states=["PLAYING", "WON"], initial="PLAYING",
+                                           transitions=[DTransition(source="[*]", target="PLAYING"),
+                                                        DTransition(source="PLAYING", target="WON", trigger="win"),
+                                                        DTransition(source="WON", target="[*]")])])
+    b = build_states(d, m)
+    assert not [w for w in b.warnings if "unknown state" in w]

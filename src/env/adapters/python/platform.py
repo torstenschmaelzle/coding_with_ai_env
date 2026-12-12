@@ -13,7 +13,8 @@ import re
 
 from env.adapters.base import PlatformConflict
 
-ALLOWED_THIRD_PARTY = {"fastapi", "uvicorn", "pydantic", "jinja2", "httpx", "starlette"}
+# python-multipart: FastAPI needs it for form posts, so every form app asked for it (2026-12-12: dropped each time)
+ALLOWED_THIRD_PARTY = {"fastapi", "uvicorn", "pydantic", "jinja2", "httpx", "starlette", "python-multipart"}
 GLUE_PATHS = re.compile(r"^app/(main\.py|web/[a-z0-9_]+\.py|templates/[a-z0-9_-]+\.html|static/[a-z0-9_.-]+)$")
 
 PLATFORM = f"""\
