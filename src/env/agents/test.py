@@ -35,11 +35,13 @@ from .prompts import load_prompt, playbook
 # application code. A hand-made list dropped what it forgot: room booking 2026-12-05 random/time/sqlite3, departure
 # board 2026-12-12 `import threading` 20 times — each time a planned case stayed untested.
 # Network modules stay out: a test that reaches the network is not repeatable (departure board: live data).
-# urllib stays in: tests need urllib.parse to build query strings.
-_NETWORK = {"socket", "ssl", "socketserver", "http", "ftplib", "smtplib", "poplib", "imaplib",
+# urllib stays in: tests need urllib.parse to build query strings. A local stand-in server stays in too
+# (http.server, socketserver): departure board 2026-12-12, REQ-012 asked for one and the bug's regression test was
+# dropped twice for it, so a real bug went back as "cannot reproduce".
+_NETWORK = {"socket", "ssl", "http", "ftplib", "smtplib", "poplib", "imaplib",
             "nntplib", "telnetlib", "xmlrpc", "webbrowser"}
 _STD = "|".join(sorted((m for m in sys.stdlib_module_names if not m.startswith("_") and m not in _NETWORK),
-                       key=len, reverse=True))
+                       key=len, reverse=True)) + r"|http\.server"
 _MOD = rf"(app(\.[a-z_][a-z0-9_]*)*|(?:{_STD})(\.\w+)*|pytest)( as [A-Za-z_]\w*)?"  # `import app.x as y` is harmless too
 ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|(?:{_STD})(\.\w+)*|fastapi\.testclient) "
                             rf"import [\w, ()*]+|import {_MOD}(, {_MOD})*)$")

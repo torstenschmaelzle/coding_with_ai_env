@@ -499,15 +499,20 @@ def test_a_regression_test_that_fails_before_its_bug_check_is_rewritten_not_coun
 
 
 @pytest.mark.req("ENV-42", "ENV-43")
-def test_twice_failing_before_the_bug_check_goes_back_to_the_developer_without_a_fix(tmp_path, monkeypatch):
+def test_three_times_failing_before_the_bug_check_goes_back_to_the_developer_without_a_fix(tmp_path, monkeypatch):
+    """Up to 3 attempts, like every loop (ADR 0037); a dropped import is told to the next attempt (departure board
+    2026-12-12: the agent wrote the dropped http.client import again)."""
     early = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'setup went wrong'\n"
-                                    "assert False  # bug check")
-    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, regression=[early, early])
+                                    "assert False  # bug check", imports=["import http.client"])
+    m, run, view, t = buggy_deployed(tmp_path, monkeypatch, regression=[early, early, early])
     root = Path(view.values["project_root"])
     _work_bug(m, run)
     view = to_gate(m, run, "P7")
     [ticket] = view.gate["tickets"]
     assert ticket["state"] == "cannot_reproduce" and "before its bug check" in ticket["history"][-1]["note"]
+    calls = [c for c in t.calls if c["prompt"] == "test.regression"]
+    assert len(calls) == 3
+    assert "DROPPED" in calls[1]["messages"][1]["content"] and "http.client" in calls[1]["messages"][1]["content"]
     assert not [c for c in t.calls if c["prompt"] == "repair.oneshot"], "no fix on a test that proved nothing"
     assert not (root / "04-tests" / "regression" / "test_cr_001.py").exists()
 

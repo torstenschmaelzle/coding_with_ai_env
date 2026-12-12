@@ -3211,6 +3211,15 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log("orchestrator", "P7", f"{cid} could not be reproduced: {why}", level="warning", kind="ticket_status")
         return {"bug_next": "p7_gate", "phase": "P7", "ticket": None}
 
+    def _dropped_imports_hint(warnings: list[str]) -> str:
+        """The imports the system dropped, told to the next attempt: the agent cannot see that its import vanished
+        and wrote the same one again (departure board 2026-12-12, http.server twice)."""
+        gone = [w for w in warnings if "not allowed in tests" in w]
+        return ("" if not gone else "\nThese imports were DROPPED, so their names were undefined: " + "; ".join(gone)
+                + ". Do not use them again. Allowed: the standard library except network clients (http.server and "
+                "socketserver are allowed for a local stand-in), app.*, pytest and fastapi.testclient. To see what "
+                "the app sends to an external service, replace the function that sends it with monkeypatch.")
+
     def bug_reproduce(state: EnvState) -> EnvState:
         """Write ONE regression test from the bug report and run it. Red = reproduced → fix. Green = the bug is
         not reproduced → back to the developer, and no fix is attempted on a guess."""
@@ -3224,7 +3233,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", "P7", f"Let {old_tid} of the closed {old_cid} go: the regression suite keeps the "
                     f"newest {MAX_REGRESSION_TESTS}", kind="ticket_status")
         evidence, pages = t.evidence, _pages(state, _routes_in(t.text))
-        for attempt in (1, 2):
+        for attempt in (1, 2, 3):  # up to 3 rounds, like every loop (ADR 0037)
             reg = _with_retry(state, deps, f"reproduce {cid}", lambda: deps.tests.regression(
                 store.load(), cid, t.text, evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
                 pages=pages),
@@ -3245,14 +3254,14 @@ def build_p1_graph(deps: Deps, checkpointer):
             _drop_regression(store, root, cid, tid, "failed before its bug check")
             log.log("orchestrator", "P7", f"{cid}: {tid} failed before its bug check, so it reproduced nothing — "
                     f"{early}", level="warning", kind="ticket_status")
-            if attempt == 2:
+            if attempt == 3:
                 tickets.set_state(store, cid, "cannot_reproduce", f"the regression test failed before its bug check "
-                                  f"twice: {early}\n— describe the steps and the expected result")
+                                  f"three times: {early}\n— describe the steps and the expected result")
                 return {"bug_next": "p7_gate", "phase": "P7", "ticket": None}
             evidence = (t.evidence + "\n\n" if t.evidence else "") + (
                 "Your previous test failed BEFORE the bug check, so it reproduced nothing:\n" + early +
                 "\nFix the steps (allowed values, the right routes, data created first) so the test reaches the "
-                "bug check.")
+                "bug check." + _dropped_imports_hint(reg.warnings))
         tickets.set_state(store, cid, "reproduced", f"{tid} fails: {case.message[:200]}", regression_test=tid,
                           evidence=(t.evidence + "\n\n" if t.evidence else "") + case.message[:2000])
         log.log("orchestrator", "P7", f"{cid} reproduced: {tid} fails on the current code", kind="ticket_status",

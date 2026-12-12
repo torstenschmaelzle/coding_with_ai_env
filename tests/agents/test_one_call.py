@@ -216,9 +216,11 @@ def test_tests_may_import_the_whole_standard_library():
     """Departure board 2026-12-12: `import threading` was dropped 20 times by a hand-made list of modules."""
     from env.agents.test import ALLOWED_IMPORT
     for ok in ("import threading", "from concurrent.futures import ThreadPoolExecutor", "import urllib.parse",
-               "from unittest.mock import patch", "from app.board import Board", "import pytest"):
+               "from unittest.mock import patch", "from app.board import Board", "import pytest",
+               "from http.server import HTTPServer, BaseHTTPRequestHandler", "import socketserver"):
         assert ALLOWED_IMPORT.match(ok), ok
-    for bad in ("import requests", "import numpy", "from httpx import get", "import socket", "from http import client"):
+    for bad in ("import requests", "import numpy", "from httpx import get", "import socket", "from http import client",
+                "import http.client", "from http.client import HTTPConnection"):
         assert not ALLOWED_IMPORT.match(bad), bad
 
 
