@@ -1890,10 +1890,12 @@ def build_p1_graph(deps: Deps, checkpointer):
         left = summary.get("failures") or []
         if failing(left) > before:  # a round never makes things worse (live run 2026-12-02: 105 → 61 passing)
             undo_repair(root)
-            entry["stopped"] = (f"round {entry['round']} made it worse ({before} → {failing(left)} failing tests) — "
-                                "its changes were undone")
+            # undone and noted, not a stop: the next round sees why (one rule for every loop — 3 rounds, then
+            # the developer; departure board 2026-12-12 ended after one worse round with two rounds left)
+            entry["note"] = (f"round {entry['round']} made it worse ({before} → {failing(left)} failing tests) — "
+                             "its changes were undone")
             entry["changed"], updates = [], {}
-            log.log("orchestrator", "P5", entry["stopped"], level="warning", kind="repair_round", round=entry["round"])
+            log.log("orchestrator", "P5", entry["note"], level="warning", kind="repair_round", round=entry["round"])
             summary = _run_tests(state, summary)
             left = summary.get("failures") or []
         close_round(root)
@@ -2280,8 +2282,10 @@ def build_p1_graph(deps: Deps, checkpointer):
         series = repairs[-rounds:] if rounds else []
         close_round(root)  # the round (if any) is judged
         tests_fail = [g for g in groups if g.get("key") != "deployment"]
+        if undone and series:
+            series[-1]["note"] = undone
         stop = None if smoke.ok else "no RepairAgent in this run" if deps.repair is None else \
-            undone or next((e["waits"] for e in series[-1:] if e.get("waits")), None) or \
+            next((e["waits"] for e in series[-1:] if e.get("waits")), None) or \
             repair_stop(deployment_failures(groups), series, REPAIR_ROUNDS) or (
                 f"{failing(tests_fail)} generated test(s) fail — tests are repaired in P5, not here: change an "
                 "earlier phase (P5) to repair them" if tests_fail and not deployment_failures(groups) else None)
@@ -2364,8 +2368,9 @@ def build_p1_graph(deps: Deps, checkpointer):
                 f"{g.get('classification', '')} {g.get('explanation', '')}".strip() for g in e.get("groups", []))[:400])
             if e.get("changed"):
                 row += f"\n  changed: {', '.join(e['changed'])}"
-            if e.get("stopped"):
-                row += f"\n  {e['stopped']}"
+            for k in ("stopped", "note"):
+                if e.get(k):
+                    row += f"\n  {e[k]}"
             if e.get("reverted"):
                 row += f"\n  put back (made more tests fail): {', '.join(e['reverted'])}"
             if e.get("refusals"):
@@ -2457,10 +2462,12 @@ def build_p1_graph(deps: Deps, checkpointer):
                 model, root, todo, phase, ToolContext(root, run_output={"p6" if phase == "P6" else "tests": output}),
                 _round_history(history)), agent=deps.repair.name, phase=phase)
         except StepFailed as f:
-            entry["stopped"] = (f"the LLM budget is exhausted ({f.gate['message']})"
-                                if f.gate.get("reason") == "budget_exhausted"
-                                else f"the repair call failed: {f.gate['message']}")
-            log.log("orchestrator", phase, entry["stopped"], level="warning", kind="repair_round", round=rnd)
+            # only an exhausted budget stops; a provider that did not answer costs this round, not the loop
+            # (tic-tac-toe 2026-12-12: ReadTimeouts for 15 minutes ended the repair with all three rounds unused)
+            key = "stopped" if f.gate.get("reason") == "budget_exhausted" else "note"
+            entry[key] = (f"the LLM budget is exhausted ({f.gate['message']})" if key == "stopped"
+                          else f"the repair call failed: {f.gate['message']}")
+            log.log("orchestrator", phase, entry[key], level="warning", kind="repair_round", round=rnd)
             return entry, {}
         report = res.value
         # the follow-ups first, so every guard below also covers what they wrote (review 2026-12-11: a follow-up

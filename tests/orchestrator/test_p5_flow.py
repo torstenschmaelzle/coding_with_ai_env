@@ -316,7 +316,9 @@ def test_a_p5_round_that_makes_it_worse_is_undone(tmp_path, monkeypatch):
     worse = _no_limit("raise NotImplementedError")  # the "fix" drops the 2 h rule: one more test fails
     m, run, view, _ = failing_p5(tmp_path, monkeypatch, repaired=worse)
     rep = view.gate["repair"]
-    assert "made it worse" in rep["stopped"] and view.gate["counts"].get("failed") == 1
+    # undone and noted, and the loop goes on to the cap (one rule for every loop, 2026-12-12)
+    assert "made it worse" in rep["entries"][0]["note"] and view.gate["counts"].get("failed") == 1
+    assert rep["rounds"] == rep["max"] and "cap" in rep["stopped"]
     src = (Path(view.values["project_root"]) / SERVICE_PATH).read_text()
     assert "a booking lasts at most 2 h" in src, "the round's changes were undone"
 
@@ -440,3 +442,17 @@ def test_p5_shows_how_many_seeded_faults_the_tests_of_a_passing_requirement_catc
         assert all("(OP-" in f["label"] for f in s["faults"]), "each fault names the operation it was seeded in"
     assert all("strength" not in r for r in rows.values() if r["status"] != "pass"), "a red requirement is not checked"
     assert any(e["msg"].startswith("Test strength: ") for e in m.events(run))
+
+
+@pytest.mark.req("ENV-42", "NFR-06")
+def test_a_round_whose_call_failed_or_made_it_worse_does_not_end_the_loop():
+    """Tic-tac-toe 2026-12-12: the provider did not answer for 15 minutes and the repair ended with rounds unused;
+    the departure board ended after one worse round. Both cost their round; only the cap or the budget stops."""
+    from env.orchestrator.graph import repair_stop
+    left = [{"key": "04-tests/test_req_001.py", "count": 1}]
+    noted = [{"round": 1, "groups": [], "note": "the repair call failed: ReadTimeout"}]
+    assert repair_stop(left, noted, 3) is None
+    worse = [*noted, {"round": 2, "groups": [], "note": "round 2 made it worse (1 → 3 failing tests)"}]
+    assert repair_stop(left, worse, 3) is None
+    assert "cap" in repair_stop(left, [*worse, {"round": 3, "groups": []}], 3)
+    assert "budget" in repair_stop(left, [{"round": 1, "groups": [], "stopped": "the LLM budget is exhausted"}], 3)

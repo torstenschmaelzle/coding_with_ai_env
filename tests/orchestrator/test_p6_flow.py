@@ -514,7 +514,7 @@ def test_a_p6_repair_round_that_makes_things_worse_is_undone(tmp_path, monkeypat
     good = (root / "03-code" / "app" / "booking_service.py").read_text()
     m.resume(run, {"action": "repair"})
     view = to_gate(m, run, "P6")
-    assert "made it worse" in view.gate["repair_stop"]
+    assert any("made it worse" in (e.get("note") or "") for e in view.values["repairs"]), "noted, not a stop"
     assert (root / "03-code" / "app" / "booking_service.py").read_text() == good, "the round's change is undone"
     tests = next(c for c in view.gate["checks"] if c["name"] == "generated tests pass")
     assert tests["ok"], "the re-check after the undo sees the tests pass again"
