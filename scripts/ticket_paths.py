@@ -108,7 +108,9 @@ def _manager(home: Path, mode: str | None = None):
                       seeded_faults=int(os.environ.get("SEEDED_FAULTS", "4")))
 
 
-def _wait(m, run: str, timeout: float = 1800):
+def _wait(m, run: str, timeout: float = 4 * 3600):
+    """Until the run leaves "running". Not 30 minutes: room booking rerun 2026-12-12 spent 12 + 5 + 10 minutes in
+    three seeded-fault calls of one P5 pass, the driver gave up mid-call and the round was redone after --resume."""
     deadline = time.monotonic() + timeout
     while True:
         m.wait(run, timeout=2)
