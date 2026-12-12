@@ -695,3 +695,25 @@ def test_a_code_ticket_gets_a_test_of_its_request_that_stays_with_the_app(tmp_pa
     view = forward(m, run)
     assert view.gate["tickets"][0]["state"] == "closed"
     assert (root / "04-tests/regression/test_cr_001.py").is_file(), "it stays with the app"
+
+
+@pytest.mark.req("ENV-60", "ENV-62")
+def test_an_upstream_ticket_nothing_waits_for_is_closed_when_a_ticket_goes_through(tmp_path):
+    """Departure board 2026-12-12: CR-004 was opened when a repair needed a design change; the next round solved it
+    without one, and the design ticket stayed open, asking for work nobody needed."""
+    from env.orchestrator import tickets as tk
+    m, run, view, t = deployed(tmp_path)
+    root = Path(view.values["project_root"])
+    store = ArtefactStore(root)
+    up = tk.open_ticket(store, "design", "The repair in P5 needs changes the design does not allow yet", None,
+                        source="repair_agent")
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": "app/booking.py"},
+                   "feedback": "cancel() must log the reason"})
+    view = to_gate(m, run, "P7")
+    work = next(r["id"] for r in view.gate["tickets"] if r["id"] != up)
+    m.resume(run, {"action": "work_ticket", "item": work})
+    to_gate(m, run, "P4")
+    forward(m, run)
+    changes = ArtefactStore(root).load().changes
+    assert changes[work].state == "closed"
+    assert changes[up].state == "rejected" and "nothing waits for it" in changes[up].history[-1].note

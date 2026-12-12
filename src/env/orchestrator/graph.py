@@ -3365,7 +3365,19 @@ def build_p1_graph(deps: Deps, checkpointer):
                                   f"{t.blocked_by} is deployed: work this again", blocked_by=None)
                 log.log("orchestrator", "P7", f"{cid} is back in the queue: {t.blocked_by} is deployed",
                         kind="ticket_status")
-        if done:
+        if done:  # an upstream ticket nothing waits for any more: its cause was solved without it (ADR 0035)
+            waiting = {t.blocked_by for t in store.load().changes.values()
+                       if t.blocked_by and t.state in tickets.OPEN_STATES}
+            for cid, t in store.load().changes.items():
+                if t.kind == "design" and t.state == "open" and t.source in ("repair_agent", "code_agent") \
+                        and cid not in waiting:
+                    # departure board 2026-12-12: CR-004 was opened when a repair needed a design change; the next
+                    # round solved it without one, the ticket stayed open and asked for work nobody needed
+                    tickets.set_state(store, cid, "rejected", f"closed by the system: {', '.join(done)} deployed "
+                                      "and passing without this design change, so nothing waits for it")
+                    log.log("orchestrator", "P7", f"{cid} is no longer needed: {', '.join(done)} went through "
+                            "without it", kind="ticket_status")
+                    done.append(cid)
             _commit(state, store, "P7", done, "close " + ", ".join(done), ticket=", ".join(done))
         return {"deploy_commit": sha, "phase": "P7", "ticket": None, "ticket_stage": "", "shipped_bug": None,
                 "repair_rounds": 0, "repairs": [], "p7_notice": ""}
