@@ -49,3 +49,22 @@ def test_absence_is_checked_on_the_exact_message_in_the_playbook_and_its_referen
     ref = Path(str(files("env.agents").joinpath("prompts", "reference", "tests", "test_reference.py"))).read_text()
     for absent in re.findall(r'assert "([^"]+)" not in', ref):
         assert len(absent.split()) >= 3, f"{absent!r}: a fragment, not the exact message"
+
+
+@pytest.mark.req("ENV-40")
+def test_a_test_reads_the_code_through_its_module_not_a_relative_path(tmp_path):
+    """Tic-tac-toe rerun 2026-12-13 (CR-007, an import clean-up): the ticket's test opened `app/game.py` by a
+    relative path, the conftest runs every test in an empty folder, and no change of the app could make it pass.
+    The playbook names the way that works; this proves both halves with the generated conftest."""
+    assert 'inspect.getsource(app.game)' in playbook()
+    ref = Path(str(files("env.agents").joinpath("prompts", "reference")))
+    shutil.copytree(ref / "app", tmp_path / "03-code" / "app", ignore=shutil.ignore_patterns("__pycache__"))
+    (tmp_path / "04-tests").mkdir()
+    (tmp_path / "04-tests" / "conftest.py").write_text(CONFTEST, encoding="utf-8")
+    (tmp_path / "04-tests" / "test_source.py").write_text(
+        "import inspect\nfrom pathlib import Path\nimport app.main\n\n"
+        "def test_relative_path_is_not_there():\n    assert not Path('app/main.py').exists()\n\n"
+        "def test_module_source_is_readable():\n    assert 'FastAPI' in inspect.getsource(app.main)\n"
+        "    assert Path(app.main.__file__).is_file()\n", encoding="utf-8")
+    run = run_tests(tmp_path)
+    assert run.returncode == 0 and run.counts.get("passed") == 2, run.output[-3000:]

@@ -24,3 +24,6 @@ and its tests pass.
 11. To check that something is NOT shown, look for the exact message the criterion names ("Logged in as demo",
    "Cell 5 is already taken"), never a single word on the whole page: other requirements put their text on the
    same page (a score line "X wins: 0" contains "wins").
+12. Every test runs in a fresh EMPTY working folder, so `Path("app/game.py")` never exists. A test about the code
+   itself reads a module through the module: `import inspect, app.game` then `inspect.getsource(app.game)` or
+   `Path(app.game.__file__)`.
