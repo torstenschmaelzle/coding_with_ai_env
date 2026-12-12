@@ -13,6 +13,8 @@ from tests.fakes_design import ALL, FULL
 from tests.orchestrator.test_p1_flow import to_gate
 from tests.orchestrator.test_p2_flow import approve_design
 
+from tests.render.test_views import design  # noqa: E402,F401  (fixture)
+
 GOD_CLASS = {"kind": "unclear_responsibility", "view": "classes", "elements": ["CLS-003"], "requirements": [],
              "why": "BookingService books, lists and should also cancel, but cancel sits on Booking",
              "suggestion": "Give BookingService a cancel_booking operation that delegates to Booking.cancel"}
@@ -253,8 +255,37 @@ def test_inside_a_ticket_a_refinement_may_not_remove_a_class_no_finding_names():
     from types import SimpleNamespace as C
 
     from env.orchestrator.graph import unnamed_class_removals
-    changes = [C(op="remove", kind="class", id="CLS-011"), C(op="remove", kind="class", id="CLS-003"),
-               C(op="add", kind="class", id="CLS-030"), C(op="remove", kind="operation", id="OP-001")]
+    changes = [C(op="remove", kind="design_class", id="CLS-011"), C(op="remove", kind="design_class", id="CLS-003"),
+               C(op="add", kind="design_class", id="CLS-030"), C(op="remove", kind="operation", id="OP-001")]
     assert unnamed_class_removals(changes, [GOD_CLASS]) == ["CLS-011"], "CLS-003 is named by the finding"
     assert unnamed_class_removals(changes, [UNCOVERED]) == ["CLS-003", "CLS-011"]
     assert unnamed_class_removals([], [GOD_CLASS]) == []
+
+
+
+@pytest.mark.req("ENV-31")
+def test_a_class_removed_through_the_real_store_is_found(design, tmp_path):
+    """The kinds come from the store, not from the test: room booking rerun 2026-12-12 found the guard compared
+    against "class" while the store says "design_class" — it had never fired in a run."""
+    from env.artefacts.ops import ModelOp, ModelPatch
+    from env.artefacts.store import ArtefactStore
+    from env.orchestrator.graph import unnamed_class_removals
+    s = ArtefactStore(tmp_path / "p")
+    cid = next(iter(design.classes))
+    applied = s.apply(ModelPatch(agent="DesignAgent", phase="P2",
+                                 ops=[ModelOp(op="remove", kind="design_class", id=cid, reason="x")]), strict=False)
+    assert unnamed_class_removals(applied.changes, [UNCOVERED]) == [cid]
+
+
+@pytest.mark.req("ENV-31")
+def test_a_member_dropped_by_a_refinement_answer_is_found(design):
+    """Room booking rerun 2026-12-12 (CR-008, drift): the drift repair added Account.export_csv; the first
+    refinement answer set Account's operations to [] and the design lost the method again."""
+    from env.orchestrator.graph import unnamed_member_removals
+    cid, c = next((k, v) for k, v in design.classes.items() if v.operations)
+    after = design.model_copy(deep=True)
+    after.classes[cid].operations = after.classes[cid].operations[1:]
+    dropped = f"{c.name}.{c.operations[0].name}"
+    assert unnamed_member_removals(design, after, [UNCOVERED]) == [dropped]
+    assert unnamed_member_removals(design, after, [{**UNCOVERED, "elements": [cid]}]) == [], "named: may change"
+    assert unnamed_member_removals(design, design, [UNCOVERED]) == []

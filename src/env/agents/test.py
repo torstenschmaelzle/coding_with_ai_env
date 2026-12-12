@@ -17,6 +17,7 @@ import builtins
 import re
 import sys
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Literal
 
 from pydantic import BaseModel
@@ -189,7 +190,7 @@ class TestAgent:
     def __init__(self, llm: LLMClient):
         self.llm = llm
 
-    def _all(self, model, plan, iface, feedback, progress, pages="") -> list:
+    def _all(self, model, plan, iface, feedback, progress, pages="", existing="") -> list:
         """ONE call for every planned case of every requirement; split back per requirement so the checks below are
         the same as for per-requirement calls. Room booking 2026-12-06: 40 parallel calls wrote 137 tests that did
         not agree with each other on how to set the app up."""
@@ -204,7 +205,8 @@ class TestAgent:
         rules = "\n".join(f"- {bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
         res = self.llm.call(self.name, load_prompt("test.all"), {
             "cases": "\n".join(cases), "rules": rules, "api": api or "(none)", "interface": iface,
-            "feedback": feedback or "(none)", "playbook": playbook(), "pages": pages or "(none)"}, AllTestsDraft, phase=self.phase)
+            "feedback": feedback or "(none)", "playbook": playbook(), "pages": pages or "(none)",
+            "existing": existing or "(none)"}, AllTestsDraft, phase=self.phase)
         if progress:
             progress(f"{len(res.value.tests)} test(s) for {len(plan)} requirement(s) written in one call", res)
         out, first = [], True
@@ -224,11 +226,12 @@ class TestAgent:
         return out
 
     def generate(self, model: ProjectModel, plan: dict[str, list[PlannedCase]], feedback: str = "",
-                 progress=None, pages: str = "") -> TestBuild:
+                 progress=None, pages: str = "", existing: str = "") -> TestBuild:
         """Every planned case in ONE call (`_all`), then the checks every test passes before it is kept. `pages`:
-        the running app as a user sees it (spec D6)."""
+        the running app as a user sees it (spec D6). `existing`: tests of the project that stay (a change rewrites
+        only some modules) — the new ones set the app up the same way."""
         iface = interface(model)
-        results = self._all(model, plan, iface, feedback, progress, pages) if plan else []
+        results = self._all(model, plan, iface, feedback, progress, pages, existing) if plan else []
         ops: list[ModelOp] = []
         b = TestBuild(ModelPatch(agent=self.name, phase=self.phase, ops=[]))
         b.warnings += [f"{rid}: no test could be planned — no acceptance criterion, operation, scenario or use case "
@@ -452,6 +455,33 @@ def other_client(client):
     with TestClient(client.app) as c:
         yield c
 '''
+
+
+def existing_tests_text(tests_dir: Path, skip: set[str], limit: int = 6000) -> str:
+    """How the tests that stay set up the app: each kept module's imports and its first test, until `limit`.
+    Departure board rerun 2026-12-12 (CR-005): seven rewritten modules imported a `fake_client` from app.main that
+    never existed, while the kept modules reached the app another way; three repair rounds could not reconcile them."""
+    parts, used = [], 0
+    for p in sorted(Path(tests_dir).glob("test_*.py")):
+        if p.name in skip:
+            continue
+        src = p.read_text(encoding="utf-8", errors="replace")
+        try:
+            tree = ast.parse(src)
+        except SyntaxError:
+            continue
+        lines = src.splitlines()
+        imports = [ast.get_source_segment(src, n) for n in tree.body if isinstance(n, (ast.Import, ast.ImportFrom))]
+        first = next((n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")), None)
+        if first is None:
+            continue
+        start = min([first.lineno, *[d.lineno for d in first.decorator_list]])
+        text = f"# {p.name}\n" + "\n".join(i for i in imports if i) + "\n\n" + "\n".join(lines[start - 1:first.end_lineno])
+        if used + len(text) > limit:
+            break
+        parts.append(text)
+        used += len(text)
+    return "\n\n".join(parts)
 
 
 def requirement_module(rid: str) -> str:

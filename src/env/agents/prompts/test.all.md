@@ -1,5 +1,5 @@
 ---
-version: 4
+version: 5
 ---
 ## system
 You are the TestAgent of a software engineering environment. Write ALL pytest tests of the application in ONE
@@ -22,6 +22,8 @@ Each case names its requirement, its index and its technique:
 
 Rules:
 - Follow the playbook in the user message (time through `app.clock`, the fixtures, boundaries, seeded data).
+- Tests that already exist in this project and stay are shown below: set the app up, replace an external service
+  and reach the app's parts exactly the way they do — same imports, same names. Never invent another way.
 - Use the real application classes, wired as their constructors allow; storage goes to the current directory (a
   fresh temporary folder per test).
 - Assert only what the oracle states: no private attributes, internal defaults, exact wording or ordering nobody
@@ -58,6 +60,9 @@ HTTP API of the web application (or "(none)"):
 
 Interface of the application (signatures only):
 {interface}
+
+Tests of this project that stay — copy how they set the app up (or "(none)"):
+{existing}
 
 Developer feedback on previous tests (or "(none)"):
 {feedback}

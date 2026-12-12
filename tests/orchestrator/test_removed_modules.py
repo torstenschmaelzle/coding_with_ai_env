@@ -27,3 +27,48 @@ def test_a_module_that_also_holds_a_helper_is_kept(design):
     assert not _traces_only_removed_elements(gone + "\ndef slot_of(t):\n    return t\n", design)
     assert not _traces_only_removed_elements(gone + "\nMAX_HOURS = 2\n", design)
     assert not _traces_only_removed_elements(gone + "\nclass Helper:\n    pass\n", design)
+
+
+GENERATED = '''"""GameRepository: Keeps the one game and the one score in server memory."""
+
+from __future__ import annotations
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.game import Game
+    from app.score import Score
+
+
+class GameRepository:  # trace: CLS-999
+    """Keeps the one game and the one score in server memory."""
+
+    def __init__(self, game: Game | None = None) -> None:
+        self.game = game  # trace: ATT-006
+'''
+
+
+@pytest.mark.req("ENV-31")
+def test_a_generated_module_with_its_type_checking_imports_is_removed(design):
+    """Tic-tac-toe rerun 2026-12-12 (CR-006, rename GameRepository → GameStore): every generated module has an
+    `if TYPE_CHECKING:` import block; it counted as "other code", the old module stayed and P4 showed 7 stale traces
+    that no developer action could clear."""
+    assert _traces_only_removed_elements(GENERATED, design)
+
+
+@pytest.mark.req("ENV-31")
+def test_a_type_checking_block_with_more_than_imports_is_kept(design):
+    odd = GENERATED.replace("    from app.score import Score\n", "    from app.score import Score\n    LIMIT = 3\n")
+    assert not _traces_only_removed_elements(odd, design)
+
+
+@pytest.mark.req("ENV-31")
+def test_the_files_that_import_a_removed_module_are_found(tmp_path):
+    """The importers of a removed module are changed in the same pass, or they keep importing a file that is gone."""
+    from env.orchestrator.graph import importers_of
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "game_service.py").write_text(
+        "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from app.game_repository import GameRepository\n")
+    (tmp_path / "app" / "main.py").write_text("import app.game_repository as repo\n")
+    (tmp_path / "app" / "game.py").write_text("from app.game_store import GameStore\n")
+    assert importers_of(tmp_path, ["app/game_repository.py"]) == ["app/game_service.py", "app/main.py"]

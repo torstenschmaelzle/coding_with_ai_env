@@ -37,8 +37,8 @@ from env.agents.requirements import (Clarification, RequirementsAgent, assess_ch
                                      current_draft, form_to_revision, requirement_patch, requirement_text)
 from env.agents.change import ChangeAnalyst
 from env.agents.repair import RepairAgent, agent_may_write, environment_fault_accepted, failures_text
-from env.agents.test import (ALLOWED_IMPORT, TestAgent, import_line, regression_file, requirement_module, strength_function,
-                             write_test_files, _slug)
+from env.agents.test import (ALLOWED_IMPORT, TestAgent, existing_tests_text, import_line, regression_file,
+                             requirement_module, strength_function, write_test_files, _slug)
 from env.artefacts.ops import ModelOp, ModelPatch, PatchError
 from env.artefacts.store import ArtefactStore
 from env.llm import usage
@@ -85,11 +85,53 @@ def requirement_changed(reason: str) -> bool:
     return bool(re.match(r"(suspect: )?((REQ|AC)-\d+ changed|uses \w+, which changed)", reason))
 
 
+def kept_test_paths(project_root, test_suspect: dict) -> list[str]:
+    """The test files a change does not rewrite (paths relative to the project): their requirements did not change,
+    so they still pass after the code is brought in line with a changed design. Departure board rerun 2026-12-12
+    (CR-005): the update rewrote main.py's route wiring that 14 such tests relied on; P4 showed nothing, and P5's
+    three repair rounds could not untangle it from the rewritten tests."""
+    tests = Path(project_root) / TEST_DIR
+    if not tests.exists():
+        return []
+    out = []
+    for p in sorted(tests.rglob("test_*.py")):
+        rel = p.relative_to(tests).as_posix()
+        if "__pycache__" in p.parts or requirement_changed(test_suspect.get(rel, "")):
+            continue
+        out.append(f"{TEST_DIR}/{rel}")
+    return out
+
+
+def broken_tests_text(run, limit: int = 12) -> str:
+    """The failing tests of a run, each with the end of its message, for one follow-up call."""
+    bad = [c for c in run.cases if c.outcome in ("failed", "error")]
+    return "\n".join(f"- {c.name}: {(c.message or '').strip()[-400:]}" for c in bad[:limit])
+
+
 def unnamed_class_removals(changes: list, findings: list[dict]) -> list[str]:
     """Classes a refinement update removed (a rename is a removal plus an addition) that none of the applied findings
     names: inside a ticket such an update is undone (departure board 2026-12-12)."""
     named = {e for f in findings for e in f.get("elements") or []}
-    return sorted({c.id for c in changes if c.op == "remove" and c.kind == "class"} - named)
+    # the store's kind is "design_class": with "class" this guard never fired in a run (room booking rerun
+    # 2026-12-12 — its test had built the changes by hand with the wrong kind)
+    return sorted({c.id for c in changes if c.op == "remove" and c.kind in ("design_class", "enum")} - named)
+
+
+def unnamed_member_removals(before, after, findings: list[dict]) -> list[str]:
+    """Operations and attributes of classes that stay, which a refinement update removed although no applied
+    finding names the class or the member. Room booking rerun 2026-12-12 (CR-008, drift): the drift repair added
+    Account.export_csv from the code; the first refinement answer set Account's operations to [] again, the design
+    lost the method and P4 stopped on the drift the ticket had just repaired."""
+    named = {e for f in findings for e in f.get("elements") or []}
+    gone = []
+    for cid, c in before.classes.items():
+        if cid in named or cid not in after.classes:
+            continue
+        now = after.classes[cid]
+        for kind in ("operations", "attributes"):
+            have = {x.name for x in getattr(now, kind)}
+            gone += [f"{c.name}.{x.name}" for x in getattr(c, kind) if x.name not in have and x.id not in named]
+    return sorted(gone)
 
 
 def regressions_to_drop(model: "ProjectModel", keep: int) -> list[tuple[str, str]]:
@@ -567,8 +609,36 @@ def _traces_only_removed_elements(source: str, model) -> bool:
         return False
     classes = sum(isinstance(n, ast.ClassDef) for n in body)
     other = [n for n in body if not isinstance(n, (ast.ClassDef, ast.Import, ast.ImportFrom))
-             and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
+             and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant)) and not _type_checking_imports(n)]
     return classes == len(ids) and not other
+
+
+def _type_checking_imports(node) -> bool:
+    """`if TYPE_CHECKING:` holding only imports — every generated module has one. Tic-tac-toe rerun 2026-12-12
+    (CR-006, a rename): it counted as other code, so no generated module was ever removed."""
+    return (isinstance(node, ast.If) and not node.orelse
+            and getattr(node.test, "id", getattr(node.test, "attr", None)) == "TYPE_CHECKING"
+            and all(isinstance(n, (ast.Import, ast.ImportFrom, ast.Pass)) for n in node.body))
+
+
+def importers_of(code_root: Path, removed: list[str]) -> list[str]:
+    """Files under `code_root` that import one of the removed modules (paths relative to `code_root`, like
+    `app/x.py`); they are changed in the same pass, or they keep importing a file that is gone."""
+    names = {r.removesuffix(".py").replace("/", ".") for r in removed}
+    out = []
+    for p in sorted(Path(code_root).rglob("*.py")):
+        rel = p.relative_to(code_root).as_posix()
+        if rel in removed or "__pycache__" in p.parts:
+            continue
+        try:
+            tree = ast.parse(p.read_text(encoding="utf-8", errors="replace"))
+        except SyntaxError:
+            continue
+        mods = {a.name for n in ast.walk(tree) if isinstance(n, ast.Import) for a in n.names} | \
+               {n.module for n in ast.walk(tree) if isinstance(n, ast.ImportFrom) and n.module}
+        if mods & names:
+            out.append(rel)
+    return out
 
 
 def drift_rows(project_root, adapter) -> list[dict]:
@@ -857,7 +927,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         return None
 
     def _propagate(state: EnvState, store: ArtefactStore, changed: set[str], cause: str,
-                   exclude: set[str] = frozenset()) -> dict:
+                   exclude: set[str] = frozenset(), drift_sync: bool = True) -> dict:
         """Mark what depends on `changed` as suspect, with the reason: approved model elements get the status
         `suspect`, code files and test modules a note in the state. One step only (see consistency.impact)."""
         root, model = Path(state["project_root"]), store.load()
@@ -880,7 +950,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             if key:
                 notes[key] = f"suspect: {imp.elements[eid]} ({cause})"
         cid = state.get("ticket")
-        if cid and cid in model.changes and model.changes[cid].source == "drift":
+        sync = drift_sync and bool(cid and cid in model.changes and model.changes[cid].source == "drift")
+        if sync:
             # the design follows code that already runs: nothing in the code or the tests is to be redone (tic-tac-toe
             # 2026-12-12: one hand-added method updated 12 code files and rewrote the tests of 13 requirements);
             # P5 runs every test as it is and the drift check confirms design and code agree
@@ -895,7 +966,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         # a test module that uses a changed class by name must be re-derived too — tests trace to requirements,
         # not to classes, so the graph alone does not reach them (ADR 0017: split GameService → TurnLoop)
         names = {c.name for eid, c in model.classes.items() if eid in changed}  # changed, not merely suspect
-        if cid and cid in model.changes and model.changes[cid].source == "drift":
+        if sync:  # a refinement inside a drift ticket changes the design further: the code must follow THAT
             names = set()
         tests_root = root / TEST_DIR
         for rel in [r for r in project_files(tests_root) if r.endswith(".py") and r != "conftest.py"] if names else []:
@@ -1229,6 +1300,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         if not changed:
             log.log("orchestrator", phase, f"{cid}: the change left every file as it was", level="warning")
             return None
+        # every test that passed before still passes (room booking rerun 2026-12-12, CR-007: "create the schema
+        # once" broke 87 tests, found only by P5's repair two rounds later)
+        changed = sorted(set(changed) | set(_keep_kept_tests(state, model, {}, skip=cid.lower().replace("-", "_"))))
         tickets.set_state(store, cid, "fixing", f"{', '.join(changed)} changed with the ticket as the request",
                           **({"regression_test": tid} if tid else {}))
         notes = dict(state.get("review_notes") or {})
@@ -1641,13 +1715,17 @@ def build_p1_graph(deps: Deps, checkpointer):
         scaffold = adapter.scaffold(model)
         suspect, notes = dict(state.get("code_suspect") or {}), dict(state.get("review_notes") or {})
         approvals, summary = dict(state.get("code_approvals") or {}), dict(state.get("code_summary") or {})
+        removed: list[str] = []
         for rel in project_files(root):  # modules of design elements that no longer exist
             if rel.endswith(".py") and rel not in scaffold and _traces_only_removed_elements(
                     (root / rel).read_text(encoding="utf-8", errors="replace"), model):
                 (root / rel).unlink()
                 approvals.pop(rel, None)
                 suspect.pop(rel, None)
+                removed.append(rel)
                 log.log("orchestrator", "P4", f"Removed {rel}: its design element is gone")
+        for rel in importers_of(root, removed):  # still import the removed file: changed in this pass
+            suspect.setdefault(rel, f"suspect: imports {', '.join(removed)}, which is gone")
         new = {rel: scaffold[rel] for rel in scaffold if not (root / rel).exists()}
         todo = sorted(set(suspect) | set(new))
         changed: list[str] = []
@@ -1660,6 +1738,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             summary["tokens"] = summary.get("tokens", 0) + out.tokens
             if out.entry and out.entry.run:
                 summary["entry"] = _entry(out.entry)
+            changed = sorted(set(changed) | set(_keep_kept_tests(state, model, summary)))
         for rel in sorted(set(changed) | set(todo)):
             notes[rel] = f"regenerated: {suspect.get(rel, 'new in the design').removeprefix('suspect: ')}"[:200]
             tickets.add_marks(store, state.get("ticket"), {f"{CODE_DIR}/{rel}": "changed" if rel in approvals else "new"})
@@ -1668,6 +1747,35 @@ def build_p1_graph(deps: Deps, checkpointer):
         log.log("orchestrator", "P4", f"Updated {len(changed)} file(s) after the change; the others keep their approval")
         return {"phase": "P4", "code_summary": _code_checks(state, summary), "code_approvals": approvals,
                 "code_suspect": suspect, "review_notes": notes}
+
+    def _keep_kept_tests(state: EnvState, model, summary: dict, skip: str = "") -> list[str]:
+        """After the code is brought in line with a changed design: the tests of unchanged requirements still pass,
+        or ONE follow-up change call gets their failures (what they rely on was changed on the way). Returns the
+        files the follow-up changed; what still fails goes on to P5 and its repair."""
+        log = deps.events(state["run_id"])
+        if not state.get("test_summary"):
+            return []
+        paths = [p for p in kept_test_paths(state["project_root"], state.get("test_suspect") or {})
+                 if not (skip and skip in p)]  # a ticket's own request test fails before the change, by design
+        if not paths:
+            return []
+        run = run_tests(state["project_root"], paths=paths)
+        broken = broken_tests_text(run)
+        if not broken:
+            return []
+        n = sum(1 for c in run.cases if c.outcome in ("failed", "error"))
+        log.log("orchestrator", "P4", f"{n} test(s) of requirements this change does not touch fail after the "
+                "update — one follow-up call", level="warning")
+        more, out = _change_code(state, model, "Your update broke tests of requirements this change does not "
+                                 "touch; they passed before it. Keep what they rely on (module-level names, how the "
+                                 "app and its parts are created and wired, the routes) and change only what the "
+                                 "design change needs. The failing tests:\n" + broken, "P4")
+        summary["tokens"] = summary.get("tokens", 0) + out.tokens
+        still = sum(1 for c in run_tests(state["project_root"], paths=paths).cases if c.outcome in ("failed", "error"))
+        log.log("orchestrator", "P4", f"After the follow-up: {still} of them still fail" if still else
+                "After the follow-up the tests of the untouched requirements pass again",
+                level="warning" if still else "info")
+        return more
 
     def _code_checks(state: EnvState, summary: dict) -> dict:
         """Import check, drift and stubs of the code as it is now; drift per file for the review items."""
@@ -2022,7 +2130,9 @@ def build_p1_graph(deps: Deps, checkpointer):
         rids = [rid] if isinstance(rid, str) else list(rid)
         plan = {k: v for k, v in project_test_plan(model, state["project_root"]).items() if k in rids}
         pages = _pages(state)
-        build = _with_retry(state, deps, f"tests {rid}", lambda: deps.tests.generate(model, plan, feedback, pages=pages),
+        existing = existing_tests_text(Path(state["project_root"]) / TEST_DIR, {requirement_module(r) for r in rids})
+        build = _with_retry(state, deps, f"tests {rid}", lambda: deps.tests.generate(model, plan, feedback, pages=pages,
+                                                                                     existing=existing),
                             agent=deps.tests.name, phase="P5")
         old = [tid for tid, t in model.tests.items() if set(rids) & set(t.verifies)
                and getattr(t, "level", "") != "regression"]  # a bug's regression test stays
@@ -2994,7 +3104,10 @@ def build_p1_graph(deps: Deps, checkpointer):
         # the assessment has just looked at every view: within the design nothing more is suspect; the closure
         # still reaches the code files and test modules
         design_ids = {x for i in p2_items(store.load(), generated) for x in i["ids"]}
-        prop = _propagate({**state, "ticket": cid, "review_notes": notes}, store, changed_ids, f"{cid}", design_ids)
+        # drift_sync: only the drift repair itself leaves code and tests alone; room booking rerun 2026-12-12
+        # (CR-008): refinement changed two signatures inside the drift ticket, P4 updated 0 files and stopped on drift
+        prop = _propagate({**state, "ticket": cid, "review_notes": notes}, store, changed_ids, f"{cid}", design_ids,
+                          drift_sync=label == cid)
         total = len(set(owners_of(store.load()).values()))
         views = {v for v, _ in revised} | ({view} if view else set()) | {  # the views the one call changed
             i["view"] for i in p2_items(store.load(), generated) if set(i["ids"]) & set(marks)}
@@ -3141,9 +3254,10 @@ def build_p1_graph(deps: Deps, checkpointer):
             request += ("\nThis refinement is part of ticket " + cid + ": keep every existing class with its name; "
                         "change or add only what these findings ask for, and remove or rename a class only if a "
                         "finding names it.")
+        before = store.load()
         done = _revise_design(st, store, request, f"{cid} (P3 {keys})")
         changes = list(done.changes) if done else []
-        gone = unnamed_class_removals(changes, picked)
+        gone = unnamed_class_removals(changes, picked) + unnamed_member_removals(before, store.load(), picked)
         if not own and gone:
             # departure board 2026-12-12: three rounds in a line-filter ticket removed four classes and renamed the
             # clock; the code update could not follow and P4 stopped. Undone, then once more with the list.
@@ -3151,11 +3265,11 @@ def build_p1_graph(deps: Deps, checkpointer):
             log.log("orchestrator", "P3", f"{cid}: the update removed or renamed {', '.join(gone)}, which no finding "
                     "names — undone, asked once more to keep them", level="warning")
             done = _revise_design(st, store, request + "\nYour previous answer removed or renamed " + ", ".join(gone)
-                                  + ": keep these classes exactly as they are.", f"{cid} (P3 {keys}, again)")
+                                  + ": keep these classes and members exactly as they are.", f"{cid} (P3 {keys}, again)")
             changes = list(done.changes) if done else []
-            if unnamed_class_removals(changes, picked):
+            if unnamed_class_removals(changes, picked) or unnamed_member_removals(before, store.load(), picked):
                 store.reset(("model",))
-                log.log("orchestrator", "P3", f"{cid}: the update still removed classes no finding names — left out",
+                log.log("orchestrator", "P3", f"{cid}: the update still removed what no finding names — left out",
                         level="warning")
                 changes = []
             tickets.set_state(store, cid, "fixing", f"P3 round {state.get('p3_round') or 1}: findings {keys}")
