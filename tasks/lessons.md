@@ -1,5 +1,16 @@
 # Lessons
 
+## One rule for every loop, and no "locked" without a way out (2026-12-12)
+
+**Pattern:** in the showcase runs the loops had 1, 2, 3 or 4 rounds and several ended on "no progress" or "made it
+worse", so the agent that could fix a problem never got its next try. Locked artefacts (a code ticket's request
+test) had no way to be corrected even when they were wrong, and a summary carried from the build skipped a loop in
+every ticket.
+
+**Rule:** every loop runs the same number of rounds, sees its earlier tries, and ends early only on success. Anything
+the system locks needs a path for "this locked thing is wrong" that goes back to the agent that made it. When state
+is carried from one pass to the next, check which "already done" flags it carries along.
+
 ## When an agent fails, ask why it could not succeed (2026-12-11)
 
 **Pattern:** in the tic-tac-toe run every stop looked like a new bug, and fixing each one alone only moved the
