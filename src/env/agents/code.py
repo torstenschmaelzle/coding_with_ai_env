@@ -479,12 +479,36 @@ def merge_class_file(adapter: PythonAdapter, model: ProjectModel, cid: str, base
         cls_node = next(n for n in ast.parse("\n".join(lines)).body if isinstance(n, ast.ClassDef) and n.name == cls)
         at = (cls_node.decorator_list[0].lineno if cls_node.decorator_list else cls_node.lineno) - 1
         lines = lines[:at] + [*(x for h in fresh for x in (*h.splitlines(), "", "")), *lines[at:]]
-    merged = "\n".join(lines) + "\n"
+    merged = _without_stale_imports("\n".join(lines) + "\n", imports)
     try:
         ast.parse(merged)
     except SyntaxError as e:  # never return broken code
         return out, problems + [f"imports or helpers did not fit ({e.msg})"]
     return merged, problems + _lost(tree, klass, merged, problems)
+
+
+def _without_stale_imports(source: str, written: list[str]) -> str:
+    """Drop a module-level `from app.… import X` the agent did not write and nothing in the file uses any more.
+
+    In a change the merge starts from the current file, so its imports stayed even when the agent's answer left one
+    out. Room booking 2026-12-12 (CR-006, StudyRoomService split in two): the agent's controller imported only the
+    two new services, the merged file kept `from app.study_room_service import StudyRoomService`, the class no
+    longer existed and the app could not import, however often the agent was asked."""
+    lines = source.splitlines()
+    tree = ast.parse(source)
+    keep = set(written)
+    drop: set[int] = set()
+    for n in tree.body:  # module level only: an import under `if TYPE_CHECKING:` never runs
+        if not (isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] == "app"):
+            continue
+        seg = (ast.get_source_segment(source, n) or "").strip()
+        if seg in keep:
+            continue
+        rest = "\n".join(line for k, line in enumerate(lines) if not (n.lineno - 1 <= k < n.end_lineno)
+                         and not line.lstrip().startswith(("import ", "from ")))
+        if not any(re.search(rf"\b{re.escape(a.asname or a.name)}\b", rest) for a in n.names):
+            drop.update(range(n.lineno - 1, n.end_lineno))
+    return "\n".join(line for k, line in enumerate(lines) if k not in drop) + "\n" if drop else source
 
 
 def _defined(nodes) -> set[str]:

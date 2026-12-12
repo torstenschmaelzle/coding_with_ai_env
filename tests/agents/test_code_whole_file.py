@@ -280,3 +280,19 @@ def test_a_new_module_inside_app_is_written_and_said(design, tmp_path):
     out = generate(design, tmp_path, FilesWithDb([SERVICE_FILE]))
     assert "def connect()" in out.files.get("app/db.py", "")
     assert any("app/db.py" in w and "not in the design" in w for w in out.warnings), out.warnings
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_an_import_the_agent_left_out_of_a_change_does_not_come_back(design):
+    """Room booking 2026-12-12 (CR-006): the agent's answer no longer imported the removed StudyRoomService, but the
+    merge started from the current file and kept its import, so the app could not import however often the agent
+    was asked. An `app.` import the answer leaves out and nothing uses goes; one that is still used stays."""
+    from env.agents.code import merge_class_file
+    agent = CodeAgent(None)
+    cid = next(k for k, c in design.classes.items() if c.name == "BookingService")
+    answer = PythonAdapter().scaffold(design)[PythonAdapter().module_of(design, cid)]
+    current = answer.replace("class BookingService:", "from app.gone import OldService\n"
+                             "from app.kept import Helper\n\n_H = Helper\n\n\nclass BookingService:", 1)
+    out, problems = merge_class_file(agent.adapter, design, cid, current, answer, False, agent._constructor)
+    assert "from app.gone import OldService" not in out
+    assert "from app.kept import Helper" in out  # still used by _H
