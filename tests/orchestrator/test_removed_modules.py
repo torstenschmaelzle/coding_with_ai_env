@@ -72,3 +72,26 @@ def test_the_files_that_import_a_removed_module_are_found(tmp_path):
     (tmp_path / "app" / "main.py").write_text("import app.game_repository as repo\n")
     (tmp_path / "app" / "game.py").write_text("from app.game_store import GameStore\n")
     assert importers_of(tmp_path, ["app/game_repository.py"]) == ["app/game_service.py", "app/main.py"]
+
+
+@pytest.mark.req("ENV-31", "ENV-60")
+def test_a_test_that_imports_what_the_code_no_longer_has_is_found(tmp_path):
+    """Room booking rerun 2026-12-12 (CR-005): a refinement split StudyRoomService; the bug's regression test still
+    imported it and the repair put the class back. Such an import is found so the test is written again."""
+    from env.orchestrator.graph import stale_imports
+    app = tmp_path / "code" / "app"
+    app.mkdir(parents=True)
+    (app / "__init__.py").write_text("")
+    (app / "booking_service.py").write_text(
+        "from typing import TYPE_CHECKING\nif TYPE_CHECKING:\n    from app.room import Room\n"
+        "MAX = 2\n\n\nclass BookingService:\n    pass\n\n\ndef helper():\n    pass\n")
+    test = tmp_path / "test_cr_004.py"
+    test.write_text("from app.study_room_service import StudyRoomService\n"
+                    "from app.booking_service import BookingService, MAX, helper, Room, Gone\n"
+                    "from app import booking_service\nimport pytest\n\n\ndef test_x():\n    pass\n")
+    assert stale_imports(test, tmp_path / "code") == ["app.study_room_service.StudyRoomService",
+                                                      "app.booking_service.Gone"]
+    test.write_text("from app.booking_service import BookingService\n")
+    assert stale_imports(test, tmp_path / "code") == []
+    test.write_text("this is not python (\n")
+    assert stale_imports(test, tmp_path / "code") == []

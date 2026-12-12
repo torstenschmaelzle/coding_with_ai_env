@@ -621,6 +621,49 @@ def _type_checking_imports(node) -> bool:
             and all(isinstance(n, (ast.Import, ast.ImportFrom, ast.Pass)) for n in node.body))
 
 
+def stale_imports(test_file: Path, code_root: Path) -> list[str]:
+    """The `from app… import name` lines of a test that the code no longer has: the module is gone, or it no longer
+    defines the name. Room booking rerun 2026-12-12 (CR-005): a refinement split StudyRoomService, the bug's
+    regression test still imported it, and the repair put a StudyRoomService back that the design does not have."""
+    try:
+        tree = ast.parse(test_file.read_text(encoding="utf-8"))
+    except (OSError, SyntaxError):
+        return []
+    out = []
+    for node in ast.walk(tree):
+        if not (isinstance(node, ast.ImportFrom) and node.module and node.module.split(".")[0] == "app"):
+            continue
+        path = code_root / Path(*node.module.split("."))
+        src = path.with_suffix(".py") if path.with_suffix(".py").is_file() else path / "__init__.py"
+        if not src.is_file():
+            out += [f"{node.module}.{a.name}" for a in node.names]
+            continue
+        try:
+            names = _defined_names(ast.parse(src.read_text(encoding="utf-8")))
+        except SyntaxError:
+            continue
+        out += [f"{node.module}.{a.name}" for a in node.names if a.name != "*" and a.name not in names
+                and not (path / f"{a.name}.py").is_file()]
+    return out
+
+
+def _defined_names(tree: ast.Module) -> set[str]:
+    names: set[str] = set()
+    for n in tree.body:
+        if isinstance(n, (ast.ClassDef, ast.FunctionDef, ast.AsyncFunctionDef)):
+            names.add(n.name)
+        elif isinstance(n, (ast.Assign, ast.AnnAssign)):
+            for t in (n.targets if isinstance(n, ast.Assign) else [n.target]):
+                names |= {x.id for x in ast.walk(t) if isinstance(x, ast.Name)}
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            names |= {(a.asname or a.name).split(".")[0] for a in n.names}
+        elif isinstance(n, ast.If):  # `if TYPE_CHECKING:` imports, try/except imports
+            names |= _defined_names(ast.Module(body=n.body + n.orelse, type_ignores=[]))
+        elif isinstance(n, ast.Try):
+            names |= _defined_names(ast.Module(body=n.body + [x for h in n.handlers for x in h.body], type_ignores=[]))
+    return names
+
+
 def importers_of(code_root: Path, removed: list[str]) -> list[str]:
     """Files under `code_root` that import one of the removed modules (paths relative to `code_root`, like
     `app/x.py`); they are changed in the same pass, or they keep importing a file that is gone."""
@@ -2100,27 +2143,51 @@ def build_p1_graph(deps: Deps, checkpointer):
                 cid = next((c for c, t in model.changes.items() if t.regression_test == tid), None)
                 if cid is None or tid in corrected:
                     continue
-                t, path = model.changes[cid], _regression_path(root, cid)
-                if not path.is_file():
-                    continue
-                src = path.read_text(encoding="utf-8")
-                report = (f"{t.text}\n\nAn earlier test of this ticket was wrong: {g.get('explanation', '')}\n"
-                          "Write it again so it checks exactly what the ticket asks for, through the app's real "
-                          f"public interface (its pages and routes below).\nThe wrong test was:\n{src[-3000:]}")
-                try:
-                    reg = _with_retry(state, deps, f"correct {tid}", lambda: deps.tests.regression(
-                        model, cid, report, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
-                        pages=_pages(state, _routes_in(t.text))), agent=deps.tests.name, phase="P5")
-                except StepFailed:
-                    continue
-                new = replace_test_body(add_imports(src, reg.imports), tid, reg.body) if reg.body.strip() else None
-                if new is None:
-                    continue
-                path.write_text(new, encoding="utf-8")
-                corrected.append(tid)  # once per test that was written again; a failed call is tried next round
-                log.log(deps.tests.name, "P5", f"{cid}: {tid} was wrong ({g.get('explanation', '')[:200]}) — "
-                        "written once more by the TestAgent", kind="repair_round")
-                done = True
+                if _rewrite_ticket_test(state, root, model, cid, tid, f"An earlier test of this ticket was wrong: "
+                                        f"{g.get('explanation', '')}"):
+                    corrected.append(tid)  # once per test that was written again; a failed call is tried next round
+                    log.log(deps.tests.name, "P5", f"{cid}: {tid} was wrong ({g.get('explanation', '')[:200]}) — "
+                            "written once more by the TestAgent", kind="repair_round")
+                    done = True
+        return done
+
+    def _rewrite_ticket_test(state: EnvState, root: Path, model, cid: str, tid: str, why: str) -> bool:
+        """The TestAgent writes a ticket's locked test once more from the ticket and `why`, with the app's current
+        routes and pages in view; its trace and file stay."""
+        t, path = model.changes[cid], _regression_path(root, cid)
+        if not path.is_file():
+            return False
+        src = path.read_text(encoding="utf-8")
+        report = (f"{t.text}\n\n{why}\nWrite it again so it checks exactly what the ticket asks for, through the "
+                  f"app's real public interface (its pages and routes below).\nThe earlier test was:\n{src[-3000:]}")
+        try:
+            reg = _with_retry(state, deps, f"correct {tid}", lambda: deps.tests.regression(
+                model, cid, report, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
+                pages=_pages(state, _routes_in(t.text))), agent=deps.tests.name, phase="P5")
+        except StepFailed:
+            return False
+        new = replace_test_body(add_imports(src, reg.imports), tid, reg.body) if reg.body.strip() else None
+        if new is None:
+            return False
+        path.write_text(new, encoding="utf-8")
+        return True
+
+    def _follow_the_design(state: EnvState, store: ArtefactStore, log) -> list[str]:
+        """A ticket's locked test that imports what the changed code no longer has is written again before any
+        repair sees it: the test follows the design, never the code the design changed (room booking rerun
+        2026-12-12, CR-005: the repair re-created a StudyRoomService the refinement had split)."""
+        root, model, done = Path(state["project_root"]), store.load(), []
+        for cid, t in sorted(model.changes.items()):
+            tid, path = t.regression_test, _regression_path(root, cid)
+            if not tid or tid not in model.tests or not path.is_file():
+                continue
+            gone = stale_imports(path, root / CODE_DIR)
+            if gone and _rewrite_ticket_test(state, root, model, cid, tid,
+                                             f"The design changed: the code no longer has {', '.join(gone)}, "
+                                             "which the earlier test imported."):
+                log.log(deps.tests.name, "P5", f"{cid}: {tid} imported {', '.join(gone)}, which the changed design "
+                        "no longer has — written again against the current code", kind="item_changed")
+                done.append(tid)
         return done
 
     def _rewrite_tests(state: EnvState, store: ArtefactStore, rid: "str | list[str]", feedback: str = ""):
@@ -2187,6 +2254,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             notes[rel], _ = f"rewritten: {why}", suspect.pop(rel, None)
             tickets.add_marks(store, state.get("ticket"), {f"{TEST_DIR}/{rel}": "changed"})
             approvals.pop(rel, None)
+        for tid in _follow_the_design(state, store, log):
+            notes[f"{REGRESSION_DIR}/{tid}"] = "rewritten: it imported what the changed design no longer has"
         return {"phase": "P5", "test_summary": _run_tests(state, summary), "test_approvals": approvals,
                 "test_suspect": suspect, "review_notes": notes}
 
