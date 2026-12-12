@@ -1916,6 +1916,11 @@ def build_p1_graph(deps: Deps, checkpointer):
             summary = _run_tests(state, summary)
             left = summary.get("failures") or []
         close_round(root)
+        corrected = list(rep.get("corrected") or [])
+        if _correct_wrong_ticket_tests(state, root, entry, corrected, log):
+            summary["repair"]["corrected"] = corrected
+            summary = _run_tests(state, summary)
+            left = summary.get("failures") or []
         stop = entry.get("waits") or repair_stop(left, entries, TEST_REPAIR_ROUNDS)
         summary["repair"]["stopped"] = stop
         if not left:
@@ -1927,6 +1932,44 @@ def build_p1_graph(deps: Deps, checkpointer):
         if not (left and not stop):
             summary = _kill_survivors(state, summary)
         return {**updates, "test_summary": summary, "test_next": "tests_repair" if left and not stop else "test_gate"}
+
+    def _correct_wrong_ticket_tests(state: EnvState, root: Path, entry: dict, corrected: list[str], log) -> bool:
+        """The RepairAgent says a ticket's locked test (a bug's regression test, a code ticket's request test) is
+        itself wrong: the TestAgent writes it once more from the ticket and that reason, now with the changed app's
+        routes and pages in view; then the repair loop goes on. Once per test. Departure board CR-006 and
+        tic-tac-toe CR-009 (2026-12-12): the request test fetched live data, or looked for the word "blue" in the
+        visible text of a colour change; the RepairAgent could only change the code, so no right fix could pass."""
+        store, done = ArtefactStore(state["project_root"]), False
+        for g in entry.get("groups") or []:
+            if g.get("classification") != "WRONG_REGRESSION_TEST" or deps.tests is None:
+                continue
+            model = store.load()
+            for tid in g.get("tests") or []:
+                cid = next((c for c, t in model.changes.items() if t.regression_test == tid), None)
+                if cid is None or tid in corrected:
+                    continue
+                corrected.append(tid)
+                t, path = model.changes[cid], _regression_path(root, cid)
+                if not path.is_file():
+                    continue
+                src = path.read_text(encoding="utf-8")
+                report = (f"{t.text}\n\nAn earlier test of this ticket was wrong: {g.get('explanation', '')}\n"
+                          "Write it again so it checks exactly what the ticket asks for, through the app's real "
+                          f"public interface (its pages and routes below).\nThe wrong test was:\n{src[-3000:]}")
+                try:
+                    reg = _with_retry(state, deps, f"correct {tid}", lambda: deps.tests.regression(
+                        model, cid, report, t.evidence, _requirement_of(model, t), api=web_api(root / CODE_DIR),
+                        pages=_pages(state, _routes_in(t.text))), agent=deps.tests.name, phase="P5")
+                except StepFailed:
+                    continue
+                new = replace_test_body(add_imports(src, reg.imports), tid, reg.body) if reg.body.strip() else None
+                if new is None:
+                    continue
+                path.write_text(new, encoding="utf-8")
+                log.log(deps.tests.name, "P5", f"{cid}: {tid} was wrong ({g.get('explanation', '')[:200]}) — "
+                        "written once more by the TestAgent", kind="repair_round")
+                done = True
+        return done
 
     def _rewrite_tests(state: EnvState, store: ArtefactStore, rid: "str | list[str]", feedback: str = ""):
         """Replace the tests of some requirements in ONE call: new TST elements and modules; the others keep

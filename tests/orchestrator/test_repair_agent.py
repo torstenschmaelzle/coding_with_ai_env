@@ -284,3 +284,32 @@ def test_a_follow_up_that_deletes_a_failing_test_gets_it_back(tmp_path, monkeypa
                                                             "repair.followup": [_drops_the_failing_test]})
     assert any("without setting them aside" in e["msg"] for e in m.events(run))
     assert view.gate.get("failures"), "the deleted test came back and still fails"
+
+
+@pytest.mark.req("ENV-42", "ENV-60", "ENV-62")
+def test_a_wrong_request_test_of_a_code_ticket_is_written_once_more_in_p5(tmp_path):
+    """Departure board CR-006 and tic-tac-toe CR-009 (2026-12-12): a code ticket's locked request test could not
+    pass for any correct app (live data; the word "blue" for a colour). The RepairAgent may not change it but says
+    it is wrong; the TestAgent writes it once more with that reason, the repair goes on and the ticket closes."""
+    from env.artefacts.store import ArtefactStore
+    from tests.orchestrator.test_tickets import REPRODUCE_3H, deployed, forward
+    wrong = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is None, 'checks nothing asked'  # request")
+    right = dict(REPRODUCE_3H, body="svc = BookingService()\nassert svc is not None  # request")
+
+    def flag(messages):
+        tid = re.search(r"(TST-\d+)[^\n]*CR-001", messages[1]["content"]).group(1)
+        return answer("the request test is wrong", remaining=[
+            {"tests": [tid], "kind": "wrong_regression_test", "reason": "it asserts the service is None; the "
+             "ticket does not ask for that", "elements": []}])
+    m, run, view, t = deployed(tmp_path, **{"test.regression": [wrong, right], "repair.oneshot": [flag]})
+    root = Path(view.values["project_root"])
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": "app/booking.py"},
+                   "feedback": "cancel() must log the reason"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P4")
+    view = forward(m, run)
+    reg = (root / "04-tests/regression/test_cr_001.py").read_text()
+    assert "assert svc is not None" in reg and "assert svc is None" not in reg, "written once more"
+    assert any("written once more by the TestAgent" in e["msg"] for e in m.events(run))
+    assert ArtefactStore(root).load().changes["CR-001"].state == "closed"
