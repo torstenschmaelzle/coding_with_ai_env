@@ -1798,14 +1798,20 @@ def build_p1_graph(deps: Deps, checkpointer):
         passes on the real code and fails with its fault. A round sees the faults still open and, for each, the
         tests it tried before and why they were dropped (tic-tac-toe 2026-12-11: one call, a dropped test was never
         explained, the rest of the survivors never asked for). Never blocking: a failed call is logged, P5 goes on."""
-        if summary.get("kill") is not None or not deps.seeded_faults or deps.tests is None or summary.get("blocked"):
+        # once per P5 pass of the build and of each ticket: the summary is carried into the tickets, so a "kill" from
+        # the build skipped the loop in every ticket (room booking 2026-12-12: 53/104 caught after the build, 35/108
+        # after the staff ticket, no round asked for)
+        if (summary.get("kill") is not None and summary.get("kill_ticket") == state.get("ticket")) \
+                or not deps.seeded_faults or deps.tests is None or summary.get("blocked"):
             return summary
         log, store, root = deps.events(state["run_id"]), ArtefactStore(state["project_root"]), Path(state["project_root"])
         strength = {r["id"]: r["strength"] for r in summary.get("rows") or [] if r.get("strength")}
         rids = set(strength)
-        if state.get("ticket"):  # inside a ticket: only the requirements whose tests it touched
+        if state.get("ticket"):  # inside a ticket: the requirements whose tests, or whose code with a fault, it touched
             marked = set(tickets.active_marks(store, state["ticket"]))
-            rids = {r for r in rids if f"{TEST_DIR}/{requirement_module(r)}" in marked or r in marked}
+            touched = {f.removeprefix(f"{CODE_DIR}/") for f in marked} | set(state.get("test_repaired_code") or {})
+            rids = {r for r in rids if f"{TEST_DIR}/{requirement_module(r)}" in marked or r in marked or any(
+                f.get("file") in touched for f in strength[r].get("faults", []))}
         before = {k: sum(strength[r][k] for r in rids) for k in ("caught", "total")}
         kill = {"added": [], "dropped": [], "judged": [], "before": before, "after": {**before, "equivalent": 0},
                 "rounds": 0}
@@ -1884,7 +1890,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 f"added, {len(kill['dropped'])} dropped, {eq} fault(s) judged equivalent or beyond the requirements — "
                 f"caught {before['caught']}/{before['total']} → {kill['after']['caught']}/{kill['after']['total']}",
                 kind="check")
-        return {**summary, "kill": kill}
+        return {**summary, "kill": kill, "kill_ticket": state.get("ticket")}
 
     def tests_repair(state: EnvState) -> EnvState:
         """One automatic repair round in P5, then all tests run again; loops until they pass or a stopping
