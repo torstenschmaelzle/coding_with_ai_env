@@ -91,6 +91,29 @@ def test_a_requirement_ticket_is_assessed_into_a_change_set_and_closes_when_depl
 
 
 @pytest.mark.req("ENV-60", "ENV-61")
+def test_a_change_set_changes_business_rules_too(tmp_path):
+    """Tic-tac-toe 2026-12-12: BR-009 "no score is kept" contradicted the score ticket; the DesignAgent said so
+    twice, and the RequirementsAgent answered "0 changes" because a change set could not name a rule."""
+    rules = {"changes": [
+        {"action": "modify", "ref": "BR-001", "reason": "the deadline moves",
+         "rule": {"name": "Cancel 12 h before", "condition": "start - now >= 12 h"}},
+        {"action": "add", "reason": "a new limit", "rule": {"name": "At most 3 bookings", "condition": "count <= 3"}}],
+        "questions": [], "fundamental": False, "reason": ""}
+    m, run, view, t = deployed(tmp_path, **{"requirements.assess": [rules]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Cancel up to 12 h before"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    view = to_gate(m, run, "P1")
+    model = ArtefactStore(view.values["project_root"]).load()
+    assert model.rules["BR-001"].condition == "start - now >= 12 h"
+    [new] = [b for b in model.rules.values() if b.name == "At most 3 bookings"]
+    marks = model.changes["CR-001"].marks
+    assert marks.get("BR-001") == "changed" and "new" in marks.values()
+    [call] = [c for c in t.calls if c["prompt"] == "requirements.assess"]
+    assert "BR-001 Cancel 24 h before" in call["messages"][1]["content"], "the agent sees the current rules"
+
+
+@pytest.mark.req("ENV-60", "ENV-61")
 def test_a_change_set_that_adds_a_criterion_to_two_requirements_reaches_p1(tmp_path):
     """Kaffeekasse run 2026-12-04 ("coffee with milk"): two modified requirements, each with one new criterion,
     both got the handle $ac_1 — "handle $ac_1 is defined twice" stopped the run."""

@@ -2855,6 +2855,8 @@ def build_p1_graph(deps: Deps, checkpointer):
                     "ask again or describe the change differently", level="error")
             return {"ticket_next": state.get("ticket_origin") or "p7_gate", "ticket": None}
         marks = {applied.resolved.get(k, k): v for k, v in marks.items()}
+        rule_marks = {k: v for k, v in marks.items() if k.startswith("BR-")}  # rules: no requirement checks
+        marks = {k: v for k, v in marks.items() if k not in rule_marks}
         store.set_status([k for k, v in marks.items() if v != "removed"], "draft")
         seeds = sorted({c.id for c in applied.changes if c.kind != "trace"} | set(marks))
         conflicts = dict(state.get("conflicts") or {})
@@ -2869,10 +2871,11 @@ def build_p1_graph(deps: Deps, checkpointer):
                                                      [k for k, v in marks.items() if v != "removed"])
         left = store.load().requirements
         marks = {k: ("removed" if v != "removed" and k not in left else v) for k, v in marks.items()}
+        marks.update(rule_marks)
         counts = {k: list(marks.values()).count(k) for k in ("changed", "new", "removed")}
         tickets.set_state(store, cid, "fixing", f"change set: {counts['changed']} changed, {counts['new']} new, "
                           f"{counts['removed']} removed" + (f"; fundamental — {cs.reason}" if cs.fundamental else ""),
-                          seeds=[x for x in seeds if x in store.load().requirements],  # removed ones live in marks
+                          seeds=[x for x in seeds if x in store.load().requirements or x in store.load().rules],
                           fundamental=cs.fundamental)
         tickets.add_marks(store, cid, marks)
         notes = dict(state.get("review_notes") or {})

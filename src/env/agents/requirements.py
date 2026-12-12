@@ -343,11 +343,18 @@ def current_draft(draft: dict | None, resolved: dict, model) -> dict | None:
 
 
 # ---------------------------------------------------------------- change sets (ADR 0016)
+class RevisedRule(BaseModel):
+    name: str
+    condition: str
+
+
 class ChangeItem(BaseModel):
     action: Literal["modify", "add", "remove"]
     ref: str | None = None
     reason: str = ""
     requirement: RevisedRequirement | None = None
+    rule: RevisedRule | None = None  # a business rule (BR-…) instead of a requirement: tic-tac-toe 2026-12-12,
+    # BR-009 "no score" contradicted the score ticket and no agent could change it
 
 
 class ChangeSet(BaseModel):
@@ -362,9 +369,30 @@ def assess_change(agent: "RequirementsAgent", model, description: str, request: 
     """The change set a requirement change needs: modified, new and removed requirements, open questions, and
     whether it is fundamental (ADR 0016). Nothing is applied here."""
     reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
+    rules = "\n".join(f"{bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
     return agent.llm.call(agent.name, load_prompt("requirements.assess"), {
-        "description": description, "requirements": reqs, "request": request,
+        "description": description, "requirements": reqs, "rules": rules, "request": request,
         "answered": _answered(answered)}, ChangeSet, phase="P7")
+
+
+def _rule_ops(model, c: ChangeItem, n: int, why: str, marks: dict[str, str], warnings: list[str]) -> list[ModelOp]:
+    """A business rule in a change set: modified, added or removed like a requirement (marks drive the impact)."""
+    from env.artefacts.reconcile import removal_ops
+    if c.action in ("modify", "remove") and c.ref not in model.rules:
+        warnings.append(f"{c.action} {c.ref!r}: no such business rule — ignored")
+        return []
+    if c.action == "remove":
+        marks[c.ref] = "removed"
+        return removal_ops(model, "business_rule", [c.ref], why)
+    if c.rule is None:
+        warnings.append(f"{c.action} {c.ref or ''}: no rule given — ignored")
+        return []
+    fields = {"name": c.rule.name, "condition": c.rule.condition}
+    if c.action == "modify":
+        marks[c.ref] = "changed"
+        return [ModelOp(op="update", kind="business_rule", id=c.ref, fields=fields, reason=why)]
+    marks[f"$rule{n}"] = "new"
+    return [ModelOp(op="add", kind="business_rule", id=f"$rule{n}", reason=why, fields=fields)]
 
 
 def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dict[str, str], list[str]]:
@@ -376,6 +404,9 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
     warnings: list[str] = []
     for n, c in enumerate(cs.changes):
         why = f"{ticket}: {c.reason}".strip(": ") or ticket
+        if c.rule is not None or (c.ref or "").startswith("BR-"):
+            ops += _rule_ops(model, c, n, why, marks, warnings)
+            continue
         if c.action in ("modify", "remove") and c.ref not in model.requirements:
             warnings.append(f"{c.action} {c.ref!r}: no such requirement — ignored")
             continue
