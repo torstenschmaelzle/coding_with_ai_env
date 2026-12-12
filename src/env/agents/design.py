@@ -1,4 +1,4 @@
-"""DesignAgent (P2): one view per call, domain-shaped drafts, deterministic builders (ADR 0013).
+"""DesignAgent (P2): the whole design in one call (ADR 0035), domain-shaped drafts, deterministic builders (ADR 0013).
 
 Order: use cases → domain model → design classes → sequences → state machines → components/deployment.
 Each view sees the model built so far *with real IDs* (`context()`), may reference existing IDs, and uses
