@@ -218,7 +218,7 @@ def test_tests_may_import_the_whole_standard_library():
     for ok in ("import threading", "from concurrent.futures import ThreadPoolExecutor", "import urllib.parse",
                "from unittest.mock import patch", "from app.board import Board", "import pytest"):
         assert ALLOWED_IMPORT.match(ok), ok
-    for bad in ("import requests", "import numpy", "from httpx import get"):
+    for bad in ("import requests", "import numpy", "from httpx import get", "import socket", "from http import client"):
         assert not ALLOWED_IMPORT.match(bad), bad
 
 
