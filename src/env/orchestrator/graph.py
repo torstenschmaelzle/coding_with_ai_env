@@ -498,6 +498,18 @@ def undo_code(root: Path) -> None:
             shutil.copytree(snap / rel, Path(root) / rel)
 
 
+def undo_files(root: Path, rels: list[str]) -> None:
+    """Put back single files of the snapshot (a file the snapshot did not have goes)."""
+    snap = Path(root) / REPAIR_SNAPSHOT
+    for rel in rels:
+        target, saved = Path(root) / rel, snap / rel
+        if saved.is_file():
+            target.parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(saved, target)
+        elif target.exists():
+            target.unlink()
+
+
 def undo_repair(root: Path) -> None:
     """Put back what `save_before_repair` kept (the model atomically: the UI may read it at the same moment)."""
     snap = Path(root) / REPAIR_SNAPSHOT
@@ -2585,12 +2597,21 @@ def build_p1_graph(deps: Deps, checkpointer):
         gap_ticket = _upstream(store, f"The repair in {phase}", [(g.element, g.problem) for g in report.design_gaps],
                                "repair_agent", phase, log, raised_by=state.get("ticket"))
         if gap_ticket:
-            # a fix that needs a design change is not written in part: half of it broke a passing test (club
-            # lending run 15). The code goes back, the ticket stays (undo_code keeps the model), the fix waits
+            # the file whose fix needs a design change is not written in part: half of it broke a passing test
+            # (club lending run 15). Only that file goes back; the round's other fixes stay (departure board and
+            # room booking 2026-12-12: one new attribute threw away every good fix of the round). A round that is
+            # worse for it is undone as a whole below, like any round.
             entry["design_tickets"].append(gap_ticket)
-            undo_code(root)
-            changed = {}
-            entry["waits"] = f"the fix needs a design change first ({gap_ticket}) — its code was not written"
+            gap_files = sorted({f"{CODE_DIR}/{deps.repair.adapter.module_of(model, g.element)}"
+                                for g in report.design_gaps if g.element in model.classes})
+            if len(gap_files) < len({g.element for g in report.design_gaps}):
+                undo_code(root)  # a gap without a known file: nothing of the fix stays
+                changed = {}
+            else:
+                undo_files(root, gap_files)
+                changed = {f: w for f, w in changed.items() if f not in gap_files}
+            entry["waits"] = (f"the fix needs a design change first ({gap_ticket}) — "
+                              + (f"{', '.join(gap_files)} not written" if changed else "its code was not written"))
             log.log("orchestrator", phase, entry["waits"], level="warning", kind="repair_round", round=rnd)
         left_by_test = {t: r for r in report.remaining for t in r.tests}
         left_untested: list = []

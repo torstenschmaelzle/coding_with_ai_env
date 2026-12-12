@@ -382,6 +382,28 @@ def test_a_repair_that_needs_a_method_the_design_lacks_waits_for_a_design_ticket
     assert "needs a design change first" in view.gate["repair_stop"]
 
 
+@pytest.mark.req("ENV-50", "ENV-51")
+def test_a_design_gap_puts_back_only_its_file_and_keeps_the_rounds_other_fixes(tmp_path, monkeypatch):
+    """Departure board and room booking 2026-12-12: one new public attribute threw away every good fix of the
+    round. Only the file whose fix needs the design goes back."""
+    from tests.orchestrator.test_p5_flow import shown
+
+    def beyond(messages):
+        svc = "03-code/app/booking_service.py"
+        src, main = shown(messages, svc), shown(messages, "03-code/app/main.py")
+        out = writes(svc, src.rstrip("\n") + "\n\n    def count(self) -> int:\n        return 0\n",
+                     "BookingService cannot count its bookings")
+        out["files"].append({"path": "03-code/app/main.py", "content": main.rstrip("\n") + "\n# kept fix\n",
+                             "why": "the entry point fix"})
+        return out
+    m, run, view, _ = at_failing_p6(tmp_path, monkeypatch, [beyond])
+    rep = view.gate["repairs"][0]
+    root = Path(view.values["project_root"])
+    assert "def count" not in (root / "03-code" / "app" / "booking_service.py").read_text(), "the gap file goes back"
+    assert "# kept fix" in (root / "03-code" / "app" / "main.py").read_text(), "the other fix stays"
+    assert rep["design_tickets"] and "booking_service.py not written" in rep["waits"]
+
+
 @pytest.mark.req("ENV-51", "ENV-02")
 def test_an_app_that_does_not_run_cannot_be_shipped_anyway(tmp_path, monkeypatch):
     """Until 2026-12-03 "ship anyway" deployed a failing app with a bug ticket. A red app is never deployed now."""
