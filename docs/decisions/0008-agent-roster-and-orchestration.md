@@ -1,6 +1,7 @@
 # 0008 — Six LLM agents under a deterministic LangGraph orchestrator, tools via an MCP server
 
 - **Status:** Accepted (2026-11-12)
+- **Note:** Amended by [ADR 0035](0035-one-pipeline.md): the agents no longer use tools over MCP; each makes one call and the system runs the checks.
 - **Date:** 2026-11-09
 - **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 design session](../discussions/2026-11-09-design-session.md) · [implementation plan](../implementation-plan.md)

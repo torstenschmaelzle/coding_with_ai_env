@@ -1,6 +1,7 @@
 # 0026 — Repair until green: P5 and P6 repair on their own, with stopping conditions
 
 - **Status:** Proposed
+- **Note:** Amended by [ADR 0037](0037-three-rounds-and-one-test-per-criterion.md): every repair loop runs up to three rounds and ends early only on success; after that the developer decides.
 - **Amends:** [ADR 0015](0015-working-deployment-tickets-and-reproduce-first.md) §1 (repair loop inside P6)
 - **Date:** 2026-12-02
 - **Deciders:** Torsten, Valeria (to confirm)

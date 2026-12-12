@@ -1,6 +1,7 @@
 # 0025 — Test plan from requirements and design: boundary, negative, unit, scenario and system cases
 
 - **Status:** Proposed
+- **Note:** Amended by [ADR 0037](0037-three-rounds-and-one-test-per-criterion.md): the plan writes one test per acceptance criterion plus one end-to-end test per requirement; boundary, negative and unit cases only for a requirement without criteria.
 - **Date:** 2026-12-02
 - **Deciders:** Torsten (to confirm with the group)
 - **Discussion:** to-do app run of 2026-12-02 (17 requirements → 17 generated tests, "Add task" untested without a warning)

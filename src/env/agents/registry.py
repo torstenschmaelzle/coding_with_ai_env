@@ -32,7 +32,7 @@ REGISTRY: dict[str, AgentSpec] = {
         writes="ModelPatch (REQ, AC, CLR, BR, TRM) + questions; ChangeSet",
         prompts=("requirements.clarify", "requirements.draft", "requirements.revise", "requirements.check",
                  "requirements.assess"),
-        loop_cap="≤ 4 question rounds; one call per draft, revision or change set",
+        loop_cap="≤ 3 question rounds, every open question in each; one call per draft, revision or change set",
     ),
     "DesignAgent": AgentSpec(
         name="DesignAgent",
@@ -72,14 +72,14 @@ REGISTRY: dict[str, AgentSpec] = {
     "TestAgent": AgentSpec(
         name="TestAgent",
         phase="P5, P7",
-        responsibility="Every test in one call from the acceptance criteria and business rules — at most 3 per "
-                       "requirement, one of them through the web app (never from the code); the regression test that "
-                       "reproduces a bug",
+        responsibility="Every test in one call: one per acceptance criterion and one through the web app per "
+                       "requirement (never from the code); a code ticket's request test; the regression test that "
+                       "reproduces a bug; tests that catch surviving seeded faults (ADR 0037)",
         reads=("planned cases of every requirement", "business rules", "the design interface (signatures only)",
                "the web app's routes", "bug evidence"),
         writes="TestCase elements + test files",
-        prompts=("test.all", "test.regression"),
-        loop_cap="one call for all tests, then up to 3 rounds for the seeded faults that survive",
+        prompts=("test.all", "test.regression", "test.kill"),
+        loop_cap="one call for all tests; up to 3 rounds for surviving seeded faults in the build and each ticket; a wrong request test is written once more",
     ),
     "ChangeAnalyst": AgentSpec(
         name="ChangeAnalyst",
@@ -102,7 +102,7 @@ REGISTRY: dict[str, AgentSpec] = {
         reads=("the failures with their messages", "requirements with acceptance criteria", "design interfaces",
                "every file of 03-code and 04-tests", "earlier repair rounds"),
         writes="files in 03-code/ and 04-tests/ (checked writes, reviewed at the gate); set-aside proposals",
-        prompts=("repair.oneshot",),
-        loop_cap="one call per round, up to 3 rounds, then the developer decides; what made more tests fail is put back",
+        prompts=("repair.oneshot", "repair.followup"),
+        loop_cap="one call per round, up to 3 rounds, ended early only when green; a round that made it worse is put back and the next goes on; then the developer decides",
     ),
 }

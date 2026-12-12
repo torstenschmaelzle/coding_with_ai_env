@@ -1,6 +1,7 @@
 # 0028 — One RepairAgent that reads, changes and runs; tests are set aside only as a proposal
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR 0035](0035-one-pipeline.md) (2026-12-10): no agent calls tools any more;
+  each agent makes one call and the system runs every check. The MCP server stays for Claude Code (`env mcp`).
 - **Amends:** [ADR 0026](0026-repair-until-green.md) (who repairs inside a round), [ADR 0018](0018-env-tools-and-tool-loop.md)
   (tools never write — except these, for this one step), [ADR 0015](0015-working-deployment-tickets-and-reproduce-first.md)
   (who fixes a reproduced bug)

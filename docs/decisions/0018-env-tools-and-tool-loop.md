@@ -1,6 +1,7 @@
 # 0018 — env-tools: read-only tools by ID, granted per agent step, with a layered stop for the tool loop
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR 0035](0035-one-pipeline.md) (2026-12-10): no agent calls tools any more;
+  each agent makes one call and the system runs every check. The MCP server stays for Claude Code (`env mcp`).
 - **Date:** 2026-12-01
 - **Deciders:** Torsten, Valeria (to confirm)
 - **Discussion:** [2026-12-01 W4 plan](../discussions/2026-12-01-w4-plan.md)
