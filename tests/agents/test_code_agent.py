@@ -516,3 +516,19 @@ def test_a_designed_constructor_keeps_plain_values_optional(design):
     a = PythonAdapter()
     src = a.scaffold(m)[a.module_of(m, service.id)]
     assert "def __init__(self, default_room: Room, timeout_seconds: float | None = None" in src, src
+
+
+@pytest.mark.req("ENV-31", "ENV-42")
+def test_a_designed_constructor_has_exactly_the_designed_signature(design, tmp_path):
+    """Tic-tac-toe rerun 2026-12-12 (CR-006, rename GameRepository): the design's GameService.__init__() has no
+    parameter; the skeleton still offered its attributes and collaborators as optional parameters, traced that
+    constructor to the designed one, and drift detection stopped P4 ("__init__(score, repository) differs")."""
+    from env.artefacts.model import Operation
+    m, service = _service_with_a_collaborator(design)
+    service.operations.append(Operation(id="OP-902", name="__init__", params=[]))
+    a = PythonAdapter()
+    src = a.scaffold(m)[a.module_of(m, service.id)]
+    assert "def __init__(self) -> None:  # trace: OP-902" in src, src
+    assert "        self.default_room = None  # trace: ATT-900" in src
+    write(a.scaffold(m), tmp_path / "code")
+    assert detect_drift(m, a.extract_structure(tmp_path / "code")) == []

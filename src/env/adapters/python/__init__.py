@@ -322,23 +322,29 @@ class PythonAdapter:
             args += [f"{ident(p.name)}: {self._type(model, p.type, needs)} | None = None"
                      for p in (ctor.params if ctor else []) if p not in parts]
             given |= {ident(p.name) for p in (ctor.params if ctor else [])}
+            # with a designed constructor its signature is exactly the designed one: what it does not name is set up
+            # in the class (tic-tac-toe rerun 2026-12-12: __init__() gained (score, repository), P4 saw drift)
+            inside = {ident(a.name) for a in attrs} | set(param.values()) if ctor else set()
+            inside -= given
             args += [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in attrs
-                     if ident(a.name) not in given]
+                     if ident(a.name) not in given | inside]
             args += [f"{param[t]}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab
-                     if param[t] not in given]
+                     if param[t] not in given | inside]
             needs.update(t for t, _ in collab)
-            body.append(f"    def __init__(self, {', '.join(args)}) -> None:" + (f"  # trace: {ctor.id}" if ctor else ""))
+            body.append(f"    def __init__({', '.join(['self', *args])}) -> None:" + (f"  # trace: {ctor.id}" if ctor else ""))
             if exc:  # str(error) is the message, as callers and tests expect
                 values = ", ".join(ident(a.name) for a in attrs)
                 body.append(f"        super().__init__(*[v for v in ({values},) if v is not None])")
-            body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in attrs]
+            body += [f"        self.{ident(a.name)} = {'None' if ident(a.name) in inside else ident(a.name)}"
+                     f"  # trace: {a.id}" for a in attrs]
             known = {ident(a.name) for a in attrs} | set(param.values())
             body += [f"        self.{ident(p.name)} = {ident(p.name)}" for p in (ctor.params if ctor else [])
                      if ident(p.name) not in known]
             for t, build in collab:  # traced only when an attribute names it: else the association is the element
                 p, cls = param[t], pascal(model.classes[t].name)
                 build = build and p not in given
-                line = f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}"
+                line = (f"        self.{p} = {cls}()" if build else f"        self.{p} = None") if p in inside else \
+                    f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}"
                 body.append(line + (f"  # trace: {traced[p]}" if p in traced else ""))
         for o in c.operations:
             if o is ctor:
