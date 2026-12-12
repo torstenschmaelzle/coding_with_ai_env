@@ -126,6 +126,37 @@ def test_all_tests_are_one_call_and_land_in_their_requirement_modules(tmp_path):
     assert not [w for w in b.warnings if "without a test" in w], b.warnings
 
 
+
+@pytest.mark.req("ENV-40")
+def test_an_answer_without_any_test_is_written_again_in_two_halves(tmp_path):
+    """Tic-tac-toe rerun 2026-12-12: the one call reasoned through its whole output cap and gave no text; the JSON
+    repair made '{"tests": []}' of it, 0 tests were kept, and three repair rounds could not write a test suite."""
+    m = _model()
+    plan = TestPlan({"REQ-001": [PlannedCase("REQ-001", "AC-001", "Given …")],
+                     "REQ-002": [PlannedCase("REQ-002", "AC-001", "Given …")],
+                     "REQ-003": [PlannedCase("REQ-003", "AC-001", "Given …")]})
+
+    def answer(messages):
+        return {"imports": [], "tests": [{"requirement": rid, "case": i, "name": f"{rid} {i}", "body": "assert True"}
+                                         for rid, i in _cases_of(messages)]}
+    llm, t = scripted_llm(tmp_path, {"test.all": [{"imports": [], "tests": []}, answer, answer]})
+    notes = []
+    b = Agent(llm).generate(m, plan, progress=lambda msg, res=None: notes.append(msg))
+    assert [c["prompt"] for c in t.calls] == ["test.all"] * 3, "the empty answer, then one call per half"
+    asked = [sorted({rid for rid, _ in _cases_of(c["messages"])}) for c in t.calls[1:]]
+    assert asked == [["REQ-001"], ["REQ-002", "REQ-003"]] or asked == [["REQ-001", "REQ-002"], ["REQ-003"]], asked
+    assert sorted(b.module_of.values()) == ["REQ-001", "REQ-002", "REQ-003"]
+    assert any("no test" in n and "halves" in n for n in notes), notes
+
+
+@pytest.mark.req("ENV-40")
+def test_one_requirement_without_a_test_is_not_split_further(tmp_path):
+    m = _model()
+    plan = TestPlan({"REQ-001": [PlannedCase("REQ-001", "AC-001", "Given …")]})
+    llm, t = scripted_llm(tmp_path, {"test.all": [{"imports": [], "tests": []}]})
+    b = Agent(llm).generate(m, plan)
+    assert [c["prompt"] for c in t.calls] == ["test.all"] and not b.functions
+
 @pytest.mark.req("ENV-40")
 def test_one_case_per_acceptance_criterion_and_one_through_the_web_app():
     """2026-12-11: the cap of three left 9 of 35 tic-tac-toe criteria untested; every planned case (192) left 11 %

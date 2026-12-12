@@ -209,6 +209,16 @@ class TestAgent:
             "existing": existing or "(none)"}, AllTestsDraft, phase=self.phase)
         if progress:
             progress(f"{len(res.value.tests)} test(s) for {len(plan)} requirement(s) written in one call", res)
+        if not res.value.tests and len(plan) > 1:
+            # Tic-tac-toe rerun 2026-12-12: the call reasoned through its whole output cap and gave no text; the
+            # JSON repair made '{"tests": []}' of it and three repair rounds could not write a whole suite. A
+            # smaller task gets a different answer: each half in its own call, each still one call for its part.
+            rids = list(plan)
+            if progress:
+                progress(f"the answer held no test for {len(plan)} requirement(s) — written again in two halves", res)
+            halves = [{r: plan[r] for r in part} for part in (rids[:len(rids) // 2], rids[len(rids) // 2:])]
+            return [row for half in halves
+                    for row in self._all(model, half, iface, feedback, progress, pages, existing)]
         out, first = [], True
         for rid, planned in plan.items():
             mine = [DTest(case=t.case, name=t.name, body=t.body) for t in res.value.tests
