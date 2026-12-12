@@ -15,6 +15,7 @@ Domain-shaped output (ADR 0013): per planned case a function body; code adds nam
 import ast
 import builtins
 import re
+import sys
 from dataclasses import dataclass, field, replace
 from typing import Literal
 
@@ -30,13 +31,12 @@ from env.testing.edit import checks_something, drop_contradicted_asserts, never_
 from .prompts import load_prompt, playbook
 
 
-# Tests run in a subprocess without secrets (env.testing.runner), so ordinary stdlib test tooling is fine.
-_STD = (r"datetime|decimal|enum|pathlib|json|re|uuid|dataclasses|typing|os|sys|io|contextlib|tempfile|shutil|subprocess|"
-        r"inspect|math|collections|itertools|functools|string|textwrap|importlib|"
-        # room booking 2026-12-05: tests using random/time/sqlite3 were dropped, their planned cases left untested
-        r"random|time|sqlite3|csv|html|hashlib|base64|copy|operator|calendar|zoneinfo|statistics|fractions|secrets")
-_MOD = rf"(app(\.[a-z_][a-z0-9_]*)*|{_STD}|pytest)( as [A-Za-z_]\w*)?"  # `import app.x as y` is harmless too
-ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|{_STD}|unittest\.mock|fastapi\.testclient) "
+# Tests run in a subprocess without secrets (env.testing.runner), so the whole standard library is fine, as for the
+# application code. A hand-made list dropped what it forgot: room booking 2026-12-05 random/time/sqlite3, departure
+# board 2026-12-12 `import threading` 20 times — each time a planned case stayed untested.
+_STD = "|".join(sorted((m for m in sys.stdlib_module_names if not m.startswith("_")), key=len, reverse=True))
+_MOD = rf"(app(\.[a-z_][a-z0-9_]*)*|(?:{_STD})(\.\w+)*|pytest)( as [A-Za-z_]\w*)?"  # `import app.x as y` is harmless too
+ALLOWED_IMPORT = re.compile(rf"^(from (app(\.[a-z_][a-z0-9_]*)*|(?:{_STD})(\.\w+)*|fastapi\.testclient) "
                             rf"import [\w, ()*]+|import {_MOD}(, {_MOD})*)$")
 # a double of an application class (room booking 2026-12-05: Mock(spec=Booking) expecting one particular method)
 DOUBLES = re.compile(r"\b(Mock|MagicMock|NonCallableMock|create_autospec)\(|\bpatch\.object\(|\bpatch\([\"']app\.(?!clock)")
@@ -388,13 +388,14 @@ def _isolated_cwd(tmp_path, monkeypatch):
 
 @pytest.fixture
 def client():
-    """System tests: a TestClient on a freshly imported `app.main:app`, so no state leaks between tests."""
+    """System tests: a TestClient on a freshly imported `app.main:app`, so the state it builds is new per test."""
     import importlib
     import sys
-    # app.clock stays: a test imported it before this fixture ran, and its patch must reach the fresh app
-    # (room booking 2026-12-06: the test set 2025-06-01, the re-imported app read the real clock — "in the past")
-    for name in [m for m in sys.modules if (m == "app" or m.startswith("app.")) and m != "app.clock"]:
-        del sys.modules[name]
+    # Only app.main is imported again: every other app module stays the one the test imported, so its classes
+    # and its patches (clock, API stand-in) are the ones the fresh app uses. Re-importing them all made
+    # `isinstance(obj, BoardController)` false and a patched API client unused — live data in a test
+    # (departure board 2026-12-12, 4 times); app.clock was the first case (room booking 2026-12-06).
+    sys.modules.pop("app.main", None)
     from fastapi.testclient import TestClient
     with TestClient(importlib.import_module("app.main").app) as c:
         _record(c)

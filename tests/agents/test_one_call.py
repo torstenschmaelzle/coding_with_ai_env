@@ -209,3 +209,14 @@ def test_the_repair_call_shows_the_failing_test_files_and_names_the_passing_ones
     assert "assert True" not in view and "04-tests/test_req_001.py" in view, "a passing file is named, not shown"
     assert failing_test_files(tmp_path, [{"key": "deployment", "tests": []}]) is None
     assert "assert True" in RepairAgent._files(tmp_path, None)
+
+
+@pytest.mark.req("ENV-41")
+def test_tests_may_import_the_whole_standard_library():
+    """Departure board 2026-12-12: `import threading` was dropped 20 times by a hand-made list of modules."""
+    from env.agents.test import ALLOWED_IMPORT
+    for ok in ("import threading", "from concurrent.futures import ThreadPoolExecutor", "import urllib.parse",
+               "from unittest.mock import patch", "from app.board import Board", "import pytest"):
+        assert ALLOWED_IMPORT.match(ok), ok
+    for bad in ("import requests", "import numpy", "from httpx import get"):
+        assert not ALLOWED_IMPORT.match(bad), bad
