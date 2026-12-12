@@ -122,7 +122,7 @@ def _routes(model: ProjectModel) -> list[RuleFinding]:
     out, seen = [], {}
     for cid, c in ctrl:
         for o in c.operations:
-            if o.visibility != "+":
+            if o.visibility != "+" or o.name == "__init__":  # the constructor is wiring, not an endpoint
                 continue
             if not o.route:
                 out.append(RuleFinding("API", (cid, o.id), f"{c.name}.{o.name} has no route: every operation of a "

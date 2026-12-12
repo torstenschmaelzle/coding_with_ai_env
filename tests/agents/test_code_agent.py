@@ -480,3 +480,23 @@ def changed_file(tmp_path, model, path, answer, current):
     llm._transport = Answer(_files({path: answer}))
     out = CodeAgent(llm).change(model, {**PythonAdapter().scaffold(model), path: current}, "fix it")
     return out.files[path], out.warnings
+
+
+@pytest.mark.req("ENV-31", "ENV-42")
+def test_a_designed_constructor_is_the_constructor_and_builds_nothing_itself(design, tmp_path):
+    """Departure board rerun 2026-12-12 (CR-006): the design gave BoardService an operation __init__(cache, client,
+    clock) so the composition root passes every part in; the skeleton made it a method `init` beside a generated
+    __init__ that still built each part when none was given — the ticket closed and nothing had changed."""
+    from env.artefacts.model import Operation, Parameter, TypeRef
+    m, service = _service_with_a_collaborator(design)
+    room = next(k for k, c in m.classes.items() if c.name == "Room")
+    service.operations.append(Operation(id="OP-900", name="__init__",
+                                        params=[Parameter(name="default_room", type=TypeRef(name="Room", ref=room))]))
+    a = PythonAdapter()
+    src = a.scaffold(m)[a.module_of(m, service.id)]
+    assert "def __init__(self, default_room: Room) -> None:  # trace: OP-900" in src, src
+    assert "def init(" not in src and src.count("def __init__") == 1
+    assert "        self.default_room = default_room  # trace: ATT-900" in src
+    assert "default_room if default_room is not None" not in src, "a designed parameter is required, never built"
+    write(a.scaffold(m), tmp_path / "code")
+    assert detect_drift(m, a.extract_structure(tmp_path / "code")) == [], "the constructor is the designed operation"

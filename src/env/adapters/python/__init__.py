@@ -294,7 +294,8 @@ class PythonAdapter:
                 fields.append((default != "", f"    {ident(a.name)}: {ann}{default}  # trace: {a.id}"))
             body += [f for _, f in sorted(fields, key=lambda x: x[0])]  # fields without default first
         collab = [] if entity or exc or c.stereotype == "interface" else self._collaborators(model, cid)
-        if not entity and (c.attributes or collab):
+        ctor = None if entity or exc else next((o for o in c.operations if o.name == "__init__"), None)
+        if not entity and (c.attributes or collab or ctor):
             # an attribute that names a collaborator (room_repository: RoomRepository) AND the association to it are
             # one constructor parameter, not two (room booking 2026-12-05: "duplicate argument 'room_repository'",
             # every module that imported the service failed, and each repair rebuilt the same skeleton)
@@ -310,19 +311,32 @@ class PythonAdapter:
                 if a:
                     traced[param[t]] = a.id
             attrs = [a for a in c.attributes if a.id not in traced.values()]
-            args = [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in attrs]
-            args += [f"{param[t]}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab]
+            # A designed constructor (an operation __init__) names what must be passed in: those parameters come
+            # first, required, and are never built here (departure board rerun 2026-12-12, CR-006: "the composition
+            # root passes every part in" became a method `init` beside a constructor that still built each part)
+            given = {ident(p.name) for p in ctor.params} if ctor else set()
+            args = [f"{ident(p.name)}: {self._type(model, p.type, needs)}" for p in ctor.params] if ctor else []
+            args += [f"{ident(a.name)}: {self._type(model, a.type, needs)} | None = None" for a in attrs
+                     if ident(a.name) not in given]
+            args += [f"{param[t]}: {pascal(model.classes[t].name)} | None = None" for t, _ in collab
+                     if param[t] not in given]
             needs.update(t for t, _ in collab)
-            body.append(f"    def __init__(self, {', '.join(args)}) -> None:")
+            body.append(f"    def __init__(self, {', '.join(args)}) -> None:" + (f"  # trace: {ctor.id}" if ctor else ""))
             if exc:  # str(error) is the message, as callers and tests expect
                 values = ", ".join(ident(a.name) for a in attrs)
                 body.append(f"        super().__init__(*[v for v in ({values},) if v is not None])")
             body += [f"        self.{ident(a.name)} = {ident(a.name)}  # trace: {a.id}" for a in attrs]
+            known = {ident(a.name) for a in attrs} | set(param.values())
+            body += [f"        self.{ident(p.name)} = {ident(p.name)}" for p in (ctor.params if ctor else [])
+                     if ident(p.name) not in known]
             for t, build in collab:  # traced only when an attribute names it: else the association is the element
                 p, cls = param[t], pascal(model.classes[t].name)
+                build = build and p not in given
                 line = f"        self.{p} = {p} if {p} is not None else {cls}()" if build else f"        self.{p} = {p}"
                 body.append(line + (f"  # trace: {traced[p]}" if p in traced else ""))
         for o in c.operations:
+            if o is ctor:
+                continue
             if body:
                 body.append("")
             body += self._operation(model, o, needs, c.stereotype == "interface")

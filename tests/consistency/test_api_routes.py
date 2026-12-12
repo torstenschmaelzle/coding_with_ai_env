@@ -68,3 +68,11 @@ def test_p4_names_every_designed_route_the_entry_point_lacks():
     assert missing_routes(m, {"app/main.py": main}) == []
     assert missing_routes(m, {"app/main.py": main.replace("/api/rooms", "/rooms")}) == [
         "GET /api/rooms → RoomController.get_rooms"]
+
+
+@pytest.mark.req("ENV-24")
+def test_a_controller_constructor_needs_no_route():
+    """Departure board rerun 2026-12-12 (CR-006, 'the controller gets its service from the composition root'): the
+    rule asked a route of BoardController.__init__, the DesignAgent dropped the constructor again, and the
+    controller kept building its own service."""
+    assert api(web(op("OP-001", "get_rooms", "GET /api/rooms"), op("OP-002", "__init__", params=("service",)))) == []
