@@ -60,10 +60,15 @@ class ChangeAnalyst:
             files.append("(also: " + ", ".join(listed) + ")")
         reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none yet)"
         rules = "\n".join(f"- {bid}: {b.name} — {b.condition}" for bid, b in model.rules.items()) or "(none)"
+        # the developer's answers in P1 are agreed behaviour too (departure board 2026-12-12: CLR-011 said which
+        # station name the API gets, and a bug against it was called a requirement change)
+        clar = "\n".join(f"- {cid}: {c.question} — {c.answer or c.assumption_if_unanswered or '(open)'}"
+                         for cid, c in model.clarifications.items()) or "(none)"
         design = "\n".join(render(k, model) for k, _, _ in all_diagrams(model)) if model.use_cases else "(no design yet)"
         return self.llm.call(self.name, load_prompt("change.analyse"), {
             "request": request, "phase": phase, "deployed": "deployed" if deployed else "not deployed yet",
             "kind": kind or "(the developer let the system decide)", "requirements": reqs, "rules": rules,
+            "clarifications": clar,
             "design": design, "diagrams": "\n".join(f"- {k} — {t}" for k, t in diagrams) or "(no design yet)",
             "files": "\n\n".join(files) or "(no code yet)", "tests": tests or "(no test run yet)"},
             ChangeAnalysis, phase=phase)
