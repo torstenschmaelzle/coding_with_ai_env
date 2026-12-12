@@ -879,6 +879,13 @@ def build_p1_graph(deps: Deps, checkpointer):
             key = _item_of(model, generated, eid)
             if key:
                 notes[key] = f"suspect: {imp.elements[eid]} ({cause})"
+        cid = state.get("ticket")
+        if cid and cid in model.changes and model.changes[cid].source == "drift":
+            # the design follows code that already runs: nothing in the code or the tests is to be redone (tic-tac-toe
+            # 2026-12-12: one hand-added method updated 12 code files and rewrote the tests of 13 requirements);
+            # P5 runs every test as it is and the drift check confirms design and code agree
+            imp.code_files.clear()
+            imp.test_modules.clear()
         for rel, why in imp.code_files.items():
             code_suspect[rel] = f"suspect: {why} ({cause})"
         for rid, why in imp.test_modules.items():
@@ -888,6 +895,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         # a test module that uses a changed class by name must be re-derived too — tests trace to requirements,
         # not to classes, so the graph alone does not reach them (ADR 0017: split GameService → TurnLoop)
         names = {c.name for eid, c in model.classes.items() if eid in changed}  # changed, not merely suspect
+        if cid and cid in model.changes and model.changes[cid].source == "drift":
+            names = set()
         tests_root = root / TEST_DIR
         for rel in [r for r in project_files(tests_root) if r.endswith(".py") and r != "conftest.py"] if names else []:
             text = (tests_root / rel).read_text(encoding="utf-8", errors="replace")
@@ -2728,7 +2737,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             text = ("Bring the design in line with the code (drift found in P7). Add or change exactly these "
                     "members in the class diagram, with the signatures the code has, and nothing else:\n"
                     + "\n".join(f"- {d['message']}" for d in drift))
-            cid = tickets.open_ticket(store, "design", text, seeds=seeds or None)
+            cid = tickets.open_ticket(store, "design", text, seeds=seeds or None, source="drift")
             log.log("developer", "P7", f"Drift: the design follows the code — {cid} ({len(drift)} difference(s))",
                     kind="ticket_opened")
             return {"review_action": None, "ticket": cid, "p7_next": "design_ticket"}

@@ -53,6 +53,9 @@ def test_design_from_code_opens_a_design_ticket_with_the_differences(tmp_path):
     assert ticket.seeds == [booking] and "nothing else" in ticket.text, \
         "only the drifted class (tic-tac-toe 2026-12-12: one method changed 24 elements)"
     assert ticket.impact_summary, "it is worked at once: the DesignAgent's change is analysed for its impact"
+    assert ticket.source == "drift"
+    assert not [k for k in ticket.marks if k.startswith(("03-code/", "04-tests/"))], \
+        "the code is the source here: no file or test is redone (tic-tac-toe 2026-12-12: 12 files, 13 test modules)"
 
 
 @pytest.mark.req("ENV-63", "ENV-64", "C2")
