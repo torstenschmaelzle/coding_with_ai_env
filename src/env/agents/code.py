@@ -495,7 +495,10 @@ def _without_stale_imports(source: str, written: list[str]) -> str:
     two new services, the merged file kept `from app.study_room_service import StudyRoomService`, the class no
     longer existed and the app could not import, however often the agent was asked."""
     lines = source.splitlines()
-    tree = ast.parse(source)
+    try:
+        tree = ast.parse(source)
+    except SyntaxError:  # the caller's own syntax check reports it ("imports or helpers did not fit")
+        return source
     keep = set(written)
     drop: set[int] = set()
     for n in tree.body:  # module level only: an import under `if TYPE_CHECKING:` never runs

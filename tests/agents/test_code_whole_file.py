@@ -296,3 +296,10 @@ def test_an_import_the_agent_left_out_of_a_change_does_not_come_back(design):
     out, problems = merge_class_file(agent.adapter, design, cid, current, answer, False, agent._constructor)
     assert "from app.gone import OldService" not in out
     assert "from app.kept import Helper" in out  # still used by _H
+
+
+@pytest.mark.req("ENV-31")
+def test_a_merged_file_that_does_not_parse_is_left_to_the_syntax_check():
+    from env.agents.code import _without_stale_imports
+    broken = "from app.x import X\ndef f(:\n    pass\n"
+    assert _without_stale_imports(broken, []) == broken

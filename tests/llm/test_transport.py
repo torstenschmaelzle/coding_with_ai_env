@@ -237,6 +237,8 @@ def cut(text='{"summary": "No input JSON was provided"'):
 def test_an_answer_cut_off_at_the_output_cap_is_asked_once_more():
     """Departure board 2026-12-12: two repair answers ran to 64 000 tokens and were applied as "changed nothing"."""
     t = transport(sequence(cut(), ok('{"a": 1}')))
-    assert t.complete("m", [], 0, True).text == '{"a": 1}'
+    done = t.complete("m", [], 0, True)
+    assert done.text == '{"a": 1}'
+    assert done.completion_tokens == 64001, "the cut-off answer was paid for: it counts toward the budget"
     t = transport(sequence(cut(), cut('{"b"'), ok()))
     assert t.complete("m", [], 0, True).text == '{"b"', "only once: a second cut-off answer takes the normal path"

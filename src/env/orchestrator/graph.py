@@ -540,7 +540,16 @@ def _traces_only_removed_elements(source: str, model) -> bool:
     41, after a long docstring and the imports; the first 400 characters held no trace, the file stayed and the
     removed class showed as 15 drift findings."""
     ids = re.findall(r"^class \w+.*#\s*trace:\s*((?:CLS|ENM)-\d+)", source, flags=re.M)
-    return bool(ids) and not any(i in model.classes or i in model.enums for i in ids)
+    if not ids or any(i in model.classes or i in model.enums for i in ids):
+        return False
+    try:  # nothing else at module level that another file could still import: a helper function, a constant
+        body = ast.parse(source).body
+    except SyntaxError:
+        return False
+    classes = sum(isinstance(n, ast.ClassDef) for n in body)
+    other = [n for n in body if not isinstance(n, (ast.ClassDef, ast.Import, ast.ImportFrom))
+             and not (isinstance(n, ast.Expr) and isinstance(n.value, ast.Constant))]
+    return classes == len(ids) and not other
 
 
 def drift_rows(project_root, adapter) -> list[dict]:
@@ -1182,7 +1191,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         request = t.text + (f"\n(The developer points at {t.target}.)" if t.target else "")
         tid = _request_test(state, store, cid, t, phase) if request_test else None
         changed, out = _change_code(state, model, request, phase)
-        up = _upstream(store, f"The code ticket {cid}", [("", g) for g in out.design_gaps], "code_agent", phase, log)
+        up = _upstream(store, f"The code ticket {cid}", [("", g) for g in out.design_gaps], "code_agent", phase, log,
+                       raised_by=cid)
         if up:  # the change needs the design first: nothing of it stays, the ticket waits (ADR 0035)
             store.reset((CODE_DIR,))
             tickets.set_state(store, cid, "open", f"waiting for {up}: the change needs a design change first",
@@ -1811,7 +1821,7 @@ def build_p1_graph(deps: Deps, checkpointer):
             marked = set(tickets.active_marks(store, state["ticket"]))
             touched = {f.removeprefix(f"{CODE_DIR}/") for f in marked} | set(state.get("test_repaired_code") or {})
             rids = {r for r in rids if f"{TEST_DIR}/{requirement_module(r)}" in marked or r in marked or any(
-                f.get("file") in touched for f in strength[r].get("faults", []))}
+                (f.get("fault") or {}).get("file") in touched for f in strength[r].get("faults", []))}
         before = {k: sum(strength[r][k] for r in rids) for k in ("caught", "total")}
         kill = {"added": [], "dropped": [], "judged": [], "before": before, "after": {**before, "equivalent": 0},
                 "rounds": 0}
@@ -1838,8 +1848,10 @@ def build_p1_graph(deps: Deps, checkpointer):
                 res = deps.tests.kill(store.load(), items, tests_of, _pages(state))
             except Exception as e:  # never blocking (spec D4)
                 kill["error"] = f"{type(e).__name__}: {str(e)[:300]}"
-                log.log("orchestrator", "P5", f"The seeded-fault loop failed: {kill['error']}", level="warning")
-                break
+                log.log("orchestrator", "P5", f"Seeded-fault round {rnd} failed: {kill['error']}", level="warning")
+                if "Budget" in type(e).__name__:
+                    break  # no budget left: the next round would fail the same way
+                continue  # a failed call is a round that changed nothing (ADR 0037)
             by_label = {i["label"]: i for i in items}
             progress = 0
             for kt in res.value.tests:
@@ -1881,8 +1893,6 @@ def build_p1_graph(deps: Deps, checkpointer):
                     kill["judged"].append({**j.model_dump(), "fault": label})
                     handled.add(label)
                     progress += 1
-            if not progress and all(len(tried.get(i["label"], [])) >= 2 for i in items):
-                break  # every open fault failed twice with its reasons in view: a third try would repeat them
         eq = len(kill["judged"])
         kill["after"] = {"caught": before["caught"] + len(kill["added"]), "total": before["total"] - eq,
                          "equivalent": eq}
@@ -1954,7 +1964,6 @@ def build_p1_graph(deps: Deps, checkpointer):
                 cid = next((c for c, t in model.changes.items() if t.regression_test == tid), None)
                 if cid is None or tid in corrected:
                     continue
-                corrected.append(tid)
                 t, path = model.changes[cid], _regression_path(root, cid)
                 if not path.is_file():
                     continue
@@ -1972,6 +1981,7 @@ def build_p1_graph(deps: Deps, checkpointer):
                 if new is None:
                     continue
                 path.write_text(new, encoding="utf-8")
+                corrected.append(tid)  # once per test that was written again; a failed call is tried next round
                 log.log(deps.tests.name, "P5", f"{cid}: {tid} was wrong ({g.get('explanation', '')[:200]}) — "
                         "written once more by the TestAgent", kind="repair_round")
                 done = True
@@ -2391,7 +2401,8 @@ def build_p1_graph(deps: Deps, checkpointer):
             return {"outcome": "", "review_action": None}
         return {"outcome": {"approve": "approved", "reject": "rejected"}.get(action, ""), "review_action": None}
 
-    def _upstream(store: ArtefactStore, why: str, gaps: list[tuple[str, str]], source: str, phase: str, log) -> str | None:
+    def _upstream(store: ArtefactStore, why: str, gaps: list[tuple[str, str]], source: str, phase: str, log,
+                  raised_by: str | None = None) -> str | None:
         """A code change or fix that needs what the design does not allow (a public method the class diagram lacks, a
         changed designed signature): the code stays as designed and the design changes first, through a design
         ticket that goes the normal way (P2 review, P3 critique, code, tests, deployment). ADR 0035."""
@@ -2407,6 +2418,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         if same:
             return same
         cid = tickets.open_ticket(store, "design", text, None, source=source,
+                                  evidence=f"raised by {raised_by}" if raised_by else "",
                                   seeds=sorted({e for e, _ in gaps if e in model.classes}))
         log.log("orchestrator", phase, f"Opened {cid}: the change goes upstream — {why} needs a design change",
                 kind="ticket_opened")
@@ -2564,7 +2576,7 @@ def build_p1_graph(deps: Deps, checkpointer):
         changed = {f: why.get(f) or why.get(f.removeprefix(f"{CODE_DIR}/")) or report.summary or "changed by the RepairAgent"
                    for f in changed_since_snapshot(root)}
         gap_ticket = _upstream(store, f"The repair in {phase}", [(g.element, g.problem) for g in report.design_gaps],
-                               "repair_agent", phase, log)
+                               "repair_agent", phase, log, raised_by=state.get("ticket"))
         if gap_ticket:
             # a fix that needs a design change is not written in part: half of it broke a passing test (club
             # lending run 15). The code goes back, the ticket stays (undo_code keeps the model), the fix waits
@@ -3377,18 +3389,20 @@ def build_p1_graph(deps: Deps, checkpointer):
                                   f"{t.blocked_by} is deployed: work this again", blocked_by=None)
                 log.log("orchestrator", "P7", f"{cid} is back in the queue: {t.blocked_by} is deployed",
                         kind="ticket_status")
-        if done:  # an upstream ticket nothing waits for any more: its cause was solved without it (ADR 0035)
+        if done:  # an upstream ticket a closed ticket raised and nothing waits for: solved without it (ADR 0035)
+            closed = list(done)
             waiting = {t.blocked_by for t in store.load().changes.values()
                        if t.blocked_by and t.state in tickets.OPEN_STATES}
             for cid, t in store.load().changes.items():
-                if t.kind == "design" and t.state == "open" and t.source in ("repair_agent", "code_agent") \
-                        and cid not in waiting:
+                if t.kind == "design" and t.state == "open" and cid not in waiting \
+                        and (t.evidence or "").removeprefix("raised by ") in closed:
                     # departure board 2026-12-12: CR-004 was opened when a repair needed a design change; the next
                     # round solved it without one, the ticket stayed open and asked for work nobody needed
-                    tickets.set_state(store, cid, "rejected", f"closed by the system: {', '.join(done)} deployed "
-                                      "and passing without this design change, so nothing waits for it")
-                    log.log("orchestrator", "P7", f"{cid} is no longer needed: {', '.join(done)} went through "
-                            "without it", kind="ticket_status")
+                    by = t.evidence.removeprefix("raised by ")
+                    tickets.set_state(store, cid, "rejected", f"closed by the system: {by} deployed and passing "
+                                      "without this design change, so nothing waits for it")
+                    log.log("orchestrator", "P7", f"{cid} is no longer needed: {by} went through without it",
+                            kind="ticket_status")
                     done.append(cid)
             _commit(state, store, "P7", done, "close " + ", ".join(done), ticket=", ".join(done))
         return {"deploy_commit": sha, "phase": "P7", "ticket": None, "ticket_stage": "", "shipped_bug": None,

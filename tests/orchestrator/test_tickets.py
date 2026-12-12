@@ -705,15 +705,18 @@ def test_an_upstream_ticket_nothing_waits_for_is_closed_when_a_ticket_goes_throu
     m, run, view, t = deployed(tmp_path)
     root = Path(view.values["project_root"])
     store = ArtefactStore(root)
-    up = tk.open_ticket(store, "design", "The repair in P5 needs changes the design does not allow yet", None,
-                        source="repair_agent")
     m.resume(run, {"action": "open_ticket", "fields": {"kind": "code", "target": "app/booking.py"},
                    "feedback": "cancel() must log the reason"})
     view = to_gate(m, run, "P7")
-    work = next(r["id"] for r in view.gate["tickets"] if r["id"] != up)
+    work = view.gate["tickets"][0]["id"]
+    up = tk.open_ticket(store, "design", "The repair in P5 needs changes the design does not allow yet", None,
+                        source="repair_agent", evidence=f"raised by {work}")
+    other = tk.open_ticket(store, "design", "The change of app/booking.py needs a design change", None,
+                           source="code_agent")  # raised by a developer's change at a gate: not ours to close
     m.resume(run, {"action": "work_ticket", "item": work})
     to_gate(m, run, "P4")
     forward(m, run)
     changes = ArtefactStore(root).load().changes
     assert changes[work].state == "closed"
     assert changes[up].state == "rejected" and "nothing waits for it" in changes[up].history[-1].note
+    assert changes[other].state == "open", "a ticket no closed ticket raised stays open"

@@ -149,6 +149,7 @@ class OpenRouterTransport:
         if json_mode:
             body["response_format"] = {"type": "json_object"}
         cut_off = False
+        spent = [0, 0, 0.0]  # tokens and cost of answers asked for again: they are paid for and count
         for attempt in range(self._retries + 1):
             last = attempt == self._retries
             try:
@@ -179,15 +180,19 @@ class OpenRouterTransport:
                 # 2026-12-12 (CR-006): two repair answers reasoned to 64 000 tokens, were applied as "changed
                 # nothing", and the code ticket was left with its rounds used up
                 cut_off = True
+                u = data.get("usage") or {}
+                spent[0] += int(u.get("prompt_tokens", 0))
+                spent[1] += int(u.get("completion_tokens", 0))
+                spent[2] += float(u.get("cost") or 0)
                 continue
             usage = data.get("usage") or {}
             return Completion(text=text or "",
-                              prompt_tokens=int(usage.get("prompt_tokens", 0)),
-                              completion_tokens=int(usage.get("completion_tokens", 0)),
+                              prompt_tokens=int(usage.get("prompt_tokens", 0)) + spent[0],
+                              completion_tokens=int(usage.get("completion_tokens", 0)) + spent[1],
                               # OpenAI and OpenRouter report cache hits here (DeepSeek caches automatically)
                               cache_read_tokens=int((usage.get("prompt_tokens_details") or {}).get("cached_tokens")
                                                     or 0),
-                              cost=float(usage["cost"]) if usage.get("cost") is not None else None,
+                              cost=float(usage["cost"]) + spent[2] if usage.get("cost") is not None else None,
                               tool_calls=[{"id": c.get("id", f"call_{i}"), "type": "function",
                                            "function": {"name": c["function"]["name"],
                                                         "arguments": c["function"].get("arguments") or "{}"}}
