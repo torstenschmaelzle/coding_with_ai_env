@@ -244,3 +244,17 @@ def test_a_new_design_with_only_diagram_notes_goes_on_to_the_code(tmp_path):
     m.wait(run)
     v = m.view(run)
     assert v.status == "done" and v.values.get("p3_done")
+
+
+@pytest.mark.req("ENV-22", "ENV-23")
+def test_inside_a_ticket_a_refinement_may_not_remove_a_class_no_finding_names():
+    """Departure board 2026-12-12: three refinement rounds of a line-filter ticket removed four classes and renamed
+    the clock; the code could not follow and P4 stopped. Such an update is undone and asked once more."""
+    from types import SimpleNamespace as C
+
+    from env.orchestrator.graph import unnamed_class_removals
+    changes = [C(op="remove", kind="class", id="CLS-011"), C(op="remove", kind="class", id="CLS-003"),
+               C(op="add", kind="class", id="CLS-030"), C(op="remove", kind="operation", id="OP-001")]
+    assert unnamed_class_removals(changes, [GOD_CLASS]) == ["CLS-011"], "CLS-003 is named by the finding"
+    assert unnamed_class_removals(changes, [UNCOVERED]) == ["CLS-003", "CLS-011"]
+    assert unnamed_class_removals([], [GOD_CLASS]) == []

@@ -85,6 +85,13 @@ def requirement_changed(reason: str) -> bool:
     return bool(re.match(r"(suspect: )?((REQ|AC)-\d+ changed|uses \w+, which changed)", reason))
 
 
+def unnamed_class_removals(changes: list, findings: list[dict]) -> list[str]:
+    """Classes a refinement update removed (a rename is a removal plus an addition) that none of the applied findings
+    names: inside a ticket such an update is undone (departure board 2026-12-12)."""
+    named = {e for f in findings for e in f.get("elements") or []}
+    return sorted({c.id for c in changes if c.op == "remove" and c.kind == "class"} - named)
+
+
 def regressions_to_drop(model: "ProjectModel", keep: int) -> list[tuple[str, str]]:
     """(ticket, test) pairs to let go so at most `keep` regression tests stay: the oldest of closed tickets first;
     an open ticket's test is never dropped."""
@@ -3100,8 +3107,28 @@ def build_p1_graph(deps: Deps, checkpointer):
         cid = state.get("ticket") or tickets.open_ticket(store, "design", request, source="developer")
         tickets.set_state(store, cid, "fixing", f"P3 round {state.get('p3_round') or 1}: findings {keys}")
         st = {**state, "ticket": cid}
+        if not own:  # inside a ticket refinement polishes what the ticket changed, it does not redesign the app
+            request += ("\nThis refinement is part of ticket " + cid + ": keep every existing class with its name; "
+                        "change or add only what these findings ask for, and remove or rename a class only if a "
+                        "finding names it.")
         done = _revise_design(st, store, request, f"{cid} (P3 {keys})")
         changes = list(done.changes) if done else []
+        gone = unnamed_class_removals(changes, picked)
+        if not own and gone:
+            # departure board 2026-12-12: three rounds in a line-filter ticket removed four classes and renamed the
+            # clock; the code update could not follow and P4 stopped. Undone, then once more with the list.
+            store.reset(("model",))
+            log.log("orchestrator", "P3", f"{cid}: the update removed or renamed {', '.join(gone)}, which no finding "
+                    "names — undone, asked once more to keep them", level="warning")
+            done = _revise_design(st, store, request + "\nYour previous answer removed or renamed " + ", ".join(gone)
+                                  + ": keep these classes exactly as they are.", f"{cid} (P3 {keys}, again)")
+            changes = list(done.changes) if done else []
+            if unnamed_class_removals(changes, picked):
+                store.reset(("model",))
+                log.log("orchestrator", "P3", f"{cid}: the update still removed classes no finding names — left out",
+                        level="warning")
+                changes = []
+            tickets.set_state(store, cid, "fixing", f"P3 round {state.get('p3_round') or 1}: findings {keys}")
         upd = _record_change_set(st, store, None, request, changes, f"{cid} (P3 {keys})", "", []) if changes else {}
         if not changes and not upd.get("code_suspect") and not (upd.get("review_notes") or {}):
             if own:
