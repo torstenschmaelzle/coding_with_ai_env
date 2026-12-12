@@ -1,0 +1,201 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "sequence",
+        "id": "$seq_0",
+        "fields": {
+          "name": "View departure board",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "$par_0_P1",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "$par_0_P2",
+              "ref": "CLS-006"
+            },
+            {
+              "id": "$par_0_P3",
+              "ref": "CLS-012"
+            },
+            {
+              "id": "$par_0_P4",
+              "ref": "CLS-016"
+            },
+            {
+              "id": "$par_0_P5",
+              "ref": "CLS-013"
+            },
+            {
+              "id": "$par_0_P6",
+              "ref": "CLS-015"
+            }
+          ],
+          "messages": [
+            {
+              "id": "$msg_0_0",
+              "source": "$par_0_P1",
+              "target": "$par_0_P2",
+              "op_ref": "OP-026",
+              "kind": "sync",
+              "args": "stop_id=\"bahnhof\"",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_1",
+              "source": "$par_0_P2",
+              "target": "$par_0_P3",
+              "op_ref": "OP-020",
+              "kind": "sync",
+              "args": "stop_id=\"bahnhof\"",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_2",
+              "source": "$par_0_P3",
+              "target": "$par_0_P4",
+              "op_ref": "OP-025",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_3",
+              "source": "$par_0_P4",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "datetime",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_4",
+              "source": "$par_0_P3",
+              "target": "$par_0_P5",
+              "op_ref": "OP-022",
+              "kind": "sync",
+              "args": "stop_id=\"bahnhof\"",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_5",
+              "source": "$par_0_P5",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "list[Departure]",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "$par_0_P3",
+              "target": "$par_0_P6",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "stop_id=\"bahnhof\", departures",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_7",
+              "source": "$par_0_P6",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "$par_0_P3",
+              "target": "$par_0_P3",
+              "op_ref": "OP-021",
+              "kind": "self",
+              "args": "departures, now",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "$par_0_P3",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "return",
+              "args": "Board",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_10",
+              "source": "$par_0_P2",
+              "target": "$par_0_P1",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$seq_0",
+        "fields": {
+          "target": "UC-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "View departure board details UC-002"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$seq_0": "SEQ-002",
+    "$par_0_P1": "PAR-007",
+    "$par_0_P2": "PAR-008",
+    "$par_0_P3": "PAR-009",
+    "$par_0_P4": "PAR-010",
+    "$par_0_P5": "PAR-011",
+    "$par_0_P6": "PAR-012",
+    "$msg_0_0": "MSG-032",
+    "$msg_0_1": "MSG-033",
+    "$msg_0_2": "MSG-034",
+    "$msg_0_3": "MSG-035",
+    "$msg_0_4": "MSG-036",
+    "$msg_0_5": "MSG-037",
+    "$msg_0_6": "MSG-038",
+    "$msg_0_7": "MSG-039",
+    "$msg_0_8": "MSG-040",
+    "$msg_0_9": "MSG-041",
+    "$msg_0_10": "MSG-042"
+  }
+}

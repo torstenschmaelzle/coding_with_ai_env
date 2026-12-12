@@ -1,0 +1,25 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "accepted_deviation",
+        "id": "$dev",
+        "fields": {
+          "name": "DOM-002 changed (CR-006): Board",
+          "finding": "DOM-002 changed (CR-006): Board",
+          "refs": [],
+          "description": "disputed by the DesignAgent: The Board is only the nine cells; the running score is not part of it. The score is modelled as the new concept DOM-004 Score, associated with DOM-001 Game, so Board stays exactly as it was."
+        },
+        "reason": "The Board is only the nine cells; the running score is not part of it. The score is modelled as the new concept DOM-004 Score, associated with DOM-001 Game, so Board stays exactly as it was."
+      }
+    ],
+    "summary": "finding disputed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dev": "DEV-001"
+  }
+}

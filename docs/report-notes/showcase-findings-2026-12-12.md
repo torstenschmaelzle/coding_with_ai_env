@@ -48,3 +48,23 @@ fixed during the runs; each entry names the cause class from the agent's point o
 **Left open, known limits for the report:** 7 (all-or-nothing repair merge), 8 (refinement re-review keyed on IDs),
 10 (a ticket cannot change business rules), 14 (a bad form value stops the run), 15 (no streaming: a hung call is
 only cut off after 30 minutes), 16 (by design).
+
+## Final run of 2026-12-12 afternoon (three scenarios in parallel)
+
+Classified from the agent's side: why could the agent not solve it?
+
+| # | Where | What happened | Cause class |
+|---|---|---|---|
+| F1 | board, bug ticket | "cannot reproduce": the regression test's local stand-in server (`http.server`) was dropped as a network import, the test crashed before its check, and the agent repeated the same import because it was not told | our system blocked it: the network rule added the same day is too broad, and a dropped import is not reported back |
+| F2 | board, line-filter ticket | stopped at P4: three refinement rounds removed four classes and renamed the clock class; the code update left files importing modules that no longer exist (drift 13, then 23 after a developer revise) | refinement inside a ticket reaches beyond the ticket; the code update does not follow removed classes |
+| F3 | tic-tac-toe, CR-007 | the DesignAgent found twice that BR-009 ("no score") contradicts the score requirement; the RequirementsAgent answered "0 changes" | our answer format cannot express it: a change set has no business-rule item |
+| F4 | both real bugs | the ChangeAnalyst called a 500 and a wrong API query "requirement changes"; the developer kept the kind | the analyst sees neither the approved clarifications nor that a crash is always a defect |
+| F5 | board and room booking, P5 | a repair round with good fixes was discarded because one new public attribute was not in the design | all-or-nothing repair merge (finding 7) |
+| F6 | tic-tac-toe build, P5 | repair rounds 1–3 reported the fix (a dataclass default) but changed nothing; "repair again" applied it | not yet diagnosed |
+| F7 | tic-tac-toe, drift | one hand-added method updated 12 code files and rewrote the tests of 13 requirements | the drift ticket's scope is not limited to what drifted |
+| F8 | all | L6 compares a return type's class name with a class ID; `[*]` start transitions dropped as unknown states; `python-multipart` dropped | small checker and allow-list gaps |
+| F9 | all | test strength after tickets 60–65 % of seeded faults caught | known limit |
+
+What worked: a wrong request test was rewritten by the system itself (tic-tac-toe code ticket), a design change
+with removed classes went through (room booking), the upstream ticket closed with its cause, and the seeded-fault
+loop ran inside tickets without blocking.

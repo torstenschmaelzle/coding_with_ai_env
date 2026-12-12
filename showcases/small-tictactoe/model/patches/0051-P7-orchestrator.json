@@ -1,0 +1,44 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-12T13:56:55+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T13:56:55+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
+            },
+            {
+              "ts": "2026-12-12T13:57:16+00:00",
+              "state": "open",
+              "note": "kept as bug by the developer"
+            },
+            {
+              "ts": "2026-12-12T13:58:48+00:00",
+              "state": "reproduced",
+              "note": "TST-040 fails: assert 500 == 400\nclient = <starlette.testclient.TestClient object at 0x10a99b380>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_malformed_json_move_returns_400(client):\n        \"\"\"TST-040: r"
+            }
+          ],
+          "regression_test": "TST-040",
+          "evidence": "assert 500 == 400\nclient = <starlette.testclient.TestClient object at 0x10a99b380>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_malformed_json_move_returns_400(client):\n        \"\"\"TST-040: reproduces CR-005.\"\"\"\n        try:\n            response = client.post(\"/move\", content=\"{bad\", headers={\"Content-Type\": \"application/json\"})\n            status = response.status_code\n        except Exception:\n            status = 500\n>       assert status == 400  # bug check\n        ^^^^^^^^^^^^^^^^^^^^\nE       assert 500 == 400\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-code/.env-testbeds/final-tictactoe/projects/tic-tac-toe-9bd603/04-tests/regression/test_cr_005.py:14: AssertionError"
+        },
+        "reason": "TST-040 fails: assert 500 == 400\nclient = <starlette.testclient.TestClient object at 0x10a99b380>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_malformed_json_move_returns_400(client):\n        \"\"\"TST-040: r"
+      }
+    ],
+    "summary": "CR-005 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

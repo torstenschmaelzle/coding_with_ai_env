@@ -1,0 +1,1206 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-084",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-085",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-086",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-087",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-088",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-089",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-090",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-091",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-092",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-093",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-094",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-095",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-096",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-097",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-098",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-099",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-100",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-101",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-102",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-103",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-104",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-105",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-106",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-107",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-108",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-109",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-110",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-111",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-112",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-114",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-115",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-084",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-085",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-086",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-087",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-088",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-089",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-090",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-091",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-092",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-093",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-094",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-095",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-096",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-097",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-098",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-099",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-100",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-101",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-102",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-103",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-104",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-105",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-106",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-107",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-108",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-109",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-110",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-111",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-112",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-114",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-115",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_reject_taken_cell",
+          "verifies": [
+            "REQ-004",
+            "AC-008"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-008",
+          "oracle_quote": "Given cell 1 shows \"X\" and it is \"O's turn\", when a browser form posts cell 1, then the board is unchanged, the page shows \"That cell is already taken\", the page still shows \"O's turn\", and the response is HTTP 200"
+        },
+        "reason": "verifies AC-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "name": "test_reject_out_of_turn_browser",
+          "verifies": [
+            "REQ-005",
+            "AC-009"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-009",
+          "oracle_quote": "Given it is \"X's turn\", when a browser form posts cell 5 with player \"O\", then the board is unchanged, the page shows \"Not your turn\", the page still shows \"X's turn\", and the response is HTTP 200"
+        },
+        "reason": "verifies AC-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "name": "test_reject_out_of_turn_api",
+          "verifies": [
+            "REQ-005",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given it is \"X's turn\", when a non-browser API request posts cell 5 with player \"O\", then the response is HTTP 400 and the game state is unchanged"
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "name": "test_reject_invalid_cell_browser",
+          "verifies": [
+            "REQ-006",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given any game, when a browser form posts cell 10, then the board is unchanged, the page shows \"Invalid cell\", and the response is HTTP 200"
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "name": "test_reject_invalid_cell_api",
+          "verifies": [
+            "REQ-006",
+            "AC-012"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-012",
+          "oracle_quote": "Given any game, when a non-browser API request posts cell 10, then the response is HTTP 400 and the game state is unchanged"
+        },
+        "reason": "verifies AC-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "name": "test_x_wins",
+          "verifies": [
+            "REQ-007",
+            "AC-013"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-013",
+          "oracle_quote": "Given X has marks in cells 1 and 2 and O has marks in cells 4 and 5, when X posts cell 3, then cell 3 shows \"X\" and the page shows \"X wins!\""
+        },
+        "reason": "verifies AC-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "name": "test_o_wins",
+          "verifies": [
+            "REQ-007",
+            "AC-014"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-014",
+          "oracle_quote": "Given O has marks in cells 1 and 4 and X has marks in cells 2 and 3, when O posts cell 7, then cell 7 shows \"O\" and the page shows \"O wins!\""
+        },
+        "reason": "verifies AC-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "name": "test_no_winning_highlight",
+          "verifies": [
+            "REQ-007",
+            "AC-015"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-015",
+          "oracle_quote": "Given X wins with cells 1, 2 and 3, when the page is rendered, then the winning cells contain only \"X\" and no winning-line marker or highlight class"
+        },
+        "reason": "verifies AC-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "name": "test_draw",
+          "verifies": [
+            "REQ-008",
+            "AC-016"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-016",
+          "oracle_quote": "Given the moves X1, O2, X3, O5, X4, O6, X8, O7 have been made, when X posts cell 9, then all nine cells are filled and the page shows \"Draw\""
+        },
+        "reason": "verifies AC-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_board_locked_after_win",
+          "verifies": [
+            "REQ-009",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given X has won with cells 1, 2 and 3, when a browser form posts cell 7, then cell 7 remains empty, the page still shows \"X wins!\", and the response is HTTP 200"
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "name": "test_no_undo_control",
+          "verifies": [
+            "REQ-011",
+            "AC-020"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-020",
+          "oracle_quote": "Given the game page, when it is rendered, then the game controls area shows the \"New game\" button and no undo control"
+        },
+        "reason": "verifies AC-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_fresh_game_shows_x_turn",
+          "verifies": [
+            "REQ-012",
+            "AC-021"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-021",
+          "oracle_quote": "Given a fresh game, when GET / is requested, then the page shows \"X's turn\""
+        },
+        "reason": "verifies AC-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_after_x_move_shows_o_turn",
+          "verifies": [
+            "REQ-012",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given X has posted cell 1, when GET / is requested, then the page shows \"O's turn\""
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "name": "test_shared_game_browser_a_to_b",
+          "verifies": [
+            "REQ-013",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given browser A posts X to cell 1, when browser B requests GET /, then browser B sees \"X\" in cell 1 and \"O's turn\""
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "name": "test_shared_game_browser_b_to_a",
+          "verifies": [
+            "REQ-013",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given browser B posts O to cell 5, when browser A requests GET /, then browser A sees \"O\" in cell 5 and \"X's turn\""
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "name": "test_recover_missing_file",
+          "verifies": [
+            "REQ-015",
+            "AC-027"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-027",
+          "oracle_quote": "Given the saved game file is missing, when the server starts, then GET / shows all nine cells empty, \"X's turn\", score \"X: 0 · O: 0 · Draws: 0\", and the saved game file is overwritten with a fresh game and score"
+        },
+        "reason": "verifies AC-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "name": "test_recover_invalid_json",
+          "verifies": [
+            "REQ-015",
+            "AC-028"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-028",
+          "oracle_quote": "Given the saved game file contains invalid JSON, when the server starts, then GET / shows all nine cells empty, \"X's turn\", score \"X: 0 · O: 0 · Draws: 0\", and the saved game file is overwritten with a fresh game and score"
+        },
+        "reason": "verifies AC-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "name": "test_score_persists_after_new_game",
+          "verifies": [
+            "REQ-016",
+            "AC-030"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-030",
+          "oracle_quote": "Given a new game has started after score \"X: 2 · O: 1 · Draws: 1\", when the game page is rendered, then the game status area shows \"X's turn\" and the score still shows \"X: 2 · O: 1 · Draws: 1\""
+        },
+        "reason": "verifies AC-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_1",
+        "fields": {
+          "name": "test_score_unchanged_after_rejected_move",
+          "verifies": [
+            "REQ-016",
+            "AC-037"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-037",
+          "oracle_quote": "Given a finished game whose result has already been added to the score, when a further move is rejected, then the score is unchanged"
+        },
+        "reason": "verifies AC-037"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_1",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "name": "test_anonymous_get",
+          "verifies": [
+            "REQ-017",
+            "AC-031"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-031",
+          "oracle_quote": "Given no login has been performed, when GET / is requested, then the response is HTTP 200 and the page shows the board"
+        },
+        "reason": "verifies AC-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_1",
+        "fields": {
+          "name": "test_anonymous_move",
+          "verifies": [
+            "REQ-017",
+            "AC-032"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-032",
+          "oracle_quote": "Given no login has been performed, when a browser form posts cell 1, then cell 1 shows \"X\" and the page shows \"O's turn\""
+        },
+        "reason": "verifies AC-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_1",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_0",
+        "fields": {
+          "name": "test_server_side_forms",
+          "verifies": [
+            "REQ-018",
+            "AC-033"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-033",
+          "oracle_quote": "Given GET / is requested, when the HTML is inspected, then each cell is a form button that posts to the server and there is no client-side JavaScript game logic"
+        },
+        "reason": "verifies AC-033"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_0",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_1",
+        "fields": {
+          "name": "test_post_move_returns_html",
+          "verifies": [
+            "REQ-018",
+            "AC-034"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-034",
+          "oracle_quote": "Given a POST to /move is handled, when the server responds, then the response is a full HTML page with the updated board"
+        },
+        "reason": "verifies AC-034"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_1",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      }
+    ],
+    "summary": "23 test(s) for 13 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_004_0": "TST-116",
+    "$tst_req_005_0": "TST-117",
+    "$tst_req_005_1": "TST-118",
+    "$tst_req_006_0": "TST-119",
+    "$tst_req_006_1": "TST-120",
+    "$tst_req_007_0": "TST-121",
+    "$tst_req_007_1": "TST-122",
+    "$tst_req_007_2": "TST-123",
+    "$tst_req_008_0": "TST-124",
+    "$tst_req_009_0": "TST-125",
+    "$tst_req_011_0": "TST-126",
+    "$tst_req_012_0": "TST-127",
+    "$tst_req_012_1": "TST-128",
+    "$tst_req_013_0": "TST-129",
+    "$tst_req_013_1": "TST-130",
+    "$tst_req_015_0": "TST-131",
+    "$tst_req_015_1": "TST-132",
+    "$tst_req_016_0": "TST-133",
+    "$tst_req_016_1": "TST-134",
+    "$tst_req_017_0": "TST-135",
+    "$tst_req_017_1": "TST-136",
+    "$tst_req_018_0": "TST-137",
+    "$tst_req_018_1": "TST-138"
+  }
+}

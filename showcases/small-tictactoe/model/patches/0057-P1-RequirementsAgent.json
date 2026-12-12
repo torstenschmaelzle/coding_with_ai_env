@@ -1,0 +1,179 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-001",
+        "fields": {
+          "name": "Show game page",
+          "description": "The start page at GET / shows a 3×3 board of nine cell buttons, the current turn ('X's turn' or 'O's turn'), the game status (winner or draw when finished), the running score line ('X: n · O: n · Draws: n'), and a 'New game' button; it links to no other page.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-001",
+              "given": "a fresh game",
+              "when": "GET / is requested",
+              "then": "the response is HTTP 200 and the page shows nine cell buttons in a 3×3 grid, the text \"X's turn\", a \"New game\" button, and the score \"X: 0 · O: 0 · Draws: 0\""
+            },
+            {
+              "id": "AC-002",
+              "given": "a game won by X with score \"X: 1 · O: 0 · Draws: 0\"",
+              "when": "GET / is requested",
+              "then": "the page shows \"X wins!\", the \"New game\" button, and the score \"X: 1 · O: 0 · Draws: 0\""
+            },
+            {
+              "id": "AC-003",
+              "given": "a drawn game with score \"X: 0 · O: 0 · Draws: 1\"",
+              "when": "GET / is requested",
+              "then": "the page shows \"Draw\", the \"New game\" button, and the score \"X: 0 · O: 0 · Draws: 1\""
+            }
+          ]
+        },
+        "reason": "CR-006: The game page must now also display the running score line."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-010",
+        "fields": {
+          "name": "Reset with New game",
+          "description": "The 'New game' button clears the board and starts a new game with X to move; the running score is kept unchanged.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-018",
+              "given": "a finished game with score \"X: 1 · O: 0 · Draws: 0\"",
+              "when": "POST /new is requested",
+              "then": "all nine cells are empty, the page shows \"X's turn\", and the score still shows \"X: 1 · O: 0 · Draws: 0\""
+            },
+            {
+              "id": "AC-019",
+              "given": "an in-progress game with X in cell 1 and O in cell 5 and score \"X: 2 · O: 1 · Draws: 1\"",
+              "when": "POST /new is requested",
+              "then": "all nine cells are empty, the page shows \"X's turn\", and the score still shows \"X: 2 · O: 1 · Draws: 1\""
+            }
+          ]
+        },
+        "reason": "CR-006: 'New game' must clear the board but keep the running score."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-014",
+        "fields": {
+          "name": "Persist current game and score",
+          "description": "The current game and running score are stored in a JSON file on the server and survive a server restart.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-025",
+              "given": "the current game has X in cell 1, O in cell 5, X's turn, and score \"X: 2 · O: 1 · Draws: 1\"",
+              "when": "the server is restarted",
+              "then": "GET / shows \"X\" in cell 1, \"O\" in cell 5, \"X's turn\", and score \"X: 2 · O: 1 · Draws: 1\""
+            },
+            {
+              "id": "AC-026",
+              "given": "POST /new has just been made with score \"X: 2 · O: 1 · Draws: 1\"",
+              "when": "the server is restarted",
+              "then": "GET / shows all nine cells empty, \"X's turn\", and score \"X: 2 · O: 1 · Draws: 1\""
+            }
+          ]
+        },
+        "reason": "CR-006: The persisted JSON file must now include the running score as well as the current game."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-015",
+        "fields": {
+          "name": "Recover from bad saved game",
+          "description": "If the saved game file is missing, empty or unreadable when the server starts, the server starts a fresh empty game with X to move and score 'X: 0 · O: 0 · Draws: 0', and overwrites the bad file.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-027",
+              "given": "the saved game file is missing",
+              "when": "the server starts",
+              "then": "GET / shows all nine cells empty, \"X's turn\", score \"X: 0 · O: 0 · Draws: 0\", and the saved game file is overwritten with a fresh game and score"
+            },
+            {
+              "id": "AC-028",
+              "given": "the saved game file contains invalid JSON",
+              "when": "the server starts",
+              "then": "GET / shows all nine cells empty, \"X's turn\", score \"X: 0 · O: 0 · Draws: 0\", and the saved game file is overwritten with a fresh game and score"
+            }
+          ]
+        },
+        "reason": "CR-006: Recovering from a bad saved game must also reset the running score to zero."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-016",
+        "fields": {
+          "name": "Track and display running score",
+          "description": "The page shows how many games X has won, how many O has won, and how many ended in a draw as 'X: n · O: n · Draws: n'. Finishing a game adds it to the score exactly once; 'New game' keeps the score; the score is stored with the game in the JSON file.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-029",
+              "given": "X has won",
+              "when": "the game page is rendered",
+              "then": "the game status area shows \"X wins!\" and the score shows \"X: 1 · O: 0 · Draws: 0\""
+            },
+            {
+              "id": "AC-030",
+              "given": "a new game has started after score \"X: 2 · O: 1 · Draws: 1\"",
+              "when": "the game page is rendered",
+              "then": "the game status area shows \"X's turn\" and the score still shows \"X: 2 · O: 1 · Draws: 1\""
+            },
+            {
+              "id": "$ac_req_016_2",
+              "given": "O has won",
+              "when": "the game page is rendered",
+              "then": "the game status area shows \"O wins!\" and the score shows \"X: 0 · O: 1 · Draws: 0\""
+            },
+            {
+              "id": "$ac_req_016_3",
+              "given": "a drawn game",
+              "when": "the game page is rendered",
+              "then": "the game status area shows \"Draw\" and the score shows \"X: 0 · O: 0 · Draws: 1\""
+            },
+            {
+              "id": "$ac_req_016_4",
+              "given": "a finished game whose result has already been added to the score",
+              "when": "a further move is rejected",
+              "then": "the score is unchanged"
+            }
+          ]
+        },
+        "reason": "CR-006: The old requirement explicitly omitted score tracking; the change replaces it with running score tracking and display."
+      }
+    ],
+    "summary": "CR-006: change set",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$ac_req_016_2": "AC-035",
+    "$ac_req_016_3": "AC-036",
+    "$ac_req_016_4": "AC-037"
+  }
+}

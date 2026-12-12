@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Room management</h1>
+{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<h2>Create room</h2>
+<form method="post" action="/staff/rooms">
+  <label for="name">Name</label>
+  <input id="name" name="name" value="{{ form.name|default('') }}">
+  <label for="capacity">Capacity</label>
+  <input id="capacity" name="capacity" type="number" value="{{ form.capacity|default('') }}">
+  <label for="location">Location</label>
+  <input id="location" name="location" value="{{ form.location|default('') }}">
+  <label for="description">Description</label>
+  <input id="description" name="description" value="{{ form.description|default('') }}">
+  <button type="submit">Create room</button>
+</form>
+<h2>Rooms</h2>
+<ul>
+{% for r in rooms %}
+<li>
+  <strong>{{ r.name }}</strong> — capacity {{ r.capacity }}, {{ r.location }}, {{ r.description }}, status {{ r.status.value }}
+  <form method="post" action="/staff/rooms/{{ r.id }}/edit">
+    <label>Name <input name="name" value="{{ r.name }}"></label>
+    <label>Capacity <input name="capacity" type="number" value="{{ r.capacity }}"></label>
+    <label>Location <input name="location" value="{{ r.location }}"></label>
+    <label>Description <input name="description" value="{{ r.description }}"></label>
+    <button type="submit">Save</button>
+  </form>
+  {% if r.status.value == 'active' %}
+  <form method="post" action="/staff/rooms/{{ r.id }}/deactivate"><button type="submit">Deactivate</button></form>
+  {% else %}
+  <form method="post" action="/staff/rooms/{{ r.id }}/reactivate"><button type="submit">Reactivate</button></form>
+  {% endif %}
+</li>
+{% endfor %}
+</ul>
+<form method="post" action="/logout"><button type="submit">Log out</button></form>
+{% endblock %}

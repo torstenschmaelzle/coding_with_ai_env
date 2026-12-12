@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_signup_duplicate_case_insensitive_keeps_existing_account",
+          "verifies": [
+            "REQ-004"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-010"
+        },
+        "reason": "catches the seeded fault app/booking_service.py:198 (OP-056): self.repository.find_account_by_username_ci(username) is not None → self.repository.find_account_by_username_ci(username) is None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-004"
+      }
+    ],
+    "summary": "strength test for REQ-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-132"
+  }
+}

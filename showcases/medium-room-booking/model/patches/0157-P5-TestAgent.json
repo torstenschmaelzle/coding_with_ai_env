@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_search_filters_rooms_below_min_capacity",
+          "verifies": [
+            "REQ-017"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault app/web_controller.py:175 (OP-048): min_capacity or '0' → min_capacity and '0'"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-017"
+      }
+    ],
+    "summary": "strength test for REQ-017",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-137"
+  }
+}

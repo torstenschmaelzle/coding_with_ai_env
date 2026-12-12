@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_draw_status_shows_draw",
+          "verifies": [
+            "REQ-001"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-003"
+        },
+        "reason": "catches the seeded fault FAULT app/page_renderer.py:197 (OP-022): game.status == GameStatus.DRAW → game.status != GameStatus.DRAW"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-001"
+      }
+    ],
+    "summary": "strength test for REQ-001",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-079"
+  }
+}

@@ -1,0 +1,11 @@
+# trace: ART-001, NOD-003
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: 05-deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      "DB_PATH": "/data/app.db"
+      "TZ": "Europe/Zurich"

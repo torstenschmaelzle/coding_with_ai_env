@@ -1,0 +1,142 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A built-in St. Gallen stop with an id and a display name.",
+          "attributes": [
+            "id",
+            "name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "A single departure with line, direction and expected time.",
+          "attributes": [
+            "line",
+            "direction",
+            "expectedTime"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Board",
+          "description": "The departure board of a stop with cached departures, last-updated time and stale flag.",
+          "attributes": [
+            "stop",
+            "departures",
+            "lastUpdated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_association",
+        "id": "DAS-001",
+        "fields": {
+          "name": "has",
+          "source": "DOM-001",
+          "target": "DOM-002",
+          "label": "has",
+          "mult_source": "1",
+          "mult_target": "*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "update",
+        "kind": "domain_association",
+        "id": "DAS-002",
+        "fields": {
+          "name": "for",
+          "source": "DOM-003",
+          "target": "DOM-001",
+          "label": "for",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-005",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "domain_association",
+        "id": "DAS-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Domain model: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

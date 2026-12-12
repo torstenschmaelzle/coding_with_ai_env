@@ -1,0 +1,188 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTML pages and the HTTP routes that render them.",
+          "provides": [
+            "HTTP routes",
+            "HTML pages"
+          ],
+          "requires": [
+            "BookingService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-007 belongs to Web UI"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Booking Service",
+          "description": "Business rules for accounts, sessions, rooms, bookings and cancellations.",
+          "provides": [
+            "booking operations",
+            "room operations",
+            "session operations"
+          ],
+          "requires": [
+            "Repository",
+            "Europe/Zurich clock"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Domain Model",
+          "description": "The Account, Room and Booking entities with their status enums.",
+          "provides": [
+            "domain objects",
+            "status enums"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite access for accounts, sessions, rooms and bookings.",
+          "provides": [
+            "data access"
+          ],
+          "requires": [
+            "SQLite"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "docker compose",
+          "kind": "execution_env",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich",
+            "DB_PATH": "/data/app.db"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "sqlite-data",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {
+          "name": "NOD-001-NOD-003",
+          "a": "NOD-001",
+          "b": "NOD-003",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-002",
+        "fields": {
+          "name": "NOD-003-NOD-004",
+          "a": "NOD-003",
+          "b": "NOD-004",
+          "protocol": "SQLite",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 13 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

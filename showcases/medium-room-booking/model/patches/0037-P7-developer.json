@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: The alt guards in SEQ-001 are cumulative instead of exclusive: once 'else account is not None' is reached (true for every logged-in user) the following branches — duration < 30, duration > 120, :00/:30 granularity, start in the future, 08:00-22:00, today+14, user overlap, room overlap, 2-per-day limit — can never be entered, so the sequence contradicts the validation rules its own ValidationError messages describe and none of the REQ-021..REQ-024 rejections would ever happen. → Rewrite the alt chain so every branch guard is the full exclusive condition (e.g. 'account is not None and room is not None and room.status is active and duration < 30'), or nest the checks as successive opt fragments, so each ValidationError branch is reachable. (about SEQ-001, OP-008, REQ-021, REQ-022, REQ-023, REQ-024)\n- inconsistency in classes: CMP-002 uses a separate 'Europe/Zurich clock' interface, but no class provides it: the only clock in the class view is the static OP-006 now() on CLS-004. The component view and the class view therefore describe different structures, and a static method buried in the service is not the single replaceable clock that AC-063/AC-064 need. → Add a Clock class with now() returning the naive Europe/Zurich datetime, inject it into BookingService in place of the static OP-006, and let CMP-002 provide the clock interface through that class. (about CLS-004, OP-006, CMP-002, REQ-031)\n- uncovered_requirement in use_cases: REQ-029 lets staff cancel any booking at any time, but the only staff use case is UC-007 'View all bookings'; no use case covers the staff cancel action that OP-053 implements, so the use case view stops at viewing and the staff cancel capability has no actor-facing goal. → Rename UC-007 to 'Manage all bookings' and include the staff cancel action (OP-053), or add a separate use case 'Cancel any booking' associated with ACT-002. (about UC-007, UC-005, REQ-029)\n- naming in deployment: The component view lists the same provided interface twice: CMP-001 provides 'HTTP API (19 routes)' twice in its description, and the 'Domain Model' interface is declared twice in the same diagram, which makes the component contracts ambiguous to read. → List each provided interface once — give CMP-001 a single 'HTTP API (19 routes)' entry and declare the 'Domain Model' interface once, used by both CMP-001 and CMP-002. (about CMP-001, CMP-002)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T14:02:58+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

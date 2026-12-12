@@ -1,0 +1,74 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "The single shared tic-tac-toe game: whose turn it is, whether it is still running and who won.",
+          "attributes": [
+            "current turn (X or O)",
+            "status (in progress, won or drawn)",
+            "winner (X, O or none)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Board",
+          "description": "The 3x3 playing field made of nine cells.",
+          "attributes": [
+            "nine cells"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-008"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the board, identified by its position and holding a mark or nothing.",
+          "attributes": [
+            "position 1 to 9",
+            "mark (X, O or empty)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,4156 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "enumeration",
+        "id": "$enm_E1",
+        "fields": {
+          "name": "Role",
+          "literals": [
+            "student",
+            "staff"
+          ]
+        },
+        "reason": "status / kind values"
+      },
+      {
+        "op": "add",
+        "kind": "enumeration",
+        "id": "$enm_E2",
+        "fields": {
+          "name": "RoomStatus",
+          "literals": [
+            "active",
+            "inactive"
+          ]
+        },
+        "reason": "status / kind values"
+      },
+      {
+        "op": "add",
+        "kind": "enumeration",
+        "id": "$enm_E3",
+        "fields": {
+          "name": "BookingStatus",
+          "literals": [
+            "active",
+            "cancelled"
+          ]
+        },
+        "reason": "status / kind values"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C1",
+        "fields": {
+          "name": "Account",
+          "description": "Entity for a login account and its role.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-001",
+          "attributes": [
+            {
+              "id": "$att_C1_0",
+              "name": "id",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C1_1",
+              "name": "username",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C1_2",
+              "name": "password_hash",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C1_3",
+              "name": "role",
+              "type": {
+                "name": "E1",
+                "ref": "$enm_E1",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Account implements behaviour of REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Account implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Account implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Account implements behaviour of REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C2",
+        "fields": {
+          "name": "Room",
+          "description": "Entity for a bookable group study room.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-002",
+          "attributes": [
+            {
+              "id": "$att_C2_0",
+              "name": "id",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C2_1",
+              "name": "name",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C2_2",
+              "name": "capacity",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C2_3",
+              "name": "location",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C2_4",
+              "name": "description",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C2_5",
+              "name": "status",
+              "type": {
+                "name": "E2",
+                "ref": "$enm_E2",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Room implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Room implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Room implements behaviour of REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Room implements behaviour of REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Room implements behaviour of REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C3",
+        "fields": {
+          "name": "Booking",
+          "description": "Entity for a room reservation and its lifecycle status.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-003",
+          "attributes": [
+            {
+              "id": "$att_C3_0",
+              "name": "id",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C3_1",
+              "name": "account_id",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C3_2",
+              "name": "room_id",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C3_3",
+              "name": "start",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C3_4",
+              "name": "end",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C3_5",
+              "name": "status",
+              "type": {
+                "name": "E3",
+                "ref": "$enm_E3",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Booking implements behaviour of REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Booking implements behaviour of REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Booking implements behaviour of REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Booking implements behaviour of REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Booking implements behaviour of REQ-029"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C4",
+        "fields": {
+          "name": "BookingService",
+          "description": "Service that owns authentication, room management and booking rules.",
+          "stereotype": "service",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C4_0",
+              "name": "repository",
+              "type": {
+                "name": "C5",
+                "ref": "$cls_C5",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_C4_0",
+              "name": "signup",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-013",
+                "BR-014"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "username",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "password",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C1",
+                "ref": "$cls_C1",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_1",
+              "name": "login",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "username",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "password",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_2",
+              "name": "logout",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": null
+            },
+            {
+              "id": "$op_C4_3",
+              "name": "current_user",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C1",
+                "ref": "$cls_C1",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_4",
+              "name": "seed_staff",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [],
+              "returns": null
+            },
+            {
+              "id": "$op_C4_5",
+              "name": "now",
+              "visibility": "+",
+              "static": true,
+              "rule_refs": [],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_6",
+              "name": "search_free_rooms",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-015"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "date",
+                  "type": {
+                    "name": "date",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "start",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "duration",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "min_capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C4_7",
+              "name": "create_booking",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-005",
+                "BR-006",
+                "BR-007",
+                "BR-008",
+                "BR-011",
+                "BR-015"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "date",
+                  "type": {
+                    "name": "date",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "start",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "duration",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_8",
+              "name": "list_my_bookings",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C4_9",
+              "name": "cancel_own_booking",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-009"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "booking_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_10",
+              "name": "list_all_bookings",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C4_11",
+              "name": "cancel_any_booking",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-010"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "booking_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_12",
+              "name": "list_rooms",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C4_13",
+              "name": "create_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-012"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "location",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "description",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_14",
+              "name": "edit_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-012"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "location",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "description",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_15",
+              "name": "set_room_active",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-015"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "active",
+                  "type": {
+                    "name": "bool",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-019",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-021",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-027",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-031",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService implements behaviour of REQ-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.signup realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.signup realises REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.login realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.login realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_2",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.logout realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_3",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.current_user realises REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_3",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.current_user realises REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_3",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.current_user realises REQ-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_3",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.current_user realises REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_3",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.current_user realises REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_4",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.seed_staff realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_5",
+        "fields": {
+          "target": "REQ-031",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.now realises REQ-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_6",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.search_free_rooms realises REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_6",
+        "fields": {
+          "target": "REQ-019",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.search_free_rooms realises REQ-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_7",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_booking realises REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_7",
+        "fields": {
+          "target": "REQ-021",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_booking realises REQ-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_7",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_booking realises REQ-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_7",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_booking realises REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_7",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_booking realises REQ-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_8",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.list_my_bookings realises REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_9",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.cancel_own_booking realises REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_9",
+        "fields": {
+          "target": "REQ-027",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.cancel_own_booking realises REQ-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_10",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.list_all_bookings realises REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_11",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.cancel_any_booking realises REQ-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_12",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.list_rooms realises REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_13",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_room realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_13",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.create_room realises REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_14",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.edit_room realises REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_15",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BookingService.set_room_active realises REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C5",
+        "fields": {
+          "name": "Repository",
+          "description": "SQLite repository for accounts, sessions, rooms and bookings.",
+          "stereotype": "repository",
+          "realises_concept": null,
+          "attributes": [],
+          "operations": [
+            {
+              "id": "$op_C5_0",
+              "name": "find_account_by_username",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "username",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C1",
+                "ref": "$cls_C1",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C5_1",
+              "name": "create_account",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "username",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "password_hash",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "role",
+                  "type": {
+                    "name": "E1",
+                    "ref": "$enm_E1",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C1",
+                "ref": "$cls_C1",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C5_2",
+              "name": "find_account_by_id",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "account_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C1",
+                "ref": "$cls_C1",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C5_3",
+              "name": "create_session",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "account_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": null
+            },
+            {
+              "id": "$op_C5_4",
+              "name": "find_account_by_session",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C1",
+                "ref": "$cls_C1",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C5_5",
+              "name": "delete_session",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": null
+            },
+            {
+              "id": "$op_C5_6",
+              "name": "list_rooms",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "include_inactive",
+                  "type": {
+                    "name": "bool",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C5_7",
+              "name": "find_room_by_id",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C5_8",
+              "name": "find_room_by_name",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-012"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C5_9",
+              "name": "create_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "location",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "description",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "E2",
+                    "ref": "$enm_E2",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C5_10",
+              "name": "update_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "location",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "description",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "E2",
+                    "ref": "$enm_E2",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C5_11",
+              "name": "list_active_bookings_for_account",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "account_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C5_12",
+              "name": "list_active_bookings_for_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C5_13",
+              "name": "list_bookings_for_account",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "account_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C5_14",
+              "name": "list_all_bookings",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C5_15",
+              "name": "create_booking",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "account_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "start",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "end",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C5_16",
+              "name": "find_booking_by_id",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "booking_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C5_17",
+              "name": "update_booking_status",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "booking_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "E3",
+                    "ref": "$enm_E3",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C5_18",
+              "name": "count_active_bookings_on_date",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-008"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "account_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "date",
+                  "type": {
+                    "name": "date",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C5",
+        "fields": {
+          "target": "REQ-032",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository implements behaviour of REQ-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_0",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_account_by_username realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_account_by_username realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.create_account realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.create_account realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_2",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_account_by_id realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_3",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.create_session realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_3",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.create_session realises REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_4",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_account_by_session realises REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_4",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_account_by_session realises REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_5",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.delete_session realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_6",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_rooms realises REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_6",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_rooms realises REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_7",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_room_by_id realises REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_7",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_room_by_id realises REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_7",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_room_by_id realises REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_8",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_room_by_name realises REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_8",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_room_by_name realises REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_9",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.create_room realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_10",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.update_room realises REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_10",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.update_room realises REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_11",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_active_bookings_for_account realises REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_11",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_active_bookings_for_account realises REQ-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_12",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_active_bookings_for_room realises REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_12",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_active_bookings_for_room realises REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_13",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_bookings_for_account realises REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_14",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.list_all_bookings realises REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_15",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.create_booking realises REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_16",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_booking_by_id realises REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_16",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.find_booking_by_id realises REQ-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_17",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.update_booking_status realises REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_17",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.update_booking_status realises REQ-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_18",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Repository.count_active_bookings_on_date realises REQ-024"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C6",
+        "fields": {
+          "name": "WebController",
+          "description": "HTTP controller for pages and form actions.",
+          "stereotype": "controller",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C6_0",
+              "name": "service",
+              "type": {
+                "name": "C4",
+                "ref": "$cls_C4",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_C6_0",
+              "name": "home",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": "optional"
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_1",
+              "name": "signup_form",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /signup",
+              "params": [],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_2",
+              "name": "signup",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /signup",
+              "params": [
+                {
+                  "name": "username",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "password",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_3",
+              "name": "login_form",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /login",
+              "params": [],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_4",
+              "name": "login",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /login",
+              "params": [
+                {
+                  "name": "username",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "password",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_5",
+              "name": "logout",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /logout",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_6",
+              "name": "dashboard",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /dashboard",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_7",
+              "name": "staff_rooms",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /staff/rooms",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_8",
+              "name": "create_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /staff/rooms",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "location",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "description",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_9",
+              "name": "edit_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /staff/rooms/{room_id}/edit",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "location",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "description",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_10",
+              "name": "deactivate_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /staff/rooms/{room_id}/deactivate",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_11",
+              "name": "reactivate_room",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /staff/rooms/{room_id}/reactivate",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_12",
+              "name": "search",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /search",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "date",
+                  "type": {
+                    "name": "date",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "start",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "duration",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "min_capacity",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_13",
+              "name": "book",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /book",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "room_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "date",
+                  "type": {
+                    "name": "date",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "start",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "duration",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_14",
+              "name": "my_bookings",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /my-bookings",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_15",
+              "name": "cancel_booking",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /bookings/{booking_id}/cancel",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "booking_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_16",
+              "name": "staff_bookings",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /staff/bookings",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_17",
+              "name": "staff_cancel_booking",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "POST /staff/bookings/{booking_id}/cancel",
+              "params": [
+                {
+                  "name": "session_token",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "booking_id",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C6_18",
+              "name": "health",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /health",
+              "params": [],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-019",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-021",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-027",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-030",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController implements behaviour of REQ-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_0",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.home realises REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.signup_form realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_2",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.signup realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_2",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.signup realises REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_3",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.login_form realises REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_4",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.login realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_4",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.login realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_5",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.logout realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_6",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.dashboard realises REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_7",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.staff_rooms realises REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_8",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.create_room realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_8",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.create_room realises REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_9",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.edit_room realises REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_10",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.deactivate_room realises REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_11",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.reactivate_room realises REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_12",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.search realises REQ-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_12",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.search realises REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_12",
+        "fields": {
+          "target": "REQ-019",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.search realises REQ-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_13",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.book realises REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_13",
+        "fields": {
+          "target": "REQ-021",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.book realises REQ-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_13",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.book realises REQ-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_13",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.book realises REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_13",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.book realises REQ-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_14",
+        "fields": {
+          "target": "REQ-025",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.my_bookings realises REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_14",
+        "fields": {
+          "target": "REQ-030",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.my_bookings realises REQ-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_15",
+        "fields": {
+          "target": "REQ-026",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.cancel_booking realises REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_15",
+        "fields": {
+          "target": "REQ-027",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.cancel_booking realises REQ-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_16",
+        "fields": {
+          "target": "REQ-028",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.staff_bookings realises REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_17",
+        "fields": {
+          "target": "REQ-029",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "WebController.staff_cancel_booking realises REQ-029"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C7",
+        "fields": {
+          "name": "ValidationError",
+          "description": "Error raised when a user action violates a business rule.",
+          "stereotype": null,
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C7_0",
+              "name": "message",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-021",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-027",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "ValidationError implements behaviour of REQ-027"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_0",
+        "fields": {
+          "name": "makes",
+          "kind": "association",
+          "source": "$cls_C1",
+          "target": "$cls_C3",
+          "label": "makes",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_1",
+        "fields": {
+          "name": "is booked in",
+          "kind": "association",
+          "source": "$cls_C2",
+          "target": "$cls_C3",
+          "label": "is booked in",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_2",
+        "fields": {
+          "name": "uses",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C5",
+          "label": "uses",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_3",
+        "fields": {
+          "name": "reads/writes",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C1",
+          "label": "reads/writes",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_4",
+        "fields": {
+          "name": "reads/writes",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C2",
+          "label": "reads/writes",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_5",
+        "fields": {
+          "name": "creates/updates",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C3",
+          "label": "creates/updates",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_6",
+        "fields": {
+          "name": "raises",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C7",
+          "label": "raises",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_7",
+        "fields": {
+          "name": "calls",
+          "kind": "dependency",
+          "source": "$cls_C6",
+          "target": "$cls_C4",
+          "label": "calls",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_8",
+        "fields": {
+          "name": "persists",
+          "kind": "dependency",
+          "source": "$cls_C5",
+          "target": "$cls_C1",
+          "label": "persists",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_9",
+        "fields": {
+          "name": "persists",
+          "kind": "dependency",
+          "source": "$cls_C5",
+          "target": "$cls_C2",
+          "label": "persists",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_10",
+        "fields": {
+          "name": "persists",
+          "kind": "dependency",
+          "source": "$cls_C5",
+          "target": "$cls_C3",
+          "label": "persists",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      }
+    ],
+    "summary": "Design classes: 21 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$enm_E1": "ENM-001",
+    "$enm_E2": "ENM-002",
+    "$enm_E3": "ENM-003",
+    "$cls_C1": "CLS-001",
+    "$att_C1_0": "ATT-001",
+    "$att_C1_1": "ATT-002",
+    "$att_C1_2": "ATT-003",
+    "$att_C1_3": "ATT-004",
+    "$cls_C2": "CLS-002",
+    "$att_C2_0": "ATT-005",
+    "$att_C2_1": "ATT-006",
+    "$att_C2_2": "ATT-007",
+    "$att_C2_3": "ATT-008",
+    "$att_C2_4": "ATT-009",
+    "$att_C2_5": "ATT-010",
+    "$cls_C3": "CLS-003",
+    "$att_C3_0": "ATT-011",
+    "$att_C3_1": "ATT-012",
+    "$att_C3_2": "ATT-013",
+    "$att_C3_3": "ATT-014",
+    "$att_C3_4": "ATT-015",
+    "$att_C3_5": "ATT-016",
+    "$cls_C4": "CLS-004",
+    "$att_C4_0": "ATT-017",
+    "$op_C4_0": "OP-001",
+    "$op_C4_1": "OP-002",
+    "$op_C4_2": "OP-003",
+    "$op_C4_3": "OP-004",
+    "$op_C4_4": "OP-005",
+    "$op_C4_5": "OP-006",
+    "$op_C4_6": "OP-007",
+    "$op_C4_7": "OP-008",
+    "$op_C4_8": "OP-009",
+    "$op_C4_9": "OP-010",
+    "$op_C4_10": "OP-011",
+    "$op_C4_11": "OP-012",
+    "$op_C4_12": "OP-013",
+    "$op_C4_13": "OP-014",
+    "$op_C4_14": "OP-015",
+    "$op_C4_15": "OP-016",
+    "$cls_C5": "CLS-005",
+    "$op_C5_0": "OP-017",
+    "$op_C5_1": "OP-018",
+    "$op_C5_2": "OP-019",
+    "$op_C5_3": "OP-020",
+    "$op_C5_4": "OP-021",
+    "$op_C5_5": "OP-022",
+    "$op_C5_6": "OP-023",
+    "$op_C5_7": "OP-024",
+    "$op_C5_8": "OP-025",
+    "$op_C5_9": "OP-026",
+    "$op_C5_10": "OP-027",
+    "$op_C5_11": "OP-028",
+    "$op_C5_12": "OP-029",
+    "$op_C5_13": "OP-030",
+    "$op_C5_14": "OP-031",
+    "$op_C5_15": "OP-032",
+    "$op_C5_16": "OP-033",
+    "$op_C5_17": "OP-034",
+    "$op_C5_18": "OP-035",
+    "$cls_C6": "CLS-006",
+    "$att_C6_0": "ATT-018",
+    "$op_C6_0": "OP-036",
+    "$op_C6_1": "OP-037",
+    "$op_C6_2": "OP-038",
+    "$op_C6_3": "OP-039",
+    "$op_C6_4": "OP-040",
+    "$op_C6_5": "OP-041",
+    "$op_C6_6": "OP-042",
+    "$op_C6_7": "OP-043",
+    "$op_C6_8": "OP-044",
+    "$op_C6_9": "OP-045",
+    "$op_C6_10": "OP-046",
+    "$op_C6_11": "OP-047",
+    "$op_C6_12": "OP-048",
+    "$op_C6_13": "OP-049",
+    "$op_C6_14": "OP-050",
+    "$op_C6_15": "OP-051",
+    "$op_C6_16": "OP-052",
+    "$op_C6_17": "OP-053",
+    "$op_C6_18": "OP-054",
+    "$cls_C7": "CLS-007",
+    "$att_C7_0": "ATT-019",
+    "$asc_0": "ASC-001",
+    "$asc_1": "ASC-002",
+    "$asc_2": "ASC-003",
+    "$asc_3": "ASC-004",
+    "$asc_4": "ASC-005",
+    "$asc_5": "ASC-006",
+    "$asc_6": "ASC-007",
+    "$asc_7": "ASC-008",
+    "$asc_8": "ASC-009",
+    "$asc_9": "ASC-010",
+    "$asc_10": "ASC-011"
+  }
+}

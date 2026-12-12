@@ -1,0 +1,343 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-006",
+        "fields": {
+          "name": "Web Application",
+          "description": "HTTP controllers for the stop index and board pages/API.",
+          "provides": [
+            "HTTP"
+          ],
+          "requires": [
+            "Board Service"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-011",
+        "fields": {
+          "component": "CMP-006"
+        },
+        "reason": "CLS-011 belongs to Web Application"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_008",
+        "fields": {
+          "name": "Board Service",
+          "description": "Owns stop validation, departure selection, cache and board assembly.",
+          "provides": [
+            "Board data"
+          ],
+          "requires": [
+            "Transport Client",
+            "Departure Persistence"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "$cmp_CMP_008"
+        },
+        "reason": "CLS-012 belongs to Board Service"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "component": "$cmp_CMP_008"
+        },
+        "reason": "CLS-001 belongs to Board Service"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "component": "$cmp_CMP_008"
+        },
+        "reason": "CLS-002 belongs to Board Service"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-014",
+        "fields": {
+          "component": "$cmp_CMP_008"
+        },
+        "reason": "CLS-014 belongs to Board Service"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-016",
+        "fields": {
+          "component": "$cmp_CMP_008"
+        },
+        "reason": "CLS-016 belongs to Board Service"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_009",
+        "fields": {
+          "name": "Departure Persistence",
+          "description": "Reads and writes the per-stop departure cache JSON file.",
+          "provides": [
+            "Departure cache file"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-015",
+        "fields": {
+          "component": "$cmp_CMP_009"
+        },
+        "reason": "CLS-015 belongs to Departure Persistence"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_010",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Calls the Swiss transport API with a 5 s timeout and maps failures.",
+          "provides": [
+            "Departure fetch"
+          ],
+          "requires": [
+            "Transport API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-013",
+        "fields": {
+          "component": "$cmp_CMP_010"
+        },
+        "reason": "CLS-013 belongs to Transport Client"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-017",
+        "fields": {
+          "component": "$cmp_CMP_010"
+        },
+        "reason": "CLS-017 belongs to Transport Client"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-007",
+        "fields": {
+          "name": "Transport API",
+          "description": "Public Swiss transport API.",
+          "provides": [
+            "Departure data"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_007",
+        "fields": {
+          "name": "Application Server (8080)",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "DEPARTURES_FILE": "app/data/departures.json",
+            "TRANSPORT_API_BASE_URL": "https://transport.opendata.ch/v1"
+          },
+          "healthcheck": "curl -f http://localhost:8000/ || exit 1"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_008",
+        "fields": {
+          "name": "Transport API (443)",
+          "kind": "external",
+          "parent": null,
+          "image": null,
+          "ports": [
+            "443"
+          ],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-003",
+        "fields": {
+          "name": "web-app",
+          "node": "$nod_NOD_007",
+          "manifests": [
+            "CMP-006",
+            "$cmp_CMP_008",
+            "$cmp_CMP_009",
+            "$cmp_CMP_010"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "$cmp_CMP_008",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "web-app deploys CMP-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "$cmp_CMP_009",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "web-app deploys CMP-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "$cmp_CMP_010",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "web-app deploys CMP-010"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "CMP-006-CMP-008",
+          "a": "CMP-006",
+          "b": "$cmp_CMP_008",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "CMP-008-CMP-010",
+          "a": "$cmp_CMP_008",
+          "b": "$cmp_CMP_010",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-008-CMP-009",
+          "a": "$cmp_CMP_008",
+          "b": "$cmp_CMP_009",
+          "protocol": "file",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_3",
+        "fields": {
+          "name": "NOD-007-NOD-008",
+          "a": "$nod_NOD_007",
+          "b": "$nod_NOD_008",
+          "protocol": "HTTPS",
+          "port": 443
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-007",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-008",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 24 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cmp_CMP_008": "CMP-008",
+    "$cmp_CMP_009": "CMP-009",
+    "$cmp_CMP_010": "CMP-010",
+    "$nod_NOD_007": "NOD-009",
+    "$nod_NOD_008": "NOD-010",
+    "$cpa_0": "CPA-006",
+    "$cpa_1": "CPA-007",
+    "$cpa_2": "CPA-008",
+    "$cpa_3": "CPA-009"
+  }
+}

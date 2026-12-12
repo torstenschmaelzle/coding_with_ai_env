@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_is_full_returns_true_only_when_all_cells_occupied",
+          "verifies": [
+            "REQ-008"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "BR-003"
+        },
+        "reason": "catches the seeded fault FAULT app/board.py:38 (OP-006): not cell.is_empty() → cell.is_empty()"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-008"
+      }
+    ],
+    "summary": "strength test for REQ-008",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-111"
+  }
+}

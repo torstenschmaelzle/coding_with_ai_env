@@ -1,0 +1,132 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "state_machine",
+        "id": "SM-004",
+        "fields": {
+          "name": "Game status (Game)",
+          "context_class": "CLS-001",
+          "status_enum": "ENM-002",
+          "states": [
+            {
+              "id": "STA-013",
+              "name": "IN_PROGRESS",
+              "literal": "IN_PROGRESS"
+            },
+            {
+              "id": "STA-014",
+              "name": "X_WINS",
+              "literal": "X_WINS"
+            },
+            {
+              "id": "STA-015",
+              "name": "O_WINS",
+              "literal": "O_WINS"
+            },
+            {
+              "id": "STA-016",
+              "name": "DRAW",
+              "literal": "DRAW"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "TRN-022",
+              "source": "STA-013",
+              "target": "STA-014",
+              "trigger": "X places a mark completing a line",
+              "guard_rule": "BR-003",
+              "effect_op": "OP-025"
+            },
+            {
+              "id": "TRN-023",
+              "source": "STA-013",
+              "target": "STA-015",
+              "trigger": "O places a mark completing a line",
+              "guard_rule": "BR-003",
+              "effect_op": "OP-025"
+            },
+            {
+              "id": "TRN-024",
+              "source": "STA-013",
+              "target": "STA-016",
+              "trigger": "ninth cell filled with no line",
+              "guard_rule": "BR-003",
+              "effect_op": "OP-025"
+            },
+            {
+              "id": "TRN-025",
+              "source": "STA-014",
+              "target": "STA-013",
+              "trigger": "New game",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-005"
+            },
+            {
+              "id": "TRN-026",
+              "source": "STA-015",
+              "target": "STA-013",
+              "trigger": "New game",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-005"
+            },
+            {
+              "id": "TRN-027",
+              "source": "STA-016",
+              "target": "STA-013",
+              "trigger": "New game",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-005"
+            },
+            {
+              "id": "TRN-028",
+              "source": "STA-013",
+              "target": "STA-013",
+              "trigger": "New game",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-005"
+            },
+            {
+              "id": "$trn_0_7",
+              "source": "STA-013",
+              "target": "STA-014",
+              "trigger": "GameService.load_or_create() restores a saved game with saved status X_WINS",
+              "guard_rule": null,
+              "effect_op": "OP-025"
+            },
+            {
+              "id": "$trn_0_8",
+              "source": "STA-013",
+              "target": "STA-015",
+              "trigger": "GameService.load_or_create() restores a saved game with saved status O_WINS",
+              "guard_rule": null,
+              "effect_op": "OP-025"
+            },
+            {
+              "id": "$trn_0_9",
+              "source": "STA-013",
+              "target": "STA-016",
+              "trigger": "GameService.load_or_create() restores a saved game with saved status DRAW",
+              "guard_rule": null,
+              "effect_op": "OP-025"
+            }
+          ],
+          "initial": "STA-013",
+          "finals": []
+        },
+        "reason": "lifecycle of CLS-001"
+      }
+    ],
+    "summary": "State machines: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$trn_0_7": "TRN-032",
+    "$trn_0_8": "TRN-033",
+    "$trn_0_9": "TRN-034"
+  }
+}

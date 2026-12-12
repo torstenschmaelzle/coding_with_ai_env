@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_search_includes_room_with_capacity_equal_to_min_capacity",
+          "verifies": [
+            "REQ-019"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/booking_service.py:79 (OP-007): room.capacity < min_capacity → room.capacity <= min_capacity"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-019",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-019"
+      }
+    ],
+    "summary": "strength test for REQ-019",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-075"
+  }
+}

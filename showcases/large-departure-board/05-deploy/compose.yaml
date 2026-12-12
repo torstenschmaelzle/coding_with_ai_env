@@ -1,0 +1,11 @@
+# trace: ART-003, NOD-011
+services:
+  application-server:
+    build:
+      context: ..
+      dockerfile: 05-deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      "DEPARTURES_FILE": "app/data/departures.json"
+      "TRANSPORT_API_BASE_URL": "https://transport.opendata.ch/v1"

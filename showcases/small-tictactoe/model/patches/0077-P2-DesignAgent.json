@@ -1,0 +1,1134 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "name": "Game",
+          "description": "The current game: board, turn, status and running score.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-001",
+          "attributes": [
+            {
+              "id": "ATT-001",
+              "name": "board",
+              "type": {
+                "name": "Board",
+                "ref": "CLS-002",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-002",
+              "name": "current_turn",
+              "type": {
+                "name": "Mark",
+                "ref": "ENM-001",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-003",
+              "name": "status",
+              "type": {
+                "name": "GameStatus",
+                "ref": "ENM-002",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-016",
+              "name": "score",
+              "type": {
+                "name": "Score",
+                "ref": "CLS-010",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-001",
+              "name": "is_over",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003",
+                "BR-004"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-002",
+              "name": "cell_at",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "position",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "Cell",
+                "ref": "CLS-003",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-003",
+              "name": "switch_turn",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-004",
+              "name": "evaluate_status",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "GameStatus",
+                "ref": "ENM-002",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-005",
+              "name": "reset",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-021",
+              "name": "winner",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "Mark",
+                "ref": "ENM-001",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "OP-023",
+              "name": "record_result",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game implements behaviour of REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game implements behaviour of REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-001",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game.is_over realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-001",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game.is_over realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-003",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Game.switch_turn realises REQ-012"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "name": "Board",
+          "description": "The 3x3 grid of cells.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-002",
+          "attributes": [
+            {
+              "id": "ATT-005",
+              "name": "cells",
+              "type": {
+                "name": "Cell",
+                "ref": "CLS-003",
+                "collection": "list"
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-006",
+              "name": "is_full",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-007",
+              "name": "winning_mark",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "Mark",
+                "ref": "ENM-001",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "OP-008",
+              "name": "clear",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the board.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-003",
+          "attributes": [
+            {
+              "id": "ATT-006",
+              "name": "position",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-007",
+              "name": "mark",
+              "type": {
+                "name": "Mark",
+                "ref": "ENM-001",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-009",
+              "name": "is_empty",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-002"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-010",
+              "name": "place",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-002"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "mark",
+                  "type": {
+                    "name": "Mark",
+                    "ref": "ENM-001",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-004",
+        "fields": {
+          "name": "GameService",
+          "description": "Owns the game rules: loading, validating, placing marks, switching turns, evaluating status, recording results and saving.",
+          "stereotype": "service",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-008",
+              "name": "repository",
+              "type": {
+                "name": "GameRepository",
+                "ref": "CLS-005",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-011",
+              "name": "get_game",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "Game",
+                "ref": "CLS-001",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-012",
+              "name": "place_mark",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-005",
+                "BR-007",
+                "BR-008"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "cell",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "player",
+                  "type": {
+                    "name": "Mark",
+                    "ref": "ENM-001",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "Game",
+                "ref": "CLS-001",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-013",
+              "name": "new_game",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "Game",
+                "ref": "CLS-001",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-014",
+              "name": "load_or_create",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007",
+                "BR-008"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "Game",
+                "ref": "CLS-001",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-020",
+              "name": "validate_move",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-008"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "game",
+                  "type": {
+                    "name": "Game",
+                    "ref": "CLS-001",
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "cell",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "player",
+                  "type": {
+                    "name": "Mark",
+                    "ref": "ENM-001",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "Cell",
+                "ref": "CLS-003",
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-012",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameService.place_mark realises REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-012",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameService.place_mark realises REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-012",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameService.place_mark realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-012",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameService.place_mark realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-005",
+        "fields": {
+          "name": "GameRepository",
+          "description": "Loads and saves the current game and score as JSON.",
+          "stereotype": "repository",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-010",
+              "name": "file_path",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-015",
+              "name": "load",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "Game",
+                "ref": "CLS-001",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "OP-016",
+              "name": "save",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "game",
+                  "type": {
+                    "name": "Game",
+                    "ref": "CLS-001",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-006",
+        "fields": {
+          "name": "GameController",
+          "description": "Handles the three HTTP routes and renders pages.",
+          "stereotype": "controller",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-011",
+              "name": "service",
+              "type": {
+                "name": "GameService",
+                "ref": "CLS-004",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-015",
+              "name": "renderer",
+              "type": {
+                "name": "PageRenderer",
+                "ref": "CLS-009",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-017",
+              "name": "show_game",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /",
+              "params": [],
+              "returns": {
+                "name": "PageResponse",
+                "ref": "CLS-008",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-018",
+              "name": "submit_move",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-008"
+              ],
+              "route": "POST /move",
+              "params": [
+                {
+                  "name": "cell",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "player",
+                  "type": {
+                    "name": "Mark",
+                    "ref": "ENM-001",
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "is_api",
+                  "type": {
+                    "name": "bool",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "PageResponse",
+                "ref": "CLS-008",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-019",
+              "name": "new_game",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": "POST /new",
+              "params": [],
+              "returns": {
+                "name": "PageResponse",
+                "ref": "CLS-008",
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "GameController implements behaviour of REQ-017"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "name": "InvalidMoveError",
+          "description": "Raised when a move is taken, out of turn, outside 1-9 or after the game ended.",
+          "stereotype": null,
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-012",
+              "name": "message",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "name": "PageResponse",
+          "description": "HTML body and HTTP status code returned by the controller.",
+          "stereotype": "dto",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-013",
+              "name": "body",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-014",
+              "name": "status_code",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "name": "PageRenderer",
+          "description": "Renders the game page HTML from the game state and an optional message.",
+          "stereotype": "service",
+          "realises_concept": null,
+          "attributes": [],
+          "operations": [
+            {
+              "id": "OP-022",
+              "name": "render",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "game",
+                  "type": {
+                    "name": "Game",
+                    "ref": "CLS-001",
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "message",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "status_code",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "PageResponse",
+                "ref": "CLS-008",
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "name": "Score",
+          "description": "Running count of X wins, O wins and draws.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-004",
+          "attributes": [
+            {
+              "id": "ATT-017",
+              "name": "x_wins",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-018",
+              "name": "o_wins",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-019",
+              "name": "draws",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-024",
+              "name": "record",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "status",
+                  "type": {
+                    "name": "GameStatus",
+                    "ref": "ENM-002",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "CLS-004",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-005",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-005",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-016",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Design classes: 10 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

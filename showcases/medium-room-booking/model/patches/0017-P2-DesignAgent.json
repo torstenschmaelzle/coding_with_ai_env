@@ -1,0 +1,90 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room that can be booked.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_DOM_004",
+        "fields": {
+          "name": "Session",
+          "description": "A server-side login session that maps a random session id to an account.",
+          "attributes": [
+            "token",
+            "account_id",
+            "created_at"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_DOM_004",
+        "fields": {
+          "target": "REQ-009",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Session is needed by REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_2",
+        "fields": {
+          "name": "owns",
+          "source": "DOM-001",
+          "target": "$dom_DOM_004",
+          "label": "owns",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-025",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_DOM_004": "DOM-004",
+    "$das_2": "DAS-003"
+  }
+}

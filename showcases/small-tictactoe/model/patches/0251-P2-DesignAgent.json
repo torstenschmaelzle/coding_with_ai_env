@@ -1,0 +1,161 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP routes GET /, POST /move, POST /new and HTML rendering.",
+          "provides": [
+            "HTTP API (3 routes)",
+            "HTTP routes GET /, POST /move, POST /new",
+            "HTML rendering"
+          ],
+          "requires": [
+            "GameService",
+            "Game",
+            "PageResponse"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "Move validation, turn handling, result evaluation and score keeping.",
+          "provides": [
+            "GameService",
+            "ResultEvaluator",
+            "InvalidMoveError"
+          ],
+          "requires": [
+            "GameRepository",
+            "Game",
+            "Board",
+            "Cell",
+            "Score",
+            "Mark",
+            "GameStatus",
+            "Player"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Loads and saves the current game and score as JSON.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [
+            "Game",
+            "Board",
+            "Cell",
+            "Score",
+            "Mark",
+            "GameStatus",
+            "Player",
+            "file storage"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Domain Model",
+          "description": "The game, board, cells, score and the enums they use.",
+          "provides": [
+            "Game",
+            "Board",
+            "Cell",
+            "Score",
+            "Mark",
+            "GameStatus",
+            "Player"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "File System",
+          "description": "The host file system holding game.json.",
+          "provides": [
+            "file storage"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "Game Data Volume",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-006",
+        "fields": {
+          "name": "Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "GAME_FILE": "/data/game.json"
+          },
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-006",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      }
+    ],
+    "summary": "Components & deployment: 8 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

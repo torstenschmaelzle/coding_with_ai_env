@@ -1,0 +1,425 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "name": "Place mark on an empty cell",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-001",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-002",
+              "ref": "CLS-006"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-004",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "PAR-005",
+              "ref": "CLS-001"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-003"
+            },
+            {
+              "id": "$par_0_PAR_007",
+              "ref": "CLS-011"
+            },
+            {
+              "id": "PAR-007",
+              "ref": "CLS-009"
+            },
+            {
+              "id": "PAR-008",
+              "ref": "CLS-010"
+            }
+          ],
+          "messages": [
+            {
+              "id": "$msg_0_0",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-018",
+              "kind": "sync",
+              "args": "cell=1, player=X, is_api=False (browser form)",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-012",
+              "kind": "sync",
+              "args": "cell=1, player=X",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-049",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-015",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-007",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-050",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-024",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "game, cell=1, player=X",
+              "rule_ref": "BR-002",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-011",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "mark=X",
+              "rule_ref": "BR-002",
+              "alt_group": "valid move",
+              "alt_guard": "cell 1 is empty, it is X's turn and the game is in progress"
+            },
+            {
+              "id": "MSG-012",
+              "source": "PAR-006",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-003",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-001",
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-085",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_007",
+              "op_ref": "OP-027",
+              "kind": "sync",
+              "args": "board=game.board",
+              "rule_ref": "BR-003",
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_10",
+              "source": "$par_0_PAR_007",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "status",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-025",
+              "kind": "sync",
+              "args": "status",
+              "rule_ref": "BR-003",
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_12",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_13",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-023",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-003",
+              "alt_group": "game finished",
+              "alt_guard": "status is not IN_PROGRESS"
+            },
+            {
+              "id": "MSG-056",
+              "source": "PAR-005",
+              "target": "PAR-008",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "status",
+              "rule_ref": "BR-003",
+              "alt_group": "game finished",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-057",
+              "source": "PAR-008",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "game finished",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_16",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "game finished",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-007",
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-030",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-051",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-041",
+              "source": "PAR-002",
+              "target": "PAR-007",
+              "op_ref": "OP-022",
+              "kind": "sync",
+              "args": "game, message='', status_code=200",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-088",
+              "source": "PAR-007",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "PageResponse",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-048",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page: cell 1 shows X, 'O's turn', score 'X: 0 · O: 0 · Draws: 0', HTTP 200",
+              "rule_ref": null,
+              "alt_group": "valid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-021",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "InvalidMoveError: That cell is already taken",
+              "rule_ref": "BR-002",
+              "alt_group": "invalid move",
+              "alt_guard": "cell taken, out of turn, cell outside 1-9 or game over"
+            },
+            {
+              "id": "MSG-086",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-011",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": "invalid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-087",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game (unchanged)",
+              "rule_ref": null,
+              "alt_group": "invalid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-038",
+              "source": "PAR-002",
+              "target": "PAR-007",
+              "op_ref": "OP-022",
+              "kind": "sync",
+              "args": "game, message='That cell is already taken', status_code=200",
+              "rule_ref": null,
+              "alt_group": "invalid move",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_27",
+              "source": "PAR-007",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "PageResponse",
+              "rule_ref": null,
+              "alt_group": "invalid move",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-089",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page: board unchanged, 'That cell is already taken', 'O's turn', HTTP 200 (HTTP 400 when is_api=True)",
+              "rule_ref": "BR-008",
+              "alt_group": "invalid move",
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "SEQ-002",
+        "fields": {
+          "target": "UC-001",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "SEQ-003",
+        "fields": {
+          "target": "UC-003",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "sequence",
+        "id": "SEQ-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "sequence",
+        "id": "SEQ-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Sequence diagrams: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$par_0_PAR_007": "PAR-021",
+    "$msg_0_0": "MSG-094",
+    "$msg_0_9": "MSG-095",
+    "$msg_0_10": "MSG-096",
+    "$msg_0_11": "MSG-097",
+    "$msg_0_12": "MSG-098",
+    "$msg_0_13": "MSG-099",
+    "$msg_0_16": "MSG-100",
+    "$msg_0_27": "MSG-101"
+  }
+}

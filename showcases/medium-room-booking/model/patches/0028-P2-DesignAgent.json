@@ -1,0 +1,491 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "Register account",
+          "description": "A visitor creates a student account with a username and a password.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The visitor is not logged in.",
+          "post": "A student account exists and the visitor is redirected to the login page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student opens GET /signup and fills in the username and password fields."
+            },
+            {
+              "n": "2",
+              "text": "WebController.signup passes username and password to BookingService.signup."
+            },
+            {
+              "n": "3",
+              "text": "BookingService validates the username (3-30 letters, digits, underscore) and the password (at least 6 characters) and checks that the username is not taken case-insensitively."
+            },
+            {
+              "n": "4",
+              "text": "Repository.create_account stores the account with role student and a hashed password."
+            },
+            {
+              "n": "5",
+              "text": "The system redirects to /login with the message \"Account created, please log in.\""
+            }
+          ],
+          "alt_flows": {
+            "invalid username or password": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError with the specific message."
+              },
+              {
+                "n": "2",
+                "text": "WebController re-renders the sign-up form with the error, the entered username and an empty password field; no account is created."
+              }
+            ],
+            "username already taken": [
+              {
+                "n": "1",
+                "text": "Repository.find_account_by_username_ci returns an existing account."
+              },
+              {
+                "n": "2",
+                "text": "BookingService raises ValidationError \"Username is already taken.\" and no second account is created."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Manage login session",
+          "description": "A user logs in, is routed to the page of their role, and logs out again.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "An account exists.",
+          "post": "A server-side session exists (or is gone after logout) and the user is on the page of their role.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student opens GET /login and submits username and password."
+            },
+            {
+              "n": "2",
+              "text": "BookingService.login verifies the credentials against the stored password hash."
+            },
+            {
+              "n": "3",
+              "text": "Repository.create_session stores a random session id mapped to the account in SQLite."
+            },
+            {
+              "n": "4",
+              "text": "WebController sets the HttpOnly cookie named session_id and redirects students to /search and staff to /dashboard."
+            },
+            {
+              "n": "5",
+              "text": "Every later request carries the cookie; BookingService.current_user resolves it to the account."
+            },
+            {
+              "n": "6",
+              "text": "POST /logout deletes the session row and redirects to /login."
+            }
+          ],
+          "alt_flows": {
+            "wrong password or unknown username": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"Invalid username or password.\"."
+              },
+              {
+                "n": "2",
+                "text": "WebController re-renders the login form with the error, the entered username and an empty password field; no session cookie is set."
+              }
+            ],
+            "missing or stale session cookie": [
+              {
+                "n": "1",
+                "text": "BookingService.current_user or require_role raises AuthError."
+              },
+              {
+                "n": "2",
+                "text": "WebController redirects to /login and the protected page is not rendered."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-032",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage login session realises REQ-032"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Search free rooms",
+          "description": "A student asks which rooms are free for a date, a start time and a duration.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The student is logged in.",
+          "post": "The page lists every active room that is free for the whole slot and has at least the requested capacity.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student opens GET /search; the page shows the form with date, start, duration (30-minute steps, at most 2 hours) and min_capacity."
+            },
+            {
+              "n": "2",
+              "text": "Student submits the form; WebController.search calls BookingService.search_free_rooms."
+            },
+            {
+              "n": "3",
+              "text": "The service loads all active rooms from the repository."
+            },
+            {
+              "n": "4",
+              "text": "The service drops every room that has an active booking overlapping the slot."
+            },
+            {
+              "n": "5",
+              "text": "The service drops every room whose capacity is below min_capacity and the page lists the remaining rooms with name, capacity, location and description."
+            }
+          ],
+          "alt_flows": {
+            "no session cookie": [
+              {
+                "n": "1",
+                "text": "BookingService.current_user raises AuthError."
+              },
+              {
+                "n": "2",
+                "text": "WebController redirects to /login."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "Book a room",
+          "description": "A logged-in user books a free active room for a slot that obeys all booking rules.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The user is logged in and the room is active and free for the slot.",
+          "post": "An active booking exists for the user and the room and the user is on the My bookings page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student picks a free room in the search results and submits the booking form (POST /book)."
+            },
+            {
+              "n": "2",
+              "text": "WebController.book calls BookingService.create_booking with the session id, room, date, start and duration."
+            },
+            {
+              "n": "3",
+              "text": "The service resolves the account and the room and applies the time rules: 30 minutes to 2 hours, :00/:30 granularity, strictly in the future, inside 08:00-22:00 and at most today+14."
+            },
+            {
+              "n": "4",
+              "text": "The service rejects overlaps with the user's own bookings and with the room's bookings."
+            },
+            {
+              "n": "5",
+              "text": "The service rejects the booking when the user already holds 2 active bookings on that day."
+            },
+            {
+              "n": "6",
+              "text": "Repository.create_booking stores the booking with status active."
+            },
+            {
+              "n": "7",
+              "text": "The system redirects to /my-bookings with the message \"Booking confirmed.\""
+            }
+          ],
+          "alt_flows": {
+            "booking too long or too short": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"A booking may last at most 2 hours.\" or \"A booking must last at least 30 minutes.\"."
+              },
+              {
+                "n": "2",
+                "text": "WebController re-renders the booking page with the error and the entered values; no booking is created."
+              }
+            ],
+            "wrong slot granularity": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"Bookings must start and end on :00 or :30.\" and no booking is created."
+              }
+            ],
+            "outside the booking window": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"The booking must start in the future.\", \"Bookings must be between 08:00 and 22:00.\" or \"Bookings can be made at most 14 days ahead.\" and no booking is created."
+              }
+            ],
+            "user or room overlap": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"You already have a booking that overlaps this time.\" or \"This room is not free for the selected time.\" and no booking is created."
+              }
+            ],
+            "daily limit reached": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"You can have at most 2 active bookings per day.\" and no booking is created."
+              }
+            ],
+            "not logged in": [
+              {
+                "n": "1",
+                "text": "BookingService.current_user raises AuthError and WebController redirects to /login."
+              }
+            ]
+          },
+          "includes": [
+            "UC-003"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-032",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-032"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Manage my bookings",
+          "description": "A user reviews their own bookings and cancels one early enough.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The user is logged in.",
+          "post": "The user sees Upcoming, Past and Cancelled bookings and the chosen booking is cancelled.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student opens GET /my-bookings."
+            },
+            {
+              "n": "2",
+              "text": "BookingService.list_my_bookings loads the user's bookings and splits them into Upcoming (soonest first), Past and Cancelled."
+            },
+            {
+              "n": "3",
+              "text": "Student clicks the cancel action of an upcoming booking (POST /bookings/{id}/cancel)."
+            },
+            {
+              "n": "4",
+              "text": "BookingService.cancel_own_booking checks that the request is at least 2 hours before the start and sets the status to cancelled."
+            },
+            {
+              "n": "5",
+              "text": "The page shows the booking in the Cancelled section with the message \"Booking cancelled.\""
+            }
+          ],
+          "alt_flows": {
+            "less than 2 hours before start": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"Bookings can only be cancelled at least 2 hours before the start time.\"."
+              },
+              {
+                "n": "2",
+                "text": "The booking stays active and the My bookings page shows the error."
+              }
+            ],
+            "booking of another user or unknown id": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError and the booking is not changed."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-006",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff list, create, edit, deactivate and reactivate rooms.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "A staff member is logged in.",
+          "post": "The room list reflects the created, edited or deactivated room.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Staff opens GET /staff/rooms and sees every room, active and inactive, with name, capacity, location, description and status."
+            },
+            {
+              "n": "2",
+              "text": "Staff submits the create form (POST /staff/rooms)."
+            },
+            {
+              "n": "3",
+              "text": "BookingService.create_room validates the name (required, unique case-insensitively) and the capacity (positive integer) and stores the room as active."
+            },
+            {
+              "n": "4",
+              "text": "Staff edits a room (POST /staff/rooms/{id}/edit); the same validation applies."
+            },
+            {
+              "n": "5",
+              "text": "Staff deactivates or reactivates a room (POST /staff/rooms/{id}/deactivate or /reactivate); existing bookings remain."
+            }
+          ],
+          "alt_flows": {
+            "invalid room data": [
+              {
+                "n": "1",
+                "text": "BookingService raises ValidationError \"Room name is required.\", \"A room with this name already exists.\" or \"Capacity must be a positive integer.\"."
+              },
+              {
+                "n": "2",
+                "text": "WebController re-renders the form with the error and the entered values; no room is created or changed."
+              }
+            ],
+            "student calls a staff page": [
+              {
+                "n": "1",
+                "text": "BookingService.require_role raises AuthError and WebController answers 403."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-007",
+        "fields": {
+          "name": "View all bookings",
+          "description": "Staff see every booking of every user and may cancel any of them.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "A staff member is logged in.",
+          "post": "All bookings are listed by start time and the chosen booking is cancelled.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Staff opens GET /staff/bookings."
+            },
+            {
+              "n": "2",
+              "text": "BookingService.list_all_bookings loads every booking sorted by start time."
+            },
+            {
+              "n": "3",
+              "text": "Staff clicks cancel on a booking (POST /staff/bookings/{id}/cancel)."
+            },
+            {
+              "n": "4",
+              "text": "BookingService.cancel_any_booking sets the status to cancelled without the 2-hour deadline."
+            },
+            {
+              "n": "5",
+              "text": "The page shows the message \"Booking cancelled.\""
+            }
+          ],
+          "alt_flows": {
+            "student calls a staff page": [
+              {
+                "n": "1",
+                "text": "BookingService.require_role raises AuthError and WebController answers 403; the booking stays active."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-008",
+        "fields": {
+          "name": "Seed staff account",
+          "description": "At startup the application makes sure the staff account exists.",
+          "primary_actor": "ACT-003",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The application is starting.",
+          "post": "An account with username staff and role staff exists.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "At startup the application calls BookingService.seed_staff."
+            },
+            {
+              "n": "2",
+              "text": "The service looks up the account staff case-insensitively."
+            },
+            {
+              "n": "3",
+              "text": "If it does not exist, Repository.create_account stores it with role staff and the hashed password staff123."
+            }
+          ],
+          "alt_flows": {
+            "account already exists": [
+              {
+                "n": "1",
+                "text": "The service does nothing and the existing account is kept."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      }
+    ],
+    "summary": "Use cases: 8 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

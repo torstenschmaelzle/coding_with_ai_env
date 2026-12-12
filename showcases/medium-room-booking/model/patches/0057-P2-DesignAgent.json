@@ -1,0 +1,57 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Account",
+          "description": "A user account with a username, password and role.",
+          "attributes": [
+            "username",
+            "password",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room with a name, capacity, location and status.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-004",
+        "fields": {
+          "name": "Session",
+          "description": "A server-side login session mapping a session id to an account.",
+          "attributes": [
+            "session_id",
+            "account_id",
+            "created_at"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,72 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-011",
+        "fields": {
+          "marks": {
+            "03-code/app/board.py": "changed",
+            "03-code/app/cell.py": "changed",
+            "03-code/app/game.py": "changed",
+            "03-code/app/game_controller.py": "changed",
+            "03-code/app/game_repository.py": "changed",
+            "03-code/app/game_service.py": "changed",
+            "03-code/app/invalid_move_error.py": "changed",
+            "03-code/app/main.py": "changed",
+            "03-code/app/page_renderer.py": "changed",
+            "03-code/app/page_response.py": "changed",
+            "03-code/app/result_evaluator.py": "changed",
+            "03-code/app/score.py": "changed",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_002.py": "suspect",
+            "04-tests/test_req_003.py": "suspect",
+            "04-tests/test_req_004.py": "changed",
+            "04-tests/test_req_005.py": "suspect",
+            "04-tests/test_req_006.py": "suspect",
+            "04-tests/test_req_007.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_009.py": "suspect",
+            "04-tests/test_req_011.py": "suspect",
+            "04-tests/test_req_012.py": "suspect",
+            "04-tests/test_req_013.py": "suspect",
+            "04-tests/test_req_014.py": "suspect",
+            "04-tests/test_req_015.py": "suspect",
+            "04-tests/test_req_016.py": "suspect",
+            "04-tests/test_req_017.py": "suspect",
+            "04-tests/test_req_018.py": "suspect",
+            "CLS-001": "changed",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-006": "changed",
+            "CLS-009": "changed",
+            "CLS-010": "changed",
+            "CMP-001": "changed",
+            "CMP-002": "changed",
+            "CMP-003": "changed",
+            "CMP-004": "changed",
+            "CPA-009": "changed",
+            "CPA-010": "changed",
+            "NOD-004": "changed",
+            "NOD-006": "changed",
+            "SEQ-001": "changed",
+            "SM-005": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-011: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,184 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D1",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop in St. Gallen that a board can be opened for.",
+          "attributes": [
+            "stop id",
+            "display name",
+            "query name for the transport API"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Stop is needed by REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Stop is needed by REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D2",
+        "fields": {
+          "name": "Departure",
+          "description": "One upcoming departure of a stop as reported by the transport API.",
+          "attributes": [
+            "line",
+            "destination",
+            "expected time",
+            "platform"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-005",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D3",
+        "fields": {
+          "name": "Board",
+          "description": "The departure board of one stop: its departures, when they were last fetched and whether they are stale.",
+          "attributes": [
+            "stop",
+            "departures",
+            "last updated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_0",
+        "fields": {
+          "name": "has upcoming",
+          "source": "$dom_D1",
+          "target": "$dom_D2",
+          "label": "has upcoming",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_1",
+        "fields": {
+          "name": "shows",
+          "source": "$dom_D3",
+          "target": "$dom_D1",
+          "label": "shows",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_2",
+        "fields": {
+          "name": "lists",
+          "source": "$dom_D3",
+          "target": "$dom_D2",
+          "label": "lists",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      }
+    ],
+    "summary": "Domain model: 6 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_D1": "DOM-001",
+    "$dom_D2": "DOM-002",
+    "$dom_D3": "DOM-003",
+    "$das_0": "DAS-001",
+    "$das_1": "DAS-002",
+    "$das_2": "DAS-003"
+  }
+}

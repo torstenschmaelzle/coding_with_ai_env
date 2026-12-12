@@ -1,0 +1,63 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-003",
+        "fields": {
+          "marks": {
+            "ACT-003": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "DOM-002": "changed",
+            "CLS-002": "changed",
+            "CLS-006": "changed",
+            "CLS-011": "changed",
+            "CLS-012": "changed",
+            "CLS-014": "changed",
+            "CLS-015": "changed",
+            "CLS-016": "changed",
+            "CLS-018": "new",
+            "CLS-019": "new",
+            "CLS-020": "new",
+            "CLS-021": "new",
+            "CLS-022": "new",
+            "ASC-023": "new",
+            "ASC-024": "new",
+            "ASC-025": "new",
+            "ASC-018": "changed",
+            "ASC-020": "changed",
+            "ASC-026": "new",
+            "ASC-027": "new",
+            "ASC-021": "changed",
+            "ASC-022": "changed",
+            "ASC-014": "removed",
+            "SEQ-002": "changed",
+            "CMP-006": "changed",
+            "CMP-008": "changed",
+            "CMP-009": "changed",
+            "CMP-010": "changed",
+            "NOD-011": "new",
+            "NOD-012": "new",
+            "ART-003": "changed",
+            "CPA-010": "new",
+            "CPA-006": "changed",
+            "CPA-008": "changed",
+            "CPA-007": "changed",
+            "NOD-009": "removed",
+            "NOD-010": "removed",
+            "CPA-009": "removed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-003: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

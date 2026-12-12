@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-006",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-12T13:59:37+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T14:01:21+00:00",
+              "state": "fixing",
+              "note": "change set: 4 changed, 0 new, 1 removed"
+            }
+          ],
+          "seeds": [
+            "REQ-001",
+            "REQ-014",
+            "REQ-015",
+            "REQ-016"
+          ],
+          "fundamental": false
+        },
+        "reason": "change set: 4 changed, 0 new, 1 removed"
+      }
+    ],
+    "summary": "CR-006 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

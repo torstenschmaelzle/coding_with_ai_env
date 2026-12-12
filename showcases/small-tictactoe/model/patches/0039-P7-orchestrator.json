@@ -1,0 +1,80 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-003",
+        "fields": {
+          "marks": {
+            "ASC-007": "new",
+            "ASC-008": "new",
+            "ASC-009": "new",
+            "ASC-010": "new",
+            "CLS-001": "changed",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-006": "changed",
+            "CLS-009": "new",
+            "CMP-001": "changed",
+            "CMP-002": "changed",
+            "CMP-003": "changed",
+            "CMP-005": "new",
+            "CPA-002": "changed",
+            "CPA-003": "removed",
+            "CPA-004": "removed",
+            "CPA-005": "removed",
+            "NOD-003": "changed",
+            "NOD-004": "changed",
+            "SEQ-001": "changed",
+            "SM-002": "removed",
+            "SM-003": "new",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed"
+          },
+          "impact_summary": "28 element(s) in 5 view(s) changed; 0 code file(s) and 0 test module(s) marked; 74 untouched",
+          "impact": [
+            "ASC-007",
+            "ASC-008",
+            "ASC-009",
+            "ASC-010",
+            "CLS-001",
+            "CLS-002",
+            "CLS-003",
+            "CLS-004",
+            "CLS-005",
+            "CLS-006",
+            "CLS-009",
+            "CMP-001",
+            "CMP-002",
+            "CMP-003",
+            "CMP-005",
+            "CPA-002",
+            "CPA-003",
+            "CPA-004",
+            "CPA-005",
+            "NOD-003",
+            "NOD-004",
+            "SEQ-001",
+            "SM-002",
+            "SM-003",
+            "UC-001",
+            "UC-002",
+            "UC-003",
+            "UC-004"
+          ]
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-003: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,127 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP routes, controller, page rendering and response DTO.",
+          "provides": [
+            "HTTP API (3 routes)",
+            "HTML rendering"
+          ],
+          "requires": [
+            "GameService",
+            "Game",
+            "PageResponse"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "Game rules, move validation and result evaluation.",
+          "provides": [
+            "GameService",
+            "ResultEvaluator",
+            "InvalidMoveError"
+          ],
+          "requires": [
+            "GameRepository",
+            "Game",
+            "Board",
+            "Cell",
+            "Score"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "JSON file storage for the current game and score.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [
+            "Game",
+            "file storage"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Domain Model",
+          "description": "Game, board, cell and score entities plus enums.",
+          "provides": [
+            "Game",
+            "Board",
+            "Cell",
+            "Score",
+            "Mark",
+            "GameStatus",
+            "Player"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "File System",
+          "description": "Host file system where game.json is stored.",
+          "provides": [
+            "file storage"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-006",
+        "fields": {
+          "name": "Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "GAME_FILE": "/data/game.json"
+          },
+          "healthcheck": "curl -f http://localhost:8000/health || exit 1"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

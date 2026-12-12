@@ -1,0 +1,239 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "Serves the stop index, board page, board JSON and health check.",
+          "provides": [
+            "GET /",
+            "GET /board",
+            "GET /api/board",
+            "GET /health"
+          ],
+          "requires": [
+            "Board service"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board service",
+          "description": "Owns the board rules, cache interval, failure handling and next-departure selection.",
+          "provides": [
+            "get_board",
+            "select_next",
+            "refresh_departures",
+            "list_stops"
+          ],
+          "requires": [
+            "Board repository",
+            "Transport API client",
+            "Clock"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-009 belongs to Board service"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-010 belongs to Board service"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Stores the built-in stops and the last successful departures and fetch time per stop.",
+          "provides": [
+            "list_stops",
+            "find_stop",
+            "load_departures",
+            "save_departures",
+            "last_fetched_at"
+          ],
+          "requires": [
+            "departures file"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport API client",
+          "description": "Calls the Swiss transport API and converts its response into departures.",
+          "provides": [
+            "fetch_departures"
+          ],
+          "requires": [
+            "Swiss transport API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-008 belongs to Transport API client"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "Swiss transport API",
+          "description": "The public Swiss transport API used for stationboard queries.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "app container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "DEPARTURES_FILE": "app/data/departures.json",
+            "TRANSPORT_API_BASE_URL": "https://transport.opendata.ch/v1"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "departures volume",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_005",
+        "fields": {
+          "name": "Swiss transport API (443)",
+          "kind": "external",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {
+          "name": "NOD-001-NOD-003",
+          "a": "NOD-001",
+          "b": "NOD-003",
+          "protocol": "http",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "NOD-003-NOD-005",
+          "a": "NOD-003",
+          "b": "$nod_NOD_005",
+          "protocol": "https",
+          "port": 443
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {
+          "name": "NOD-003-NOD-004",
+          "a": "NOD-003",
+          "b": "NOD-004",
+          "protocol": "file",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 16 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$nod_NOD_005": "NOD-006",
+    "$cpa_1": "CPA-004"
+  }
+}

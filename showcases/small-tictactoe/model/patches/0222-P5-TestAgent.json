@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_load_returns_none_for_board_with_wrong_length",
+          "verifies": [
+            "REQ-015"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "BR-007"
+        },
+        "reason": "catches the seeded fault FAULT app/game_repository.py:40 (OP-015): not isinstance(marks, list) or len(marks) != 9 → not isinstance(marks, list) and len(marks) != 9"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-015"
+      }
+    ],
+    "summary": "strength test for REQ-015",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-112"
+  }
+}

@@ -1,0 +1,341 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_001",
+        "fields": {
+          "name": "Web Application",
+          "description": "The Flask application serving the stop index, board pages and board JSON.",
+          "provides": [
+            "HTTP"
+          ],
+          "requires": [
+            "Transport API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-001 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-002 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-012 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-013",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-013 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-001 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-006",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-006 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-014",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-014 belongs to Web Application"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_002",
+        "fields": {
+          "name": "Transport API",
+          "description": "External API providing departure data.",
+          "provides": [
+            "Departure data"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NODE_001",
+        "fields": {
+          "name": "Application Server",
+          "kind": "execution_env",
+          "parent": null,
+          "image": null,
+          "ports": [
+            "8080"
+          ],
+          "env": {
+            "APP_ENV": "production"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NODE_002",
+        "fields": {
+          "name": "Transport API",
+          "kind": "external",
+          "parent": null,
+          "image": null,
+          "ports": [
+            "443"
+          ],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "deploy_artifact",
+        "id": "$art_ART_001",
+        "fields": {
+          "name": "web-app",
+          "node": "$nod_NODE_001",
+          "manifests": [
+            "$cmp_CMP_001"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_001",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "web-app deploys CMP-001"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NODE-001-NODE-002",
+          "a": "$nod_NODE_001",
+          "b": "$nod_NODE_002",
+          "protocol": "HTTPS",
+          "port": 443
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-001",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-002",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-003",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-004",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-002",
+        "fields": {
+          "target": "CMP-003",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-006",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "deploy_artifact",
+        "id": "ART-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 28 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cmp_CMP_001": "CMP-006",
+    "$cmp_CMP_002": "CMP-007",
+    "$nod_NODE_001": "NOD-007",
+    "$nod_NODE_002": "NOD-008",
+    "$art_ART_001": "ART-003",
+    "$cpa_0": "CPA-005"
+  }
+}

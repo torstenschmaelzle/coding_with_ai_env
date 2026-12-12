@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>{{ stop.name }} — Departures</title>
+    <style>
+        :root {
+            --bg: #f7f7f5;
+            --text: #1a1a1a;
+            --muted: #5a5a5a;
+            --accent: #005a9c;
+            --card: #ffffff;
+            --border: #d9d9d9;
+            --warn-bg: #fff3cd;
+            --warn-text: #856404;
+            --error-bg: #f8d7da;
+            --error-text: #721c24;
+        }
+        body {
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            font-size: 18px;
+            background: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 1rem;
+        }
+        h1 { font-size: 1.6rem; margin-bottom: 0.25rem; }
+        .meta { color: var(--muted); font-size: 0.95rem; margin-bottom: 1rem; }
+        .banner {
+            padding: 0.75rem 1rem;
+            border-radius: 8px;
+            margin-bottom: 1rem;
+            font-weight: 600;
+        }
+        .banner.warning { background: var(--warn-bg); color: var(--warn-text); }
+        .banner.error { background: var(--error-bg); color: var(--error-text); }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--card);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            overflow: hidden;
+        }
+        th, td {
+            text-align: left;
+            padding: 0.6rem 0.5rem;
+            border-bottom: 1px solid var(--border);
+            font-size: 0.95rem;
+        }
+        th { background: #eef4fa; color: var(--accent); }
+        tr:last-child td { border-bottom: none; }
+        .empty { padding: 1rem; color: var(--muted); }
+        @media (max-width: 600px) {
+            th, td { font-size: 0.85rem; padding: 0.4rem 0.3rem; }
+        }
+    </style>
+</head>
+<body>
+    <h1>{{ stop.name }}</h1>
+    <div class="meta">Last updated: <span id="last-updated">{{ last_updated }}</span></div>
+
+    {% if stale %}
+    <div class="banner warning" id="warning-banner">Warning: showing last successfully fetched departures</div>
+    {% endif %}
+    {% if error %}
+    <div class="banner error" id="error-banner">{{ error }}</div>
+    {% endif %}
+
+    <h2>Departures</h2>
+    <div id="departures-container">
+        {% if rows %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Line</th>
+                    <th>Destination</th>
+                    <th>Scheduled</th>
+                    <th>Expected</th>
+                    <th>Delay</th>
+                    <th>Platform</th>
+                    <th>Category</th>
+                    <th>Countdown</th>
+                </tr>
+            </thead>
+            <tbody id="departures-body">
+                {% for row in rows %}
+                <tr>
+                    <td>{{ row.line }}</td>
+                    <td>{{ row.destination }}</td>
+                    <td>{{ row.scheduled }}</td>
+                    <td>{{ row.expected }}</td>
+                    <td>{{ row.delay }} min</td>
+                    <td>{{ row.platform }}</td>
+                    <td>{{ row.category }}</td>
+                    <td>{{ row.countdown }} min</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% elif not error %}
+        <div class="empty" id="no-departures">No departures</div>
+        {% endif %}
+    </div>
+
+    <script data-poll-url="/api/board?stop={{ stop_id }}" data-poll-interval="30000">
+        (function() {
+            var script = document.currentScript;
+            var url = script.getAttribute('data-poll-url');
+            var interval = parseInt(script.getAttribute('data-poll-interval'), 10) || 30000;
+            function render(data) {
+                var container = document.getElementById('departures-container');
+                var lastUpdated = document.getElementById('last-updated');
+                if (lastUpdated && data.last_updated) {
+                    var d = new Date(data.last_updated);
+                    lastUpdated.textContent = d.toLocaleTimeString('en-GB', {hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Zurich'});
+                }
+                var warn = document.getElementById('warning-banner');
+                if (data.stale) {
+                    if (!warn) {
+                        warn = document.createElement('div');
+                        warn.id = 'warning-banner';
+                        warn.className = 'banner warning';
+                        warn.textContent = 'Warning: showing last successfully fetched ' + 'departures';
+                        container.parentNode.insertBefore(warn, container);
+                    }
+                } else if (warn) {
+                    warn.remove();
+                }
+                var err = document.getElementById('error-banner');
+                if (data.error) {
+                    if (!err) {
+                        err = document.createElement('div');
+                        err.id = 'error-banner';
+                        err.className = 'banner error';
+                        err.textContent = data.error;
+                        container.parentNode.insertBefore(err, container);
+                    } else {
+                        err.textContent = data.error;
+                    }
+                } else if (err) {
+                    err.remove();
+                }
+                if (data.departures && data.departures.length > 0) {
+                    var html = '<table><thead><tr><th>Line</th><th>Destination</th><th>Scheduled</th><th>Expected</th><th>Delay</th><th>Platform</th><th>Category</th><th>Countdown</th></tr></thead><tbody id="departures-body">';
+                    data.departures.forEach(function(dep) {
+                        html += '<tr>';
+                        html += '<td>' + escapeHtml(dep.line) + '</td>';
+                        html += '<td>' + escapeHtml(dep.destination) + '</td>';
+                        html += '<td>' + escapeHtml(dep.scheduled_display) + '</td>';
+                        html += '<td>' + escapeHtml(dep.expected_display) + '</td>';
+                        html += '<td>' + dep.delay_minutes + ' min</td>';
+                        html += '<td>' + escapeHtml(dep.platform) + '</td>';
+                        html += '<td>' + escapeHtml(dep.category) + '</td>';
+                        html += '<td>' + dep.countdown_minutes + ' min</td>';
+                        html += '</tr>';
+                    });
+                    html += '</tbody></table>';
+                    container.innerHTML = html;
+                } else {
+                    container.innerHTML = '<div class="empty" id="no-departures">No departures</div>';
+                }
+            }
+            function escapeHtml(s) {
+                return String(s).replace(/[&<>"']/g, function(c) {
+                    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+                });
+            }
+            function poll() {
+                fetch(url)
+                    .then(function(r) { return r.json(); })
+                    .then(render)
+                    .catch(function() { })
+                    .finally(function() { setTimeout(poll, interval); });
+            }
+            setTimeout(poll, interval);
+        })();
+    </script>
+</body>
+</html>

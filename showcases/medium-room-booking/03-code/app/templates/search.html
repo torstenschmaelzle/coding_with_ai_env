@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Free-room search</h1>
+{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="get" action="/search">
+  <label for="date">Date</label>
+  <input id="date" name="date" type="date" value="{{ date }}">
+  <label for="start">Start</label>
+  <input id="start" name="start" value="{{ start }}">
+  <label for="duration">Duration (minutes)</label>
+  <input id="duration" name="duration" type="number" step="30" min="30" max="120" value="{{ duration }}">
+  <label for="min_capacity">Minimum capacity</label>
+  <input id="min_capacity" name="min_capacity" type="number" min="0" value="{{ min_capacity }}">
+  <button type="submit">Search</button>
+</form>
+{% if rooms %}
+<h2>Free rooms</h2>
+<ul>
+{% for r in rooms %}
+<li>
+  <strong>{{ r.name }}</strong> — capacity {{ r.capacity }}, {{ r.location }}, {{ r.description }}
+  <form method="post" action="/book">
+    <input type="hidden" name="room_id" value="{{ r.id }}">
+    <input type="hidden" name="date" value="{{ date }}">
+    <input type="hidden" name="start" value="{{ start }}">
+    <input type="hidden" name="duration" value="{{ duration }}">
+    <button type="submit">Book</button>
+  </form>
+</li>
+{% endfor %}
+</ul>
+{% endif %}
+<form method="post" action="/logout"><button type="submit">Log out</button></form>
+{% endblock %}

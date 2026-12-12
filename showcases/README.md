@@ -15,4 +15,18 @@ tic-tac-toe replaced the Task CLI as the small project (see the ADR's note of 20
 showcase (`scenario --name … --description … --tickets …`); the developer answers the clarifying questions and
 decides at the gates, the driver only presses the mechanical buttons. After the final run each folder holds the
 generated project: `model/model.json` (requirements, design, tests, traces, tickets), `03-code/`, `04-tests/`,
-`05-deploy/`, the run's `history/events.jsonl` and the driver's `report.md`.
+`05-deploy/`, the project's `history/events.jsonl`, the full run log `history/run-events.jsonl` and the driver's
+`RUN-REPORT.md`.
+
+## State of the run of 2026-12-12
+
+All three were built in one parallel run (about 2 h 50 min). The developer answered the questions and decided at
+the gates; nobody edited a generated artefact by hand, except the planned hand edit of the drift showcase.
+
+| Project | Build P1–P6 | Tickets |
+|---|---|---|
+| tic-tac-toe | 38 min, deployed | bug, requirement (score), design (result check in its own class), code (mark colours) and a hand edit (drift) all closed and deployed; a suggested rule correction (BR-009) stays open: a ticket cannot change a business rule |
+| room booking | 1 h 51 min, deployed (73 tests) | a design change raised by P5 itself (flash messages) closed; no developer tickets yet |
+| departure board | 1 h 27 min, deployed (45 tests) | the bug ticket could not be reproduced (a test-import rule blocked the local stand-in server) and the line-filter ticket stopped at P4; the folder holds the last deployed state |
+
+What stopped and why is in `docs/report-notes/showcase-findings-2026-12-12.md`.

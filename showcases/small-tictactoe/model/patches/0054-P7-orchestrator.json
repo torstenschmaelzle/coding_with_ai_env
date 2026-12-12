@@ -1,0 +1,52 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "state": "verified",
+          "history": [
+            {
+              "ts": "2026-12-12T13:56:55+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T13:56:55+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
+            },
+            {
+              "ts": "2026-12-12T13:57:16+00:00",
+              "state": "open",
+              "note": "kept as bug by the developer"
+            },
+            {
+              "ts": "2026-12-12T13:58:48+00:00",
+              "state": "reproduced",
+              "note": "TST-040 fails: assert 500 == 400\nclient = <starlette.testclient.TestClient object at 0x10a99b380>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_malformed_json_move_returns_400(client):\n        \"\"\"TST-040: r"
+            },
+            {
+              "ts": "2026-12-12T13:58:49+00:00",
+              "state": "fixing",
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-12T13:58:58+00:00",
+              "state": "verified",
+              "note": "TST-040 passes and no other test broke; changed app/main.py"
+            }
+          ]
+        },
+        "reason": "TST-040 passes and no other test broke; changed app/main.py"
+      }
+    ],
+    "summary": "CR-005 → verified",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

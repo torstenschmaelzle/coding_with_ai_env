@@ -1,0 +1,42 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room that can be booked and that staff maintain.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Booking",
+          "description": "A reservation of one room by one account for a time slot.",
+          "attributes": [
+            "start",
+            "end",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

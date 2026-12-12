@@ -1,0 +1,128 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "The single shared tic-tac-toe game with its board, turn, status and running score.",
+          "attributes": [
+            "current turn (X or O)",
+            "status (in progress, X wins, O wins or draw)",
+            "winner (X, O or none, derived from status)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Board",
+          "description": "The 3x3 playing area made of nine cells.",
+          "attributes": [
+            "nine cells"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Cell",
+          "description": "One position on the board that may hold a mark.",
+          "attributes": [
+            "position 1 to 9",
+            "mark (X, O or empty)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-004",
+        "fields": {
+          "name": "Score",
+          "description": "Running count of game results across games.",
+          "attributes": [
+            "X wins so far",
+            "O wins so far",
+            "draws so far"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-013",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-009",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

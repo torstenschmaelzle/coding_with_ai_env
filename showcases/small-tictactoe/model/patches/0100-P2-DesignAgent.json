@@ -1,0 +1,129 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP routes GET /, POST /move, POST /new and HTML rendering; decides browser form versus API call from the hidden form field / Accept header.",
+          "provides": [
+            "HTTP routes GET /, POST /move, POST /new",
+            "HTML rendering"
+          ],
+          "requires": [
+            "GameService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "The game rules: validation, turn switching, status evaluation, score recording.",
+          "provides": [
+            "GameService"
+          ],
+          "requires": [
+            "GameRepository",
+            "Game, Board, Cell, Score"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Reads and writes the current game and score as JSON in one file.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [
+            "file storage"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Domain Model",
+          "description": "The game, its board of nine cells and the running score.",
+          "provides": [
+            "Game, Board, Cell, Score"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "File System",
+          "description": "The mounted volume that holds game.json.",
+          "provides": [
+            "file storage"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "GAME_FILE": "/data/game.json",
+            "PORT": "8000"
+          },
+          "healthcheck": "python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/')\""
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "Game Data Volume",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 7 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

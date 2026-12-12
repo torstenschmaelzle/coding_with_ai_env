@@ -1,0 +1,25 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "accepted_deviation",
+        "id": "$dev",
+        "fields": {
+          "name": "uncovered_requirement in sequences: no sequence shows the 2-hour cancellation de",
+          "finding": "uncovered_requirement in sequences: no sequence shows the 2-hour cancellation deadline of cancel_own_booking or the staff bypass of cancel_any_booking.",
+          "refs": [],
+          "description": "disputed by the DesignAgent: The design method permits exactly one sequence diagram (the main flow of the most important use case, booking), so no second sequence is added. The cancellation rules are nevertheless explicit in the design: OP-010 cancel_own_booking carries BR-009 and OP-012 cancel_any_booking carries BR-010, and the Booking state machine transitions TRN-001 (guard BR-009) and TRN-002 (guard BR-010) both lead from active to cancelled, so the deadline check and the staff bypass are specified."
+        },
+        "reason": "The design method permits exactly one sequence diagram (the main flow of the most important use case, booking), so no second sequence is added. The cancellation rules are nevertheless explicit in the design: OP-010 cancel_own_booking carries BR-009 and OP-012 cancel_any_booking carries BR-010, and the Booking state machine transitions TRN-001 (guard BR-009) and TRN-002 (guard BR-010) both lead from active to cancelled, so the deadline check and the staff bypass are specified."
+      }
+    ],
+    "summary": "finding disputed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dev": "DEV-001"
+  }
+}

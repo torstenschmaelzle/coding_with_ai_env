@@ -1,0 +1,37 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-025",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-025"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-004",
+        "fields": {
+          "name": "Session",
+          "description": "A server-side login session that maps a random session id to an account.",
+          "attributes": [
+            "session_id",
+            "account_id",
+            "created_at"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

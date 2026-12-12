@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "A non-browser API request to POST /move whose body is not valid JSON (for exampl",
+          "kind": "bug",
+          "text": "A non-browser API request to POST /move whose body is not valid JSON (for example the body '{bad' with Content-Type: application/json) crashes the server: the request ends with HTTP 500 Internal Server Error (an unhandled JSONDecodeError in the move route). REQ-005 and REQ-006 say an invalid API move is rejected with HTTP 400 and leaves the game unchanged; a malformed API request must be rejected the same way, never with a server error.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T13:56:55+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: A non-browser API request to POST /move whose body is not va",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-005"
+  }
+}

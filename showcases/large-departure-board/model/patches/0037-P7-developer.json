@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in classes: DepartureRepository.load is declared to return Optional[Departure], but REQ-010 stores the last successful departure list per stop id. A single Departure cannot represent the cached list, so the failure path (REQ-008/REQ-018) cannot restore the cached departures from the file. → Change OP-023 load(stop_id) to return Optional[list[Departure]] so it matches the per-stop list written by OP-024 save. (about CLS-015, OP-023, REQ-010, REQ-010)\n- naming in classes: The departure's destination is modelled as `direction` in CLS-002 and DOM-002, but REQ-004/REQ-006 call it `destination` and require a JSON field named destination. The mismatch risks emitting the wrong JSON key and hides what the field holds. → Rename ATT-027 direction to destination in CLS-002 and DOM-002 so the class, domain and JSON contract use the same name. (about CLS-002, ATT-027, DOM-002, REQ-004, REQ-006, REQ-004, REQ-006)\n- missing_element in classes: OP-027 show_board_json returns a Board whose stop is a Stop entity, but REQ-006/AC-012 require the JSON `stop` field to be the stop id string ('bahnhof'). No operation or DTO maps Board to the required JSON shape (stop id, snake_case keys), so serializing Board directly would produce the wrong JSON. → Add a serialization operation (e.g. Board.to_dict()) or a BoardDTO that emits stop as the id string and the snake_case field names required by REQ-006, and have OP-027 return that. (about CLS-014, ATT-029, CLS-006, OP-027, REQ-006, REQ-006)\n- missing_element in classes: CLS-016 Clock is only an interface; REQ-013 requires an injectable clock that defaults to the real current time, but no concrete default implementation exists, so the app cannot be wired without one. → Add a SystemClock class implementing CLS-016 (now() returning the real current time) and use it as the default injection. (about CLS-016, REQ-013, REQ-013)\n- unclear_responsibility in classes: StopService mixes the static stop catalog (OP-019 list_stops), board orchestration (OP-020 get_board), departure selection (OP-021) and cache/persistence coordination, so it has no single job and is hard to test or change. → Extract the static stop catalog into a separate StopCatalog (or constant) and keep StopService focused on get_board orchestration, delegating selection to a DepartureSelector. (about CLS-012, OP-019, OP-020, OP-021, REQ-001, REQ-005, REQ-010, REQ-011)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T14:08:07+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

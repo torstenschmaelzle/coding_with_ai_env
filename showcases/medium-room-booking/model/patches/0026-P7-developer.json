@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: L6: Book a room - main flow: Repository.find_account_by_session answers its caller with Account (message MSG-026), but the class diagram declares find_account_by_session(…) -> optional[CLS-001]. Code and tests are built from both views, so they cannot agree: the sequence must return what the operation declares (or the operation must change) (about SEQ-001, CLS-005, OP-021)\n- inconsistency in sequences: L6: Book a room - main flow: Repository.find_room_by_id answers its caller with Room (message MSG-027), but the class diagram declares find_room_by_id(…) -> optional[CLS-002]. Code and tests are built from both views, so they cannot agree: the sequence must return what the operation declares (or the operation must change) (about SEQ-001, CLS-005, OP-024)\n- inconsistency in sequences: L6: Book a room - main flow: Repository.list_active_bookings_for_account answers its caller with Booking (message MSG-040), but the class diagram declares list_active_bookings_for_account(…) -> list[CLS-003]. Code and tests are built from both views, so they cannot agree: the sequence must return what the operation declares (or the operation must change) (about SEQ-001, CLS-005, OP-028)\n- inconsistency in sequences: L6: Book a room - main flow: Repository.list_active_bookings_for_room answers its caller with Booking (message MSG-043), but the class diagram declares list_active_bookings_for_room(…) -> list[CLS-003]. Code and tests are built from both views, so they cannot agree: the sequence must return what the operation declares (or the operation must change) (about SEQ-001, CLS-005, OP-029)\n- inconsistency in sequences: L6: Book a room - main flow: Repository.create_booking answers its caller with Booking (message MSG-048), but the class diagram declares create_booking(…) -> CLS-003. Code and tests are built from both views, so they cannot agree: the sequence must return what the operation declares (or the operation must change) (about SEQ-001, CLS-005, OP-032)\n- inconsistency in sequences: L6: Book a room - main flow: BookingService.create_booking answers its caller with Booking (message MSG-049), but the class diagram declares create_booking(…) -> CLS-003. Code and tests are built from both views, so they cannot agree: the sequence must return what the operation declares (or the operation must change) (about SEQ-001, CLS-004, OP-008)\n- inconsistency in sequences: The validation alt fragments in SEQ-001 are drawn one after another, not nested: after BookingService returns a ValidationError (e.g. MSG-029, MSG-034, MSG-041) the interaction continues with the next check and still reaches MSG-016 create_booking. Read literally, the sequence says a rejected booking is created anyway, which contradicts REQ-021..REQ-024. → Make the first failing rule end create_booking: nest the checks (or wrap them in a single alt/else chain, or add an explicit return/stop after each ValidationError reply) so MSG-016 create_booking is only reached when every check passed. (about SEQ-001, OP-008, MSG-016, REQ-021, REQ-022, REQ-023, REQ-024)\n- missing_element in sequences: AC-018 and AC-036 require a missing or stale session cookie to redirect to /login, but SEQ-001 has no branch for find_account_by_session returning None, and OP-055 require_role / OP-004 current_user return an Account with no defined failure path. Nothing in the design says how a protected route (POST /book, GET /search, GET /my-bookings) reacts to an invalid session. → Add an alt branch 'account is None -> redirect /login' to SEQ-001 and give require_role/current_user a defined failure (e.g. raise an AuthError that WebController turns into the /login redirect) so every protected route has one specified reaction. (about SEQ-001, OP-008, OP-055, OP-048, REQ-008, REQ-017)\n- naming in classes: REQ-009/AC-019 require a cookie named \"session_id\" marked HttpOnly, but the design calls the value token/session_token everywhere (CLS-008.token, OP-020 create_session(token), OP-021 find_account_by_session(token)) and OP-060 set_session_cookie says nothing about the cookie name or the HttpOnly flag, so the generated code may well emit a cookie called \"token\" without HttpOnly. → Rename CLS-008.token to session_id (and the session_token parameters to session_id) and state in OP-060 set_session_cookie that it writes a cookie named \"session_id\" with HttpOnly. (about CLS-008, OP-060, OP-020, OP-021, REQ-009)\n- inconsistency in deployment: CMP-003 Domain Model is orphaned: no component depends on it, although CMP-002 Booking Service reads and writes Account, Room and Booking (ASC-004..ASC-006) and CMP-001 renders them. Also CMP-001 lists \"HTTP API (19 routes)\" twice among its provided interfaces. → Draw a CMP-002 ..> CMP-003 dependency (and CMP-001 ..> CMP-003 if the controller renders domain objects) and remove the duplicated \"HTTP API (19 routes)\" provided interface from CMP-001. (about CMP-003, CMP-002, CMP-001)\n- inconsistency in states: SM-002 labels its transitions with the controller operations deactivate_room/reactivate_room, while Room.status is actually changed by OP-016 set_room_active; SM-001 by contrast uses the service operations cancel_own_booking/cancel_any_booking. The state machine's triggers therefore do not match the operation that performs the state change. → Label the SM-002 transitions with set_room_active(active=false) and set_room_active(active=true) (or add deactivate_room/reactivate_room operations to CLS-004) so the triggers name the operation that actually changes Room.status. (about SM-002, OP-016, OP-046, OP-047, REQ-016)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T14:00:13+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-002"
+  }
+}

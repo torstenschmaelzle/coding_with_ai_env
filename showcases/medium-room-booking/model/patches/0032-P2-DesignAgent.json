@@ -1,0 +1,57 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "state_machine",
+        "id": "SM-002",
+        "fields": {
+          "name": "Room lifecycle",
+          "context_class": "CLS-002",
+          "status_enum": "ENM-002",
+          "states": [
+            {
+              "id": "STA-003",
+              "name": "active",
+              "literal": "active"
+            },
+            {
+              "id": "STA-004",
+              "name": "inactive",
+              "literal": "inactive"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "$trn_1_0",
+              "source": "STA-003",
+              "target": "STA-004",
+              "trigger": "set_room_active(active=false)",
+              "guard_rule": "BR-015",
+              "effect_op": null
+            },
+            {
+              "id": "$trn_1_1",
+              "source": "STA-004",
+              "target": "STA-003",
+              "trigger": "set_room_active(active=true)",
+              "guard_rule": "BR-015",
+              "effect_op": null
+            }
+          ],
+          "initial": "STA-003",
+          "finals": []
+        },
+        "reason": "lifecycle of CLS-002"
+      }
+    ],
+    "summary": "State machines: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$trn_1_0": "TRN-005",
+    "$trn_1_1": "TRN-006"
+  }
+}

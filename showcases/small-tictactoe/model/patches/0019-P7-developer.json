@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: Game has status (ATT-003) and winner (ATT-004), but no operation ever assigns them: evaluate_status() (OP-004) only returns a GameStatus, and SEQ-001 discards the returned IN_PROGRESS (MSG-015/MSG-016) without storing it. As designed the game can never leave IN_PROGRESS, so 'X wins!' / 'O wins!' / 'Draw' can never be rendered and the SM-001 transitions TRN-001..TRN-003 have no triggering operation that changes state. → Make Game.evaluate_status() (OP-004) set status (ATT-003) and winner (ATT-004) as well as return the value, and add the winning/drawing branch to SEQ-001 (evaluate_status() returning X_WINS/DRAW, then save and render 'X wins!'/'Draw'). (about CLS-001, OP-004, ATT-003, ATT-004, SEQ-001, MSG-015, MSG-016, SM-001, REQ-007, REQ-008)\n- inconsistency in deployment: The component view names only GameService, GameRepository and Game/Board/Cell as provided elements; GameController (CLS-006), PageResponse (CLS-008) and InvalidMoveError (CLS-007) belong to no component, even though CMP-001 claims to provide the three HTTP routes that GameController implements. → State the contained classes on the components: CMP-001 (Web UI) contains GameController, PageResponse and InvalidMoveError, CMP-002 contains GameService, CMP-003 contains GameRepository, CMP-004 contains Game, Board and Cell. (about CMP-001, CLS-006, CLS-007, CLS-008, REQ-001, REQ-003, REQ-004)\n- unclear_responsibility in classes: Game carries the outcome twice: status (ATT-003) with X_WINS/O_WINS in GameStatus (ENM-002) and winner (ATT-004). Two fields holding the same fact can diverge, and it is unclear which one the page renders 'X wins!' from. → Keep only status (ATT-003) and derive the winner from X_WINS/O_WINS, or keep winner (ATT-004) and reduce GameStatus to IN_PROGRESS/DRAW, so exactly one field decides the outcome. (about CLS-001, ATT-003, ATT-004, ENM-002, REQ-007, REQ-016)\n- inconsistency in states: SM-001 marks X_WINS, O_WINS and DRAW as final states (STA-002/STA-003/STA-004 --> [*]) while also giving them New game transitions back to IN_PROGRESS (TRN-004..TRN-006) via reset() (OP-005) on the same Game object; a state cannot be both terminal and resettable. → Remove the STA-002/STA-003/STA-004 --> [*] transitions from SM-001 and keep only the New game transitions back to IN_PROGRESS, since reset() (OP-005) reuses the same Game. (about SM-001, TRN-004, TRN-005, TRN-006, OP-005, REQ-010)\n- inconsistency in use_cases: The use case diagram draws UC-002 --> ACT-002, i.e. 'Place mark on cell' uses the ApiClient, whereas the API routes view shows the non-browser client initiating POST /move; the association direction contradicts the route table. → Reverse the association to ACT_002 --> UC_002 so ApiClient is shown as a secondary actor that initiates the move, matching the POST /move route. (about UC-002, ACT-002, REQ-003, REQ-005, REQ-006)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T13:22:41+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- m",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-002"
+  }
+}

@@ -1,0 +1,197 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D1",
+        "fields": {
+          "name": "Game",
+          "description": "The one shared tic-tac-toe game that all visitors read and play.",
+          "attributes": [
+            "current turn (X or O)",
+            "status (in progress, won or drawn)",
+            "winner (X, O or none)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D2",
+        "fields": {
+          "name": "Board",
+          "description": "The 3x3 grid of nine cells belonging to the game.",
+          "attributes": [
+            "nine cells"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D3",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the board that holds at most one mark.",
+          "attributes": [
+            "position 1 to 9",
+            "mark (X, O or empty)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_0",
+        "fields": {
+          "name": "is played on",
+          "source": "$dom_D1",
+          "target": "$dom_D2",
+          "label": "is played on",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_1",
+        "fields": {
+          "name": "contains",
+          "source": "$dom_D2",
+          "target": "$dom_D3",
+          "label": "contains",
+          "mult_source": "1",
+          "mult_target": "9"
+        },
+        "reason": "relationship between concepts"
+      }
+    ],
+    "summary": "Domain model: 5 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_D1": "DOM-001",
+    "$dom_D2": "DOM-002",
+    "$dom_D3": "DOM-003",
+    "$das_0": "DAS-001",
+    "$das_1": "DAS-002"
+  }
+}

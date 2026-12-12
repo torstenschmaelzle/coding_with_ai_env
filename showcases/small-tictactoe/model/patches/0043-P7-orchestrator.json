@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T13:54:51+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T13:54:51+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
+            }
+          ],
+          "suggested_kind": "requirement",
+          "suggestion": "The requirements say the page shows the current turn and the game status, but they do not say the turn line must disappear once the game is over. The deployed page follows the current requirements and tests pass, so hiding the turn line after a win or draw is new behaviour, not a bug against an existing rule."
+        },
+        "reason": "the ChangeAnalyst thinks this is a requirement change"
+      }
+    ],
+    "summary": "CR-004 → open",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

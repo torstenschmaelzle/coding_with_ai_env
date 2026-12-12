@@ -1,0 +1,173 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "Serves the HTML pages and the form posts, reads and writes the session_id cookie.",
+          "provides": [
+            "HTTP API (19 routes)",
+            "HTML pages"
+          ],
+          "requires": [
+            "BookingService",
+            "Domain Model"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Booking Service",
+          "description": "Owns the business rules for accounts, sessions, rooms, bookings and cancellations.",
+          "provides": [
+            "booking operations",
+            "room operations",
+            "session operations",
+            "validation errors"
+          ],
+          "requires": [
+            "Repository",
+            "Domain Model",
+            "Europe/Zurich clock"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-009 belongs to Booking Service"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Domain Model",
+          "description": "The domain objects Account, Room, Booking and Session plus the Role, RoomStatus and BookingStatus enums.",
+          "provides": [
+            "domain objects",
+            "status enums"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Persistence",
+          "description": "Reads and writes accounts, sessions, rooms and bookings in the SQLite database.",
+          "provides": [
+            "data access"
+          ],
+          "requires": [
+            "SQLite"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "docker compose",
+          "kind": "execution_env",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich",
+            "DATABASE_PATH": "/data/app.db"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "sqlite-data",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_3",
+        "fields": {
+          "name": "CMP-001-CMP-003",
+          "a": "CMP-001",
+          "b": "CMP-003",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_4",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 10 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cpa_3": "CPA-008",
+    "$cpa_4": "CPA-009"
+  }
+}

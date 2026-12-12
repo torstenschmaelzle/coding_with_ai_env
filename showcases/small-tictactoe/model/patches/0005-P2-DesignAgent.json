@@ -1,0 +1,333 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "sequence",
+        "id": "$seq_0",
+        "fields": {
+          "name": "Place mark on an empty cell",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "$par_0_P1",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "$par_0_P2",
+              "ref": "CLS-006"
+            },
+            {
+              "id": "$par_0_P3",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "$par_0_P4",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "$par_0_P5",
+              "ref": "CLS-001"
+            },
+            {
+              "id": "$par_0_P6",
+              "ref": "CLS-003"
+            }
+          ],
+          "messages": [
+            {
+              "id": "$msg_0_0",
+              "source": "$par_0_P1",
+              "target": "$par_0_P2",
+              "op_ref": "OP-018",
+              "kind": "sync",
+              "args": "cell=1, player=X",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_1",
+              "source": "$par_0_P2",
+              "target": "$par_0_P3",
+              "op_ref": "OP-012",
+              "kind": "sync",
+              "args": "cell=1, player=X",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_2",
+              "source": "$par_0_P3",
+              "target": "$par_0_P4",
+              "op_ref": "OP-015",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-007",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_3",
+              "source": "$par_0_P4",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_4",
+              "source": "$par_0_P3",
+              "target": "$par_0_P5",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_5",
+              "source": "$par_0_P5",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "$par_0_P3",
+              "target": "$par_0_P5",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "position=1",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_7",
+              "source": "$par_0_P5",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "$par_0_P3",
+              "target": "$par_0_P6",
+              "op_ref": "OP-009",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-002",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "$par_0_P6",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": "BR-002",
+              "alt_group": "taken",
+              "alt_guard": "cell already taken"
+            },
+            {
+              "id": "$msg_0_10",
+              "source": "$par_0_P3",
+              "target": "$par_0_P6",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "mark=X",
+              "rule_ref": "BR-002",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "$par_0_P6",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_12",
+              "source": "$par_0_P3",
+              "target": "$par_0_P5",
+              "op_ref": "OP-003",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-001",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_13",
+              "source": "$par_0_P5",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_14",
+              "source": "$par_0_P3",
+              "target": "$par_0_P5",
+              "op_ref": "OP-004",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_15",
+              "source": "$par_0_P5",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "IN_PROGRESS",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_16",
+              "source": "$par_0_P3",
+              "target": "$par_0_P4",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-007",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_17",
+              "source": "$par_0_P4",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_18",
+              "source": "$par_0_P3",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_19",
+              "source": "$par_0_P2",
+              "target": "$par_0_P1",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page: cell 1 shows X, 'O's turn'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_20",
+              "source": "$par_0_P3",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "return",
+              "args": "InvalidMoveError: That cell is already taken",
+              "rule_ref": "BR-002",
+              "alt_group": "taken",
+              "alt_guard": "cell already taken"
+            },
+            {
+              "id": "$msg_0_21",
+              "source": "$par_0_P2",
+              "target": "$par_0_P1",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page: board unchanged, 'That cell is already taken', HTTP 200",
+              "rule_ref": "BR-008",
+              "alt_group": "taken",
+              "alt_guard": "cell already taken"
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$seq_0",
+        "fields": {
+          "target": "UC-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Place mark on an empty cell details UC-002"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$seq_0": "SEQ-001",
+    "$par_0_P1": "PAR-001",
+    "$par_0_P2": "PAR-002",
+    "$par_0_P3": "PAR-003",
+    "$par_0_P4": "PAR-004",
+    "$par_0_P5": "PAR-005",
+    "$par_0_P6": "PAR-006",
+    "$msg_0_0": "MSG-001",
+    "$msg_0_1": "MSG-002",
+    "$msg_0_2": "MSG-003",
+    "$msg_0_3": "MSG-004",
+    "$msg_0_4": "MSG-005",
+    "$msg_0_5": "MSG-006",
+    "$msg_0_6": "MSG-007",
+    "$msg_0_7": "MSG-008",
+    "$msg_0_8": "MSG-009",
+    "$msg_0_9": "MSG-010",
+    "$msg_0_10": "MSG-011",
+    "$msg_0_11": "MSG-012",
+    "$msg_0_12": "MSG-013",
+    "$msg_0_13": "MSG-014",
+    "$msg_0_14": "MSG-015",
+    "$msg_0_15": "MSG-016",
+    "$msg_0_16": "MSG-017",
+    "$msg_0_17": "MSG-018",
+    "$msg_0_18": "MSG-019",
+    "$msg_0_19": "MSG-020",
+    "$msg_0_20": "MSG-021",
+    "$msg_0_21": "MSG-022"
+  }
+}

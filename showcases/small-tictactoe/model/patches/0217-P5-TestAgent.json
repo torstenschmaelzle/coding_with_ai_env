@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_cell_9_is_valid",
+          "verifies": [
+            "REQ-006"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault app/game_service.py:73 (OP-020): cell > 9 → cell >= 9"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-006"
+      }
+    ],
+    "summary": "strength test for REQ-006",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-107"
+  }
+}

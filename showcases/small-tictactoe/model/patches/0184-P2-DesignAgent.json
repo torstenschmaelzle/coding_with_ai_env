@@ -1,0 +1,218 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP routes, request handling and HTML page rendering.",
+          "provides": [
+            "HTTP routes GET /, POST /move, POST /new",
+            "HTML rendering"
+          ],
+          "requires": [
+            "GameService",
+            "Game"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "Move validation, turn switching, result evaluation and scoring.",
+          "provides": [
+            "GameService",
+            "ResultEvaluator",
+            "InvalidMoveError"
+          ],
+          "requires": [
+            "GameRepository",
+            "Game, Board, Cell, Score"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Loads and saves the current game and score as JSON.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [
+            "Game, Board, Cell, Score",
+            "file storage"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Domain Model",
+          "description": "The game, board, cells and running score with their rules.",
+          "provides": [
+            "Game",
+            "Board",
+            "Cell",
+            "Score"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "File System",
+          "description": "The mounted volume holding game.json.",
+          "provides": [
+            "file storage"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "Game Data Volume",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_005",
+        "fields": {
+          "name": "Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "GAME_FILE": "/data/game.json"
+          },
+          "healthcheck": "CMD python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\""
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "$nod_NOD_005",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "tic-tac-toe app",
+          "node": "$nod_NOD_005",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003",
+            "CMP-004"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NOD-001-NOD-005",
+          "a": "NOD-001",
+          "b": "$nod_NOD_005",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "NOD-005-NOD-004",
+          "a": "$nod_NOD_005",
+          "b": "NOD-004",
+          "protocol": "file I/O",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-006",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-007",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-008",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 15 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$nod_NOD_005": "NOD-006",
+    "$cpa_0": "CPA-009",
+    "$cpa_1": "CPA-010"
+  }
+}

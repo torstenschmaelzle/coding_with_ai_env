@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- unclear_responsibility in classes: GameController carries routing, error-to-status mapping and HTML rendering at once, and no operation anywhere produces the page body: PageResponse.body is a bare str, so the nine cell form buttons, the turn text, the status text and the New game button required by AC-001..AC-003 and the no-JS form buttons of AC-033 have no design element that builds them. → Add an explicit rendering operation (e.g. GameController.render_page(game, message) : PageResponse, or a PageRenderer class) that builds the HTML body, and have show_game, submit_move and new_game delegate to it. (about CLS-006, CLS-008, UC-001, REQ-001, REQ-018)\n- inconsistency in sequences: ASC-005 says GameService raises InvalidMoveError, but SEQ-001 draws MSG-021 as an ordinary return arrow from GameService to GameController while OP-012 is declared to return Game; the generated code cannot both raise and return, and the controller's catch/handling of the error is never shown. → Draw MSG-021 as an exception from GameService to GameController and show the controller catching it before MSG-022, or change ASC-005/OP-012 to return a result object instead of raising. (about SEQ-001, MSG-021, ASC-005, CLS-004, CLS-006, REQ-004, REQ-005, REQ-006)\n- inconsistency in deployment: Only CMP-004 lists the classes it contains; GameController, GameService, GameRepository, PageResponse and InvalidMoveError are in no component, and no component has a <<use>> dependency on CMP-004 even though GameService and GameController work on Game/Board/Cell. → List the contained classes on CMP-001 (GameController, PageResponse, InvalidMoveError), CMP-002 (GameService) and CMP-003 (GameRepository), and add CMP-001 ..> CMP-004 and CMP-002 ..> CMP-004 <<use>> dependencies. (about CMP-001, CMP-002, CMP-003, CMP-004, CLS-004, CLS-005, CLS-006, CLS-007, CLS-008, REQ-001, REQ-003, REQ-013)\n- missing_element in deployment: NOD-003 and NOD-004 are linked only by 'file I/O'; no mount point or file path is given and GameRepository.file_path (ATT-010) has no value, so the generated app may write game.json inside the container's writable layer and lose it when the container is recreated, breaking REQ-014. → Show the volume mounted into NOD-003 at a fixed path (e.g. NOD-003 -- NOD-004 : /data) and set GameRepository.file_path to /data/game.json. (about NOD-003, NOD-004, CLS-005, ATT-010, REQ-014)\n- unclear_responsibility in sequences: GameService.validate_move (MSG-024) is a self-call that already checks game over and cell emptiness, yet the same flow then calls Game.is_over() (MSG-005) and Cell.is_empty() (MSG-009) again; the validation rules live in two places and the sequence does not say which one decides. → Make validate_move return the target Cell (or raise) and drop the duplicate is_over()/is_empty() calls from the main flow, or remove validate_move and show the checks inline once. (about SEQ-001, MSG-024, MSG-005, MSG-009, OP-020, CLS-004, REQ-004, REQ-009)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T13:25:31+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- u",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

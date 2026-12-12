@@ -1,0 +1,272 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View game page",
+          "description": "A player opens the single shared game page and sees the board, whose turn it is, the game status and the running score.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The server is running and has a current game (loaded or freshly created).",
+          "post": "The page shows the nine cells, the turn, the status and the score; nothing is changed.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player requests GET /."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service for the current game."
+            },
+            {
+              "n": "3",
+              "text": "The service returns the shared game with its board, turn, status and score."
+            },
+            {
+              "n": "4",
+              "text": "The renderer builds the page with nine cell buttons, the turn line, the status and the score line."
+            },
+            {
+              "n": "5",
+              "text": "The player receives the page with HTTP 200."
+            }
+          ],
+          "alt_flows": {
+            "No saved game yet": [
+              {
+                "n": "1",
+                "text": "The repository finds no readable game file."
+              },
+              {
+                "n": "2",
+                "text": "The service creates a fresh game with X to move and score 0/0/0 and saves it."
+              },
+              {
+                "n": "3",
+                "text": "The page is rendered from the fresh game."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Place mark on cell",
+          "description": "A player submits an empty cell; the mark is stored, the turn switches, and a win or draw is detected and scored.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002",
+            "ACT-003"
+          ],
+          "pre": "A game is in progress and it is the submitting player's turn.",
+          "post": "The cell holds the player's mark, the turn has switched, and the game status and score are up to date.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player submits the form for an empty cell (POST /move with cell and player)."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service to place the mark."
+            },
+            {
+              "n": "3",
+              "text": "The service validates the move against the current game."
+            },
+            {
+              "n": "4",
+              "text": "The service places the mark in the cell and switches the turn."
+            },
+            {
+              "n": "5",
+              "text": "The service evaluates the board and applies the resulting status, recording the result in the score when the game ends."
+            },
+            {
+              "n": "6",
+              "text": "The service saves the game and the controller renders the updated page with HTTP 200."
+            }
+          ],
+          "alt_flows": {
+            "Cell already taken": [
+              {
+                "n": "1",
+                "text": "The service finds the cell is not empty and raises InvalidMoveError carrying the unchanged game."
+              },
+              {
+                "n": "2",
+                "text": "The controller re-renders the unchanged board with 'That cell is already taken' and HTTP 200 (HTTP 400 for a non-browser API request)."
+              }
+            ],
+            "Out of turn": [
+              {
+                "n": "1",
+                "text": "The service finds the submitted player is not the player to move and raises InvalidMoveError."
+              },
+              {
+                "n": "2",
+                "text": "The controller re-renders the unchanged board with 'Not your turn' and HTTP 200 (HTTP 400 for a non-browser API request)."
+              }
+            ],
+            "Cell outside 1-9": [
+              {
+                "n": "1",
+                "text": "The service finds the cell number outside 1-9 and raises InvalidMoveError."
+              },
+              {
+                "n": "2",
+                "text": "The controller re-renders the unchanged board with 'Invalid cell' and HTTP 200 (HTTP 400 for a non-browser API request)."
+              }
+            ],
+            "Game already finished": [
+              {
+                "n": "1",
+                "text": "The service finds the game is over and rejects the move."
+              },
+              {
+                "n": "2",
+                "text": "The controller re-renders the unchanged board with the existing winner or draw and HTTP 200."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start new game",
+          "description": "A player presses 'New game'; the board is cleared, X starts again and the running score is kept.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The server is running with a current game, finished or in progress.",
+          "post": "The board is empty, it is X's turn, the status is in progress and the score is unchanged.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player presses the 'New game' button (POST /new)."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service to start a new game."
+            },
+            {
+              "n": "3",
+              "text": "The service resets the board, sets the turn to X and the status to in progress, keeping the score."
+            },
+            {
+              "n": "4",
+              "text": "The service saves the new game."
+            },
+            {
+              "n": "5",
+              "text": "The controller renders the empty board with 'X's turn' and the unchanged score, HTTP 200."
+            }
+          ],
+          "alt_flows": {
+            "Saved file cannot be written": [
+              {
+                "n": "1",
+                "text": "The repository fails to save the new game."
+              },
+              {
+                "n": "2",
+                "text": "The page is still rendered from the in-memory new game."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "Restore saved game on startup",
+          "description": "When the server starts it loads the current game and score from the JSON file, or starts a fresh game and overwrites a missing or unreadable file.",
+          "primary_actor": "ACT-003",
+          "secondary_actors": [],
+          "pre": "The server process is starting.",
+          "post": "A valid current game and score are in memory and stored in the JSON file.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The server starts and the service is asked for the current game."
+            },
+            {
+              "n": "2",
+              "text": "The repository reads the JSON file."
+            },
+            {
+              "n": "3",
+              "text": "The repository rebuilds the game, board, turn, status and score from the file."
+            },
+            {
+              "n": "4",
+              "text": "The service keeps that game as the single shared game."
+            }
+          ],
+          "alt_flows": {
+            "File missing, empty or unreadable": [
+              {
+                "n": "1",
+                "text": "The repository cannot read or parse the file and returns nothing."
+              },
+              {
+                "n": "2",
+                "text": "The service creates a fresh game with X to move and score 0/0/0."
+              },
+              {
+                "n": "3",
+                "text": "The repository overwrites the bad file with the fresh game."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

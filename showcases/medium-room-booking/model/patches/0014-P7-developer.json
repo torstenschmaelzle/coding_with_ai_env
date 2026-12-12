@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- uncovered_requirement in sequences: SEQ-001 only branches on duration > 120. It calls list_active_bookings_for_account, list_active_bookings_for_room and count_active_bookings_on_date but never checks their results, and it never checks minimum duration, :00/:30 granularity, future start, 08:00-22:00 window, today+14 limit, overlap or the 2-per-day limit. The generated create_booking could therefore accept invalid bookings. → Add alt fragments to SEQ-001 for each rule (duration <30, duration >120, non-:00/:30, start <= now(), outside 08:00-22:00, after today+14, overlapping account/room booking, count >=2) that return ValidationError before OP-032 create_booking. (about SEQ-001, OP-008, OP-006, OP-028, OP-029, OP-035, REQ-021, REQ-022, REQ-023, REQ-024)\n- missing_element in domain: REQ-009/AC-020 require a sessions table mapping session id to user. Repository has create_session, find_account_by_session and delete_session, but no Session entity or table appears in the domain model or classes, so the persistence model is incomplete. → Add a Session entity (token, account_id, created_at) to the domain model and classes, and make Repository persist it in the SQLite sessions table. (about CLS-005, OP-020, OP-021, OP-022, REQ-009)\n- missing_element in classes: REQ-009/AC-019 requires the login response to set a cookie named session_id, random, not containing the username, and HttpOnly. The design has login returning a token string but no operation or attribute that sets or clears the session_id cookie with HttpOnly. → Add WebController.set_session_cookie(response, token) and clear_session_cookie(response), or specify that OP-040 sets an HttpOnly session_id cookie and OP-041 clears it. (about OP-040, OP-002, OP-041, REQ-009)\n- uncovered_requirement in classes: AC-010 requires 'ALICE' to be rejected when 'alice' exists, and AC-029 requires 'lib 1' to be rejected when 'Lib 1' exists. OP-017 find_account_by_username and OP-025 find_room_by_name do not specify case-insensitive lookup, so duplicate accounts or rooms can be created. → Change OP-017 and OP-025 to case-insensitive lookups (or add find_account_by_username_ci and find_room_by_name_ci) and use them in OP-001 signup, OP-014 create_room and OP-015 edit_room. (about OP-017, OP-025, OP-014, OP-015, REQ-004, REQ-014)\n- missing_element in classes: Requirements require a student to be redirected from /dashboard and to receive 403 on staff pages and staff actions. The design has no explicit role-check operation or policy; WebController methods only take session_token, so authorization is left implicit. → Add BookingService.require_role(session_token, Role) (or a WebController guard) and show it in the sequences for OP-042 dashboard, OP-043 staff_rooms, OP-052 staff_bookings and OP-053 staff_cancel_booking. (about CLS-006, OP-042, OP-043, OP-052, OP-053, REQ-011, REQ-012, REQ-028, REQ-029)\n- uncovered_requirement in sequences: The only sequence is SEQ-001 for booking creation. No sequence shows OP-010 cancel_own_booking checking the 2-hour deadline or OP-012 cancel_any_booking bypassing it, so the cancellation rules may not be implemented. → Add a sequence for cancel_own_booking and cancel_any_booking showing the 2-hour deadline check, the ValidationError for late cancellation, and the staff bypass. (about OP-010, OP-012, TRN-001, TRN-002, REQ-026, REQ-027, REQ-029)\n- missing_element in classes: REQ-004 and REQ-014 require specific validation errors and re-rendering with kept values. The design has ValidationError but no operation signature or sequence showing signup, create_room or edit_room raising it; validation is implicit. → Add validate_signup(username, password) and validate_room(name, capacity, room_id) operations returning ValidationError, or specify that OP-001, OP-014 and OP-015 raise ValidationError with the required messages. (about CLS-004, OP-001, OP-014, OP-015, CLS-007, REQ-004, REQ-014)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T13:57:50+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- u",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-001"
+  }
+}

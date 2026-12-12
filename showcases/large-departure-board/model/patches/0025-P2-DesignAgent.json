@@ -1,0 +1,28 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "SEQ-001",
+        "fields": {
+          "target": "UC-002",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

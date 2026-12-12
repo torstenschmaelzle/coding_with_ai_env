@@ -1,0 +1,145 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP pages and form actions, session cookie handling, HTML rendering.",
+          "provides": [
+            "HTTP pages",
+            "HTTP API (19 routes)"
+          ],
+          "requires": [
+            "BookingService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Booking Service",
+          "description": "Business rules for accounts, sessions, search, booking, cancellation and rooms; Europe/Zurich clock; startup seeding.",
+          "provides": [
+            "booking operations",
+            "room operations",
+            "session operations",
+            "Europe/Zurich clock",
+            "startup seeding"
+          ],
+          "requires": [
+            "Repository",
+            "Domain Model"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-007 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-012 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-013",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-013 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite data access for accounts, sessions, rooms and bookings.",
+          "provides": [
+            "data access"
+          ],
+          "requires": [
+            "SQLite"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "docker compose",
+          "kind": "execution_env",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich",
+            "DB_PATH": "/data/app.db"
+          },
+          "healthcheck": "curl -f http://localhost:8000/health || exit 1"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "sqlite-data",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 9 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,10 @@
+# trace: ART-001, NOD-006
+services:
+  web-container:
+    build:
+      context: ..
+      dockerfile: 05-deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      "GAME_FILE": "/data/game.json"

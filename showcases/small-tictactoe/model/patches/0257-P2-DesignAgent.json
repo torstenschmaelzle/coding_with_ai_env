@@ -1,0 +1,134 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "The single shared tic-tac-toe game.",
+          "attributes": [
+            "current turn (X or O)",
+            "status (in progress, X wins, O wins or draw)",
+            "winner (X, O or none, derived from status)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Board",
+          "description": "The 3x3 grid of cells.",
+          "attributes": [
+            "nine cells"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-007",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-008"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the board.",
+          "attributes": [
+            "position 1 to 9",
+            "mark (X, O or empty)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-004",
+        "fields": {
+          "name": "Score",
+          "description": "Running count of finished games.",
+          "attributes": [
+            "X wins so far",
+            "O wins so far",
+            "draws so far"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,5645 @@
+{
+  "activities": {},
+  "actors": {
+    "ACT-001": {
+      "description": "",
+      "id": "ACT-001",
+      "kind": "human",
+      "name": "Student",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "ACT-002": {
+      "description": "",
+      "id": "ACT-002",
+      "kind": "human",
+      "name": "Staff",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "ACT-003": {
+      "description": "",
+      "id": "ACT-003",
+      "kind": "time",
+      "name": "Timer",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "artifacts": {
+    "ART-003": {
+      "description": "",
+      "id": "ART-003",
+      "manifests": [
+        "CMP-006",
+        "CMP-008",
+        "CMP-009",
+        "CMP-010"
+      ],
+      "name": "web-app",
+      "node": "NOD-011",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "associations": {
+    "ASC-013": {
+      "description": "",
+      "id": "ASC-013",
+      "kind": "dependency",
+      "label": "calls",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "calls",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-006",
+      "status": "approved",
+      "target": "CLS-012"
+    },
+    "ASC-015": {
+      "description": "",
+      "id": "ASC-015",
+      "kind": "dependency",
+      "label": "uses",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "uses",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-012",
+      "status": "approved",
+      "target": "CLS-013"
+    },
+    "ASC-016": {
+      "description": "",
+      "id": "ASC-016",
+      "kind": "dependency",
+      "label": "uses",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "uses",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-012",
+      "status": "approved",
+      "target": "CLS-015"
+    },
+    "ASC-017": {
+      "description": "",
+      "id": "ASC-017",
+      "kind": "dependency",
+      "label": "uses",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "uses",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-012",
+      "status": "approved",
+      "target": "CLS-016"
+    },
+    "ASC-018": {
+      "description": "",
+      "id": "ASC-018",
+      "kind": "dependency",
+      "label": "creates",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "creates",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-012",
+      "status": "approved",
+      "target": "CLS-014"
+    },
+    "ASC-019": {
+      "description": "",
+      "id": "ASC-019",
+      "kind": "association",
+      "label": "for",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "for",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-014",
+      "status": "approved",
+      "target": "CLS-001"
+    },
+    "ASC-020": {
+      "description": "",
+      "id": "ASC-020",
+      "kind": "aggregation",
+      "label": "lists",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "lists",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-014",
+      "status": "approved",
+      "target": "CLS-002"
+    },
+    "ASC-021": {
+      "description": "",
+      "id": "ASC-021",
+      "kind": "dependency",
+      "label": "throws",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "throws",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-013",
+      "status": "approved",
+      "target": "CLS-017"
+    },
+    "ASC-022": {
+      "description": "",
+      "id": "ASC-022",
+      "kind": "dependency",
+      "label": "stores",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "stores",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-015",
+      "status": "approved",
+      "target": "CLS-002"
+    },
+    "ASC-023": {
+      "description": "",
+      "id": "ASC-023",
+      "kind": "dependency",
+      "label": "calls",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "calls",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-011",
+      "status": "approved",
+      "target": "CLS-018"
+    },
+    "ASC-024": {
+      "description": "",
+      "id": "ASC-024",
+      "kind": "dependency",
+      "label": "uses",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "uses",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-012",
+      "status": "approved",
+      "target": "CLS-018"
+    },
+    "ASC-025": {
+      "description": "",
+      "id": "ASC-025",
+      "kind": "dependency",
+      "label": "uses",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "uses",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-012",
+      "status": "approved",
+      "target": "CLS-019"
+    },
+    "ASC-026": {
+      "description": "",
+      "id": "ASC-026",
+      "kind": "dependency",
+      "label": "converts to",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "converts to",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-014",
+      "status": "approved",
+      "target": "CLS-021"
+    },
+    "ASC-027": {
+      "description": "",
+      "id": "ASC-027",
+      "kind": "aggregation",
+      "label": "contains",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "contains",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-021",
+      "status": "approved",
+      "target": "CLS-022"
+    }
+  },
+  "changes": {
+    "CR-001": {
+      "blocked_by": null,
+      "commit": null,
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-12T13:55:27+00:00"
+        },
+        {
+          "note": "P3 round 1: findings F1, F2, F3, F4, F5, F6",
+          "state": "fixing",
+          "ts": "2026-12-12T13:55:27+00:00"
+        },
+        {
+          "note": "applied in P3 and approved in P2",
+          "state": "closed",
+          "ts": "2026-12-12T13:57:01+00:00"
+        }
+      ],
+      "id": "CR-001",
+      "impact": [
+        "ASC-004",
+        "ASC-009",
+        "ASC-010",
+        "ASC-011",
+        "ASC-012",
+        "CLS-002",
+        "CLS-003",
+        "CLS-004",
+        "CLS-005",
+        "CLS-006",
+        "CLS-007",
+        "CLS-008",
+        "CLS-009",
+        "CLS-010",
+        "CMP-002",
+        "CPA-001",
+        "CPA-002",
+        "CPA-003",
+        "CPA-004",
+        "NOD-003",
+        "NOD-004",
+        "NOD-005",
+        "NOD-006",
+        "SEQ-001",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004",
+        "UC-005"
+      ],
+      "impact_summary": "29 element(s) in 4 view(s) changed; 0 code file(s) and 0 test module(s) marked; 86 untouched",
+      "kind": "design",
+      "marks": {
+        "ASC-004": "changed",
+        "ASC-009": "new",
+        "ASC-010": "new",
+        "ASC-011": "new",
+        "ASC-012": "new",
+        "CLS-002": "changed",
+        "CLS-003": "changed",
+        "CLS-004": "changed",
+        "CLS-005": "changed",
+        "CLS-006": "changed",
+        "CLS-007": "changed",
+        "CLS-008": "changed",
+        "CLS-009": "new",
+        "CLS-010": "new",
+        "CMP-002": "changed",
+        "CMP-004": "changed",
+        "CPA-001": "changed",
+        "CPA-002": "removed",
+        "CPA-003": "changed",
+        "CPA-004": "new",
+        "NOD-003": "changed",
+        "NOD-004": "changed",
+        "NOD-005": "removed",
+        "NOD-006": "new",
+        "SEQ-001": "changed",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed",
+        "UC-005": "changed"
+      },
+      "name": "Apply these design review findings (P3), and only these:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [],
+      "source": "developer",
+      "state": "closed",
+      "status": "draft",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: The alt for upstream failure starts after MSG-008 has already returned a successful departure list, so the same fetch is shown as both successful and failed. The failure branch returns a stale BoardView at MSG-012 but then falls through to MSG-013 save_departures and MSG-016 success return, which would overwrite the cache and return non-stale data after a failure. → Restructure SEQ-001 so the alt covers MSG-007/MSG-008: success branch saves and selects, failure branch loads cached departures and returns the stale BoardView; do not execute MSG-013 or MSG-016 after a failure return. (about SEQ-001, MSG-007, MSG-008, MSG-009, MSG-012, MSG-013, MSG-016, REQ-008, REQ-011, REQ-018)\n- missing_element in classes: REQ-013 requires an injectable clock and server-side now for countdowns and selection, but DepartureService.get_board(stop_id) has no clock source and select_next takes now without any component supplying it; Departure.countdown_minutes also needs now. Tests cannot inject the required time. → Add a Clock abstraction (or an explicit now parameter) injected into DepartureService and pass now into get_board, select_next and Departure.countdown_minutes/display formatting. (about CLS-004, OP-004, OP-005, CLS-002, OP-003, REQ-013)\n- missing_element in classes: BoardRepository exposes last_fetched_at but save_departures has no timestamp parameter and no operation records a successful fetch time; BoardView.last_updated is also never set in SEQ-001. Without a recorded fetch time the 30-second cache TTL and the Last updated timestamp cannot be implemented or persisted. → Add record_fetch(stop_id, fetched_at) or extend save_departures to store fetched_at, call it only on successful upstream fetches, and set BoardView.last_updated from that value. (about CLS-005, OP-010, OP-011, CLS-004, OP-004, CLS-003, ATT-014, REQ-010, REQ-011)\n- missing_element in classes: DepartureService.get_board returns only BoardView, and BoardRepository.find_stop returns Optional[Stop], but there is no UnknownStopError or result status. BoardController.board_page/board_json therefore cannot distinguish an unknown stop from a valid board with an error, so the required 404 may become 200 or an exception. → Add an UnknownStopError (or a result type carrying status) raised/returned by get_board when find_stop is empty, and have BoardController.board_page and board_json map it to HTTP 404 with the message Unknown stop. (about CLS-004, OP-004, CLS-006, OP-013, OP-014, CLS-005, OP-008, REQ-003, REQ-007)\n- missing_element in classes: BoardController.stop_index needs the five built-in stops, but BoardController only depends on DepartureService, and DepartureService has no list_stops operation; BoardRepository.list_stops is unreachable from the controller in the class view. → Add DepartureService.list_stops() delegating to BoardRepository.list_stops, or add a BoardController dependency on BoardRepository for stop_index. (about CLS-006, OP-012, CLS-004, CLS-005, OP-007, REQ-001)\n- inconsistency in sequences: On upstream failure SEQ-001 returns the cached departures directly at MSG-012 without calling select_next, so a stale board can show departures whose expected time has passed or more than 10 rows, violating REQ-005. → In the failure branch of SEQ-001, call select_next(cached_departures, now) before constructing the stale BoardView. (about SEQ-001, MSG-011, MSG-012, CLS-004, OP-005, REQ-005, REQ-008)"
+    },
+    "CR-002": {
+      "blocked_by": null,
+      "commit": null,
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-12T14:03:22+00:00"
+        },
+        {
+          "note": "P3 round 2: findings F1, F2, F3",
+          "state": "fixing",
+          "ts": "2026-12-12T14:03:22+00:00"
+        },
+        {
+          "note": "applied in P3 and approved in P2",
+          "state": "closed",
+          "ts": "2026-12-12T14:06:08+00:00"
+        }
+      ],
+      "id": "CR-002",
+      "impact": [
+        "ART-001",
+        "ART-002",
+        "ART-003",
+        "ASC-001",
+        "ASC-002",
+        "ASC-003",
+        "ASC-004",
+        "ASC-005",
+        "ASC-006",
+        "ASC-007",
+        "ASC-008",
+        "ASC-009",
+        "ASC-010",
+        "ASC-011",
+        "ASC-012",
+        "CLS-001",
+        "CLS-002",
+        "CLS-003",
+        "CLS-004",
+        "CLS-005",
+        "CLS-006",
+        "CLS-007",
+        "CLS-008",
+        "CLS-009",
+        "CLS-010",
+        "CLS-011",
+        "CLS-012",
+        "CLS-013",
+        "CLS-014",
+        "CMP-001",
+        "CMP-002",
+        "CMP-003",
+        "CMP-004",
+        "CMP-005",
+        "CMP-006",
+        "CMP-007",
+        "CPA-001",
+        "CPA-003",
+        "CPA-004",
+        "CPA-005",
+        "DAS-001",
+        "DAS-002",
+        "DAS-003",
+        "DOM-001",
+        "DOM-002",
+        "DOM-003",
+        "ENM-001",
+        "NOD-001",
+        "NOD-002",
+        "NOD-003",
+        "NOD-004",
+        "NOD-006",
+        "NOD-007",
+        "NOD-008",
+        "SEQ-001",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004",
+        "UC-005"
+      ],
+      "impact_summary": "60 element(s) in 4 view(s) changed; 0 code file(s) and 0 test module(s) marked; 27 untouched",
+      "kind": "design",
+      "marks": {
+        "ART-001": "removed",
+        "ART-002": "removed",
+        "ART-003": "new",
+        "ASC-001": "removed",
+        "ASC-002": "removed",
+        "ASC-003": "removed",
+        "ASC-004": "removed",
+        "ASC-005": "removed",
+        "ASC-006": "removed",
+        "ASC-007": "removed",
+        "ASC-008": "removed",
+        "ASC-009": "removed",
+        "ASC-010": "removed",
+        "ASC-011": "removed",
+        "ASC-012": "removed",
+        "CLS-001": "changed",
+        "CLS-002": "changed",
+        "CLS-003": "removed",
+        "CLS-004": "removed",
+        "CLS-005": "removed",
+        "CLS-006": "changed",
+        "CLS-007": "removed",
+        "CLS-008": "removed",
+        "CLS-009": "removed",
+        "CLS-010": "removed",
+        "CLS-011": "new",
+        "CLS-012": "new",
+        "CLS-013": "new",
+        "CLS-014": "new",
+        "CMP-001": "removed",
+        "CMP-002": "removed",
+        "CMP-003": "removed",
+        "CMP-004": "removed",
+        "CMP-005": "removed",
+        "CMP-006": "new",
+        "CMP-007": "new",
+        "CPA-001": "removed",
+        "CPA-003": "removed",
+        "CPA-004": "removed",
+        "CPA-005": "new",
+        "DAS-001": "changed",
+        "DAS-002": "changed",
+        "DAS-003": "removed",
+        "DOM-001": "changed",
+        "DOM-002": "changed",
+        "DOM-003": "changed",
+        "ENM-001": "removed",
+        "NOD-001": "removed",
+        "NOD-002": "removed",
+        "NOD-003": "removed",
+        "NOD-004": "removed",
+        "NOD-006": "removed",
+        "NOD-007": "new",
+        "NOD-008": "new",
+        "SEQ-001": "removed",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "removed",
+        "UC-005": "removed"
+      },
+      "name": "Apply these design review findings (P3), and only these:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [],
+      "source": "developer",
+      "state": "closed",
+      "status": "draft",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: CLS-006 renders the board (ASC-012) and must emit countdown_minutes for every departure in both the HTML page and the JSON body, but the only way to compute it is Departure.countdown_minutes(now) (OP-003), and CLS-006 has no Clock dependency (no association to CLS-009) and CLS-003 BoardView carries no 'now'. The controller would be forced to use the real clock, breaking the injectable-clock requirement and AC-028/AC-029. → Add a Clock association from CLS-006 to CLS-009 (or add a 'now' field to CLS-003 BoardView that CLS-004 fills from its Clock) so the controller can call Departure.countdown_minutes(now) with the injected time. (about CLS-006, CLS-009, CLS-002, OP-003, OP-013, OP-014, REQ-004, REQ-013)\n- inconsistency in sequences: CLS-004 defines refresh_departures(stop, now) (OP-006) and CMP-002 advertises it, but SEQ-001 shows get_board calling fetch_departures (MSG-007) and save_departures (MSG-022) directly, so OP-006 is never used and the fetch-and-store logic is duplicated inside get_board. → Have get_board call refresh_departures(stop, now) in SEQ-001 instead of the separate fetch_departures/save_departures messages, or remove OP-006 from CLS-004 and from CMP-002's provided operations. (about CLS-004, OP-006, SEQ-001, MSG-007, MSG-022, REQ-008, REQ-011)\n- inconsistency in sequences: MSG-006 returns last_fetched_at = 2024-01-01T09:58:00Z labelled 'older than 30 s' while MSG-021 sets now to the same 09:58:00Z (0 s old, so the cache would be fresh and the upstream should not be called), and MSG-029 later returns 09:57:00Z for the same last_fetched_at call. → Make MSG-006 return 2024-01-01T09:57:00Z (genuinely older than 30 s) and reuse that value for last_updated in MSG-030 instead of calling last_fetched_at a second time. (about SEQ-001, MSG-006, MSG-021, MSG-029, OP-011, REQ-011)"
+    },
+    "CR-003": {
+      "blocked_by": null,
+      "commit": "2a4c174ee211de6ab053c75f9f42cf75fec0f536",
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-12T14:08:07+00:00"
+        },
+        {
+          "note": "P3 round 3: findings F1, F2, F3, F4, F5",
+          "state": "fixing",
+          "ts": "2026-12-12T14:08:07+00:00"
+        },
+        {
+          "note": "deployed and passing (2a4c174)",
+          "state": "closed",
+          "ts": "2026-12-12T14:41:26+00:00"
+        }
+      ],
+      "id": "CR-003",
+      "impact": [
+        "ACT-003",
+        "ART-003",
+        "ASC-014",
+        "ASC-018",
+        "ASC-020",
+        "ASC-021",
+        "ASC-022",
+        "ASC-023",
+        "ASC-024",
+        "ASC-025",
+        "ASC-026",
+        "ASC-027",
+        "CLS-002",
+        "CLS-006",
+        "CLS-011",
+        "CLS-012",
+        "CLS-014",
+        "CLS-015",
+        "CLS-016",
+        "CLS-018",
+        "CLS-019",
+        "CLS-020",
+        "CLS-021",
+        "CLS-022",
+        "CMP-006",
+        "CMP-008",
+        "CMP-009",
+        "CMP-010",
+        "CPA-006",
+        "CPA-007",
+        "CPA-008",
+        "CPA-009",
+        "CPA-010",
+        "DOM-002",
+        "NOD-009",
+        "NOD-010",
+        "NOD-011",
+        "NOD-012",
+        "SEQ-002",
+        "UC-001",
+        "UC-002",
+        "UC-003"
+      ],
+      "impact_summary": "42 element(s) in 5 view(s) changed; 0 code file(s) and 0 test module(s) marked; 76 untouched",
+      "kind": "design",
+      "marks": {
+        "ACT-003": "changed",
+        "ART-003": "changed",
+        "ASC-014": "removed",
+        "ASC-018": "changed",
+        "ASC-020": "changed",
+        "ASC-021": "changed",
+        "ASC-022": "changed",
+        "ASC-023": "new",
+        "ASC-024": "new",
+        "ASC-025": "new",
+        "ASC-026": "new",
+        "ASC-027": "new",
+        "CLS-002": "changed",
+        "CLS-006": "changed",
+        "CLS-011": "changed",
+        "CLS-012": "changed",
+        "CLS-014": "changed",
+        "CLS-015": "changed",
+        "CLS-016": "changed",
+        "CLS-018": "new",
+        "CLS-019": "new",
+        "CLS-020": "new",
+        "CLS-021": "new",
+        "CLS-022": "new",
+        "CMP-006": "changed",
+        "CMP-008": "changed",
+        "CMP-009": "changed",
+        "CMP-010": "changed",
+        "CPA-006": "changed",
+        "CPA-007": "changed",
+        "CPA-008": "changed",
+        "CPA-009": "removed",
+        "CPA-010": "new",
+        "DOM-002": "changed",
+        "NOD-009": "removed",
+        "NOD-010": "removed",
+        "NOD-011": "new",
+        "NOD-012": "new",
+        "SEQ-002": "changed",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed"
+      },
+      "name": "Apply these design review findings (P3), and only these:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [],
+      "source": "developer",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Apply these design review findings (P3), and only these:\n- inconsistency in classes: DepartureRepository.load is declared to return Optional[Departure], but REQ-010 stores the last successful departure list per stop id. A single Departure cannot represent the cached list, so the failure path (REQ-008/REQ-018) cannot restore the cached departures from the file. → Change OP-023 load(stop_id) to return Optional[list[Departure]] so it matches the per-stop list written by OP-024 save. (about CLS-015, OP-023, REQ-010, REQ-010)\n- naming in classes: The departure's destination is modelled as `direction` in CLS-002 and DOM-002, but REQ-004/REQ-006 call it `destination` and require a JSON field named destination. The mismatch risks emitting the wrong JSON key and hides what the field holds. → Rename ATT-027 direction to destination in CLS-002 and DOM-002 so the class, domain and JSON contract use the same name. (about CLS-002, ATT-027, DOM-002, REQ-004, REQ-006, REQ-004, REQ-006)\n- missing_element in classes: OP-027 show_board_json returns a Board whose stop is a Stop entity, but REQ-006/AC-012 require the JSON `stop` field to be the stop id string ('bahnhof'). No operation or DTO maps Board to the required JSON shape (stop id, snake_case keys), so serializing Board directly would produce the wrong JSON. → Add a serialization operation (e.g. Board.to_dict()) or a BoardDTO that emits stop as the id string and the snake_case field names required by REQ-006, and have OP-027 return that. (about CLS-014, ATT-029, CLS-006, OP-027, REQ-006, REQ-006)\n- missing_element in classes: CLS-016 Clock is only an interface; REQ-013 requires an injectable clock that defaults to the real current time, but no concrete default implementation exists, so the app cannot be wired without one. → Add a SystemClock class implementing CLS-016 (now() returning the real current time) and use it as the default injection. (about CLS-016, REQ-013, REQ-013)\n- unclear_responsibility in classes: StopService mixes the static stop catalog (OP-019 list_stops), board orchestration (OP-020 get_board), departure selection (OP-021) and cache/persistence coordination, so it has no single job and is hard to test or change. → Extract the static stop catalog into a separate StopCatalog (or constant) and keep StopService focused on get_board orchestration, delegating selection to a DepartureSelector. (about CLS-012, OP-019, OP-020, OP-021, REQ-001, REQ-005, REQ-010, REQ-011)"
+    },
+    "CR-004": {
+      "blocked_by": null,
+      "commit": null,
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by repair_agent",
+          "state": "open",
+          "ts": "2026-12-12T14:26:53+00:00"
+        }
+      ],
+      "id": "CR-004",
+      "impact": [],
+      "impact_summary": "",
+      "kind": "design",
+      "marks": {},
+      "name": "The repair in P5 needs changes the design does not allow yet:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [
+        "CLS-013",
+        "CLS-015"
+      ],
+      "source": "repair_agent",
+      "state": "open",
+      "status": "draft",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "The repair in P5 needs changes the design does not allow yet:\n- CLS-013: TransportClient.base_url is public but not in the class diagram: make it private (_base_url) or leave it out\n- CLS-015: DepartureRepository.file_path is public but not in the class diagram: make it private (_file_path) or leave it out\nChange the design so this becomes possible (or say why it should be done differently)."
+    }
+  },
+  "clarifications": {
+    "CLR-001": {
+      "answer": null,
+      "assumption_if_unanswered": "Stop id is a URL query parameter (?stop=...), validated against a small built-in list of St. Gallen stops; no admin page.",
+      "description": "",
+      "id": "CLR-001",
+      "name": "How is the stop for a board chosen — by URL (e.g. /board?stop=StGallen_Bahnhof),",
+      "options": [
+        "Stop id as URL query/path parameter, with a small built-in list of St. Gallen stops",
+        "Fixed list of stops in a config file, one URL per stop",
+        "Admin page where a stop can be picked and saved"
+      ],
+      "provenance": "LIVE",
+      "question": "How is the stop for a board chosen — by URL (e.g. /board?stop=StGallen_Bahnhof), by a fixed list in a config file, or through an admin page?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-002": {
+      "answer": null,
+      "assumption_if_unanswered": "Yes: a small JS timer polls a JSON endpoint; the endpoint and its logic are covered by pytest.",
+      "description": "",
+      "id": "CLR-002",
+      "name": "The board must update without reloading: I would use a small JavaScript timer th",
+      "options": [
+        "Yes, JS timer polling a JSON endpoint",
+        "No, use a full-page meta refresh instead"
+      ],
+      "provenance": "LIVE",
+      "question": "The board must update without reloading: I would use a small JavaScript timer that re-fetches a JSON endpoint every N seconds, with all logic and tests on the Python side — is that acceptable?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-003": {
+      "answer": null,
+      "assumption_if_unanswered": "Yes: base URL configurable via environment variable, defaulting to the public API; tests use a local stub.",
+      "description": "",
+      "id": "CLR-003",
+      "name": "The departures come from the public Swiss transport API. Should the API base URL",
+      "options": [
+        "Yes, configurable base URL, tests use a stub",
+        "No, always call the live API (tests would then be skipped/limited)"
+      ],
+      "provenance": "LIVE",
+      "question": "The departures come from the public Swiss transport API. Should the API base URL be configurable (environment variable) so tests can point at a local stub instead of the live network?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-004": {
+      "answer": "Line, destination, scheduled time, expected time, delay in minutes, platform and transport category. The order of the rows and the choice of the next departures use the expected time (scheduled plus delay), so a late bus stays on the board until it really leaves.",
+      "assumption_if_unanswered": "Line, destination, scheduled time, expected time, delay in minutes, platform, transport category.",
+      "description": "",
+      "id": "CLR-004",
+      "name": "Which fields should each departure row show?",
+      "options": [
+        "Line, destination, scheduled time, expected/real-time time, delay in minutes, platform",
+        "Line, destination, countdown in minutes only",
+        "Line, destination, time, platform, plus transport category (bus/train)"
+      ],
+      "provenance": "LIVE",
+      "question": "Which fields should each departure row show?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-005": {
+      "answer": "10 departures per board, refreshed every 30 seconds; both fixed, not configurable.",
+      "assumption_if_unanswered": "10 departures per board, refresh every 30 seconds; both configurable via query parameters with those defaults.",
+      "description": "",
+      "id": "CLR-005",
+      "name": "How many departures are shown per board, and how often does the board refresh?",
+      "options": [
+        "10 departures, refresh every 30 s",
+        "20 departures, refresh every 15 s",
+        "Configurable per request with defaults 10 / 30 s"
+      ],
+      "provenance": "LIVE",
+      "question": "How many departures are shown per board, and how often does the board refresh?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-006": {
+      "answer": null,
+      "assumption_if_unanswered": "Timeout after 5 s; show the last successfully fetched departures with a visible 'last updated' timestamp and a warning banner; if nothing was ever fetched, show an error message.",
+      "description": "",
+      "id": "CLR-006",
+      "name": "What should the board show when the transport API is slow or down?",
+      "options": [
+        "Timeout after 5 s, show last successfully fetched departures with a 'stale' timestamp banner",
+        "Timeout after 5 s, show an error message and no departures",
+        "Timeout after 5 s, show last data if available, otherwise an error message"
+      ],
+      "provenance": "LIVE",
+      "question": "What should the board show when the transport API is slow or down?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-007": {
+      "answer": null,
+      "assumption_if_unanswered": "Persist the last successful response per stop in a JSON file on the server, so a restart still shows stale data.",
+      "description": "",
+      "id": "CLR-007",
+      "name": "Must the last successful departures survive a server restart (stored in a JSON f",
+      "options": [
+        "Persist last successful response per stop in a JSON file",
+        "Persist in SQLite",
+        "In-memory only, lost on restart"
+      ],
+      "provenance": "LIVE",
+      "question": "Must the last successful departures survive a server restart (stored in a JSON file or SQLite), or is an in-memory cache enough?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-008": {
+      "answer": null,
+      "assumption_if_unanswered": "Unknown or missing stop id → 404 page with a clear message; a valid stop with no departures → 'No departures' message.",
+      "description": "",
+      "id": "CLR-008",
+      "name": "What should happen for an unknown or missing stop id, and for a stop with no upc",
+      "options": [
+        "Unknown stop → 404 page with message; no departures → 'No departures' message",
+        "Unknown stop → redirect to a default stop; no departures → empty table",
+        "Unknown stop → 400 error; no departures → 'No departures' message"
+      ],
+      "provenance": "LIVE",
+      "question": "What should happen for an unknown or missing stop id, and for a stop with no upcoming departures?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-009": {
+      "answer": "English UI, absolute time (HH:MM) plus a countdown in minutes; no filter, every departure of the stop is shown.",
+      "assumption_if_unanswered": "German UI, absolute time (HH:MM) plus countdown in minutes, optional filter by transport category (bus/train/all, default all).",
+      "description": "",
+      "id": "CLR-009",
+      "name": "What language and time format should the board use, and should departures be fil",
+      "options": [
+        "German UI, absolute times (HH:MM) plus countdown, filter by bus/train",
+        "English UI, absolute times only, no filter",
+        "German UI, countdown only, no filter"
+      ],
+      "provenance": "LIVE",
+      "question": "What language and time format should the board use, and should departures be filterable by transport type?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-010": {
+      "answer": null,
+      "assumption_if_unanswered": "Independent URLs only; each screen is just a URL with its stop parameter, no shared state or screen registry.",
+      "description": "",
+      "id": "CLR-010",
+      "name": "Do several screens need any shared state or per-screen configuration, or is each",
+      "options": [
+        "Independent URLs only, no shared state",
+        "A saved list of screens (name + stop) managed via a page",
+        "Independent URLs, but the last-used stop per screen is remembered"
+      ],
+      "provenance": "LIVE",
+      "question": "Do several screens need any shared state or per-screen configuration, or is each screen simply an independent URL with its own stop?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-011": {
+      "answer": "A fixed built-in list of 5 stops, each with a short URL id, a display name and the exact station name sent to the transport API: bahnhof → 'St. Gallen' (main station), marktplatz → 'St. Gallen, Marktplatz', universitaet → 'St. Gallen, Universität', bahnhof-bus → 'St. Gallen, Bahnhof', bruggen → 'St. Gallen Bruggen'. Any other id → 404.",
+      "assumption_if_unanswered": "A fixed built-in list of 5 stops: StGallen_Bahnhof, StGallen_Universitaet, StGallen_Marktplatz, StGallen_Olma, StGallen_Bruggen, each with an English display name; any other id → 404.",
+      "description": "",
+      "id": "CLR-011",
+      "name": "Which stops exactly are in the built-in list (stop ids and display names) that a",
+      "options": [
+        "A fixed list of ~5 St. Gallen stops (e.g. StGallen_Bahnhof, StGallen_Universitaet, StGallen_Marktplatz, StGallen_Olma, StGallen_Bruggen) with English display names",
+        "Only one stop (St. Gallen Bahnhof)",
+        "A longer list of 10+ stops you will name"
+      ],
+      "provenance": "LIVE",
+      "question": "Which stops exactly are in the built-in list (stop ids and display names) that a board URL may use?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-012": {
+      "answer": null,
+      "assumption_if_unanswered": "Departures whose expected time is before the current time are dropped; the remaining ones are sorted by expected time and the first 10 are shown.",
+      "description": "",
+      "id": "CLR-012",
+      "name": "Should departures whose expected time is already in the past be dropped from the",
+      "options": [
+        "Drop any departure whose expected time is before the current time",
+        "Keep everything the API returns, up to 10 rows",
+        "Drop only departures more than 1 minute in the past"
+      ],
+      "provenance": "LIVE",
+      "question": "Should departures whose expected time is already in the past be dropped from the board, or stay listed until the API stops returning them?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-013": {
+      "answer": null,
+      "assumption_if_unanswered": "Failure = timeout (5 s), connection error, non-2xx status or unparsable/malformed JSON → keep the last cached departures and show the warning banner. A valid response with zero departures is a success and replaces the cache with an empty list ('No departures').",
+      "description": "",
+      "id": "CLR-013",
+      "name": "What counts as a failed fetch (so the cached departures and warning banner are s",
+      "options": [
+        "Failure = timeout, connection error, non-2xx status or unparsable JSON; a valid empty list is a success and replaces the cache",
+        "Failure = any response without at least one departure (empty list also counts as failure, cache kept)",
+        "Failure = only timeout/connection error; any HTTP response is used as-is"
+      ],
+      "provenance": "LIVE",
+      "question": "What counts as a failed fetch (so the cached departures and warning banner are shown), and does a valid response with zero departures replace the cache?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-014": {
+      "answer": null,
+      "assumption_if_unanswered": "200 with an error message page (and the JSON endpoint returns 200 with an error field), so the screen keeps rendering.",
+      "description": "",
+      "id": "CLR-014",
+      "name": "What HTTP status should the board return when the API is down and nothing was ev",
+      "options": [
+        "200 with an error message page",
+        "503 with an error message page",
+        "502 with an error message page"
+      ],
+      "provenance": "LIVE",
+      "question": "What HTTP status should the board return when the API is down and nothing was ever cached for that stop?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-015": {
+      "answer": null,
+      "assumption_if_unanswered": "Yes: the HTML page is rendered server-side with the current or cached departures, last-updated timestamp and warning banner; the JS timer only re-fetches the JSON endpoint and replaces the list.",
+      "description": "",
+      "id": "CLR-015",
+      "name": "Should the first HTML page load already contain the departures rendered server-s",
+      "options": [
+        "Yes: server renders the current (or cached) departures into the HTML; JS only polls the JSON endpoint every 30 s",
+        "No: the HTML page is empty and all departures come from the JSON endpoint via JS"
+      ],
+      "provenance": "LIVE",
+      "question": "Should the first HTML page load already contain the departures rendered server-side, with the JavaScript timer only refreshing them afterwards?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-016": {
+      "answer": "JSON file holding the last successful departure list per stop id; its path comes from an environment variable and defaults to app/data/departures.json, so tests can point it at a temporary file.",
+      "assumption_if_unanswered": "Fixed JSON file at app/data/departures.json holding the last successful departure list per stop id, not configurable.",
+      "description": "",
+      "id": "CLR-016",
+      "name": "Where should the persisted last-successful departures be stored, and is the path",
+      "options": [
+        "Fixed path app/data/departures.json, one entry per stop id, not configurable",
+        "Path configurable via environment variable, defaulting to app/data/departures.json",
+        "SQLite database file instead of JSON"
+      ],
+      "provenance": "LIVE",
+      "question": "Where should the persisted last-successful departures be stored, and is the path configurable?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-017": {
+      "answer": null,
+      "assumption_if_unanswered": "GET /api/board?stop=<id> returning {\"stop\", \"departures\": [...], \"last_updated\" (ISO-8601 UTC or null), \"stale\" (bool), \"error\" (string or null)}; unknown stop id → 404 with {\"error\": ...}; API down with no cache → 200 with empty departures, stale=true and an error string.",
+      "description": "",
+      "id": "CLR-017",
+      "name": "What exact URL path and JSON shape should the polling endpoint have (the one the",
+      "options": [
+        "GET /api/board?stop=<id> → {\"stop\": ..., \"departures\": [{line, destination, scheduled, expected, delay_minutes, platform, category}], \"last_updated\": ISO-8601 or null, \"stale\": bool, \"error\": string|null}",
+        "GET /board/<stop>/departures.json with the same fields",
+        "Same fields but times as HH:MM strings instead of ISO timestamps"
+      ],
+      "provenance": "LIVE",
+      "question": "What exact URL path and JSON shape should the polling endpoint have (the one the JS timer calls)?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-018": {
+      "answer": null,
+      "assumption_if_unanswered": "Per-stop cache with a 30 s minimum interval: a request within 30 s of the last successful fetch returns the cached departures without calling upstream; the persisted JSON file is the fallback when a fetch fails.",
+      "description": "",
+      "id": "CLR-018",
+      "name": "Should the server cache the transport-API result per stop for a minimum interval",
+      "options": [
+        "Per-stop cache with a 30 s minimum interval; requests inside the interval return the cached data without calling upstream",
+        "Every request calls the transport API (no server-side TTL)",
+        "Cache only used as fallback when the upstream call fails (current assumption for persistence)"
+      ],
+      "provenance": "LIVE",
+      "question": "Should the server cache the transport-API result per stop for a minimum interval (e.g. 30 s) so several screens on the same stop share one upstream fetch, or does every request/page load hit the transport API?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-019": {
+      "answer": null,
+      "assumption_if_unanswered": "An injectable clock defaulting to the real current time; all times converted to Europe/Zurich for display as HH:MM, countdown in whole minutes computed server-side and included in the JSON.",
+      "description": "",
+      "id": "CLR-019",
+      "name": "How should the server determine 'now' (for dropping past departures and computin",
+      "options": [
+        "Injectable clock (a function/parameter defaulting to datetime.now) and Europe/Zurich local time for display",
+        "Always datetime.now(timezone.utc), display in UTC",
+        "Server local time, no injection (tests would have to work around the real clock)"
+      ],
+      "provenance": "LIVE",
+      "question": "How should the server determine 'now' (for dropping past departures and computing the countdown), and in which timezone are times displayed?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-020": {
+      "answer": null,
+      "assumption_if_unanswered": "Fully public read-only: no users, no login, no admin page, no write operations; the only inputs are the stop id in the URL.",
+      "description": "",
+      "id": "CLR-020",
+      "name": "Is the board fully public and read-only, with no login, no admin page and no way",
+      "options": [
+        "Yes: public read-only, no users, no auth, no admin",
+        "A simple shared password/token protects the board pages",
+        "An admin page manages the stop list"
+      ],
+      "provenance": "LIVE",
+      "question": "Is the board fully public and read-only, with no login, no admin page and no way to change anything through the app?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-021": {
+      "answer": null,
+      "assumption_if_unanswered": "Yes: the JS timer keeps polling every 30 s regardless of errors, so the board recovers automatically when the API returns; this is presentation-only JavaScript and is not covered by pytest.",
+      "description": "",
+      "id": "CLR-021",
+      "name": "When the transport API is down, should the browser keep polling every 30 s so th",
+      "options": [
+        "Yes: the JS timer keeps polling every 30 s regardless of errors, and the page recovers automatically",
+        "No: polling stops after an error until the page is reloaded",
+        "Polling slows down (e.g. every 2 minutes) while in the error state"
+      ],
+      "provenance": "LIVE",
+      "question": "When the transport API is down, should the browser keep polling every 30 s so the board recovers by itself once the API is back?",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "classes": {
+    "CLS-001": {
+      "attributes": [
+        {
+          "id": "ATT-025",
+          "name": "id",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-026",
+          "name": "name",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-008",
+      "description": "A built-in St. Gallen stop with its id and display name.",
+      "generalises": [],
+      "id": "CLS-001",
+      "implements": [],
+      "name": "Stop",
+      "operations": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": "DOM-001",
+      "status": "approved",
+      "stereotype": "entity",
+      "technical": false
+    },
+    "CLS-002": {
+      "attributes": [
+        {
+          "id": "ATT-004",
+          "name": "line",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-047",
+          "name": "destination",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-028",
+          "name": "expectedTime",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "datetime",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-033",
+          "name": "scheduledTime",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "datetime",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-034",
+          "name": "delayMinutes",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-035",
+          "name": "platform",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-036",
+          "name": "category",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-037",
+          "name": "countdownMinutes",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-008",
+      "description": "One departure row: line, destination, scheduled and expected time, delay, platform, category and the server-computed countdown.",
+      "generalises": [],
+      "id": "CLS-002",
+      "implements": [],
+      "name": "Departure",
+      "operations": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": "DOM-002",
+      "status": "approved",
+      "stereotype": "entity",
+      "technical": false
+    },
+    "CLS-006": {
+      "attributes": [],
+      "component": "CMP-006",
+      "description": "Serves the board page and the board JSON endpoint; renders HTML or serialises the board to a BoardDTO.",
+      "generalises": [],
+      "id": "CLS-006",
+      "implements": [],
+      "name": "BoardController",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-026",
+          "name": "show_board",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": "GET /board",
+          "rule_refs": [
+            "BR-001",
+            "BR-005"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-027",
+          "name": "show_board_json",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "BoardDTO",
+            "ref": "CLS-021"
+          },
+          "route": "GET /api/board",
+          "rule_refs": [
+            "BR-001"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "controller",
+      "technical": false
+    },
+    "CLS-011": {
+      "attributes": [],
+      "component": "CMP-006",
+      "description": "Serves the start page with the five built-in stops and their board links.",
+      "generalises": [],
+      "id": "CLS-011",
+      "implements": [],
+      "name": "StopController",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-028",
+          "name": "show_index",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": "GET /",
+          "rule_refs": [
+            "BR-001"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "controller",
+      "technical": false
+    },
+    "CLS-012": {
+      "attributes": [
+        {
+          "id": "ATT-039",
+          "name": "transport_client",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "TransportClient",
+            "ref": "CLS-013"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-040",
+          "name": "repository",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "DepartureRepository",
+            "ref": "CLS-015"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-048",
+          "name": "catalog",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "StopCatalog",
+            "ref": "CLS-018"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-049",
+          "name": "selector",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "DepartureSelector",
+            "ref": "CLS-019"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-041",
+          "name": "clock",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "Clock",
+            "ref": "CLS-016"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-042",
+          "name": "cache",
+          "static": false,
+          "type": {
+            "collection": "list",
+            "name": "Board",
+            "ref": "CLS-014"
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-008",
+      "description": "Orchestrates one board request: resolves the stop, honours the 30 s cache, fetches and persists departures, marks the board stale on failure and delegates selection to DepartureSelector.",
+      "generalises": [],
+      "id": "CLS-012",
+      "implements": [],
+      "name": "StopService",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-020",
+          "name": "get_board",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": "optional",
+            "name": "Board",
+            "ref": "CLS-014"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-001",
+            "BR-003",
+            "BR-004"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "service",
+      "technical": false
+    },
+    "CLS-013": {
+      "attributes": [
+        {
+          "id": "ATT-043",
+          "name": "base_url",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-044",
+          "name": "timeout_seconds",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-010",
+      "description": "Calls the Swiss transport API for one stop with a 5 s timeout and turns every failure into a TransportError.",
+      "generalises": [],
+      "id": "CLS-013",
+      "implements": [],
+      "name": "TransportClient",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-022",
+          "name": "fetch_departures",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": "list",
+            "name": "Departure",
+            "ref": "CLS-002"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-004"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "service",
+      "technical": false
+    },
+    "CLS-014": {
+      "attributes": [
+        {
+          "id": "ATT-029",
+          "name": "stop",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "Stop",
+            "ref": "CLS-001"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-030",
+          "name": "departures",
+          "static": false,
+          "type": {
+            "collection": "list",
+            "name": "Departure",
+            "ref": "CLS-002"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-031",
+          "name": "lastUpdated",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "datetime",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-032",
+          "name": "stale",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "bool",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-038",
+          "name": "error",
+          "static": false,
+          "type": {
+            "collection": "optional",
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-008",
+      "description": "The board of one stop: its stop, the selected departures, the last successful fetch time, the stale flag and an optional error message; converts itself to the JSON DTO.",
+      "generalises": [],
+      "id": "CLS-014",
+      "implements": [],
+      "name": "Board",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-029",
+          "name": "to_dto",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "BoardDTO",
+            "ref": "CLS-021"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-006"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": "DOM-003",
+      "status": "approved",
+      "stereotype": "entity",
+      "technical": false
+    },
+    "CLS-015": {
+      "attributes": [
+        {
+          "id": "ATT-045",
+          "name": "file_path",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-009",
+      "description": "Reads and writes the last successful departure list per stop id in the JSON file given by DEPARTURES_FILE.",
+      "generalises": [],
+      "id": "CLS-015",
+      "implements": [],
+      "name": "DepartureRepository",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-023",
+          "name": "load",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": "list",
+            "name": "Departure",
+            "ref": "CLS-002"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-004"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-024",
+          "name": "save",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            },
+            {
+              "name": "departures",
+              "type": {
+                "collection": "list",
+                "name": "Departure",
+                "ref": "CLS-002"
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "None",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-004"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "repository",
+      "technical": false
+    },
+    "CLS-016": {
+      "attributes": [],
+      "component": "CMP-008",
+      "description": "Injectable source of the current time so tests can freeze now.",
+      "generalises": [],
+      "id": "CLS-016",
+      "implements": [],
+      "name": "Clock",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-025",
+          "name": "now",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "datetime",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-006"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "interface",
+      "technical": false
+    },
+    "CLS-017": {
+      "attributes": [
+        {
+          "id": "ATT-046",
+          "name": "message",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-010",
+      "description": "Raised when the transport API times out, is unreachable, answers non-2xx or returns malformed JSON.",
+      "generalises": [],
+      "id": "CLS-017",
+      "implements": [],
+      "name": "TransportError",
+      "operations": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": null,
+      "technical": false
+    },
+    "CLS-018": {
+      "attributes": [],
+      "component": "CMP-008",
+      "description": "The static catalog of the five built-in St. Gallen stops; resolves a stop id to a Stop or to nothing.",
+      "generalises": [],
+      "id": "CLS-018",
+      "implements": [],
+      "name": "StopCatalog",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-030",
+          "name": "list_stops",
+          "params": [],
+          "returns": {
+            "collection": "list",
+            "name": "Stop",
+            "ref": "CLS-001"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-001"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-031",
+          "name": "find",
+          "params": [
+            {
+              "name": "stop_id",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": "optional",
+            "name": "Stop",
+            "ref": "CLS-001"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-001"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "service",
+      "technical": false
+    },
+    "CLS-019": {
+      "attributes": [],
+      "component": "CMP-008",
+      "description": "Applies the next-departure rule: drop past departures, sort by expected time, keep at most ten.",
+      "generalises": [],
+      "id": "CLS-019",
+      "implements": [],
+      "name": "DepartureSelector",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-032",
+          "name": "select_next_departures",
+          "params": [
+            {
+              "name": "departures",
+              "type": {
+                "collection": "list",
+                "name": "Departure",
+                "ref": "CLS-002"
+              }
+            },
+            {
+              "name": "now",
+              "type": {
+                "collection": null,
+                "name": "datetime",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": "list",
+            "name": "Departure",
+            "ref": "CLS-002"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-002",
+            "BR-005"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "service",
+      "technical": false
+    },
+    "CLS-020": {
+      "attributes": [],
+      "component": "CMP-008",
+      "description": "Default Clock implementation returning the real current time; injected when no test clock is given.",
+      "generalises": [
+        "CLS-016"
+      ],
+      "id": "CLS-020",
+      "implements": [],
+      "name": "SystemClock",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-033",
+          "name": "now",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "datetime",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-006"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": null,
+      "technical": false
+    },
+    "CLS-021": {
+      "attributes": [
+        {
+          "id": "ATT-050",
+          "name": "stop",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-051",
+          "name": "departures",
+          "static": false,
+          "type": {
+            "collection": "list",
+            "name": "DepartureDTO",
+            "ref": "CLS-022"
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-052",
+          "name": "last_updated",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-053",
+          "name": "stale",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "bool",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-054",
+          "name": "error",
+          "static": false,
+          "type": {
+            "collection": "optional",
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        }
+      ],
+      "component": "CMP-006",
+      "description": "JSON shape of a board: stop id as string, snake_case fields, departures as DepartureDTO list.",
+      "generalises": [],
+      "id": "CLS-021",
+      "implements": [],
+      "name": "BoardDTO",
+      "operations": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "dto",
+      "technical": false
+    },
+    "CLS-022": {
+      "attributes": [
+        {
+          "id": "ATT-055",
+          "name": "line",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-056",
+          "name": "destination",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-057",
+          "name": "scheduled_display",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-058",
+          "name": "expected_display",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-059",
+          "name": "delay_minutes",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-060",
+          "name": "platform",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-061",
+          "name": "category",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        },
+        {
+          "id": "ATT-062",
+          "name": "countdown_minutes",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "+"
+        }
+      ],
+      "component": "CMP-006",
+      "description": "JSON shape of one departure row with the snake_case keys and the Zurich display times required by REQ-006.",
+      "generalises": [],
+      "id": "CLS-022",
+      "implements": [],
+      "name": "DepartureDTO",
+      "operations": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "dto",
+      "technical": false
+    }
+  },
+  "comm_paths": {
+    "CPA-006": {
+      "a": "CMP-006",
+      "b": "CMP-008",
+      "description": "",
+      "id": "CPA-006",
+      "name": "CMP-006-CMP-008",
+      "port": null,
+      "protocol": "in-process call",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CPA-007": {
+      "a": "CMP-008",
+      "b": "CMP-010",
+      "description": "",
+      "id": "CPA-007",
+      "name": "CMP-008-CMP-010",
+      "port": null,
+      "protocol": "in-process call",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CPA-008": {
+      "a": "CMP-008",
+      "b": "CMP-009",
+      "description": "",
+      "id": "CPA-008",
+      "name": "CMP-008-CMP-009",
+      "port": null,
+      "protocol": "in-process call",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CPA-010": {
+      "a": "NOD-011",
+      "b": "NOD-012",
+      "description": "",
+      "id": "CPA-010",
+      "name": "NOD-009-NOD-010",
+      "port": 443,
+      "protocol": "HTTPS",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "components": {
+    "CMP-006": {
+      "description": "HTTP layer: start page, board page and board JSON endpoint plus the JSON DTOs.",
+      "external": false,
+      "id": "CMP-006",
+      "language": "python",
+      "name": "Web Application",
+      "provenance": "LIVE",
+      "provides": [
+        "HTTP pages",
+        "HTTP JSON API"
+      ],
+      "rationale_ref": null,
+      "requires": [
+        "Board Service"
+      ],
+      "status": "approved"
+    },
+    "CMP-007": {
+      "description": "The public Swiss transport API (transport.opendata.ch) that delivers departures per stop.",
+      "external": true,
+      "id": "CMP-007",
+      "language": "python",
+      "name": "Transport API",
+      "provenance": "LIVE",
+      "provides": [
+        "Departure data"
+      ],
+      "rationale_ref": null,
+      "requires": [],
+      "status": "approved"
+    },
+    "CMP-008": {
+      "description": "Board orchestration, stop catalog, departure selection, clock and the board entity.",
+      "external": false,
+      "id": "CMP-008",
+      "language": "python",
+      "name": "Board Service",
+      "provenance": "LIVE",
+      "provides": [
+        "Board Service"
+      ],
+      "rationale_ref": null,
+      "requires": [
+        "Transport Client",
+        "Departure Persistence"
+      ],
+      "status": "approved"
+    },
+    "CMP-009": {
+      "description": "Reads and writes the per-stop departure cache file given by DEPARTURES_FILE.",
+      "external": false,
+      "id": "CMP-009",
+      "language": "python",
+      "name": "Departure Persistence",
+      "provenance": "LIVE",
+      "provides": [
+        "Departure Persistence"
+      ],
+      "rationale_ref": null,
+      "requires": [],
+      "status": "approved"
+    },
+    "CMP-010": {
+      "description": "HTTP client for the transport API with a 5 s timeout and the TransportError type.",
+      "external": false,
+      "id": "CMP-010",
+      "language": "python",
+      "name": "Transport Client",
+      "provenance": "LIVE",
+      "provides": [
+        "Transport Client"
+      ],
+      "rationale_ref": null,
+      "requires": [
+        "Transport API"
+      ],
+      "status": "approved"
+    }
+  },
+  "concepts": {
+    "DOM-001": {
+      "attributes": [
+        "id",
+        "name"
+      ],
+      "description": "A built-in St. Gallen stop that has a departure board.",
+      "id": "DOM-001",
+      "name": "Stop",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "DOM-002": {
+      "attributes": [
+        "line",
+        "destination",
+        "expectedTime"
+      ],
+      "description": "One upcoming departure of a stop with its line, destination and expected time.",
+      "id": "DOM-002",
+      "name": "Departure",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "DOM-003": {
+      "attributes": [
+        "stop",
+        "departures",
+        "lastUpdated",
+        "stale"
+      ],
+      "description": "The departure board of one stop with its departures, the time of the last successful fetch and whether the data is stale.",
+      "id": "DOM-003",
+      "name": "Board",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "decisions": {},
+  "deviations": {},
+  "domain_assocs": {
+    "DAS-001": {
+      "description": "",
+      "id": "DAS-001",
+      "label": "has",
+      "mult_source": "1",
+      "mult_target": "*",
+      "name": "has",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source": "DOM-001",
+      "status": "approved",
+      "target": "DOM-002"
+    },
+    "DAS-002": {
+      "description": "",
+      "id": "DAS-002",
+      "label": "for",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "for",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source": "DOM-003",
+      "status": "approved",
+      "target": "DOM-001"
+    },
+    "DAS-004": {
+      "description": "",
+      "id": "DAS-004",
+      "label": "lists",
+      "mult_source": "1",
+      "mult_target": "*",
+      "name": "lists",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source": "DOM-003",
+      "status": "approved",
+      "target": "DOM-002"
+    }
+  },
+  "enums": {},
+  "glossary": {
+    "TRM-001": {
+      "description": "Short URL identifier for a built-in St. Gallen stop, e.g. bahnhof.",
+      "id": "TRM-001",
+      "name": "Stop id",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "stop parameter"
+      ]
+    },
+    "TRM-002": {
+      "description": "Page showing the next departures for one stop.",
+      "id": "TRM-002",
+      "name": "Board",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "departure board"
+      ]
+    },
+    "TRM-003": {
+      "description": "One upcoming vehicle service at a stop.",
+      "id": "TRM-003",
+      "name": "Departure",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": []
+    },
+    "TRM-004": {
+      "description": "Timetable time of a departure.",
+      "id": "TRM-004",
+      "name": "Scheduled time",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "planned time"
+      ]
+    },
+    "TRM-005": {
+      "description": "Scheduled time plus the current delay.",
+      "id": "TRM-005",
+      "name": "Expected time",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "actual time"
+      ]
+    },
+    "TRM-006": {
+      "description": "Minutes a departure is late.",
+      "id": "TRM-006",
+      "name": "Delay",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "lateness"
+      ]
+    },
+    "TRM-007": {
+      "description": "Whole minutes from now until the expected time.",
+      "id": "TRM-007",
+      "name": "Countdown",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "minutes until departure"
+      ]
+    },
+    "TRM-008": {
+      "description": "Data shown from cache after a failed upstream fetch.",
+      "id": "TRM-008",
+      "name": "Stale",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "cached"
+      ]
+    },
+    "TRM-009": {
+      "description": "Timestamp of the last successful upstream fetch.",
+      "id": "TRM-009",
+      "name": "Last updated",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "last successful fetch"
+      ]
+    },
+    "TRM-010": {
+      "description": "The public Swiss transport API that supplies departures.",
+      "id": "TRM-010",
+      "name": "Upstream API",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "transport API"
+      ]
+    },
+    "TRM-011": {
+      "description": "Per-stop stored last successful departure list.",
+      "id": "TRM-011",
+      "name": "Cache",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "cached departures"
+      ]
+    },
+    "TRM-012": {
+      "description": "Type of vehicle, e.g. bus or train.",
+      "id": "TRM-012",
+      "name": "Transport category",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "category"
+      ]
+    },
+    "TRM-013": {
+      "description": "Service number or name of a departure.",
+      "id": "TRM-013",
+      "name": "Line",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "route"
+      ]
+    },
+    "TRM-014": {
+      "description": "Final stop of a departure.",
+      "id": "TRM-014",
+      "name": "Destination",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "towards"
+      ]
+    },
+    "TRM-015": {
+      "description": "Departure platform at the stop.",
+      "id": "TRM-015",
+      "name": "Platform",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "track"
+      ]
+    }
+  },
+  "meta": {
+    "counters": {
+      "AC": 39,
+      "ACT": 3,
+      "ART": 3,
+      "ASC": 27,
+      "ATT": 62,
+      "BR": 7,
+      "CLR": 21,
+      "CLS": 22,
+      "CMP": 10,
+      "CPA": 10,
+      "CR": 4,
+      "DAS": 4,
+      "DOM": 3,
+      "ENM": 1,
+      "MSG": 51,
+      "NOD": 12,
+      "OP": 33,
+      "PAR": 14,
+      "REQ": 18,
+      "SEQ": 2,
+      "TRM": 15,
+      "TST": 45,
+      "UC": 5
+    },
+    "name": "St. Gallen departure board"
+  },
+  "nodes": {
+    "NOD-011": {
+      "description": "",
+      "env": {
+        "DEPARTURES_FILE": "app/data/departures.json",
+        "TRANSPORT_API_BASE_URL": "https://transport.opendata.ch/v1"
+      },
+      "healthcheck": "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\"",
+      "id": "NOD-011",
+      "image": "python:3.12-slim",
+      "kind": "container",
+      "name": "Application Server",
+      "parent": null,
+      "ports": [
+        "8000:8000"
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "NOD-012": {
+      "description": "",
+      "env": {},
+      "healthcheck": null,
+      "id": "NOD-012",
+      "image": null,
+      "kind": "external",
+      "name": "Transport API",
+      "parent": null,
+      "ports": [
+        "443"
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "requirements": {
+    "REQ-001": {
+      "acceptance": [
+        {
+          "given": "a running app",
+          "id": "AC-001",
+          "then": "status is 200 and the page contains links /board?stop=bahnhof, /board?stop=marktplatz, /board?stop=universitaet, /board?stop=bahnhof-bus and /board?stop=bruggen",
+          "when": "GET /"
+        },
+        {
+          "given": "GET /",
+          "id": "AC-002",
+          "then": "it contains the display names St. Gallen, St. Gallen, Marktplatz, St. Gallen, Universität, St. Gallen, Bahnhof and St. Gallen Bruggen",
+          "when": "the page is rendered"
+        }
+      ],
+      "description": "The start page at / lists the five built-in St. Gallen stops with their display names and links to their boards.",
+      "flags": [],
+      "id": "REQ-001",
+      "kind": "functional",
+      "name": "Show stop index",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-001",
+        "CLR-011"
+      ],
+      "status": "approved"
+    },
+    "REQ-002": {
+      "acceptance": [
+        {
+          "given": "stop id bahnhof and a stub upstream returning two departures",
+          "id": "AC-003",
+          "then": "status is 200 and the page contains St. Gallen and both departure lines",
+          "when": "GET /board?stop=bahnhof"
+        },
+        {
+          "given": "cached stale departures for marktplatz and a failing upstream",
+          "id": "AC-004",
+          "then": "the page contains the warning banner text Warning: showing last successfully fetched departures and a Last updated timestamp",
+          "when": "GET /board?stop=marktplatz"
+        },
+        {
+          "given": "valid stop bruggen and an upstream response with zero departures",
+          "id": "AC-005",
+          "then": "the page contains No departures",
+          "when": "GET /board?stop=bruggen"
+        }
+      ],
+      "description": "GET /board?stop=<id> for a valid stop renders the board server-side with the stop display name, up to 10 departures, last-updated timestamp and a warning banner when data is stale.",
+      "flags": [],
+      "id": "REQ-002",
+      "kind": "functional",
+      "name": "Render board page",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-001",
+        "CLR-006",
+        "CLR-008",
+        "CLR-015"
+      ],
+      "status": "approved"
+    },
+    "REQ-003": {
+      "acceptance": [
+        {
+          "given": "no stop parameter",
+          "id": "AC-006",
+          "then": "status is 404 and the page contains Unknown stop",
+          "when": "GET /board"
+        },
+        {
+          "given": "stop id zoo",
+          "id": "AC-007",
+          "then": "status is 404 and the page contains Unknown stop",
+          "when": "GET /board?stop=zoo"
+        }
+      ],
+      "description": "A board request with an unknown or missing stop id returns HTTP 404 with a clear message.",
+      "flags": [],
+      "id": "REQ-003",
+      "kind": "functional",
+      "name": "Reject unknown stop",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-001",
+        "CLR-008",
+        "CLR-011"
+      ],
+      "status": "approved"
+    },
+    "REQ-004": {
+      "acceptance": [
+        {
+          "given": "now 2024-01-01T09:57:00Z and a departure with line 1, destination St. Gallen, Bahnhof, scheduled 2024-01-01T10:00:00Z, expected 2024-01-01T10:03:00Z, delay 3, platform 2 and category bus",
+          "id": "AC-008",
+          "then": "the row contains 1, St. Gallen, Bahnhof, 11:00, 11:03, 3 min, 2, bus and 6 min",
+          "when": "the board is rendered"
+        },
+        {
+          "given": "a departure with category train and platform 3",
+          "id": "AC-009",
+          "then": "the row contains train and 3",
+          "when": "the board is rendered"
+        }
+      ],
+      "description": "Each departure row shows line, destination, scheduled time HH:MM, expected time HH:MM, delay in minutes, platform and transport category, plus a countdown in whole minutes.",
+      "flags": [],
+      "id": "REQ-004",
+      "kind": "functional",
+      "name": "Show departure fields",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-004",
+        "CLR-009"
+      ],
+      "status": "approved"
+    },
+    "REQ-005": {
+      "acceptance": [
+        {
+          "given": "now 2024-01-01T10:00:00Z and departures expected at 09:59, 10:01 and 10:02",
+          "id": "AC-010",
+          "then": "the 09:59 departure is absent and the order is 10:01 then 10:02",
+          "when": "the board is rendered"
+        },
+        {
+          "given": "12 future departures",
+          "id": "AC-011",
+          "then": "exactly 10 departure rows are shown and the 11th and 12th are absent",
+          "when": "the board is rendered"
+        }
+      ],
+      "description": "Departures whose expected time is before the current time are dropped; remaining departures are sorted by expected time and only the first 10 are shown.",
+      "flags": [],
+      "id": "REQ-005",
+      "kind": "functional",
+      "name": "Select next departures",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-004",
+        "CLR-005",
+        "CLR-012"
+      ],
+      "status": "approved"
+    },
+    "REQ-006": {
+      "acceptance": [
+        {
+          "given": "valid stop bahnhof and a stub upstream returning one departure",
+          "id": "AC-012",
+          "then": "status is 200 and JSON has stop bahnhof, departures length 1, last_updated an ISO-8601 UTC string, stale false and error null",
+          "when": "GET /api/board?stop=bahnhof"
+        },
+        {
+          "given": "valid stop bruggen and an upstream response with zero departures",
+          "id": "AC-013",
+          "then": "status is 200 and JSON has departures [], stale false and error null",
+          "when": "GET /api/board?stop=bruggen"
+        },
+        {
+          "given": "upstream failure and no cache for marktplatz",
+          "id": "AC-014",
+          "then": "status is 200 and JSON has departures [], stale true and error Transport API unavailable",
+          "when": "GET /api/board?stop=marktplatz"
+        }
+      ],
+      "description": "GET /api/board?stop=<id> returns JSON with stop, departures, last_updated, stale and error fields for a valid stop; each departure object has line, destination, scheduled_display, expected_display, delay_minutes, platform, category and countdown_minutes.",
+      "flags": [],
+      "id": "REQ-006",
+      "kind": "functional",
+      "name": "Serve board JSON",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-004",
+        "CLR-013",
+        "CLR-014",
+        "CLR-017"
+      ],
+      "status": "approved"
+    },
+    "REQ-007": {
+      "acceptance": [
+        {
+          "given": "stop id zoo",
+          "id": "AC-015",
+          "then": "status is 404 and JSON error is Unknown stop",
+          "when": "GET /api/board?stop=zoo"
+        },
+        {
+          "given": "no stop parameter",
+          "id": "AC-016",
+          "then": "status is 404 and JSON error is Unknown stop",
+          "when": "GET /api/board"
+        }
+      ],
+      "description": "GET /api/board with an unknown or missing stop id returns HTTP 404 JSON with an error field.",
+      "flags": [],
+      "id": "REQ-007",
+      "kind": "functional",
+      "name": "Reject unknown stop in JSON",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-008",
+        "CLR-011",
+        "CLR-017"
+      ],
+      "status": "approved"
+    },
+    "REQ-008": {
+      "acceptance": [
+        {
+          "given": "cached departures for bahnhof and an upstream HTTP 500",
+          "id": "AC-017",
+          "then": "the page shows the cached departures and the warning banner Warning: showing last successfully fetched departures",
+          "when": "GET /board?stop=bahnhof"
+        },
+        {
+          "given": "cached departures for bahnhof and malformed upstream JSON",
+          "id": "AC-018",
+          "then": "JSON stale is true, error is Transport API unavailable and departures equal the cached list",
+          "when": "GET /api/board?stop=bahnhof"
+        },
+        {
+          "given": "no cache for bruggen and an upstream timeout after 5 s",
+          "id": "AC-019",
+          "then": "the page contains Transport API unavailable and no departure rows",
+          "when": "GET /board?stop=bruggen"
+        }
+      ],
+      "description": "A timeout after 5 s, connection error, non-2xx status or malformed JSON is a failed fetch; the board keeps the last cached departures, marks them stale and shows a warning banner.",
+      "flags": [],
+      "id": "REQ-008",
+      "kind": "functional",
+      "name": "Handle upstream failure",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-006",
+        "CLR-013",
+        "CLR-014"
+      ],
+      "status": "approved"
+    },
+    "REQ-009": {
+      "acceptance": [
+        {
+          "given": "cached departures for marktplatz and a valid upstream response with zero departures",
+          "id": "AC-020",
+          "then": "JSON departures is [] and stale is false",
+          "when": "GET /api/board?stop=marktplatz"
+        },
+        {
+          "given": "that empty result",
+          "id": "AC-021",
+          "then": "the page contains No departures and no warning banner",
+          "when": "GET /board?stop=marktplatz"
+        }
+      ],
+      "description": "A valid upstream response with zero departures is a success and replaces the cached departures for that stop with an empty list.",
+      "flags": [],
+      "id": "REQ-009",
+      "kind": "functional",
+      "name": "Replace cache with empty result",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-008",
+        "CLR-013"
+      ],
+      "status": "approved"
+    },
+    "REQ-010": {
+      "acceptance": [
+        {
+          "given": "DEPARTURES_FILE=/tmp/test-departures.json and a successful fetch for bahnhof",
+          "id": "AC-022",
+          "then": "/tmp/test-departures.json contains key bahnhof with the departure list",
+          "when": "the fetch is stored"
+        },
+        {
+          "given": "the server restarts with DEPARTURES_FILE pointing at a file containing cached marktplatz departures and the upstream fails",
+          "id": "AC-023",
+          "then": "the page shows those cached departures and the warning banner",
+          "when": "GET /board?stop=marktplatz"
+        }
+      ],
+      "description": "The last successful departure list per stop id is stored in a JSON file whose path comes from the environment variable DEPARTURES_FILE and defaults to app/data/departures.json.",
+      "flags": [],
+      "id": "REQ-010",
+      "kind": "functional",
+      "name": "Persist departures to JSON file",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-007",
+        "CLR-016"
+      ],
+      "status": "approved"
+    },
+    "REQ-011": {
+      "acceptance": [
+        {
+          "given": "a successful fetch for bahnhof at 10:00:00",
+          "id": "AC-024",
+          "then": "the stub upstream receives no second request and JSON returns the cached departures",
+          "when": "GET /api/board?stop=bahnhof at 10:00:29"
+        },
+        {
+          "given": "the same fetch",
+          "id": "AC-025",
+          "then": "the stub upstream receives a second request",
+          "when": "GET /api/board?stop=bahnhof at 10:00:31"
+        }
+      ],
+      "description": "A request within 30 s of the last successful fetch for the same stop returns the cached departures without calling the upstream API.",
+      "flags": [],
+      "id": "REQ-011",
+      "kind": "non_functional",
+      "name": "Cache upstream per stop for 30 seconds",
+      "nfr_category": "performance",
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-018"
+      ],
+      "status": "approved"
+    },
+    "REQ-012": {
+      "acceptance": [
+        {
+          "given": "TRANSPORT_API_BASE_URL=http://localhost:8081",
+          "id": "AC-026",
+          "then": "the stub at http://localhost:8081 receives the request",
+          "when": "the board fetches departures"
+        },
+        {
+          "given": "TRANSPORT_API_BASE_URL is unset",
+          "id": "AC-027",
+          "then": "the base URL is https://transport.opendata.ch/v1",
+          "when": "the app reads configuration"
+        }
+      ],
+      "description": "The transport API base URL is read from the environment variable TRANSPORT_API_BASE_URL and defaults to the public Swiss transport API; tests can point it at a local stub.",
+      "flags": [],
+      "id": "REQ-012",
+      "kind": "non_functional",
+      "name": "Configure transport API base URL",
+      "nfr_category": "constraint",
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-003"
+      ],
+      "status": "approved"
+    },
+    "REQ-013": {
+      "acceptance": [
+        {
+          "given": "injected now 2024-01-01T09:57:00Z and a departure expected at 2024-01-01T10:03:00Z",
+          "id": "AC-028",
+          "then": "expected_display is 11:03 and countdown_minutes is 6",
+          "when": "board JSON is requested"
+        },
+        {
+          "given": "injected now 2024-07-01T09:57:00Z and a departure expected at 2024-07-01T10:03:00Z",
+          "id": "AC-029",
+          "then": "expected_display is 12:03 and countdown_minutes is 6",
+          "when": "board JSON is requested"
+        }
+      ],
+      "description": "The server uses an injectable clock defaulting to the real current time; all displayed times are converted to Europe/Zurich as HH:MM and countdowns are whole minutes computed server-side and included in JSON.",
+      "flags": [],
+      "id": "REQ-013",
+      "kind": "non_functional",
+      "name": "Use injectable clock and Zurich time",
+      "nfr_category": "reliability",
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-009",
+        "CLR-019"
+      ],
+      "status": "approved"
+    },
+    "REQ-014": {
+      "acceptance": [
+        {
+          "given": "GET /",
+          "id": "AC-030",
+          "then": "it contains no login form and no link to an admin page",
+          "when": "the page is rendered"
+        },
+        {
+          "given": "POST /board?stop=bahnhof",
+          "id": "AC-031",
+          "then": "status is 405 Method Not Allowed",
+          "when": "requested"
+        }
+      ],
+      "description": "The app has no users, login, admin page or write operations; the only input is the stop id in the URL.",
+      "flags": [],
+      "id": "REQ-014",
+      "kind": "non_functional",
+      "name": "Keep board public and read-only",
+      "nfr_category": "security",
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-001",
+        "CLR-020"
+      ],
+      "status": "approved"
+    },
+    "REQ-015": {
+      "acceptance": [
+        {
+          "given": "GET /board?stop=bahnhof",
+          "id": "AC-032",
+          "then": "it contains a script element with data-poll-url=/api/board?stop=bahnhof and data-poll-interval=30000",
+          "when": "HTML is returned"
+        },
+        {
+          "given": "GET /board?stop=marktplatz",
+          "id": "AC-033",
+          "then": "the polling URL contains stop=marktplatz",
+          "when": "HTML is returned"
+        }
+      ],
+      "description": "The board page includes a presentation-only JavaScript timer that polls /api/board?stop=<id> every 30 seconds and replaces the departure list without reloading; it keeps polling after errors so the board recovers automatically.",
+      "flags": [],
+      "id": "REQ-015",
+      "kind": "functional",
+      "name": "Include 30-second polling script",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-002",
+        "CLR-005",
+        "CLR-021"
+      ],
+      "status": "approved"
+    },
+    "REQ-016": {
+      "acceptance": [
+        {
+          "given": "two requests GET /board?stop=bahnhof and GET /board?stop=bruggen",
+          "id": "AC-034",
+          "then": "each page shows only its own stop display name and departures",
+          "when": "both are served"
+        },
+        {
+          "given": "GET /board?stop=bahnhof",
+          "id": "AC-035",
+          "then": "the page's stop heading is St. Gallen",
+          "when": "the page is rendered"
+        }
+      ],
+      "description": "Each screen is an independent URL with its own stop parameter; there is no shared state or screen registry.",
+      "flags": [],
+      "id": "REQ-016",
+      "kind": "functional",
+      "name": "Serve independent boards per URL",
+      "nfr_category": null,
+      "priority": "should",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-010"
+      ],
+      "status": "approved"
+    },
+    "REQ-017": {
+      "acceptance": [
+        {
+          "given": "a board page",
+          "id": "AC-036",
+          "then": "labels are English: Departures, Last updated and No departures",
+          "when": "rendered"
+        },
+        {
+          "given": "departures of categories bus and train",
+          "id": "AC-037",
+          "then": "both are shown and no transport-type filter control is present",
+          "when": "the board is rendered"
+        }
+      ],
+      "description": "The UI is in English, shows absolute time HH:MM plus a countdown in minutes, and shows every departure of the stop without a transport-type filter.",
+      "flags": [],
+      "id": "REQ-017",
+      "kind": "non_functional",
+      "name": "Use English UI and no transport filter",
+      "nfr_category": "usability",
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-009"
+      ],
+      "status": "approved"
+    },
+    "REQ-018": {
+      "acceptance": [
+        {
+          "given": "no cache for bruggen and an upstream connection error",
+          "id": "AC-038",
+          "then": "status is 200 and the page contains Transport API unavailable",
+          "when": "GET /board?stop=bruggen"
+        },
+        {
+          "given": "the same condition",
+          "id": "AC-039",
+          "then": "status is 200 and JSON has error Transport API unavailable, stale true and departures []",
+          "when": "GET /api/board?stop=bruggen"
+        }
+      ],
+      "description": "When the transport API is down and nothing was ever cached for the stop, the board page returns HTTP 200 with an error message so the screen keeps rendering.",
+      "flags": [],
+      "id": "REQ-018",
+      "kind": "functional",
+      "name": "Show error page when no cache",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-006",
+        "CLR-014"
+      ],
+      "status": "approved"
+    }
+  },
+  "rules": {
+    "BR-001": {
+      "condition": "The only valid stop ids are bahnhof, marktplatz, universitaet, bahnhof-bus and bruggen; any other or missing id is unknown.",
+      "description": "",
+      "id": "BR-001",
+      "name": "Valid stop ids",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-002": {
+      "condition": "Drop departures whose expected time is before now; sort remaining by expected time; show at most the first 10.",
+      "description": "",
+      "id": "BR-002",
+      "name": "Next departures selection",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-003": {
+      "condition": "A successful upstream fetch is cached per stop for 30 s; a request within 30 s of the last successful fetch returns the cache without calling upstream.",
+      "description": "",
+      "id": "BR-003",
+      "name": "Per-stop cache interval",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-004": {
+      "condition": "Timeout after 5 s, connection error, non-2xx status or malformed JSON is a failure: keep the last cached departures and mark them stale. A valid response with zero departures is a success and replaces the cache with an empty list.",
+      "description": "",
+      "id": "BR-004",
+      "name": "Fetch failure and empty success",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-005": {
+      "condition": "Each board shows 10 departures and refreshes every 30 s; both values are fixed and not configurable.",
+      "description": "",
+      "id": "BR-005",
+      "name": "Fixed board size and refresh",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-006": {
+      "condition": "Display times in Europe/Zurich as HH:MM; compute countdowns in whole minutes server-side.",
+      "description": "",
+      "id": "BR-006",
+      "name": "Time display",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-007": {
+      "condition": "The app is fully public and read-only: no users, login, admin page or write operations; the only input is the stop id.",
+      "description": "",
+      "id": "BR-007",
+      "name": "Public read-only",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "schema_version": 0,
+  "sequences": {
+    "SEQ-002": {
+      "description": "",
+      "id": "SEQ-002",
+      "messages": [
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "stop_id='bahnhof' (GET /board?stop=bahnhof)",
+          "id": "MSG-043",
+          "kind": "sync",
+          "op_ref": "OP-026",
+          "rule_ref": null,
+          "source": "PAR-007",
+          "target": "PAR-008"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "stop_id='bahnhof'",
+          "id": "MSG-033",
+          "kind": "sync",
+          "op_ref": "OP-020",
+          "rule_ref": null,
+          "source": "PAR-008",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "stop_id='bahnhof'",
+          "id": "MSG-044",
+          "kind": "sync",
+          "op_ref": "OP-031",
+          "rule_ref": "BR-001",
+          "source": "PAR-009",
+          "target": "PAR-013"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "Stop",
+          "id": "MSG-045",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-013",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-034",
+          "kind": "sync",
+          "op_ref": "OP-025",
+          "rule_ref": null,
+          "source": "PAR-009",
+          "target": "PAR-010"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "datetime",
+          "id": "MSG-035",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-010",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": "cache stale",
+          "alt_guard": "no cached board or last successful fetch older than 30 s",
+          "args": "stop_id='bahnhof'",
+          "id": "MSG-036",
+          "kind": "sync",
+          "op_ref": "OP-022",
+          "rule_ref": "BR-003",
+          "source": "PAR-009",
+          "target": "PAR-011"
+        },
+        {
+          "alt_group": "cache stale",
+          "alt_guard": "no cached board or last successful fetch older than 30 s",
+          "args": "list[Departure]",
+          "id": "MSG-037",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-011",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": "upstream failure",
+          "alt_guard": "timeout after 5 s, connection error, non-2xx or malformed JSON",
+          "args": "TransportError: Transport API unavailable",
+          "id": "MSG-046",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": "BR-004",
+          "source": "PAR-011",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": "upstream failure",
+          "alt_guard": "timeout after 5 s, connection error, non-2xx or malformed JSON",
+          "args": "stop_id='bahnhof'",
+          "id": "MSG-047",
+          "kind": "sync",
+          "op_ref": "OP-023",
+          "rule_ref": "BR-004",
+          "source": "PAR-009",
+          "target": "PAR-012"
+        },
+        {
+          "alt_group": "upstream failure",
+          "alt_guard": "timeout after 5 s, connection error, non-2xx or malformed JSON",
+          "args": "Optional[list[Departure]] (cached departures)",
+          "id": "MSG-048",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-012",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": "cache stale",
+          "alt_guard": "upstream answered successfully",
+          "args": "stop_id='bahnhof', departures",
+          "id": "MSG-038",
+          "kind": "sync",
+          "op_ref": "OP-024",
+          "rule_ref": "BR-004",
+          "source": "PAR-009",
+          "target": "PAR-012"
+        },
+        {
+          "alt_group": "cache stale",
+          "alt_guard": "upstream answered successfully",
+          "args": "None",
+          "id": "MSG-039",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-012",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "departures, now",
+          "id": "MSG-049",
+          "kind": "sync",
+          "op_ref": "OP-032",
+          "rule_ref": "BR-002",
+          "source": "PAR-009",
+          "target": "PAR-014"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "list[Departure] (at most 10, sorted by expected time)",
+          "id": "MSG-050",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-014",
+          "target": "PAR-009"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "Board",
+          "id": "MSG-041",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-009",
+          "target": "PAR-008"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "HTML board page with polling script",
+          "id": "MSG-051",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-008",
+          "target": "PAR-007"
+        }
+      ],
+      "name": "View departure board",
+      "participants": [
+        {
+          "id": "PAR-007",
+          "ref": "ACT-001"
+        },
+        {
+          "id": "PAR-008",
+          "ref": "CLS-006"
+        },
+        {
+          "id": "PAR-009",
+          "ref": "CLS-012"
+        },
+        {
+          "id": "PAR-013",
+          "ref": "CLS-018"
+        },
+        {
+          "id": "PAR-010",
+          "ref": "CLS-016"
+        },
+        {
+          "id": "PAR-011",
+          "ref": "CLS-013"
+        },
+        {
+          "id": "PAR-012",
+          "ref": "CLS-015"
+        },
+        {
+          "id": "PAR-014",
+          "ref": "CLS-019"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "scenario": "main",
+      "status": "approved",
+      "use_case": "UC-002"
+    }
+  },
+  "state_machines": {},
+  "tests": {
+    "TST-001": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-001",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_index_contains_all_stop_links",
+      "oracle_quote": "Given a running app, when GET /, then status is 200 and the page contains links /board?stop=bahnhof, /board?stop=marktplatz, /board?stop=universitaet, /board?stop=bahnhof-bus and /board?stop=bruggen",
+      "oracle_ref": "AC-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-001",
+        "AC-001"
+      ]
+    },
+    "TST-002": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-002",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_index_contains_all_stop_display_names",
+      "oracle_quote": "Given GET /, when the page is rendered, then it contains the display names St. Gallen, St. Gallen, Marktplatz, St. Gallen, Universität, St. Gallen, Bahnhof and St. Gallen Bruggen",
+      "oracle_ref": "AC-002",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-001",
+        "AC-002"
+      ]
+    },
+    "TST-003": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-003",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_view_stop_index_system",
+      "oracle_quote": "UC-001 View stop index, main flow: Student opens GET / / StopController asks StopCatalog for the built-in stops / StopCatalog returns the five St. Gallen stops / StopController renders the index page with a link to /board?stop=<id> per stop / Student follows one of the links to a board. Post-condition: The index page is rendered with the five stop display names and one link per stop..",
+      "oracle_ref": "UC-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-001",
+        "UC-001"
+      ]
+    },
+    "TST-004": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-004",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_shows_two_departures",
+      "oracle_quote": "Given stop id bahnhof and a stub upstream returning two departures, when GET /board?stop=bahnhof, then status is 200 and the page contains St. Gallen and both departure lines",
+      "oracle_ref": "AC-003",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-002",
+        "AC-003"
+      ]
+    },
+    "TST-005": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-005",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_shows_stale_warning_and_last_updated",
+      "oracle_quote": "Given cached stale departures for marktplatz and a failing upstream, when GET /board?stop=marktplatz, then the page contains the warning banner text Warning: showing last successfully fetched departures and a Last updated timestamp",
+      "oracle_ref": "AC-004",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-002",
+        "AC-004"
+      ]
+    },
+    "TST-006": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-006",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_shows_no_departures_for_empty_upstream",
+      "oracle_quote": "Given valid stop bruggen and an upstream response with zero departures, when GET /board?stop=bruggen, then the page contains No departures",
+      "oracle_ref": "AC-005",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-002",
+        "AC-005"
+      ]
+    },
+    "TST-007": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-007",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_view_departure_board_system",
+      "oracle_quote": "UC-002 View departure board, main flow: Student opens GET /board?stop=bahnhof / BoardController asks StopService for the board of the stop / StopService resolves the stop through StopCatalog and reads the current time from the Clock / StopService returns the cached departures when they are younger than 30 s, otherwise fetches them from the transport API and stores them in the cache file / DepartureSelector drops departures whose expected time is past, sorts the rest by expected time and keeps the first 10 / BoardController renders the board page with the stop name, the rows, the last-updated timestamp and the polling script. Post-condition: The board page for that stop is rendered with its own departures and the polling script..",
+      "oracle_ref": "UC-002",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-002",
+        "UC-002"
+      ]
+    },
+    "TST-008": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-008",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_without_stop_returns_404",
+      "oracle_quote": "Given no stop parameter, when GET /board, then status is 404 and the page contains Unknown stop",
+      "oracle_ref": "AC-006",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-003",
+        "AC-006"
+      ]
+    },
+    "TST-009": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-009",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_with_unknown_stop_returns_404",
+      "oracle_quote": "Given stop id zoo, when GET /board?stop=zoo, then status is 404 and the page contains Unknown stop",
+      "oracle_ref": "AC-007",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-003",
+        "AC-007"
+      ]
+    },
+    "TST-010": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-010",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_departure_fields_rendered",
+      "oracle_quote": "Given now 2024-01-01T09:57:00Z and a departure with line 1, destination St. Gallen, Bahnhof, scheduled 2024-01-01T10:00:00Z, expected 2024-01-01T10:03:00Z, delay 3, platform 2 and category bus, when the board is rendered, then the row contains 1, St. Gallen, Bahnhof, 11:00, 11:03, 3 min, 2, bus and 6 min",
+      "oracle_ref": "AC-008",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-004",
+        "AC-008"
+      ]
+    },
+    "TST-011": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-011",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_departure_category_and_platform_rendered",
+      "oracle_quote": "Given a departure with category train and platform 3, when the board is rendered, then the row contains train and 3",
+      "oracle_ref": "AC-009",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-004",
+        "AC-009"
+      ]
+    },
+    "TST-012": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-012",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_past_departure_dropped_and_order_kept",
+      "oracle_quote": "Given now 2024-01-01T10:00:00Z and departures expected at 09:59, 10:01 and 10:02, when the board is rendered, then the 09:59 departure is absent and the order is 10:01 then 10:02",
+      "oracle_ref": "AC-010",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-005",
+        "AC-010"
+      ]
+    },
+    "TST-013": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-013",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_only_first_ten_departures_shown",
+      "oracle_quote": "Given 12 future departures, when the board is rendered, then exactly 10 departure rows are shown and the 11th and 12th are absent",
+      "oracle_ref": "AC-011",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-005",
+        "AC-011"
+      ]
+    },
+    "TST-014": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-014",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_returns_json_with_one_departure",
+      "oracle_quote": "Given valid stop bahnhof and a stub upstream returning one departure, when GET /api/board?stop=bahnhof, then status is 200 and JSON has stop bahnhof, departures length 1, last_updated an ISO-8601 UTC string, stale false and error null",
+      "oracle_ref": "AC-012",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-006",
+        "AC-012"
+      ]
+    },
+    "TST-015": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-015",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_empty_departures",
+      "oracle_quote": "Given valid stop bruggen and an upstream response with zero departures, when GET /api/board?stop=bruggen, then status is 200 and JSON has departures [], stale false and error null",
+      "oracle_ref": "AC-013",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-006",
+        "AC-013"
+      ]
+    },
+    "TST-016": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-016",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_upstream_failure_no_cache",
+      "oracle_quote": "Given upstream failure and no cache for marktplatz, when GET /api/board?stop=marktplatz, then status is 200 and JSON has departures [], stale true and error Transport API unavailable",
+      "oracle_ref": "AC-014",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-006",
+        "AC-014"
+      ]
+    },
+    "TST-017": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-017",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_poll_board_system",
+      "oracle_quote": "UC-003 Poll board for updates, main flow: Timer fires after 30 seconds / The page script requests GET /api/board?stop=bahnhof / BoardController asks StopService for the board of the stop / StopService answers from the 30 s cache or fetches fresh departures from the transport API / BoardController converts the board to a BoardDTO and returns it as JSON / The script replaces the departure list without reloading the page. Post-condition: The departure list on the open page is replaced with the latest data and polling continues..",
+      "oracle_ref": "UC-003",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-006",
+        "UC-003"
+      ]
+    },
+    "TST-018": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-018",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_unknown_stop_returns_404",
+      "oracle_quote": "Given stop id zoo, when GET /api/board?stop=zoo, then status is 404 and JSON error is Unknown stop",
+      "oracle_ref": "AC-015",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-007",
+        "AC-015"
+      ]
+    },
+    "TST-019": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-019",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_missing_stop_returns_404",
+      "oracle_quote": "Given no stop parameter, when GET /api/board, then status is 404 and JSON error is Unknown stop",
+      "oracle_ref": "AC-016",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-007",
+        "AC-016"
+      ]
+    },
+    "TST-020": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-020",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_shows_cached_departures_on_upstream_500",
+      "oracle_quote": "Given cached departures for bahnhof and an upstream HTTP 500, when GET /board?stop=bahnhof, then the page shows the cached departures and the warning banner Warning: showing last successfully fetched departures",
+      "oracle_ref": "AC-017",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-008",
+        "AC-017"
+      ]
+    },
+    "TST-021": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-021",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_stale_on_malformed_json",
+      "oracle_quote": "Given cached departures for bahnhof and malformed upstream JSON, when GET /api/board?stop=bahnhof, then JSON stale is true, error is Transport API unavailable and departures equal the cached list",
+      "oracle_ref": "AC-018",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-008",
+        "AC-018"
+      ]
+    },
+    "TST-022": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-022",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_shows_error_on_upstream_timeout_no_cache",
+      "oracle_quote": "Given no cache for bruggen and an upstream timeout after 5 s, when GET /board?stop=bruggen, then the page contains Transport API unavailable and no departure rows",
+      "oracle_ref": "AC-019",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-008",
+        "AC-019"
+      ]
+    },
+    "TST-023": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-023",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_empty_success_replaces_cache",
+      "oracle_quote": "Given cached departures for marktplatz and a valid upstream response with zero departures, when GET /api/board?stop=marktplatz, then JSON departures is [] and stale is false",
+      "oracle_ref": "AC-020",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-009",
+        "AC-020"
+      ]
+    },
+    "TST-024": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-024",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_shows_no_departures_after_empty_success",
+      "oracle_quote": "Given that empty result, when GET /board?stop=marktplatz, then the page contains No departures and no warning banner",
+      "oracle_ref": "AC-021",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-009",
+        "AC-021"
+      ]
+    },
+    "TST-025": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-025",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_departures_persisted_to_file",
+      "oracle_quote": "Given DEPARTURES_FILE=/tmp/test-departures.json and a successful fetch for bahnhof, when the fetch is stored, then /tmp/test-departures.json contains key bahnhof with the departure list",
+      "oracle_ref": "AC-022",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-010",
+        "AC-022"
+      ]
+    },
+    "TST-026": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-026",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_uses_cached_file_on_restart",
+      "oracle_quote": "Given the server restarts with DEPARTURES_FILE pointing at a file containing cached marktplatz departures and the upstream fails, when GET /board?stop=marktplatz, then the page shows those cached departures and the warning banner",
+      "oracle_ref": "AC-023",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-010",
+        "AC-023"
+      ]
+    },
+    "TST-027": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-027",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_cache_used_within_30_seconds",
+      "oracle_quote": "Given a successful fetch for bahnhof at 10:00:00, when GET /api/board?stop=bahnhof at 10:00:29, then the stub upstream receives no second request and JSON returns the cached departures",
+      "oracle_ref": "AC-024",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-011",
+        "AC-024"
+      ]
+    },
+    "TST-028": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-028",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_cache_refetched_after_30_seconds",
+      "oracle_quote": "Given the same fetch, when GET /api/board?stop=bahnhof at 10:00:31, then the stub upstream receives a second request",
+      "oracle_ref": "AC-025",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-011",
+        "AC-025"
+      ]
+    },
+    "TST-029": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-029",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_transport_api_base_url_used",
+      "oracle_quote": "Given TRANSPORT_API_BASE_URL=http://localhost:8081, when the board fetches departures, then the stub at http://localhost:8081 receives the request",
+      "oracle_ref": "AC-026",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-012",
+        "AC-026"
+      ]
+    },
+    "TST-030": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-030",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_default_transport_api_base_url",
+      "oracle_quote": "Given TRANSPORT_API_BASE_URL is unset, when the app reads configuration, then the base URL is https://transport.opendata.ch/v1",
+      "oracle_ref": "AC-027",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-012",
+        "AC-027"
+      ]
+    },
+    "TST-031": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-031",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_zurich_time_winter",
+      "oracle_quote": "Given injected now 2024-01-01T09:57:00Z and a departure expected at 2024-01-01T10:03:00Z, when board JSON is requested, then expected_display is 11:03 and countdown_minutes is 6",
+      "oracle_ref": "AC-028",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-013",
+        "AC-028"
+      ]
+    },
+    "TST-032": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-032",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_zurich_time_summer",
+      "oracle_quote": "Given injected now 2024-07-01T09:57:00Z and a departure expected at 2024-07-01T10:03:00Z, when board JSON is requested, then expected_display is 12:03 and countdown_minutes is 6",
+      "oracle_ref": "AC-029",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-013",
+        "AC-029"
+      ]
+    },
+    "TST-033": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-033",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_index_has_no_login_or_admin",
+      "oracle_quote": "Given GET /, when the page is rendered, then it contains no login form and no link to an admin page",
+      "oracle_ref": "AC-030",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-014",
+        "AC-030"
+      ]
+    },
+    "TST-034": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-034",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_post_board_method_not_allowed",
+      "oracle_quote": "Given POST /board?stop=bahnhof, when requested, then status is 405 Method Not Allowed",
+      "oracle_ref": "AC-031",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-014",
+        "AC-031"
+      ]
+    },
+    "TST-035": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-035",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_polling_script_attributes",
+      "oracle_quote": "Given GET /board?stop=bahnhof, when HTML is returned, then it contains a script element with data-poll-url=/api/board?stop=bahnhof and data-poll-interval=30000",
+      "oracle_ref": "AC-032",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-015",
+        "AC-032"
+      ]
+    },
+    "TST-036": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-036",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_polling_url_contains_stop",
+      "oracle_quote": "Given GET /board?stop=marktplatz, when HTML is returned, then the polling URL contains stop=marktplatz",
+      "oracle_ref": "AC-033",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-015",
+        "AC-033"
+      ]
+    },
+    "TST-037": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-037",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_independent_boards_per_url",
+      "oracle_quote": "Given two requests GET /board?stop=bahnhof and GET /board?stop=bruggen, when both are served, then each page shows only its own stop display name and departures",
+      "oracle_ref": "AC-034",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-034"
+      ]
+    },
+    "TST-038": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-038",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_heading_is_stop_name",
+      "oracle_quote": "Given GET /board?stop=bahnhof, when the page is rendered, then the page's stop heading is St. Gallen",
+      "oracle_ref": "AC-035",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-035"
+      ]
+    },
+    "TST-039": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-039",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_english_labels",
+      "oracle_quote": "Given a board page, when rendered, then labels are English: Departures, Last updated and No departures",
+      "oracle_ref": "AC-036",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-017",
+        "AC-036"
+      ]
+    },
+    "TST-040": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-040",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_both_categories_shown_no_filter",
+      "oracle_quote": "Given departures of categories bus and train, when the board is rendered, then both are shown and no transport-type filter control is present",
+      "oracle_ref": "AC-037",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-017",
+        "AC-037"
+      ]
+    },
+    "TST-041": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-041",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_board_error_page_no_cache",
+      "oracle_quote": "Given no cache for bruggen and an upstream connection error, when GET /board?stop=bruggen, then status is 200 and the page contains Transport API unavailable",
+      "oracle_ref": "AC-038",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-018",
+        "AC-038"
+      ]
+    },
+    "TST-042": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-042",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_api_board_error_no_cache",
+      "oracle_quote": "Given the same condition, when GET /api/board?stop=bruggen, then status is 200 and JSON has error Transport API unavailable, stale true and departures []",
+      "oracle_ref": "AC-039",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-018",
+        "AC-039"
+      ]
+    },
+    "TST-043": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-043",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_api_board_unknown_stop_returns_404",
+      "oracle_quote": "AC-015",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-003"
+      ]
+    },
+    "TST-044": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-044",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_board_unknown_stop_returns_404",
+      "oracle_quote": "AC-007",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-007"
+      ]
+    },
+    "TST-045": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-045",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_valid_board_returns_200_with_polling",
+      "oracle_quote": "AC-032",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-007"
+      ]
+    }
+  },
+  "traces": [
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-001",
+      "target": "REQ-001",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-001",
+      "target": "REQ-003",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-001",
+      "target": "REQ-007",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-002",
+      "target": "REQ-002",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-002",
+      "target": "REQ-005",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-003",
+      "target": "REQ-011",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-004",
+      "target": "REQ-008",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-004",
+      "target": "REQ-009",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-005",
+      "target": "REQ-005",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-005",
+      "target": "REQ-015",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-006",
+      "target": "REQ-004",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-006",
+      "target": "REQ-013",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-007",
+      "target": "REQ-014",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-017",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-018",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-003",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-001",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-003",
+      "target": "REQ-002",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-003",
+      "target": "REQ-008",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-003",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-011",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-012",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-014",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-014",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-003",
+      "target": "CMP-006",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-003",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-016",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-002",
+      "target": "REQ-004",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-002",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-002",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-014",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-012",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-012",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-012",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-012",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-012",
+      "target": "REQ-018",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-018",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-013",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-013",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-022",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-022",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-015",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-023",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-024",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-016",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-025",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-017",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-017",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-018",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-011",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-028",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-028",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "SEQ-002",
+      "target": "UC-002",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-003",
+      "target": "CMP-008",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-003",
+      "target": "CMP-009",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-003",
+      "target": "CMP-010",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-003",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-002",
+      "target": "REQ-006",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-002",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-014",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-029",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-029",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-023",
+      "target": "REQ-018",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-017",
+      "target": "REQ-018",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-018",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-018",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-018",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-030",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-031",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-031",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-031",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-019",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-032",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-020",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-033",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-021",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-021",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-022",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-022",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-022",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-001",
+      "target": "REQ-001",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-002",
+      "target": "REQ-001",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-003",
+      "target": "REQ-001",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-004",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-005",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-006",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-007",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-008",
+      "target": "REQ-003",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-009",
+      "target": "REQ-003",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-010",
+      "target": "REQ-004",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-011",
+      "target": "REQ-004",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-012",
+      "target": "REQ-005",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-013",
+      "target": "REQ-005",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-014",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-015",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-016",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-017",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-018",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-019",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-020",
+      "target": "REQ-008",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-021",
+      "target": "REQ-008",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-022",
+      "target": "REQ-008",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-023",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-024",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-025",
+      "target": "REQ-010",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-026",
+      "target": "REQ-010",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-027",
+      "target": "REQ-011",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-028",
+      "target": "REQ-011",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-029",
+      "target": "REQ-012",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-030",
+      "target": "REQ-012",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-031",
+      "target": "REQ-013",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-032",
+      "target": "REQ-013",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-033",
+      "target": "REQ-014",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-034",
+      "target": "REQ-014",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-035",
+      "target": "REQ-015",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-036",
+      "target": "REQ-015",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-037",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-038",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-039",
+      "target": "REQ-017",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-040",
+      "target": "REQ-017",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-041",
+      "target": "REQ-018",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-042",
+      "target": "REQ-018",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-043",
+      "target": "REQ-003",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-044",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-045",
+      "target": "REQ-007",
+      "type": "verifies"
+    }
+  ],
+  "use_cases": {
+    "UC-001": {
+      "alt_flows": {
+        "no stops configured": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "StopCatalog returns an empty list"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "StopController renders the index page with an empty stop list"
+          }
+        ]
+      },
+      "description": "A visitor opens the start page and sees the five built-in St. Gallen stops with links to their departure boards.",
+      "extends": [],
+      "id": "UC-001",
+      "includes": [],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "Student opens GET /"
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "StopController asks StopCatalog for the built-in stops"
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "StopCatalog returns the five St. Gallen stops"
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "StopController renders the index page with a link to /board?stop=<id> per stop"
+        },
+        {
+          "actor_ref": null,
+          "n": "5",
+          "rule_ref": null,
+          "text": "Student follows one of the links to a board"
+        }
+      ],
+      "name": "View stop index",
+      "post": "The index page is rendered with the five stop display names and one link per stop.",
+      "pre": "The app is running and reachable in the browser.",
+      "primary_actor": "ACT-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [
+        "ACT-002"
+      ],
+      "status": "approved"
+    },
+    "UC-002": {
+      "alt_flows": {
+        "empty upstream result": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The transport API answers with zero departures"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "StopService replaces the cache for the stop with an empty list"
+          },
+          {
+            "actor_ref": null,
+            "n": "3",
+            "rule_ref": null,
+            "text": "The page shows No departures and no warning banner"
+          }
+        ],
+        "unknown stop": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "StopCatalog finds no stop for the given id"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "BoardController returns HTTP 404 with the message Unknown stop"
+          }
+        ],
+        "upstream failure with cache": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The transport API times out, answers non-2xx or returns malformed JSON"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "StopService keeps the cached departures and marks the board stale"
+          },
+          {
+            "actor_ref": null,
+            "n": "3",
+            "rule_ref": null,
+            "text": "The page shows the cached rows, the warning banner and the last-updated timestamp"
+          }
+        ],
+        "upstream failure without cache": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The transport API fails and nothing was ever cached for the stop"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The page returns HTTP 200 with Transport API unavailable and no departure rows"
+          }
+        ]
+      },
+      "description": "A visitor opens the board of one stop; the server renders the stop name, up to 10 next departures, the last-updated time and a warning banner when the data is stale.",
+      "extends": [],
+      "id": "UC-002",
+      "includes": [],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "Student opens GET /board?stop=bahnhof"
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "BoardController asks StopService for the board of the stop"
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "StopService resolves the stop through StopCatalog and reads the current time from the Clock"
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "StopService returns the cached departures when they are younger than 30 s, otherwise fetches them from the transport API and stores them in the cache file"
+        },
+        {
+          "actor_ref": null,
+          "n": "5",
+          "rule_ref": null,
+          "text": "DepartureSelector drops departures whose expected time is past, sorts the rest by expected time and keeps the first 10"
+        },
+        {
+          "actor_ref": null,
+          "n": "6",
+          "rule_ref": null,
+          "text": "BoardController renders the board page with the stop name, the rows, the last-updated timestamp and the polling script"
+        }
+      ],
+      "name": "View departure board",
+      "post": "The board page for that stop is rendered with its own departures and the polling script.",
+      "pre": "The app is running and the visitor has a stop id from the index page.",
+      "primary_actor": "ACT-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [
+        "ACT-002"
+      ],
+      "status": "approved"
+    },
+    "UC-003": {
+      "alt_flows": {
+        "unknown stop": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The stop id is unknown"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The response is HTTP 404 with JSON error Unknown stop"
+          }
+        ],
+        "upstream failure": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The transport API fails"
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The JSON has stale true and error Transport API unavailable"
+          },
+          {
+            "actor_ref": null,
+            "n": "3",
+            "rule_ref": null,
+            "text": "The script keeps the old rows and keeps polling"
+          }
+        ]
+      },
+      "description": "The board page polls the JSON endpoint every 30 seconds and replaces the departure list without reloading the page.",
+      "extends": [],
+      "id": "UC-003",
+      "includes": [],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "Timer fires after 30 seconds"
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "The page script requests GET /api/board?stop=bahnhof"
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "BoardController asks StopService for the board of the stop"
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "StopService answers from the 30 s cache or fetches fresh departures from the transport API"
+        },
+        {
+          "actor_ref": null,
+          "n": "5",
+          "rule_ref": null,
+          "text": "BoardController converts the board to a BoardDTO and returns it as JSON"
+        },
+        {
+          "actor_ref": null,
+          "n": "6",
+          "rule_ref": null,
+          "text": "The script replaces the departure list without reloading the page"
+        }
+      ],
+      "name": "Poll board for updates",
+      "post": "The departure list on the open page is replaced with the latest data and polling continues.",
+      "pre": "A board page is open in the browser and its polling script is running.",
+      "primary_actor": "ACT-003",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [
+        "ACT-001"
+      ],
+      "status": "approved"
+    }
+  }
+}

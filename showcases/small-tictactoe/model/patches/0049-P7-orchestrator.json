@@ -1,0 +1,18 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-039",
+        "fields": {},
+        "reason": "failed before its bug check"
+      }
+    ],
+    "summary": "drop TST-039",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_valid_board_returns_200_with_polling",
+          "verifies": [
+            "REQ-007"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-032"
+        },
+        "reason": "catches the seeded fault app/stop_catalog.py:21 (OP-031): stop_id is None → stop_id is not None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-007"
+      }
+    ],
+    "summary": "strength test for REQ-007",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-045"
+  }
+}

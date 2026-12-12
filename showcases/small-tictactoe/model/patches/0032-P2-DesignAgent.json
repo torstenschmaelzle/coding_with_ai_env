@@ -1,0 +1,333 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View game page",
+          "description": "Player opens the game page and sees the current board, turn, status and New game button.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "None",
+          "post": "The current game is displayed.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player requests GET /"
+            },
+            {
+              "n": "2",
+              "text": "GameController.show_game() loads the game"
+            },
+            {
+              "n": "3",
+              "text": "PageRenderer.render(game, '', 200) builds the HTML"
+            },
+            {
+              "n": "4",
+              "text": "The page shows the 3x3 board, turn text, status text and New game button"
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Place mark on cell",
+          "description": "Player clicks an empty cell to place their mark; the server validates and updates the game.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "A game is in progress and it is the player's turn.",
+          "post": "The mark is placed, turn switches, and the page shows the updated board or an error message.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player submits POST /move with cell and player"
+            },
+            {
+              "n": "2",
+              "text": "GameController.submit_move() calls GameService.place_mark()"
+            },
+            {
+              "n": "3",
+              "text": "GameService loads the game, validates the move, places the mark, switches turn, evaluates status and saves"
+            },
+            {
+              "n": "4",
+              "text": "GameController delegates to PageRenderer.render()"
+            },
+            {
+              "n": "5",
+              "text": "The page shows the updated board and next turn or result"
+            }
+          ],
+          "alt_flows": {
+            "cell taken": [
+              {
+                "n": "1",
+                "text": "GameService raises InvalidMoveError"
+              },
+              {
+                "n": "2",
+                "text": "GameController catches it and renders the unchanged board with 'That cell is already taken' and HTTP 200"
+              }
+            ],
+            "out of turn": [
+              {
+                "n": "1",
+                "text": "GameService raises InvalidMoveError"
+              },
+              {
+                "n": "2",
+                "text": "GameController renders unchanged board with 'Not your turn' and HTTP 200 (or HTTP 400 for API)"
+              }
+            ],
+            "invalid cell": [
+              {
+                "n": "1",
+                "text": "GameService raises InvalidMoveError"
+              },
+              {
+                "n": "2",
+                "text": "GameController renders unchanged board with 'Invalid cell' and HTTP 200 (or HTTP 400 for API)"
+              }
+            ],
+            "game over": [
+              {
+                "n": "1",
+                "text": "GameService raises InvalidMoveError"
+              },
+              {
+                "n": "2",
+                "text": "GameController renders unchanged board with the final status and HTTP 200"
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start new game",
+          "description": "Player clicks New game to reset the board and start with X.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "None",
+          "post": "A fresh game with empty board and X to move is stored and displayed.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player submits POST /new"
+            },
+            {
+              "n": "2",
+              "text": "GameController.new_game() calls GameService.new_game()"
+            },
+            {
+              "n": "3",
+              "text": "GameService resets the game and saves it"
+            },
+            {
+              "n": "4",
+              "text": "GameController delegates to PageRenderer.render()"
+            },
+            {
+              "n": "5",
+              "text": "The page shows the empty board and 'X's turn'"
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "Restore saved game on startup",
+          "description": "The server loads the saved game from the JSON file on startup, or creates a fresh game if the file is missing or invalid.",
+          "primary_actor": "ACT-003",
+          "secondary_actors": [],
+          "pre": "Server is starting.",
+          "post": "A valid game is loaded and saved, or a fresh game is created and saved.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Server starts"
+            },
+            {
+              "n": "2",
+              "text": "GameService.load_or_create() calls GameRepository.load()"
+            },
+            {
+              "n": "3",
+              "text": "If the file is valid, the game is returned"
+            },
+            {
+              "n": "4",
+              "text": "If missing or invalid, a fresh game is created and saved"
+            },
+            {
+              "n": "5",
+              "text": "The game is ready for requests"
+            }
+          ],
+          "alt_flows": {
+            "missing file": [
+              {
+                "n": "1",
+                "text": "GameRepository.load() returns None"
+              },
+              {
+                "n": "2",
+                "text": "GameService creates a fresh game and saves it"
+              }
+            ],
+            "invalid JSON": [
+              {
+                "n": "1",
+                "text": "GameRepository.load() raises or returns None"
+              },
+              {
+                "n": "2",
+                "text": "GameService creates a fresh game and saves it"
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

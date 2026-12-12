@@ -1,0 +1,245 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D1",
+        "fields": {
+          "name": "Account",
+          "description": "A person who can log in, with a role of student or staff.",
+          "attributes": [
+            "username",
+            "password",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Account is needed by REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Account is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Account is needed by REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Account is needed by REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D2",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room that staff manage and students can book.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-013",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-015",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-018",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D3",
+        "fields": {
+          "name": "Booking",
+          "description": "A reservation of a room by an account for a time range.",
+          "attributes": [
+            "start",
+            "end",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-020",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-025",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-026",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-028",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D3",
+        "fields": {
+          "target": "REQ-029",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-029"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_0",
+        "fields": {
+          "name": "makes",
+          "source": "$dom_D1",
+          "target": "$dom_D3",
+          "label": "makes",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_1",
+        "fields": {
+          "name": "is booked in",
+          "source": "$dom_D2",
+          "target": "$dom_D3",
+          "label": "is booked in",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      }
+    ],
+    "summary": "Domain model: 5 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_D1": "DOM-001",
+    "$dom_D2": "DOM-002",
+    "$dom_D3": "DOM-003",
+    "$das_0": "DAS-001",
+    "$das_1": "DAS-002"
+  }
+}

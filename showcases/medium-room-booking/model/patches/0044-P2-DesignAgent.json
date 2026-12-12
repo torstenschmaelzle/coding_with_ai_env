@@ -1,0 +1,151 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP endpoints and HTML pages for students and staff.",
+          "provides": [
+            "HTTP API (19 routes)",
+            "HTML pages"
+          ],
+          "requires": [
+            "BookingService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Booking Service",
+          "description": "Business rules for accounts, sessions, rooms and bookings, plus the Europe/Zurich clock.",
+          "provides": [
+            "booking operations",
+            "room operations",
+            "session operations",
+            "Europe/Zurich clock"
+          ],
+          "requires": [
+            "Repository",
+            "Domain Model"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-010 belongs to Booking Service"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Domain Model",
+          "description": "Domain objects, status enums and the error types.",
+          "provides": [
+            "domain objects",
+            "status enums"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-007 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-009 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite data access for accounts, sessions, rooms and bookings.",
+          "provides": [
+            "data access"
+          ],
+          "requires": [
+            "SQLite"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "parent": "NOD-001"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-008",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-009",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 12 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

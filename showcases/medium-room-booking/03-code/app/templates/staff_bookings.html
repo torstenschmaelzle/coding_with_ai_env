@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>All bookings</h1>
+{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<table>
+<thead><tr><th>User</th><th>Room</th><th>Time</th><th>Status</th><th></th></tr></thead>
+<tbody>
+{% for b in bookings %}
+<tr>
+  <td>{{ accounts[b.account_id] }}</td>
+  <td>{{ rooms[b.room_id].name }}</td>
+  <td>{{ b.start.strftime('%Y-%m-%d %H:%M') }}-{{ b.end.strftime('%H:%M') }}</td>
+  <td>{{ b.status.value }}</td>
+  <td>
+    {% if b.status.value == 'active' %}
+    <form method="post" action="/staff/bookings/{{ b.id }}/cancel"><button type="submit">Cancel</button></form>
+    {% endif %}
+  </td>
+</tr>
+{% endfor %}
+</tbody>
+</table>
+<form method="post" action="/logout"><button type="submit">Log out</button></form>
+{% endblock %}

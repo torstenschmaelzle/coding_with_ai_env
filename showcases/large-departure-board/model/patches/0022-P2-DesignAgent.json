@@ -1,0 +1,393 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View stop index",
+          "description": "A visitor opens the start page and sees the five built-in St. Gallen stops with their display names and links to their boards.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The app is running.",
+          "post": "The stop index page is shown with five links to /board?stop=<id>.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The visitor requests GET /."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service for the list of built-in stops."
+            },
+            {
+              "n": "3",
+              "text": "The service returns the five stops with their display names."
+            },
+            {
+              "n": "4",
+              "text": "The controller renders the index page with one link per stop."
+            },
+            {
+              "n": "5",
+              "text": "The visitor clicks a stop link and goes to its board."
+            }
+          ],
+          "alt_flows": {
+            "No stops configured": [
+              {
+                "n": "1",
+                "text": "The service returns an empty list."
+              },
+              {
+                "n": "2",
+                "text": "The page is rendered with an empty stop list and no links."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "View departure board",
+          "description": "A visitor opens the board of one stop; the server renders the next departures, the last-updated timestamp, a warning banner when the data is stale and a polling script.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002",
+            "ACT-003"
+          ],
+          "pre": "The app is running and the stop id is one of the five built-in stops.",
+          "post": "The board page for that stop is shown with at most 10 departures and the 30 s polling script.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The visitor requests GET /board?stop=<id>."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service for the board of that stop."
+            },
+            {
+              "n": "3",
+              "text": "The service resolves the stop and reads the last fetch time of its cache."
+            },
+            {
+              "n": "4",
+              "text": "The cache is older than 30 s, so the service refreshes the departures from the transport API and stores them."
+            },
+            {
+              "n": "5",
+              "text": "The service drops past departures, sorts the rest by expected time and keeps the first 10."
+            },
+            {
+              "n": "6",
+              "text": "The controller renders the page with the stop name, the rows, the last-updated timestamp and the polling script."
+            }
+          ],
+          "alt_flows": {
+            "Unknown or missing stop": [
+              {
+                "n": "1",
+                "text": "The service raises UnknownStopError."
+              },
+              {
+                "n": "2",
+                "text": "The controller answers HTTP 404 with the message Unknown stop."
+              }
+            ],
+            "Upstream failure": [
+              {
+                "n": "1",
+                "text": "The transport API times out, fails or returns malformed JSON."
+              },
+              {
+                "n": "2",
+                "text": "The service keeps the cached departures, marks them stale and the page shows the warning banner."
+              }
+            ],
+            "No cache and upstream failure": [
+              {
+                "n": "1",
+                "text": "The service has no cached departures for the stop."
+              },
+              {
+                "n": "2",
+                "text": "The page is still rendered with HTTP 200 and the message Transport API unavailable."
+              }
+            ],
+            "Empty upstream result": [
+              {
+                "n": "1",
+                "text": "The transport API returns zero departures."
+              },
+              {
+                "n": "2",
+                "text": "The cache is replaced with an empty list and the page shows No departures without a warning banner."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Poll board for updates",
+          "description": "The presentation-only script on an open board page asks for the board JSON every 30 seconds and replaces the departure list without reloading the page.",
+          "primary_actor": "ACT-003",
+          "secondary_actors": [
+            "ACT-001"
+          ],
+          "pre": "A board page is open in a browser.",
+          "post": "The departure list on the page shows the latest data; polling continues after errors.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The timer fires 30 seconds after the page was loaded."
+            },
+            {
+              "n": "2",
+              "text": "The script requests GET /api/board?stop=<id> for its open board."
+            },
+            {
+              "n": "3",
+              "text": "The controller asks the service for the board of that stop."
+            },
+            {
+              "n": "4",
+              "text": "The service returns the board data as JSON."
+            },
+            {
+              "n": "5",
+              "text": "The script replaces the departure list and last-updated timestamp without reloading the page."
+            },
+            {
+              "n": "6",
+              "text": "The script schedules the next poll in 30 seconds."
+            }
+          ],
+          "alt_flows": {
+            "Request fails": [
+              {
+                "n": "1",
+                "text": "The fetch fails or returns an error."
+              },
+              {
+                "n": "2",
+                "text": "The script keeps the current list and schedules the next poll."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Poll board for updates realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Poll board for updates realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Poll board for updates realises REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Poll board for updates realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Poll board for updates realises REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Poll board for updates realises REQ-012"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Use cases: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_signup_accepts_six_character_password",
+          "verifies": [
+            "REQ-004"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/booking_service.py:189 (OP-056): len(password or '') < 6 → len(password or '') <= 6"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-004"
+      }
+    ],
+    "summary": "strength test for REQ-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-074"
+  }
+}

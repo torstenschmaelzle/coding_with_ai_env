@@ -1,0 +1,58 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-006",
+        "fields": {
+          "state": "closed",
+          "history": [
+            {
+              "ts": "2026-12-12T13:59:37+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T14:01:21+00:00",
+              "state": "fixing",
+              "note": "change set: 4 changed, 0 new, 1 removed"
+            },
+            {
+              "ts": "2026-12-12T14:02:25+00:00",
+              "state": "fixing",
+              "note": "marks cleared: DAS-001, DAS-002, CLS-005, CLS-008, ASC-001, ASC-002, ASC-003, ASC-004, ASC-005, ASC-006, ASC-007, ASC-008, ASC-009, ASC-010 — the DesignAgent re-checked them: they still fit"
+            },
+            {
+              "ts": "2026-12-12T14:03:52+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F2, F4"
+            },
+            {
+              "ts": "2026-12-12T14:10:24+00:00",
+              "state": "fixing",
+              "note": "P3 round 2: findings F1, F4, F5"
+            },
+            {
+              "ts": "2026-12-12T14:16:39+00:00",
+              "state": "fixing",
+              "note": "P3 round 3: findings F1, F2, F3, F4"
+            },
+            {
+              "ts": "2026-12-12T14:29:19+00:00",
+              "state": "closed",
+              "note": "deployed and passing (9839acb)"
+            }
+          ],
+          "commit": "9839acb61a5e9b9352b7762455ad8e2f0bca33f3"
+        },
+        "reason": "deployed and passing (9839acb)"
+      }
+    ],
+    "summary": "CR-006 → closed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

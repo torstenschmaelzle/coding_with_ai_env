@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- uncovered_requirement in classes: GameService.place_mark only checks is_over() and is_empty(); it never compares player with Game.current_turn, never validates that cell is 1–9, and has no rejection path when is_over() is true. The out-of-turn, invalid-cell and locked-board requirements therefore have no realisation. → Add explicit validation in GameService.place_mark (or a new validate_move operation) that raises InvalidMoveError for out-of-turn, out-of-range cell, and game-over before any Cell.place call. (about CLS-004, OP-012, CLS-001, OP-001, CLS-003, OP-009, REQ-005, REQ-006, REQ-009)\n- missing_element in classes: GameController.submit_move returns only str; there is no response status or browser/API distinction, so the required HTTP 400 for non-browser invalid moves cannot be produced. → Change GameController.submit_move to return a response object carrying a status code (or raise an HTTP error) and map InvalidMoveError to HTTP 400 for API requests while still returning HTML 200 for browser form posts. (about CLS-006, OP-018, CLS-007, REQ-005, REQ-006)\n- missing_element in sequences: No sequence or operation shows GameService.new_game saving the reset game; after POST /new a restart would not show the empty board required by the persistence requirement. → Have GameService.new_game call GameRepository.save after Game.reset, or add a new-game sequence that shows the save. (about CLS-004, OP-013, CLS-005, OP-016, REQ-010, REQ-014)\n- inconsistency in states: The state machine only has New game transitions from X_WINS, O_WINS and DRAW back to IN_PROGRESS; resetting an in-progress game is required but there is no IN_PROGRESS self-transition. → Add an IN_PROGRESS -> IN_PROGRESS transition triggered by New game / reset() on STA_001. (about STA-001, CLS-001, OP-005, REQ-010)\n- inconsistency in sequences: The alt fragment labelled 'cell already taken' is entered when Cell.is_empty() returns True, and then the sequence still calls place(mark=X); this is the opposite of the required taken-cell rejection. → Change the guard to [cell is not empty] and put Cell.place(mark) in the else branch, with the InvalidMoveError path in the taken branch. (about MSG-009, MSG-010, MSG-011, OP-009, REQ-004)\n- uncovered_requirement in classes: GameService.load_or_create exists, but the design gives no behaviour for missing, empty or unreadable JSON and no step that overwrites the bad file with a fresh game. → Specify that GameService.load_or_create catches GameRepository.load failures, creates a fresh Game, and calls GameRepository.save to overwrite the bad file. (about CLS-004, OP-014, CLS-005, OP-015, OP-016, REQ-015)\n- inconsistency in classes: GameService has a game field and get_game() returns it, but place_mark loads a separate Game from GameRepository; GET / can therefore serve a stale game and one browser may not see another browser's move. → Make GameService use one source of truth: either always load from GameRepository in get_game and place_mark, or keep the game field and save it after every mutation; remove the unused load in place_mark. (about CLS-004, ATT-009, OP-011, OP-012, MSG-003, REQ-013)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T13:20:56+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- u",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-001"
+  }
+}

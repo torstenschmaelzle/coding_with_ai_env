@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_o_win_shows_o_wins",
+          "verifies": [
+            "REQ-001"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-014"
+        },
+        "reason": "catches the seeded fault app/page_renderer.py:195 (OP-022): game.status == GameStatus.O_WINS → game.status != GameStatus.O_WINS"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-001"
+      }
+    ],
+    "summary": "strength test for REQ-001",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-071"
+  }
+}

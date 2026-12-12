@@ -1,0 +1,161 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP page controller, error handling and HTML rendering.",
+          "provides": [
+            "HTTP pages",
+            "HTTP API"
+          ],
+          "requires": [
+            "BookingService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-007 belongs to Web UI"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-009 belongs to Web UI"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Booking Service",
+          "description": "Business rules, Europe/Zurich clock and startup seeding.",
+          "provides": [
+            "booking operations",
+            "room operations",
+            "session operations",
+            "Europe/Zurich clock",
+            "startup seeding"
+          ],
+          "requires": [
+            "Repository",
+            "Domain Model"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-011",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-011 belongs to Booking Service"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Domain Model",
+          "description": "Domain entities, status enums and error types.",
+          "provides": [
+            "domain objects",
+            "status enums",
+            "error types"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite data access for all entities.",
+          "provides": [
+            "data access"
+          ],
+          "requires": [
+            "SQLite"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "docker compose",
+          "kind": "execution_env",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "sqlite-data",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 10 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

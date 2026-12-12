@@ -1,0 +1,26 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-005: malformed_json_move_returns_400",
+          "verifies": [],
+          "level": "regression",
+          "technique": "reproduces CR-005",
+          "oracle_quote": "A non-browser API request to POST /move whose body is not valid JSON (for example the body '{bad' with Content-Type: application/json) crashes the server: the request ends with HTTP 500 Internal Server Error (an unhandled JSONDecodeError in the move route). REQ-005 and REQ-006 say an invalid API mov"
+        },
+        "reason": "reproduces CR-005"
+      }
+    ],
+    "summary": "regression test for CR-005",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-040"
+  }
+}

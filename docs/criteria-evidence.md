@@ -10,8 +10,8 @@ Status: ✅ every requirement of the criterion is implemented and tested · 🟨
 | [C2](#c2) Alignment under change | 6 | 6 | 6 | 80 | ✅ |
 | [C3](#c3) Usability | 5 | 5 | 5 | 119 | ✅ |
 | [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 58 | ✅ |
-| [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 99 | ✅ |
-| [C6](#c6) End-to-end showcases, scalability | 31 | 31 | 31 | 480 | ✅ |
+| [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 101 | ✅ |
+| [C6](#c6) End-to-end showcases, scalability | 31 | 31 | 31 | 482 | ✅ |
 | [C7](#c7) Artefact quality | 6 | 6 | 6 | 145 | ✅ |
 
 ## C1
@@ -94,7 +94,7 @@ Gaps: none
 |---|---|---|---|
 | ENV-06 | `artefacts/ids.py`, `artefacts/model.py`, `artefacts/ops.py`, `artefacts/reconcile.py`, `tools/__init__.py`, `tools/catalog.py`, `ui/app.py` | 34 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 28 | ✅ |
-| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 40 | ✅ |
+| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 42 | ✅ |
 
 ## C6
 
@@ -120,7 +120,7 @@ Gaps: none
 | ENV-23 | `agents/critic.py` | 30 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 28 | ✅ |
 | ENV-30 | `adapters/python/__init__.py`, `agents/code.py` | 25 | ✅ |
-| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 40 | ✅ |
+| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 42 | ✅ |
 | ENV-32 | `adapters/base.py`, `adapters/python/__init__.py` | 1 | ✅ |
 | ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 47 | ✅ |
 | ENV-41 | `agents/repair.py`, `testing/edit.py`, `testing/runner.py`, `tools/workspace.py` | 30 | ✅ |

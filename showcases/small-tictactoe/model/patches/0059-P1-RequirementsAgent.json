@@ -1,0 +1,51 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-016",
+        "fields": {
+          "name": "Track running score",
+          "description": "Track running score: The page tracks how many games X has won, how many O has won, and how many ended in a draw. Finishing a game adds it to the score exactly once; 'New game' keeps the score.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-030",
+              "given": "a new game has started after score \"X: 2 · O: 1 · Draws: 1\"",
+              "when": "the game page is rendered",
+              "then": "the game status area shows \"X's turn\" and the score still shows \"X: 2 · O: 1 · Draws: 1\""
+            },
+            {
+              "id": "AC-037",
+              "given": "a finished game whose result has already been added to the score",
+              "when": "a further move is rejected",
+              "then": "the score is unchanged"
+            }
+          ]
+        },
+        "reason": "developer asked: Resolve these conflicts with the other requirements, keeping what this requirement must say:\n- duplicate with REQ-001: Both require the game page to display the running score line in "
+      },
+      {
+        "op": "update",
+        "kind": "test_case",
+        "id": "TST-033",
+        "fields": {
+          "verifies": [
+            "REQ-016"
+          ],
+          "oracle_ref": null
+        },
+        "reason": "referred to an element that was removed"
+      }
+    ],
+    "summary": "REQ-016 Track running score",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}
