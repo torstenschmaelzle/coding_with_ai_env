@@ -583,7 +583,10 @@ def build_deployment(d: DeploymentDraft, m: ProjectModel) -> Build:
     for c in d.components:
         b.add("component", comps[c.key], {"name": c.name, "description": c.description, "provides": c.provides,
                                            "requires": c.requires, "external": c.external}, "building block")
-        for cid in b.existing(c.class_ids, m.classes, "class", f"component {c.name}"):
+        # an enumeration listed in a component is not lost: enums have no component of their own and go where their
+        # classes are; it was reported as "unknown class 'ENM-001' dropped" 7 times in one room booking run
+        members = [i for i in c.class_ids if i not in m.enums]
+        for cid in b.existing(members, m.classes, "class", f"component {c.name}"):
             b.ops.append(ModelOp(op="update", kind="design_class", id=cid, fields={"component": comps[c.key]},
                                  reason=f"{cid} belongs to {c.name}"))
     for n in d.nodes:
