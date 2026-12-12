@@ -262,6 +262,13 @@ def test_a_default_the_agent_gives_a_designed_field_is_kept_with_its_trace(desig
     out, problems = merge_class_file(agent.adapter, design, cid, base, fixed, False, agent._constructor)
     kept = next(x for x in out.splitlines() if x.strip().startswith(f"{att.name}:"))
     assert "= None" in kept and att.id in kept and not problems, (kept, problems)
+    # a later change of that default is kept too (tic-tac-toe 2026-12-12: the old default came back four times)
+    again = out.replace(kept, kept.split("#")[0].rstrip().replace("= None", "= field(default_factory=list)")
+                        + "  # trace: " + att.id)
+    out2, problems = merge_class_file(agent.adapter, design, cid, out, again.replace(f"# trace: {att.id}", ""), False,
+                                      agent._constructor)
+    kept2 = next(x for x in out2.splitlines() if x.strip().startswith(f"{att.name}:"))
+    assert "default_factory=list" in kept2 and att.id in kept2 and "None" not in kept2, kept2
 
 
 class FilesWithDb(Files):

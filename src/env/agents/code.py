@@ -330,15 +330,17 @@ def _is_docstring(n: ast.AST) -> bool:
 
 
 def _with_field_default(source: str, cls: str, item: ast.AST, text: str) -> str:
-    """A default the agent gave a designed field (`status: str = "open"`) replaces the skeleton's bare line; the
-    skeleton's trace comment stays."""
-    if not isinstance(item, ast.AnnAssign) or item.value is None or not isinstance(item.target, ast.Name):
+    """A default the agent gave a designed field (`status: str = "open"`) replaces the current line, bare or with
+    an older default; the trace comment stays. Tic-tac-toe 2026-12-12: a repair changed `cells` from
+    `field(default_factory=list)` to the nine-cell factory four times, and the old default came back each time."""
+    if not isinstance(item, ast.AnnAssign) or item.value is None or not isinstance(item.target, ast.Name) \
+            or item.end_lineno != item.lineno:
         return source
     name = item.target.id
     written = text.splitlines()[item.lineno - 1].split("#")[0].rstrip()
     lines = source.splitlines()
     for k, line in enumerate(lines):
-        m = re.match(rf"^(\s*){re.escape(name)}\s*:[^=#]*?(\s*#.*)?$", line)
+        m = re.match(rf"^(\s*){re.escape(name)}\s*:[^#]*?(\s*#.*)?$", line)
         if m:
             lines[k] = f"{m.group(1)}{written.strip()}{m.group(2) or ''}"
             return "\n".join(lines) + "\n"
