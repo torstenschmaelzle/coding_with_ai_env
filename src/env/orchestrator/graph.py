@@ -533,6 +533,16 @@ def changed_since_snapshot(root: Path) -> list[str]:
     return sorted(out)
 
 
+def _traces_only_removed_elements(source: str, model) -> bool:
+    """A module whose classes all trace to design classes or enums that are gone: its design element was removed.
+
+    The whole file is read: room booking 2026-12-12 (CR-006) put `class StudyRoomService:  # trace: CLS-003` on line
+    41, after a long docstring and the imports; the first 400 characters held no trace, the file stayed and the
+    removed class showed as 15 drift findings."""
+    ids = re.findall(r"^class \w+.*#\s*trace:\s*((?:CLS|ENM)-\d+)", source, flags=re.M)
+    return bool(ids) and not any(i in model.classes or i in model.enums for i in ids)
+
+
 def restore_removed_tests(root: Path, before: dict[str, str], keep: set[str]) -> list[str]:
     """A test function the repair removed without setting it aside comes back: its whole file is restored from the
     snapshot (ADR 0028 — dropping a test is the developer's decision, never a side effect of a fix)."""
@@ -1577,9 +1587,8 @@ def build_p1_graph(deps: Deps, checkpointer):
         suspect, notes = dict(state.get("code_suspect") or {}), dict(state.get("review_notes") or {})
         approvals, summary = dict(state.get("code_approvals") or {}), dict(state.get("code_summary") or {})
         for rel in project_files(root):  # modules of design elements that no longer exist
-            first = (root / rel).read_text(encoding="utf-8", errors="replace")[:400]
-            if rel.endswith(".py") and rel not in scaffold and "# trace: " in first and \
-                    any(f"# trace: {pre}-" in first for pre in ("CLS", "ENM")):
+            if rel.endswith(".py") and rel not in scaffold and _traces_only_removed_elements(
+                    (root / rel).read_text(encoding="utf-8", errors="replace"), model):
                 (root / rel).unlink()
                 approvals.pop(rel, None)
                 suspect.pop(rel, None)
