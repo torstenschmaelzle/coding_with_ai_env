@@ -6,6 +6,22 @@ from env.llm.client import LLMClient
 from env.llm.config import LLMConfig
 from env.llm.transport import Completion
 
+NO_TESTS = {"imports": [], "tests": []}
+
+
+REQUEST_TEST = {"name": "the_request_holds", "imports": [], "body": "assert True  # bug check"}
+NO_REPAIR = {"summary": "nothing found to change", "files": [], "set_aside": [], "remaining": []}
+
+
+def agree(messages) -> dict:
+    """Unscripted triage (ADR 0035): the ChangeAnalyst agrees with the kind the developer chose (a bug before a
+    deployment is code); flows that test a disagreement script change.analyse themselves."""
+    import re
+    m = re.search(r"^The kind the developer chose: (\w+)", messages[1]["content"], flags=re.M)
+    kind = m.group(1) if m and m.group(1) in ("requirements", "requirement", "design", "code", "bug") else "code"
+    return {"level": "requirements" if kind == "requirement" else kind, "target": None, "seeds": [],
+            "reason": "as the developer said"}
+
 
 class ScriptedTransport:
     def __init__(self, script: dict[str, list]):
@@ -22,6 +38,29 @@ class ScriptedTransport:
                 if callable(r):  # answer depending on the request (calls may run in parallel)
                     r = r(messages)
                 return Completion(r if isinstance(r, str) else json.dumps(r), 50, 10)
+        if "[prompt:change.analyse]" in system and "change.analyse" not in self.script:
+            self.calls.append({"prompt": "change.analyse", "messages": messages})
+            return Completion(json.dumps(agree(messages)), 50, 10)
+        if "[prompt:repair.followup]" in system and "repair.followup" not in self.script:  # unscripted: no change
+            self.calls.append({"prompt": "repair.followup", "messages": messages})
+            return Completion(json.dumps(NO_REPAIR), 50, 10)
+        if "[prompt:test.kill]" in system and "test.kill" not in self.script:  # unscripted: nothing to add
+            self.calls.append({"prompt": "test.kill", "messages": messages})
+            return Completion(json.dumps({"tests": [], "judged": []}), 50, 10)
+        if "[prompt:test.regression]" in system and "test.regression" not in self.script:  # unscripted: a test
+            self.calls.append({"prompt": "test.regression", "messages": messages})  # of a code ticket's request
+            return Completion(json.dumps(REQUEST_TEST), 50, 10)
+        if "[prompt:repair.oneshot]" in system and "repair.oneshot" not in self.script:
+            self.calls.append({"prompt": "repair.oneshot", "messages": messages})
+            return Completion(json.dumps(NO_REPAIR), 50, 10)
+        for marker in ("code.all", "test.all"):  # unscripted: the room-booking app and its tests (tests.fakes_code)
+            if f"[prompt:{marker}]" in system:
+                from tests.fakes_code import whole_app, whole_tests
+                from tests.fakes_tests import answer
+                self.calls.append({"prompt": marker, "messages": messages})
+                user = messages[1]["content"]
+                out = whole_app(user) if marker == "code.all" else whole_tests(user, answer)
+                return Completion(json.dumps(out), 50, 10)
         raise AssertionError(f"no scripted response for system prompt: {system[:80]}")
 
 

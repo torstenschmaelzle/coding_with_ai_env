@@ -1,0 +1,62 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-002",
+        "fields": {
+          "marks": {
+            "ASC-009": "new",
+            "ASC-010": "new",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-006": "changed",
+            "CLS-008": "changed",
+            "CLS-009": "changed",
+            "CLS-010": "changed",
+            "CMP-001": "changed",
+            "CMP-002": "changed",
+            "NOD-003": "changed",
+            "SEQ-001": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed",
+            "UC-006": "changed",
+            "UC-007": "changed"
+          },
+          "impact_summary": "19 element(s) in 4 view(s) changed; 0 code file(s) and 0 test module(s) marked; 89 untouched",
+          "impact": [
+            "ASC-009",
+            "ASC-010",
+            "CLS-004",
+            "CLS-005",
+            "CLS-006",
+            "CLS-008",
+            "CLS-009",
+            "CLS-010",
+            "CMP-001",
+            "CMP-002",
+            "NOD-003",
+            "SEQ-001",
+            "UC-001",
+            "UC-002",
+            "UC-003",
+            "UC-004",
+            "UC-005",
+            "UC-006",
+            "UC-007"
+          ]
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-002: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

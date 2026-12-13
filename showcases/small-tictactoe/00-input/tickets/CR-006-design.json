@@ -1,0 +1,8 @@
+{
+  "id": "CR-006",
+  "kind": "design",
+  "opened_by": "developer",
+  "text": "Rename the class GameRepository to GameStore: it only holds the one shared game and the score in memory for the lifetime of the server, and the name 'Repository' wrongly suggests persistent storage (REQ-015 says nothing survives a restart). Keep its operations, attributes and behaviour unchanged; GameService keeps using it the same way.",
+  "end_state": "closed",
+  "end_note": "deployed and passing (7d74a28)"
+}

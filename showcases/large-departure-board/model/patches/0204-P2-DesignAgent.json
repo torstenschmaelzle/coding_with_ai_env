@@ -1,0 +1,144 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop whose departures are shown on a board.",
+          "attributes": [
+            "name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "One scheduled departure of a line towards a destination.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled_time",
+            "cancelled"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Board",
+          "description": "The set of next departures shown for one stop, with the time it was last updated and whether it is stale.",
+          "attributes": [
+            "last_updated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-007",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-009",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-010",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-011",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

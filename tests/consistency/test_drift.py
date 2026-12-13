@@ -35,3 +35,32 @@ def test_code_tracing_to_a_removed_design_element_is_drift(design, tmp_path):
     del m.classes[cls.id]
     stale = {f.design_id for f in detect_drift(m, code) if f.kind == "stale_trace"}
     assert stale >= {cls.id, op.id, *(a.id for a in cls.attributes)}
+
+
+WRAPPED = '''class GameService:  # trace: CLS-003
+    """Owns the game rules."""
+
+    def __init__(self, repository=None, game_repository=None) -> None:
+        self.repository = (
+            repository
+            if repository is not None
+            else (game_repository if game_repository is not None else object())
+        )  # trace: ATT-007
+        self.label = (  # trace: ATT-008
+            "game"
+        )
+        self.helper = None
+'''
+
+
+@pytest.mark.req("ENV-63")
+def test_an_attribute_written_over_several_lines_is_found_by_its_trace(tmp_path):
+    """Tic-tac-toe live run 2026-12-11: the CodeAgent wrapped `self.repository = (...)  # trace: ATT-007` over five
+    lines, the comment on the closing line. The adapter read only the first line, so P4 reported the attribute as
+    "in the design but not in the code" — valid code that no repair could change into anything the check saw."""
+    (tmp_path / "app").mkdir()
+    (tmp_path / "app" / "game_service.py").write_text(WRAPPED)
+    attrs = {s.qualname: s.trace_id for s in PythonAdapter().extract_structure(tmp_path).symbols
+             if s.kind == "attribute"}
+    assert attrs == {"GameService.repository": "ATT-007", "GameService.label": "ATT-008"}, \
+        "an untraced assignment (self.helper) is still not an attribute"

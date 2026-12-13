@@ -1,0 +1,64 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop whose departures are shown.",
+          "attributes": [
+            "name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "A single scheduled departure shown on the board.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled_time",
+            "cancelled"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Board",
+          "description": "The departure board for one stop with its freshness information.",
+          "attributes": [
+            "last_updated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -63,3 +63,42 @@ def test_usd_uses_the_configured_price_per_million_tokens(monkeypatch, tmp_path)
     cfg = LLMConfig.from_env(tmp_path / "none.env")
     assert (cfg.price_in, cfg.price_out) == (1.5, 3.0)
     assert (LLMConfig().price_in, LLMConfig().price_out) == (0.02, 0.20)
+
+
+@pytest.mark.req("ENV-05")
+def test_a_live_call_books_how_long_it_took_a_replay_does_not(tmp_path):
+    """Live run 2026-12-02: 25 minutes went into one repair round and nothing said which call was slow."""
+    from env.llm.client import LLMClient, Prompt
+    from env.llm.transport import Completion
+    from pydantic import BaseModel
+
+    class Out(BaseModel):
+        a: int
+
+    class Slow:
+        def complete(self, *args, **kwargs):
+            return Completion('{"a": 1}', 5, 5)
+
+    llm = LLMClient(LLMConfig(api_key="x", mode="replay", cache_path=tmp_path / "l.sqlite"), Slow())
+    p = Prompt(name="p", version=1, system="s", user="u")
+    llm.call("A", p, {}, Out)
+    llm.call("A", p, {}, Out)  # replayed from the cache
+    con = sqlite3.connect(tmp_path / "l.sqlite")
+    rows = con.execute("select cached, seconds from calls order by rowid").fetchall()
+    assert rows[0][0] == 0 and rows[0][1] is not None and rows[0][1] >= 0
+    assert rows[1] == (1, None)
+
+
+@pytest.mark.req("ENV-05")
+def test_parallel_calls_on_an_older_cache_file_add_a_new_column_once(tmp_path):
+    """Adding `seconds`: parallel analyses opened an old ledger at once and the second ALTER failed."""
+    path = tmp_path / "old.sqlite"
+    con = sqlite3.connect(path)
+    con.execute("create table calls (ts text, agent text, phase text, prompt text, cached int, prompt_tokens int, "
+                "completion_tokens int)")
+    con.commit()
+    con.close()
+    ledger = Ledger(path)
+    with ThreadPoolExecutor(max_workers=8) as pool:
+        list(pool.map(lambda i: ledger.record("A", "P5", "p", False, 1, 1, seconds=i), range(16)))
+    assert sum(r["calls"] for r in ledger.summary()) == 16

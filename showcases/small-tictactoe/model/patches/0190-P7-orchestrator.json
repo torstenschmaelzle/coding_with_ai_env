@@ -1,0 +1,33 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-007",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T11:13:20+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T11:13:41+00:00",
+              "state": "fixing",
+              "note": "app/game_store.py, app/score.py changed with the ticket as the request"
+            }
+          ],
+          "regression_test": "TST-113"
+        },
+        "reason": "app/game_store.py, app/score.py changed with the ticket as the request"
+      }
+    ],
+    "summary": "CR-007 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

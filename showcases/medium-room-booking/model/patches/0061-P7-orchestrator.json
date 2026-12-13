@@ -1,0 +1,44 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
+            },
+            {
+              "ts": "2026-12-13T11:15:46+00:00",
+              "state": "open",
+              "note": "kept as bug by the developer"
+            },
+            {
+              "ts": "2026-12-13T11:16:15+00:00",
+              "state": "reproduced",
+              "note": "TST-071 fails: assert (200 == 400)\n +  where 200 = <Response [200 OK]>.status_code\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a62b820>\nclient = <starlette.testclient.TestClient object at 0x10ac5b4d"
+            }
+          ],
+          "regression_test": "TST-071",
+          "evidence": "assert (200 == 400)\n +  where 200 = <Response [200 OK]>.status_code\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a62b820>\nclient = <starlette.testclient.TestClient object at 0x10ac5b4d0>\n\n    @pytest.mark.trace(\"TST-071\")\n    def test_tst071_availability_rejects_invalid_start_slot(monkeypatch, client):\n        \"\"\"TST-071: reproduces CR-004.\"\"\"\n        monkeypatch.setattr(clock, \"now\", lambda: datetime(2025, 6, 2, 8, 0))\n        for password in [\"password\", \"student1\", \"pass\", \"student\", \"demo123\", \"123456\", \"secret\", \"changeme\", \"student1pass\", \"student1password\", \"student123\", \"password123\"]:\n            client.post(\"/login\", data={\"username\": \"student1\", \"password\": password})\n            if \"Alpha\" in client.get(\"/availability\", params={\"date\": \"2025-06-02\", \"start\": \"10:00\"}).text:\n                break\n        else:\n            assert False, \"could not log in as student1\"\n        r = client.get(\"/availability\", params={\"date\": \"2025-06-02\", \"start\": \"10:15\"})\n>       assert r.status_code == 400 and \"Start time must be on a 30-minute slot\" in r.text and \"Alpha\" not in r.text  # bug check\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert (200 == 400)\nE        +  where 200 = <Response [200 OK]>.status_code\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-final/.env-testbeds/final-room-booking-3/projects/hsg-room-booking-e85789/04-tests/regression/test_cr_004.py:19: AssertionError"
+        },
+        "reason": "TST-071 fails: assert (200 == 400)\n +  where 200 = <Response [200 OK]>.status_code\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a62b820>\nclient = <starlette.testclient.TestClient object at 0x10ac5b4d"
+      }
+    ],
+    "summary": "CR-004 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

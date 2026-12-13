@@ -1,0 +1,51 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-001"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Cell",
+          "description": "One square on the board, identified by its position and holding X, O, or empty.",
+          "attributes": [
+            "position 0 to 8",
+            "mark X, O or empty"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Score",
+          "description": "The running count of games won by X, games won by O, and drawn games since the server started.",
+          "attributes": [
+            "games won by X",
+            "games won by O",
+            "drawn games"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,1332 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-082",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-083",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-084",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-085",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-086",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-087",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-088",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-089",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-090",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-091",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-092",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-093",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-094",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-095",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-096",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-097",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-098",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-099",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-100",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-101",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-102",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-103",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-104",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-105",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-106",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-107",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-108",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-109",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-110",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-111",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-114",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-115",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-116",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-117",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-118",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-082",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-083",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-084",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-085",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-086",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-087",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-088",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-089",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-090",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-091",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-092",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-093",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-094",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-095",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-096",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-097",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-098",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-099",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-100",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-101",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-102",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-103",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-104",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-105",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-106",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-107",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-108",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-109",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-110",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-111",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-114",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-115",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-116",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-117",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-118",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_req_004_case_0_stop_name_too_long",
+          "verifies": [
+            "REQ-004",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given the stop parameter is 101 'a' characters, when GET /board?stop=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, then the response is 400 and the page shows 'Stop name too long'"
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "name": "test_req_004_case_1_stop_name_100_chars",
+          "verifies": [
+            "REQ-004",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given the stop parameter is 100 'a' characters, the fake data source returns an empty departure list, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, then the response is 200 and the JSON stop field is the 100-character stop name"
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "name": "test_req_007_case_0_cache_30s",
+          "verifies": [
+            "REQ-007",
+            "AC-016"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-016",
+          "oracle_quote": "Given the fake data source returns data for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A at 2025-06-02 12:00:00 and again at 2025-06-02 12:00:29, then the fake data source is called once and both responses contain the same departures"
+        },
+        "reason": "verifies AC-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "name": "test_req_007_case_1_cache_expires_at_30s",
+          "verifies": [
+            "REQ-007",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given the fake data source returns data for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A at 2025-06-02 12:00:00 and again at 2025-06-02 12:00:30, then the fake data source is called twice"
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "name": "test_req_007_case_2_cache_per_stop",
+          "verifies": [
+            "REQ-007",
+            "AC-018"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-018",
+          "oracle_quote": "Given the fake data source returns data for stops 'A' and 'B' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A and then GET /api/board?stop=B at 2025-06-02 12:00:01, then the fake data source is called twice, once for 'A' and once for 'B'"
+        },
+        "reason": "verifies AC-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_req_009_case_0_stale_filter_and_recompute",
+          "verifies": [
+            "REQ-009",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given the cache for stop 'A' contains departures scheduled at 2025-06-02 12:05 and 2025-06-02 12:15 Europe/Zurich, the injectable clock is fixed at 2025-06-02 12:10 Europe/Zurich, and the fake data source raises an API error after the cache expired, when GET /api/board?stop=A, then the response JSON contains only the 12:15 departure with countdown 5 and \"stale\":true"
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "name": "test_req_009_case_1_stale_departure_at_now",
+          "verifies": [
+            "REQ-009",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given the cache for stop 'A' contains a departure scheduled at 2025-06-02 12:10 Europe/Zurich, the injectable clock is fixed at 2025-06-02 12:10:00 Europe/Zurich, and the fake data source raises an API error after the cache expired, when GET /api/board?stop=A, then the response JSON contains the 12:10 departure with countdown 0 and \"stale\":true"
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "name": "test_req_010_case_0_sorted_and_limited_to_10",
+          "verifies": [
+            "REQ-010",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given the fake data source returns 12 departures for stop 'A' scheduled at 2025-06-02 12:01 through 2025-06-02 12:12 Europe/Zurich in unsorted order and the injectable clock is fixed at 2025-06-02 12:00 Europe/Zurich, when GET /api/board?stop=A, then the response JSON departures list has 10 entries with times 12:01, 12:02, 12:03, 12:04, 12:05, 12:06, 12:07, 12:08, 12:09, 12:10 in that order"
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "name": "test_req_010_case_1_past_departure_filtered",
+          "verifies": [
+            "REQ-010",
+            "AC-025"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-025",
+          "oracle_quote": "Given the fake data source returns departures scheduled at 2025-06-02 11:59 and 2025-06-02 12:01 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00 Europe/Zurich, when GET /api/board?stop=A, then the response JSON departures list contains only the 12:01 departure"
+        },
+        "reason": "verifies AC-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "name": "test_req_011_case_0_countdown_5",
+          "verifies": [
+            "REQ-011",
+            "AC-026"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-026",
+          "oracle_quote": "Given the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A, then the departure countdown is 5"
+        },
+        "reason": "verifies AC-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "name": "test_req_011_case_1_countdown_0_rounded_down",
+          "verifies": [
+            "REQ-011",
+            "AC-027"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-027",
+          "oracle_quote": "Given the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:04:30 Europe/Zurich, when GET /api/board?stop=A, then the departure countdown is 0"
+        },
+        "reason": "verifies AC-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_2",
+        "fields": {
+          "name": "test_req_011_case_2_past_departure_not_shown",
+          "verifies": [
+            "REQ-011",
+            "AC-028"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-028",
+          "oracle_quote": "Given the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:05:01 Europe/Zurich, when GET /api/board?stop=A, then the departure is not in the response JSON departures list"
+        },
+        "reason": "verifies AC-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_2",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_req_012_case_0_cancelled_marker",
+          "verifies": [
+            "REQ-012",
+            "AC-029"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-029",
+          "oracle_quote": "Given the fake data source returns a cancelled departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the departure row for line 'B 1' contains 'cancelled'"
+        },
+        "reason": "verifies AC-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_req_012_case_1_no_cancelled_marker",
+          "verifies": [
+            "REQ-012",
+            "AC-030"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-030",
+          "oracle_quote": "Given the fake data source returns a non-cancelled departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the departure row for line 'B 1' shows no 'cancelled' marker"
+        },
+        "reason": "verifies AC-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "name": "test_req_014_case_0_no_login_form",
+          "verifies": [
+            "REQ-014",
+            "AC-032"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-032",
+          "oracle_quote": "Given no credentials are supplied, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 and the page shows no login form or user menu"
+        },
+        "reason": "verifies AC-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "name": "test_req_014_case_1_api_no_auth",
+          "verifies": [
+            "REQ-014",
+            "AC-033"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-033",
+          "oracle_quote": "Given no credentials are supplied, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 and not 401 or 403"
+        },
+        "reason": "verifies AC-033"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "name": "test_req_015_no_persistence_across_restart",
+          "verifies": [
+            "REQ-015",
+            "AC-034"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-034",
+          "oracle_quote": "Given an app instance has fetched and cached departures for stop 'A', when a new app instance is created and GET /api/board?stop=A is called, then the new instance has an empty cache and calls the fake data source again"
+        },
+        "reason": "verifies AC-034"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "name": "test_req_016_zurich_time",
+          "verifies": [
+            "REQ-016",
+            "AC-035"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-035",
+          "oracle_quote": "Given the injectable clock is fixed at 2025-06-02 10:34 UTC and the fake data source returns a departure scheduled at 2025-06-02 10:34 UTC for stop 'A', when GET /api/board?stop=A, then the departure time is '12:34' and the countdown is 0"
+        },
+        "reason": "verifies AC-035"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "name": "test_req_017_timeout_uses_stale_cache",
+          "verifies": [
+            "REQ-017",
+            "AC-036"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-036",
+          "oracle_quote": "Given the fake data source raises a timeout for stop 'A' and cached departures exist, when GET /api/board?stop=A, then the response is 200 JSON with the cached departures and \"stale\":true"
+        },
+        "reason": "verifies AC-036"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_0",
+        "fields": {
+          "name": "test_req_018_case_0_derive_line_B_120",
+          "verifies": [
+            "REQ-018",
+            "AC-037"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-037",
+          "oracle_quote": "Given the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', category 'B', number '120', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response JSON departure line is 'B 120' and not '012033'"
+        },
+        "reason": "verifies AC-037"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_0",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_1",
+        "fields": {
+          "name": "test_req_018_case_1_derive_line_B_11",
+          "verifies": [
+            "REQ-018",
+            "AC-038"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-038",
+          "oracle_quote": "Given the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '011040', category 'B', number '11', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response JSON departure line is 'B 11' and not '011040'"
+        },
+        "reason": "verifies AC-038"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_1",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_2",
+        "fields": {
+          "name": "test_req_018_case_2_derive_line_B_2",
+          "verifies": [
+            "REQ-018",
+            "AC-039"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-039",
+          "oracle_quote": "Given the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '002155', category 'B', number '2', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response JSON departure line is 'B 2' and not '002155'"
+        },
+        "reason": "verifies AC-039"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_2",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_3",
+        "fields": {
+          "name": "test_req_018_case_3_derive_line_no_category",
+          "verifies": [
+            "REQ-018",
+            "AC-040"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-040",
+          "oracle_quote": "Given the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', no category, number '120', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response JSON departure line is '120'"
+        },
+        "reason": "verifies AC-040"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_3",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_4",
+        "fields": {
+          "name": "test_req_018_case_4_derive_line_no_number",
+          "verifies": [
+            "REQ-018",
+            "AC-041"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-041",
+          "oracle_quote": "Given the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', category 'B', no number, scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response JSON departure line is 'B'"
+        },
+        "reason": "verifies AC-041"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_4",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_5",
+        "fields": {
+          "name": "test_req_018_case_5_html_shows_derived_line",
+          "verifies": [
+            "REQ-018",
+            "AC-042"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-042",
+          "oracle_quote": "Given the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', category 'B', number '120', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 HTML containing 'B 120' and not containing '012033' as the line"
+        },
+        "reason": "verifies AC-042"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_5",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      }
+    ],
+    "summary": "25 test(s) for 11 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_004_0": "TST-120",
+    "$tst_req_004_1": "TST-121",
+    "$tst_req_007_0": "TST-122",
+    "$tst_req_007_1": "TST-123",
+    "$tst_req_007_2": "TST-124",
+    "$tst_req_009_0": "TST-125",
+    "$tst_req_009_1": "TST-126",
+    "$tst_req_010_0": "TST-127",
+    "$tst_req_010_1": "TST-128",
+    "$tst_req_011_0": "TST-129",
+    "$tst_req_011_1": "TST-130",
+    "$tst_req_011_2": "TST-131",
+    "$tst_req_012_0": "TST-132",
+    "$tst_req_012_1": "TST-133",
+    "$tst_req_014_0": "TST-134",
+    "$tst_req_014_1": "TST-135",
+    "$tst_req_015_0": "TST-136",
+    "$tst_req_016_0": "TST-137",
+    "$tst_req_017_0": "TST-138",
+    "$tst_req_018_0": "TST-139",
+    "$tst_req_018_1": "TST-140",
+    "$tst_req_018_2": "TST-141",
+    "$tst_req_018_3": "TST-142",
+    "$tst_req_018_4": "TST-143",
+    "$tst_req_018_5": "TST-144"
+  }
+}

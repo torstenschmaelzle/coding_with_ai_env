@@ -1,0 +1,26 @@
+{
+ "bug": {
+  "open": {
+   "kind": "bug",
+   "text": "An error message stays on the page after it was shown once: after clicking a taken cell, reloading the page (or opening it in a second tab) still shows 'That cell is already taken' although nobody made a move. The same happens with 'Invalid move'. A message should only appear on the page that answers the move that caused it."
+  }
+ },
+ "requirement": {
+  "open": {
+   "kind": "requirement",
+   "text": "Keep a running score: above the board the page shows how many games X has won, how many O has won and how many ended in a draw (e.g. 'X: 2 · O: 1 · Draws: 1'). 'New game' keeps the score; a server restart may reset it."
+  }
+ },
+ "design": {
+  "open": {
+   "kind": "design",
+   "text": "Move the check for three in a row and for a draw out of the Game class into its own class (for example ResultEvaluator), so Game only holds the board, the turn and the status."
+  }
+ },
+ "code": {
+  "open": {
+   "kind": "code",
+   "text": "Make the two players' marks easier to tell apart: show X marks in blue and O marks in red on the board. Only the look of the marks changes."
+  }
+ }
+}

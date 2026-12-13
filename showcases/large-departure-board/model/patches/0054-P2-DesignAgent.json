@@ -1,0 +1,119 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop identified by its name.",
+          "attributes": [
+            "name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Stop is needed by REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "A single departure from a stop with line, destination, scheduled time and cancellation flag.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled_time",
+            "cancelled"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-018",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-018"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Board",
+          "description": "The board for one stop with its departures, last update time and stale flag.",
+          "attributes": [
+            "last_updated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-009",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Board is needed by REQ-016"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

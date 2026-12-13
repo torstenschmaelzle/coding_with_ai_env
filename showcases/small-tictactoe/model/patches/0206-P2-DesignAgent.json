@@ -1,0 +1,417 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "name": "Play a move",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-001",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-002",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-003"
+            },
+            {
+              "id": "PAR-008",
+              "ref": "CLS-008"
+            },
+            {
+              "id": "PAR-005",
+              "ref": "CLS-001"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-002"
+            },
+            {
+              "id": "PAR-007",
+              "ref": "CLS-007"
+            }
+          ],
+          "messages": [
+            {
+              "id": "MSG-001",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-173",
+              "source": "PAR-003",
+              "target": "PAR-008",
+              "op_ref": "OP-027",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-237",
+              "source": "PAR-008",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_4",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "create",
+              "args": "Game()",
+              "rule_ref": "BR-011",
+              "alt_group": "game is None",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "MSG-236",
+              "source": "PAR-003",
+              "target": "PAR-008",
+              "op_ref": "OP-028",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": "game is None",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "PAR-008",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "game is None",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "MSG-178",
+              "source": "PAR-003",
+              "target": "PAR-008",
+              "op_ref": "OP-029",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "PAR-008",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "PAR-003",
+              "target": "PAR-007",
+              "op_ref": null,
+              "kind": "create",
+              "args": "Score()",
+              "rule_ref": "BR-011",
+              "alt_group": "score is None",
+              "alt_guard": "score is None"
+            },
+            {
+              "id": "MSG-233",
+              "source": "PAR-003",
+              "target": "PAR-008",
+              "op_ref": "OP-030",
+              "kind": "sync",
+              "args": "score",
+              "rule_ref": "BR-010",
+              "alt_group": "score is None",
+              "alt_guard": "score is None"
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "PAR-008",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "score is None",
+              "alt_guard": "score is None"
+            },
+            {
+              "id": "MSG-231",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-235",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-018",
+              "kind": "self",
+              "args": "cell='4'",
+              "rule_ref": "BR-009",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-058",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-007",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-008",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-009",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-010",
+              "source": "PAR-006",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-003",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": "BR-002",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-014",
+              "source": "PAR-005",
+              "target": "PAR-006",
+              "op_ref": "OP-008",
+              "kind": "sync",
+              "args": "mark='X'",
+              "rule_ref": "BR-008",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-015",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-111",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-025",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_24",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "TURN_O",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_25",
+              "source": "PAR-003",
+              "target": "PAR-008",
+              "op_ref": "OP-028",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_26",
+              "source": "PAR-008",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-238",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_28",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_29",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "score",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-225",
+              "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-026",
+              "kind": "self",
+              "args": "game, score, message=''",
+              "rule_ref": "BR-012",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-087",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page: cell 4 shows X, status line 'Turn: O', score line 'Score: X 0 · O 0 · Draws 0'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$msg_0_4": "MSG-241",
+    "$msg_0_6": "MSG-242",
+    "$msg_0_8": "MSG-243",
+    "$msg_0_9": "MSG-244",
+    "$msg_0_11": "MSG-245",
+    "$msg_0_24": "MSG-246",
+    "$msg_0_25": "MSG-247",
+    "$msg_0_26": "MSG-248",
+    "$msg_0_28": "MSG-249",
+    "$msg_0_29": "MSG-250"
+  }
+}

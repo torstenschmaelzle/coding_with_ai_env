@@ -1,0 +1,131 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "HTTP pages, session lookup, role check, health endpoint.",
+          "provides": [
+            "HTTP API (16 routes)",
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check",
+            "GET /health"
+          ],
+          "requires": [
+            "StudyRoomService",
+            "SessionStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Domain",
+          "description": "Booking and room rules, current time, domain entities.",
+          "provides": [
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-008 belongs to Domain"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Repository and SQLite storage.",
+          "provides": [
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "SQLite library.",
+          "provides": [
+            "SQLite library"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "DB_PATH": "app/data.db"
+          },
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-003-CMP-004",
+          "a": "CMP-003",
+          "b": "$cmp_CMP_004",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 7 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cmp_CMP_004": "CMP-004",
+    "$cpa_2": "CPA-005"
+  }
+}

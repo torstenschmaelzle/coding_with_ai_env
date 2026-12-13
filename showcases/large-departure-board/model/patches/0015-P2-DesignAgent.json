@@ -1,0 +1,159 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Board Web",
+          "description": "HTTP controller and clock for the board page and JSON endpoint.",
+          "provides": [
+            "GET /board",
+            "GET /api/board",
+            "Clock.now"
+          ],
+          "requires": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_departures",
+            "BoardService.format_time"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules, entities and errors.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_departures",
+            "BoardService.format_time",
+            "BoardService.build_board"
+          ],
+          "requires": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "TransportDataSource.fetch_departures"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-010 belongs to Board Core"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Departure Cache",
+          "description": "In-memory per-stop cache of the last successfully fetched board.",
+          "provides": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Client for transport.opendata.ch /v1/stationboard with a 5-second timeout.",
+          "provides": [
+            "TransportDataSource.fetch_departures"
+          ],
+          "requires": [
+            "transport.opendata.ch /v1/stationboard"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "External Swiss public transport API.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {
+          "name": "NOD-001-NOD-003",
+          "a": "NOD-001",
+          "b": "NOD-003",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-002",
+        "fields": {
+          "name": "NOD-003-NOD-004",
+          "a": "NOD-003",
+          "b": "NOD-004",
+          "protocol": "HTTPS",
+          "port": 443
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 9 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

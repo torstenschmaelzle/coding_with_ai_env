@@ -1,0 +1,24 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "marks": {
+            "REQ-009": "changed",
+            "REQ-004": "changed",
+            "BR-002": "changed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-005: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

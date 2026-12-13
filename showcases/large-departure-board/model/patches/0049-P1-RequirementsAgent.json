@@ -1,0 +1,82 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$new0",
+        "fields": {
+          "name": "Derive departure line from category and number",
+          "description": "For each stationboard entry, the departure line is built from the API category and number: category and number joined by a single space; if the category is absent, the number alone; if the number is absent, the category alone. The API 'name' field is never used as the line.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "$newac0_0",
+              "given": "the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', category 'B', number '120', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response JSON departure line is 'B 120' and not '012033'"
+            },
+            {
+              "id": "$newac0_1",
+              "given": "the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '011040', category 'B', number '11', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response JSON departure line is 'B 11' and not '011040'"
+            },
+            {
+              "id": "$newac0_2",
+              "given": "the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '002155', category 'B', number '2', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response JSON departure line is 'B 2' and not '002155'"
+            },
+            {
+              "id": "$newac0_3",
+              "given": "the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', no category, number '120', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response JSON departure line is '120'"
+            },
+            {
+              "id": "$newac0_4",
+              "given": "the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', category 'B', no number, scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response JSON departure line is 'B'"
+            },
+            {
+              "id": "$newac0_5",
+              "given": "the fake stationboard entry for stop 'St. Gallen, Bahnhof' has name '012033', category 'B', number '120', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 HTML containing 'B 120' and not containing '012033' as the line"
+            }
+          ]
+        },
+        "reason": "CR-004: The current data source uses the API 'name' field as the line, which is an internal journey number; the board must derive the line from category and number instead."
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$rule1",
+        "fields": {
+          "name": "Line composition",
+          "condition": "The line of a departure is the category and number joined by a single space; if the category is absent, the number alone; if the number is absent, the category alone; the API 'name' field is never used as the line."
+        },
+        "reason": "CR-004: The line composition rule must be explicit so the API 'name' field is never displayed as the line."
+      }
+    ],
+    "summary": "CR-004: change set",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$new0": "REQ-018",
+    "$newac0_0": "AC-037",
+    "$newac0_1": "AC-038",
+    "$newac0_2": "AC-039",
+    "$newac0_3": "AC-040",
+    "$newac0_4": "AC-041",
+    "$newac0_5": "AC-042",
+    "$rule1": "BR-014"
+  }
+}

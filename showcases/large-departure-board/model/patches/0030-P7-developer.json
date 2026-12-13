@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in classes: OP-022 format_time is static, so it cannot read ATT-020 zone. CLS-002.display_time (OP-004) and CLS-003.to_dict (OP-019) call it with no zone argument, so the Europe/Zurich conversion required by REQ-016/AC-035 depends on a hardcoded constant and the injectable Clock's zone is silently ignored. → Make OP-022 an instance method that formats with ATT-020 zone, and pass the Clock into OP-004 display_time(clock) and OP-019 to_dict(now, clock) so ASC-009/ASC-010 actually carry the zone. (about CLS-008, OP-022, ATT-020, CLS-002, OP-004, CLS-003, OP-019, ASC-009, ASC-010, REQ-016, AC-035)\n- unclear_responsibility in classes: CLS-009 BoardError is used both for client-facing errors (400/404) and for upstream API failures/timeouts (MSG-016). Because CLS-010 UnknownStopError extends CLS-009, a service catch of BoardError around the fetch to serve stale data would also swallow the unknown-stop error and return stale data instead of 404. → Add a separate DataSourceError class for CLS-007 failures (API error/timeout) and keep CLS-009/CLS-010 for client errors, so the stale fallback catches only DataSourceError and UnknownStopError still reaches the controller. (about CLS-007, CLS-009, CLS-010, MSG-016, OP-015, REQ-005, REQ-008, REQ-017)\n- inconsistency in deployment: CMP-001 provides Clock.now/Clock.format_time, but CLS-002/CLS-003 in Board Core use Clock (ASC-009/ASC-010), so Board Core depends on Board Web while CMP-001 already depends on CMP-002 — a cycle. In addition, CLS-002, CLS-003, CLS-009 and CLS-010 are in no component at all. → Add a shared 'Board Domain' component holding CLS-002, CLS-003, CLS-008, CLS-009 and CLS-010, and have CMP-001 and CMP-002 both depend on it instead of CMP-001 providing Clock. (about CMP-001, CMP-002, CLS-002, CLS-003, CLS-008, CLS-009, CLS-010, ASC-009, ASC-010, REQ-016)\n- inconsistency in classes: OP-021 render_page(board, stop_name) has no `now`, yet the HTML must show countdowns (AC-001) and 'Last updated at HH:MM' (AC-020). SEQ-001 MSG-046 shows no clock call, so the page would have to call Clock.now() a second time, which can disagree with the `now` used to filter the departures. → Add `now` to OP-021 render_page and pass the same `now` from OP-013 board_page (and show that call in MSG-046). (about CLS-006, OP-021, OP-013, SEQ-001, MSG-046, CLS-002, OP-003, REQ-001, AC-001, REQ-008, AC-020)\n- inconsistency in classes: ATT-014 entries is a list[Board], but OP-010 get(stop_name) and OP-011 put(stop_name, board) are keyed by stop name; a list forces a scan and allows duplicate entries for the same stop, so the cache can return an older duplicate instead of the latest board. → Change ATT-014 to a dict[str, Board] keyed by stop name so OP-010/OP-011 are direct lookups and replacements. (about CLS-005, ATT-014, OP-010, OP-011, REQ-007)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T08:38:50+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

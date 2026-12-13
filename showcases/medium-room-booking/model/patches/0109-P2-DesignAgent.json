@@ -1,0 +1,103 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "HTTP pages, session lookup, role check and health endpoint.",
+          "provides": [
+            "HTTP API (16 routes)",
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check",
+            "GET /health"
+          ],
+          "requires": [
+            "StudyRoomService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Domain",
+          "description": "Service with booking and room rules, domain entities and the injectable clock.",
+          "provides": [
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Repository backed by SQLite.",
+          "provides": [
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "SQLite library.",
+          "provides": [
+            "SQLite library"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {},
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

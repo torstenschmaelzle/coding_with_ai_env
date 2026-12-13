@@ -1,0 +1,251 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-001",
+        "fields": {
+          "name": "Show start page",
+          "description": "The start page at GET / shows a 3x3 board of nine cell controls, the status line, the score line, and a New game control.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-001",
+              "given": "a fresh server with no moves",
+              "when": "the client sends GET /",
+              "then": "the response has status 200 and contains nine move controls for cell indices 0 through 8, the text 'Turn: X', the text 'Score: X 0 · O 0 · Draws 0', and a control labelled 'New game'."
+            },
+            {
+              "id": "AC-002",
+              "given": "a game in progress",
+              "when": "the client sends GET /",
+              "then": "the response has status 200 and shows the current marks, the current status line, the current score line, and the 'New game' control."
+            }
+          ]
+        },
+        "reason": "CR-005: The start page must also show the new score line."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-008",
+        "fields": {
+          "name": "Reset with New game",
+          "description": "The New game control is always available and resets the board to empty with X to move; the score is unchanged.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-016",
+              "given": "a game in progress with X at cell 0 and O at cell 1 and score 'Score: X 1 · O 0 · Draws 0'",
+              "when": "the client sends POST /new",
+              "then": "the response has status 200, the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 1 · O 0 · Draws 0'."
+            },
+            {
+              "id": "AC-017",
+              "given": "a finished game with status 'X wins' and score 'Score: X 1 · O 0 · Draws 0'",
+              "when": "the client sends POST /new",
+              "then": "the response has status 200, the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 1 · O 0 · Draws 0'."
+            },
+            {
+              "id": "AC-018",
+              "given": "a finished game",
+              "when": "the client sends GET /",
+              "then": "the response contains the control labelled 'New game'."
+            }
+          ]
+        },
+        "reason": "CR-005: New game must keep the score unchanged."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-012",
+        "fields": {
+          "name": "No player names; score line",
+          "description": "Players are only X and O; the status line shows only the turn or result, with no player names. The page also shows a score line 'Score: X n · O n · Draws n'.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-026",
+              "given": "a fresh game",
+              "when": "the client sends GET /",
+              "then": "the status line contains only the text 'Turn: X' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+            },
+            {
+              "id": "AC-027",
+              "given": "X has played cell 0",
+              "when": "the client sends GET /",
+              "then": "the status line contains only the text 'Turn: O' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+            }
+          ]
+        },
+        "reason": "CR-005: The requirement forbids scores, but the change adds a score line; players still have no names."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-014",
+        "fields": {
+          "name": "Share one global game and score",
+          "description": "All visitors use the same single game state and score while the server runs.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-030",
+              "given": "client A has played X at cell 0",
+              "when": "client B sends GET /",
+              "then": "client B sees cell 0 as X, the status line exactly 'Turn: O', and the score line exactly 'Score: X 0 · O 0 · Draws 0'."
+            },
+            {
+              "id": "AC-031",
+              "given": "client A has started a new game after a win by X (score 'Score: X 1 · O 0 · Draws 0')",
+              "when": "client B sends GET /",
+              "then": "client B sees an empty board, the status line exactly 'Turn: X', and the score line exactly 'Score: X 1 · O 0 · Draws 0'."
+            }
+          ]
+        },
+        "reason": "CR-005: The score is part of the shared global state and must be visible to all visitors."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-015",
+        "fields": {
+          "name": "Keep game and score in memory only",
+          "description": "The game state and score are held in memory only and reset when the server restarts.",
+          "kind": "non_functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-032",
+              "given": "a game with X at cell 0 and score 'Score: X 1 · O 0 · Draws 0'",
+              "when": "the server process is restarted and the client sends GET /",
+              "then": "the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+            },
+            {
+              "id": "AC-033",
+              "given": "a finished game with status 'X wins' and score 'Score: X 1 · O 0 · Draws 0'",
+              "when": "the server process is restarted and the client sends GET /",
+              "then": "the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+            }
+          ]
+        },
+        "reason": "CR-005: The score is also held in memory only and must reset on server restart."
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$new5",
+        "fields": {
+          "name": "Show and update score",
+          "description": "The page shows a score line 'Score: X n · O n · Draws n' counting games won by X, games won by O, and drawn games since the server started. A win increments the winner's count; a draw increments Draws. New game does not change the score.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "$newac5_0",
+              "given": "a fresh server",
+              "when": "the client sends GET /",
+              "then": "the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+            },
+            {
+              "id": "$newac5_1",
+              "given": "X has won a game with marks at cells 0, 1, and 2 and the score was 'Score: X 0 · O 0 · Draws 0'",
+              "when": "the client sends GET /",
+              "then": "the score line is exactly 'Score: X 1 · O 0 · Draws 0'."
+            },
+            {
+              "id": "$newac5_2",
+              "given": "O has won a game and the score was 'Score: X 1 · O 0 · Draws 0'",
+              "when": "the client sends GET /",
+              "then": "the score line is exactly 'Score: X 1 · O 1 · Draws 0'."
+            },
+            {
+              "id": "$newac5_3",
+              "given": "a draw occurred and the score was 'Score: X 1 · O 1 · Draws 0'",
+              "when": "the client sends GET /",
+              "then": "the score line is exactly 'Score: X 1 · O 1 · Draws 1'."
+            },
+            {
+              "id": "$newac5_4",
+              "given": "the score is 'Score: X 1 · O 0 · Draws 0' and a game in progress",
+              "when": "the client sends POST /new",
+              "then": "the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 1 · O 0 · Draws 0'."
+            }
+          ]
+        },
+        "reason": "CR-005: The change introduces a score line that counts wins and draws and persists across New game."
+      },
+      {
+        "op": "update",
+        "kind": "business_rule",
+        "id": "BR-007",
+        "fields": {
+          "name": "New game resets",
+          "condition": "New game is always available and resets the board to empty with X to move; the score is unchanged."
+        },
+        "reason": "CR-005: New game must keep the score unchanged."
+      },
+      {
+        "op": "update",
+        "kind": "business_rule",
+        "id": "BR-010",
+        "fields": {
+          "name": "One global game and score",
+          "condition": "All visitors share the same single game state and score while the server runs."
+        },
+        "reason": "CR-005: The score is part of the shared global state."
+      },
+      {
+        "op": "update",
+        "kind": "business_rule",
+        "id": "BR-011",
+        "fields": {
+          "name": "In-memory only",
+          "condition": "Game state and score are not persisted and reset on server restart."
+        },
+        "reason": "CR-005: The score is also in-memory only and resets on server restart."
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$rule9",
+        "fields": {
+          "name": "Score counts wins and draws",
+          "condition": "A win increments the winning player's count; a draw increments Draws; New game does not change the score."
+        },
+        "reason": "CR-005: The change requires rules for incrementing the score on wins and draws."
+      }
+    ],
+    "summary": "CR-005: change set",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$new5": "REQ-016",
+    "$newac5_0": "AC-034",
+    "$newac5_1": "AC-035",
+    "$newac5_2": "AC-036",
+    "$newac5_3": "AC-037",
+    "$newac5_4": "AC-038",
+    "$rule9": "BR-013"
+  }
+}

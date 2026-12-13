@@ -1,0 +1,8 @@
+{
+  "id": "CR-007",
+  "kind": "code",
+  "opened_by": "developer",
+  "text": "Clean up what the rename to GameStore left behind; the behaviour stays exactly the same. (1) app/game_repository.py only keeps the old name alive (GameRepository = GameStore) and is no longer part of the design: remove it, and let the two test modules that still import GameRepository from app.game_repository (test_req_002.py, test_req_006.py) use GameStore from app.game_store. (2) GameStore.__init__ annotates its parameters as 'Game | None | None' and 'Score | None | None': make them 'Game | None' and 'Score | None'. (3) app/score.py imports dataclass twice ('from dataclasses import dataclass, field' and again 'from dataclasses import dataclass'): keep one import.",
+  "end_state": "closed",
+  "end_note": "deployed and passing (ca030ce)"
+}

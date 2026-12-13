@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Edit room{% endblock %}
+{% block content %}
+<h2>Edit room</h2>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="post" action="/staff/rooms/{{ room.id }}/edit">
+  <label for="name">Name</label>
+  <input id="name" name="name" value="{{ form_name }}">
+  <label for="capacity">Capacity</label>
+  <input id="capacity" name="capacity" type="number" value="{{ form_capacity }}">
+  <label for="location">Location</label>
+  <input id="location" name="location" value="{{ form_location }}">
+  <label for="active"><input id="active" type="checkbox" name="active" value="true" {% if form_active %}checked{% endif %}> Active</label>
+  <button type="submit">Save room</button>
+</form>
+{% endblock %}

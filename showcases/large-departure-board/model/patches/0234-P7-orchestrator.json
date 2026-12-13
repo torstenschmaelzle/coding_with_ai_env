@@ -1,0 +1,33 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-010",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T15:12:24+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T15:13:26+00:00",
+              "state": "fixing",
+              "note": "app/__main__.py, app/board.py, app/board_cache.py, app/board_controller.py, app/board_error.py, app/board_service.py, app/clock_cls_008.py, app/data_source_error.py, app/departure.py, app/main.py, app/open_data_transport_data_source.py, app/static/style.css, app/stop.py, app/templates/board.html, app/templates/error.html, app/transport_data_source.py, app/unknown_stop_error.py changed with the ticket as the request"
+            }
+          ],
+          "regression_test": "TST-119"
+        },
+        "reason": "app/__main__.py, app/board.py, app/board_cache.py, app/board_controller.py, app/board_error.py, app/board_service.py, app/clock_cls_008.py, app/data_source_error.py, app/departure.py, app/main.py, app/open_data_transport_data_source.py, app/static/style.css, app/stop.py, app/templates/board.html, app/templates/error.html, app/transport_data_source.py, app/unknown_stop_error.py changed with the ticket as the request"
+      }
+    ],
+    "summary": "CR-010 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

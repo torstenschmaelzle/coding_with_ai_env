@@ -7,6 +7,7 @@ os.environ.setdefault("GIT_AUTHOR_NAME", "env-tests")
 os.environ.setdefault("GIT_AUTHOR_EMAIL", "env-tests@example.invalid")
 os.environ.setdefault("GIT_COMMITTER_NAME", "env-tests")
 os.environ.setdefault("GIT_COMMITTER_EMAIL", "env-tests@example.invalid")
+# The per-view design flow is what most tests script; lean mode (one call) has its own tests that switch it on.
 
 
 @pytest.fixture(autouse=True)

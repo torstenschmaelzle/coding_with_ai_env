@@ -1,0 +1,255 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View board and status",
+          "description": "The player opens the page and sees the current board, status line, score line, and New game control.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The page shows the current board, status line, score line, and New game control.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player opens the start page at GET /."
+            },
+            {
+              "n": "2",
+              "text": "System shows a 3x3 board with nine cell controls."
+            },
+            {
+              "n": "3",
+              "text": "System shows the status line for the current turn or result."
+            },
+            {
+              "n": "4",
+              "text": "System shows the score line 'Score: X n · O n · Draws n'."
+            },
+            {
+              "n": "5",
+              "text": "System shows the 'New game' control."
+            }
+          ],
+          "alt_flows": {
+            "server restarted": [
+              {
+                "n": "1",
+                "text": "System shows an empty board, 'Turn: X', and 'Score: X 0 · O 0 · Draws 0'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View board and status realises REQ-016"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Play a move",
+          "description": "The player clicks an empty cell and the system places the current player's mark, checks the result, and switches the turn.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A game is in progress and it is the current player's turn.",
+          "post": "The mark is placed, the turn has switched, or the game has ended with a win or draw.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player clicks an empty cell on the board."
+            },
+            {
+              "n": "2",
+              "text": "System checks that the game is still running and the cell is empty."
+            },
+            {
+              "n": "3",
+              "text": "System places the current player's mark in the cell."
+            },
+            {
+              "n": "4",
+              "text": "System checks for a winning line or a full board."
+            },
+            {
+              "n": "5",
+              "text": "System switches the turn to the other player."
+            },
+            {
+              "n": "6",
+              "text": "System shows the updated board, status line, and score line."
+            }
+          ],
+          "alt_flows": {
+            "cell already taken": [
+              {
+                "n": "1",
+                "text": "System rejects the move with 'That cell is taken'."
+              },
+              {
+                "n": "2",
+                "text": "Board, turn, and score stay unchanged."
+              },
+              {
+                "n": "3",
+                "text": "System shows the message only in this response."
+              }
+            ],
+            "game already over": [
+              {
+                "n": "1",
+                "text": "System rejects the move with 'The game is over'."
+              },
+              {
+                "n": "2",
+                "text": "Board, turn, and score stay unchanged."
+              },
+              {
+                "n": "3",
+                "text": "System shows the message only in this response."
+              }
+            ],
+            "invalid cell": [
+              {
+                "n": "1",
+                "text": "System rejects the move with 'Invalid cell'."
+              },
+              {
+                "n": "2",
+                "text": "Board, turn, and score stay unchanged."
+              },
+              {
+                "n": "3",
+                "text": "System shows the message only in this response."
+              }
+            ]
+          },
+          "includes": [
+            "UC-004"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start a new game",
+          "description": "The player clicks New game and the system clears the board while keeping the score.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The board is empty, X is to move, and the score is unchanged.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player clicks the 'New game' control."
+            },
+            {
+              "n": "2",
+              "text": "System clears all nine cells."
+            },
+            {
+              "n": "3",
+              "text": "System sets the turn to X."
+            },
+            {
+              "n": "4",
+              "text": "System keeps the score unchanged."
+            },
+            {
+              "n": "5",
+              "text": "System shows the empty board, 'Turn: X', and the score line."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Start a new game realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "See the game result",
+          "description": "When a move completes a line or fills the board, the system names the winner or declares a draw and updates the score.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A move has just been accepted.",
+          "post": "The status line shows 'X wins', 'O wins', or 'Draw', and the score is updated.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "A move completes a horizontal, vertical, or diagonal line, or fills the ninth cell."
+            },
+            {
+              "n": "2",
+              "text": "System sets the game result to X wins, O wins, or Draw."
+            },
+            {
+              "n": "3",
+              "text": "System updates the score: the winner's count or Draws."
+            },
+            {
+              "n": "4",
+              "text": "System shows the result in the status line and the updated score line."
+            }
+          ],
+          "alt_flows": {
+            "no result yet": [
+              {
+                "n": "1",
+                "text": "System keeps the game running and shows the next turn."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

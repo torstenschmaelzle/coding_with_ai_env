@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_active_room_can_be_booked",
+          "verifies": [
+            "REQ-010"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault app/study_room_service.py:90 (OP-006): found is None → found is not None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-010"
+      }
+    ],
+    "summary": "strength test for REQ-010",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-059"
+  }
+}

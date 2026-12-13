@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: SEQ-001 calls GameRepository.load() (MSG-003) and treats the result as a Game (MSG-004), but OP-012 returns Optional[Game]. On a fresh server or after a restart (REQ-015) there is no game to load, and the sequence has no step that creates one, so the first POST /move would fail. → In SEQ-001, after MSG-004 add a branch where GameService creates a new Game when load() returns None (or have play_move call GameService.get_game() instead of load()), and show the new game being saved before the move is applied. (about SEQ-001, CLS-003, CLS-004, OP-012, MSG-003, MSG-004, REQ-015, REQ-002, REQ-014)\n- missing_element in sequences: The three error branches of SEQ-001 (MSG-021/022, MSG-023/024, MSG-025) return a page that shows the board and status line, but the sequence never shows GameController obtaining the game; MoveError carries only a message, so the controller has no way to render the board and status required by AC-007, AC-009 and AC-019. → In each error branch of SEQ-001, add a call from GameController to GameService.get_game() (OP-009) and show the controller rendering the board and status line before returning the page. (about SEQ-001, MSG-021, MSG-022, MSG-023, MSG-024, MSG-025, CLS-005, OP-009, REQ-004, REQ-005, REQ-009, REQ-013)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T08:38:51+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

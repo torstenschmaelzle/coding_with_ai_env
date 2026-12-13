@@ -1,0 +1,407 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "Log in",
+          "description": "A student or staff member signs in with a seeded username and password; a successful login starts a server-side session.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "No session cookie.",
+          "post": "A session exists and the user is on their start page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The user opens GET /login."
+            },
+            {
+              "n": "2",
+              "text": "The page shows a username field, a password field and a Login button."
+            },
+            {
+              "n": "3",
+              "text": "The user submits username and password."
+            },
+            {
+              "n": "4",
+              "text": "The app checks the seeded accounts."
+            },
+            {
+              "n": "5",
+              "text": "The app creates a session and redirects to the start page."
+            }
+          ],
+          "alt_flows": {
+            "invalid credentials": [
+              {
+                "n": "1",
+                "text": "The username or password is wrong."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Invalid username or password', keeps the username and clears the password."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "View room availability",
+          "description": "A student picks a date and start time and sees the active rooms alphabetically with Free or Busy for that 30-minute slot; on weekends a start outside 10:00-16:00 is rejected.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as a student.",
+          "post": "The availability page lists the active rooms for the chosen slot or shows the weekend error.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens GET /availability."
+            },
+            {
+              "n": "2",
+              "text": "The page shows a date input and a start-time input and lists no room."
+            },
+            {
+              "n": "3",
+              "text": "The student submits date and start."
+            },
+            {
+              "n": "4",
+              "text": "The app checks the slot against the opening hours."
+            },
+            {
+              "n": "5",
+              "text": "The app lists the active rooms alphabetically with Free or Busy and a Book button on free rooms."
+            }
+          ],
+          "alt_flows": {
+            "weekend outside hours": [
+              {
+                "n": "1",
+                "text": "The date is Saturday or Sunday and the start is before 10:00 or at/after 16:00."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'At the weekend rooms can only be booked between 10:00 and 16:00' with the entered date and start and no rooms."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Book a room",
+          "description": "A student books a free room for a chosen slot and duration; the app validates the slot, the room and the student's other bookings.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as a student and the room is free for the slot.",
+          "post": "A confirmed booking exists and the student is on My bookings.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student clicks Book on a free room."
+            },
+            {
+              "n": "2",
+              "text": "The page shows the room, date, start and duration options 30, 60, 90 and 120."
+            },
+            {
+              "n": "3",
+              "text": "The student picks a duration and submits."
+            },
+            {
+              "n": "4",
+              "text": "The app validates the slot, the room and the student's bookings."
+            },
+            {
+              "n": "5",
+              "text": "The app saves the booking and redirects to My bookings."
+            }
+          ],
+          "alt_flows": {
+            "weekend outside hours": [
+              {
+                "n": "1",
+                "text": "The date is Saturday or Sunday and the start is before 10:00 or the end after 16:00."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'At the weekend rooms can only be booked between 10:00 and 16:00' with the entered room, date and start."
+              }
+            ],
+            "invalid duration": [
+              {
+                "n": "1",
+                "text": "The duration is not 30, 60, 90 or 120."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Duration must be 30, 60, 90 or 120 minutes' with the entered room, date and start."
+              }
+            ],
+            "room busy": [
+              {
+                "n": "1",
+                "text": "The room is inactive or already booked for an overlapping time."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Room is not available' or 'Room is already booked for this time'."
+              }
+            ],
+            "past": [
+              {
+                "n": "1",
+                "text": "The start is before the current time."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Booking cannot be in the past'."
+              }
+            ],
+            "too far ahead": [
+              {
+                "n": "1",
+                "text": "The start is later than 14 days after the current time."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Bookings can be made at most 14 days ahead'."
+              }
+            ],
+            "overlap own": [
+              {
+                "n": "1",
+                "text": "The student already holds an overlapping confirmed booking."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'You already have a booking at this time'."
+              }
+            ]
+          },
+          "includes": [
+            "UC-002"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "View and cancel own bookings",
+          "description": "A student sees their own bookings earliest first and cancels one up to 2 hours before its start.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as a student.",
+          "post": "The booking is cancelled and its slot is free, or the list is unchanged.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens GET /bookings."
+            },
+            {
+              "n": "2",
+              "text": "The page lists the student's bookings earliest start first with room, date, time and status."
+            },
+            {
+              "n": "3",
+              "text": "The student clicks Cancel on a cancellable booking."
+            },
+            {
+              "n": "4",
+              "text": "The app checks ownership and the 2-hour deadline."
+            },
+            {
+              "n": "5",
+              "text": "The app marks the booking cancelled and redirects to My bookings."
+            }
+          ],
+          "alt_flows": {
+            "too late": [
+              {
+                "n": "1",
+                "text": "The start is less than 2 hours away."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Cancellation is only possible up to 2 hours before the start' and the booking stays confirmed."
+              }
+            ],
+            "foreign booking": [
+              {
+                "n": "1",
+                "text": "The booking belongs to another student."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Not allowed'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff list all rooms, add a room, edit a room and deactivate or reactivate a room.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "Logged in as staff.",
+          "post": "The room list reflects the change.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff opens GET /staff/rooms."
+            },
+            {
+              "n": "2",
+              "text": "The page lists all rooms with details and state, an add-room form and per-room Edit and Deactivate/Activate controls."
+            },
+            {
+              "n": "3",
+              "text": "The staff adds or edits a room or toggles its state."
+            },
+            {
+              "n": "4",
+              "text": "The app validates the room data."
+            },
+            {
+              "n": "5",
+              "text": "The app saves the room and redirects to the staff room page."
+            }
+          ],
+          "alt_flows": {
+            "invalid room": [
+              {
+                "n": "1",
+                "text": "The name is empty or duplicate, or the capacity is outside 1-100."
+              },
+              {
+                "n": "2",
+                "text": "The page shows the validation messages and no room is saved."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-006",
+        "fields": {
+          "name": "Manage all bookings",
+          "description": "Staff see every non-cancelled booking that has not ended and cancel any booking at any time.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as staff.",
+          "post": "The booking is cancelled and the staff is on the staff bookings page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff opens GET /staff/bookings."
+            },
+            {
+              "n": "2",
+              "text": "The page lists every non-cancelled booking whose end is after now, earliest start first and ties by room name, each with a Cancel button."
+            },
+            {
+              "n": "3",
+              "text": "The staff clicks Cancel."
+            },
+            {
+              "n": "4",
+              "text": "The app marks the booking cancelled."
+            },
+            {
+              "n": "5",
+              "text": "The app redirects to the staff bookings page."
+            }
+          ],
+          "alt_flows": {
+            "no bookings": [
+              {
+                "n": "1",
+                "text": "No booking matches."
+              },
+              {
+                "n": "2",
+                "text": "The page shows an empty list."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-006",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

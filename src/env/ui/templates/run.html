@@ -17,6 +17,7 @@
     </section>
   </aside>
   <div class="stage">
+    <div id="flow" sse-swap="flow" hx-swap="innerHTML">{% include "_flow.html" %}</div>
     <section id="panel" hx-get="/runs/{{ view.run_id }}/panel" hx-trigger="load, sse:panel" hx-swap="innerHTML">
       <div class="gate"><div class="viewer"><div class="empty"><span class="spinner big"></span><p>Loading…</p></div></div></div>
     </section>

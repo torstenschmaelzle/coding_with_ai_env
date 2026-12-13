@@ -1,0 +1,10 @@
+# trace: ART-001, NOD-006
+services:
+  app:
+    build:
+      context: ..
+      dockerfile: 05-deploy/Dockerfile
+    ports:
+      - "8000:8000"
+    environment:
+      "PORT": "8000"

@@ -47,6 +47,10 @@ Option 3.
 - **When the critique does not run:** after P3 was approved (later design changes from tickets or change requests
   keep ADR 0017's consistency pass), and for tickets that did not come from P3. Runs without `P3` in their phases
   go from P2 straight to P4 as before.
+- **A ticket of the first design is closed with P2** (2026-12-05): a change set made while the design is still
+  being built (a P2 finding fixed, a diagram changed) is closed when P2 is approved. Left open, P3 took it for a
+  later change and skipped the critique (room booking, Jass-Tisch). The phase bar shows P3 "skipped" when a run
+  went past it without an approved critique.
 - **The P3 ticket is closed before P4:** an open ticket would make P4 review only marked files; the first code
   generation must see the whole design.
 - **Replay:** a step that gets tools after its call was recorded without them replays the recorded call in

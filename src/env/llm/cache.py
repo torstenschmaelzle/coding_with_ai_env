@@ -14,7 +14,7 @@ create table if not exists responses (key text primary key, text text, prompt_to
 create table if not exists calls (ts text, agent text, phase text, prompt text, cached int,
                                   prompt_tokens int, completion_tokens int, run text, ticket text, model text);
 """
-CALL_COLUMNS = {"run": "text", "ticket": "text", "model": "text"}  # ADR 0021, 0024; added to older cache files on open
+CALL_COLUMNS = {"run": "text", "ticket": "text", "model": "text", "seconds": "real", "cache_read": "int"}  # ADR 0021, 0024; added to older cache files on open
 
 
 def _db(path: Path) -> sqlite3.Connection:
@@ -24,7 +24,11 @@ def _db(path: Path) -> sqlite3.Connection:
     have = {r[1] for r in con.execute("pragma table_info(calls)")}
     for col, typ in CALL_COLUMNS.items():
         if col not in have:
-            con.execute(f"alter table calls add column {col} {typ}")  # names from the constant above, not input
+            try:
+                con.execute(f"alter table calls add column {col} {typ}")  # names from the constant above, not input
+            except sqlite3.OperationalError as e:  # parallel calls: another thread added it between check and alter
+                if "duplicate column" not in str(e):
+                    raise
     return con
 
 
@@ -58,13 +62,14 @@ class Ledger:
         self.path = path
 
     def record(self, agent: str, phase: str, prompt: str, cached: bool, prompt_tokens: int, completion_tokens: int,
-               model: str | None = None) -> None:
+               model: str | None = None, seconds: float | None = None, cache_read: int = 0) -> None:
+        """`seconds`: how long a live call took (None for a replay), so slow calls can be found afterwards."""
         s = usage.current()  # the run and ticket this call is made for (ADR 0021)
         with _db(self.path) as con:
             con.execute("insert into calls (ts, agent, phase, prompt, cached, prompt_tokens, completion_tokens, run, "
-                        "ticket, model) values (?,?,?,?,?,?,?,?,?,?)",
+                        "ticket, model, seconds, cache_read) values (?,?,?,?,?,?,?,?,?,?,?,?)",
                         (_now(), agent, phase, prompt, int(cached), prompt_tokens, completion_tokens, s.run, s.ticket,
-                         model))
+                         model, None if seconds is None else round(seconds, 1), cache_read))
 
     def tokens_today(self) -> int:
         today = dt.datetime.now(dt.timezone.utc).date().isoformat()
@@ -91,14 +96,15 @@ class Ledger:
         switched models mid-way is priced right (ADR 0024) — and the `models` it used."""
         with _db(self.path) as con:
             rows = con.execute("select phase, ticket, model, count(*), sum(cached), sum(prompt_tokens), "
-                               "sum(completion_tokens) from calls where run = ? group by phase, ticket, model",
+                               "sum(completion_tokens), sum(coalesce(cache_read, 0)) from calls where run = ? "
+                               "group by phase, ticket, model",
                                (run,)).fetchall()
         out: dict = {"phases": {}, "tickets": {}, "total": _zero()}
-        for phase, ticket, model, n, cached, pt, ct in rows:
+        for phase, ticket, model, n, cached, pt, ct, cr in rows:
             row = {"calls": n, "cached": cached or 0, "prompt_tokens": pt or 0, "completion_tokens": ct or 0}
             if price:
                 pin, pout = price(model)
-                row["usd"] = usage.usd(pt or 0, ct or 0, pin, pout)
+                row["usd"] = usage.usd(pt or 0, ct or 0, pin, pout, cr or 0)
             for bucket in [out["phases"].setdefault(phase or "", _zero()), out["total"]] + \
                     ([out["tickets"].setdefault(ticket, _zero())] if ticket else []):
                 for k, v in row.items():

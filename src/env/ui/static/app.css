@@ -131,6 +131,10 @@ a.id:hover { background: #dcefe3; }
 .cost { font-variant-numeric: tabular-nums; }
 .notice { border-left: 3px solid var(--warn); padding: 9px 13px; background: var(--warn-soft); border-radius: 0 8px 8px 0; font-size: 13.5px; }
 .notice.err { border-color: var(--err); background: var(--err-soft); }
+.notice.proposal { margin-top: 6px; }
+.notice.reconciled { border-color: var(--accent); background: var(--tint); margin-top: 8px; }
+.notice .diff { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin: 8px 0; }
+.notice .diff > div { min-width: 0; background: var(--bg); border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
 ul.notice { padding-left: 30px; }
 table { width: 100%; border-collapse: collapse; } td, th { text-align: left; vertical-align: top; padding: 10px 8px; border-top: 1px solid var(--line); }
 th { font-size: 12px; color: var(--muted); font-weight: 600; border-top: 0; }
@@ -204,7 +208,9 @@ textarea.source { font-family: var(--mono); font-size: 12.5px; min-height: 280px
 .split { display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 14px; align-items: start; }
 .split > .element { position: sticky; top: 0; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
 .diagram { overflow: auto; border: 1px solid var(--line); border-radius: 10px; padding: 10px; background: #fff; animation: fadein .3s var(--ease); }
-.diagram svg { max-width: 100%; height: auto; } .diagram svg a text { text-decoration: none; } .diagram svg a { cursor: pointer; }
+.diagram svg { max-width: 100%; height: auto; }
+.diagram.actual svg { max-width: none; } /* actual size: readable, the box scrolls (wide class diagrams) */
+.diagram .zoom { float: right; font-size: 13px; padding: 2px 10px; margin: 0 0 6px 8px; text-decoration: none; } .diagram svg a text { text-decoration: none; } .diagram svg a { cursor: pointer; }
 .diagram svg a:hover text { fill: var(--green); }
 .puml { font-size: 12px; white-space: pre; overflow: auto; max-height: 360px; }
 .element { font-size: 13px; } .element h3 { margin-top: 0; font-size: 15px; } .element h4 { margin: 10px 0 4px; font-size: 12px; text-transform: uppercase; color: var(--muted); }
@@ -261,3 +267,60 @@ textarea.source { font-family: var(--mono); font-size: 12.5px; min-height: 280px
   .review, .split, .grid { grid-template-columns: 1fr; }
   .review-nav { position: static; max-height: none; }
 }
+
+/* Fold: a long list shows one line per item; a click opens it (requirements, tests, tickets, activity). */
+header.top .tagline { font-weight: 400; font-size: 12px; color: var(--muted); margin-left: 10px; padding-left: 10px; border-left: 1px solid var(--line); }
+details.fold { border: 1px solid var(--line); border-radius: 10px; background: #fff; margin: 0 0 8px; }
+details.fold > summary { cursor: pointer; padding: 10px 14px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; list-style: none; }
+details.fold > summary::-webkit-details-marker { display: none; }
+details.fold > summary::before { content: "▸"; color: var(--muted); width: 10px; transition: transform .15s; }
+details.fold[open] > summary::before { transform: rotate(90deg); }
+details.fold[open] > summary { border-bottom: 1px solid var(--line); }
+details.fold > :not(summary) { margin: 10px 14px; }
+details.fold > .review-card, details.fold > .ticket { border: 0; box-shadow: none; margin: 0; }
+details.fold.req-fail > summary, details.fold.req-partial > summary { background: #fff7ed; border-radius: 10px 10px 0 0; }
+.req-traces h3 { font-size: 14px; }
+details.checker-notes { font-size: 13px; color: var(--muted); margin: 6px 0 10px; }
+details.checker-notes > summary { cursor: pointer; }
+details.checker-notes ul { margin: 4px 0 0 18px; }
+.feed details.ev { display: block; margin-top: 2px; }
+.feed details.ev > summary { cursor: pointer; list-style: none; }
+.feed details.ev > summary::-webkit-details-marker { display: none; }
+.feed details.ev[open] > summary { display: none; }
+.tabs.sub { margin: -4px 0 12px; padding: 8px 10px; border-left: 3px solid var(--green); background: var(--green-soft); border-radius: 0 8px 8px 0; }
+.tabs.sub button { background: #fff; }
+.tabs.sub[hidden] { display: none; }
+.ticket-changes { display: flex; flex-wrap: wrap; gap: 6px 28px; }
+.ticket-changes ul.trace { margin: 2px 0 8px; padding-left: 0; list-style: none; }
+ol.story { margin: 4px 0 10px; padding-left: 0; list-style: none; border-left: 2px solid var(--line); }
+ol.story > li { margin: 0 0 4px; padding-left: 12px; position: relative; }
+ol.story > li::before { content: ""; position: absolute; left: -6px; top: 9px; width: 10px; height: 10px; border-radius: 50%; background: var(--green); }
+ol.story summary { cursor: pointer; }
+ol.story li.warning { color: #92400e; }
+.ticket-changes ul.trace { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.ticket-changes ul.trace li { white-space: nowrap; }
+details.ticket-text > summary { cursor: pointer; list-style: none; }
+details.ticket-text[open] > summary { display: none; }
+.phase.skipped .marker { background: #fff; border-color: #b45309; color: #b45309; }
+.phase.skipped .pstate { color: #b45309; font-weight: 600; }
+.chip.ok { color: var(--ok); border-color: var(--ok); }
+
+/* What the system is doing (flow strip above the panel): the last steps of the run, the current one pulsing. */
+#flow:empty { display: none; }
+.flow { margin: 0 0 12px; padding: 10px 14px 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--tint); }
+.flow-steps { list-style: none; margin: 0; padding: 0; display: flex; align-items: center; flex-wrap: nowrap; overflow: hidden; gap: 0; justify-content: flex-start; }
+.flow-step { display: flex; align-items: center; gap: 8px; flex: none; padding-right: 26px; position: relative; animation: flow-in .35s var(--ease); }
+.flow-step:not(:last-child)::after { content: ""; position: absolute; right: 8px; top: 50%; width: 10px; height: 10px; border-top: 2px solid var(--line-strong); border-right: 2px solid var(--line-strong); transform: translateY(-50%) rotate(45deg); }
+.flow-dot { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; font-size: 11px; font-weight: 700; background: var(--green-soft); color: var(--green); border: 1.5px solid var(--green); }
+.flow-step.active .flow-dot { background: #fff; }
+.flow-step.err .flow-dot { background: var(--err-soft); color: var(--err); border-color: var(--err); }
+.flow-step.you .flow-dot { background: var(--green); color: #fff; font-size: 9px; }
+.flow-text { display: flex; flex-direction: column; min-width: 0; line-height: 1.2; }
+.flow-text b { font-size: 13px; font-weight: 600; color: var(--ink); white-space: nowrap; }
+.flow-text small { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 190px; }
+.flow-step.done .flow-text b { color: var(--muted); font-weight: 500; }
+.flow-step.active .flow-text b { color: var(--green-ink); }
+.flow-more { color: var(--muted); padding-right: 14px; }
+.flow-now { margin: 7px 0 0; padding-top: 6px; border-top: 1px dashed var(--line); font-size: 12.5px; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.flow-now span { font-weight: 600; color: var(--green-ink); margin-right: 4px; }
+@keyframes flow-in { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }

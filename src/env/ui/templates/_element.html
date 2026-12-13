@@ -1,9 +1,9 @@
-<h3><span class="id">{{ eid }}</span> {{ el.name }} <span class="chip">{{ kind|replace("_", " ") }}</span>
+{% if not compact %}<h3><span class="id">{{ eid }}</span> {{ el.name }} <span class="chip">{{ kind|replace("_", " ") }}</span>
   {% if el.status %}<span class="chip">{{ el.status }}</span>{% endif %}</h3>
 {% if el.description %}<p>{{ el.description }}</p>{% endif %}
 {% if el.condition %}<p>Condition: {{ el.condition }}</p>{% endif %}
 {% if el.given %}<p>Given {{ el.given }}, when {{ el.when }}, then {{ el.then }}</p>{% endif %}
 <h4>Traces up (why it exists)</h4>
 <ul class="trace">{% for target, type in up %}<li>{{ type }} → <a href="#{{ target }}" class="id" data-el="{{ target }}">{{ target }}</a> {{ names.get(target, "") }}</li>{% else %}<li class="muted">none — not traced to a requirement</li>{% endfor %}</ul>
-<h4>Traces down (what realises it)</h4>
+<h4>Traces down (what realises it)</h4>{% endif %}
 <ul class="trace">{% for source, type in down %}<li><a href="#{{ source }}" class="id" data-el="{{ source }}">{{ source }}</a> {{ names.get(source, "") }} — {{ type }}</li>{% else %}<li class="muted">none</li>{% endfor %}</ul>

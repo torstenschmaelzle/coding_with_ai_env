@@ -1,24 +1,45 @@
-{# Test results per requirement (P5): status, every test with its oracle, failure message on demand. #}
-<table class="tests">
-  <tr><th>Requirement</th><th>Status</th><th>Tests (oracle → outcome)</th></tr>
-  {% for r in rows %}
-  <tr class="req-{{ r.status }}">
-    <td><a class="id" href="#{{ r.id }}">{{ r.id }}</a> {{ r.name }}</td>
-    <td><span class="chip st-{{ r.status }}">{{ r.status }}</span>
-      {% if r.strength %}{% set s = r.strength %}
-      <div class="strength" title="Small faults seeded into the code this requirement traces to; only its own tests run">
-        {% if s.total %}<span class="chip st-{{ 'pass' if s.caught == s.total else 'partial' if s.caught else 'fail' }}">{{ s.caught }} of {{ s.total }} seeded faults caught</span>
-        {% if s.caught < s.total %}<details><summary>survived</summary><ul class="ac">{% for f in s.faults if not f.caught %}<li><code>{{ f.label }}</code></li>{% endfor %}</ul></details>{% endif %}
-        {% else %}<span class="muted">no fault could be seeded (no traced code with a condition or constant)</span>{% endif %}
-      </div>{% endif %}</td>
-    <td>{% if not r.tests %}<span class="muted">no acceptance criteria — nothing to test</span>{% endif %}
-      <ul class="ac">{% for t in r.tests %}
-        <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
-          {{ t.name }}<div class="muted">{{ t.oracle }}</div>
-          {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}</li>
-      {% endfor %}</ul></td>
-  </tr>
+{# Test results per requirement (P5): one fold per requirement (failing ones open), every test with its oracle,
+   the failure message on demand. #}
+<div class="test-folds">
+  {% for r in rows %}{% set ok = r.tests|selectattr("outcome", "equalto", "passed")|list|length %}
+  <details class="fold req-{{ r.status }}" id="{{ r.id }}"{% if r.status not in ("pass", "untested") %} open{% endif %}>
+    <summary><span class="id">{{ r.id }}</span> <strong>{{ r.name }}</strong>
+      <span class="chip st-{{ r.status }}">{{ r.status }}</span>
+      <span class="muted">· {{ ok }} of {{ r.tests|length }} passed</span>
+      {% if r.strength and r.strength.total %}{% set s = r.strength %}<span class="chip st-{{ 'pass' if s.caught == s.total else 'partial' if s.caught else 'fail' }}" title="Small faults seeded into the code this requirement traces to; only its own tests ran against each">{{ s.caught }} of {{ s.total }} seeded faults caught</span>{% endif %}</summary>
+    {% if r.strength and r.strength.faults %}<p class="muted">Seeded faults: {% for f in r.strength.faults %}{{ f.label }} — {{ "caught" if f.caught else "survived" }}{{ "; " if not loop.last }}{% endfor %}</p>{% endif %}
+    {% set k = gate.kill if gate is defined and gate else none %}{% if k %}{% set mine = r.strength.faults|map(attribute="label")|list if r.strength else [] %}
+    {% for a in k.added if a.rid == r.id %}<p class="muted">New test {{ a.tst }} catches {{ a.fault }}</p>{% endfor %}
+    {% for j in k.judged if j.fault in mine %}<p class="muted">Judged {{ j.verdict|replace("_", " ") }}: {{ j.fault }} — {{ j.reason }}</p>{% endfor %}
+    {% for d in k.dropped if d.fault in mine %}<p class="muted">No test kept for {{ d.fault }}: {{ d.reason }}</p>{% endfor %}{% endif %}
+    {% if not r.tests %}<p class="muted">No acceptance criteria — nothing to test.</p>{% endif %}
+    <ul class="ac">{% for t in r.tests %}
+      <li><span class="id">{{ t.id }}</span> <span class="chip st-{{ 'pass' if t.outcome == 'passed' else 'fail' if t.outcome in ('failed', 'error') else 'untested' }}">{{ t.outcome }}</span>
+        {{ t.name }}<div class="muted">{{ t.oracle }}</div>
+        {% if t.message %}<details><summary>why it failed</summary><pre>{{ t.message }}</pre></details>{% endif %}
+        {% if t.proposal %}
+        <div class="notice proposal"><strong>The RepairAgent proposes to drop {{ t.id }}</strong> — it goes beyond
+          <span class="id">{{ t.proposal.criterion }}</span>: {{ t.proposal.reason }}
+          <div class="muted">Not run until you decide; {{ r.id }} counts as partly tested meanwhile.</div>
+          {% if gate is defined and gate and "drop_set_aside" in (gate.options or []) %}
+          <form class="inline" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+            <input type="hidden" name="item" value="{{ r.module }}"><input type="hidden" name="test" value="{{ t.id }}">
+            <button class="danger" name="action" value="drop_set_aside">Drop {{ t.id }}</button>
+            <button class="quiet" name="action" value="keep_test">Keep it — it runs again</button>
+          </form>{% endif %}
+        </div>{% endif %}
+        {% if gate is defined and gate and "drop_test" in (gate.options or []) and t.outcome in ("failed", "error") %}
+        <details class="drop-test"><summary>This test is wrong — remove it</summary>
+          <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+            <input type="hidden" name="item" value="{{ r.module }}"><input type="hidden" name="test" value="{{ t.id }}">
+            <textarea name="reason" rows="2" required placeholder="Why is {{ t.id }} wrong? e.g. “asserts a private attribute no requirement mentions”"></textarea>
+            <div class="actions"><button class="danger" name="action" value="drop_test">Remove {{ t.id }}</button></div>
+          </form></details>{% endif %}</li>
+    {% endfor %}</ul>
+    {% if r.repair %}<details class="repair"{% if r.status != "pass" %} open{% endif %}><summary>{{ "Repaired automatically" if r.status == "pass" else "Tried automatically — still failing" }}</summary><ul class="ac">
+      {% for a in r.repair %}<li>Round {{ a.round }}{% if a.classification %} · {{ a.classification }}{% endif %}: {{ a.explanation }} → {{ a.action }}</li>{% endfor %}</ul></details>{% endif %}
+  </details>
   {% endfor %}
-</table>
-{% if test_files %}<details><summary>Test code ({{ test_files|length }} file(s))</summary>
+</div>
+{% if test_files %}<details class="fold"><summary>Test code ({{ test_files|length }} file(s))</summary>
   {% for path, src in test_files %}<h4><code>{{ path }}</code></h4><pre class="code">{{ src }}</pre>{% endfor %}</details>{% endif %}

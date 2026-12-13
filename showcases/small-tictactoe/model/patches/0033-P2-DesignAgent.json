@@ -1,0 +1,201 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View board and status",
+          "description": "A player opens the page and sees the 3x3 board with the current marks, the status line and the New game control.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The page shows the shared game board, the status line and the New game control.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player requests the start page."
+            },
+            {
+              "n": "2",
+              "text": "The system loads the single shared game."
+            },
+            {
+              "n": "3",
+              "text": "The system renders the nine cells with their marks."
+            },
+            {
+              "n": "4",
+              "text": "The system renders the status line ('Turn: X', 'Turn: O', 'X wins', 'O wins' or 'Draw')."
+            },
+            {
+              "n": "5",
+              "text": "The system renders the New game control."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Play a move",
+          "description": "A player clicks an empty cell; the system places the mark of the player whose turn it is, checks for a win or a draw and switches the turn.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The game is in progress and it is X's or O's turn.",
+          "post": "The mark is placed, the turn has switched, or the game has ended with a winner or a draw.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player submits a move for a cell index."
+            },
+            {
+              "n": "2",
+              "text": "The system loads the shared game."
+            },
+            {
+              "n": "3",
+              "text": "The system checks that the game is not over."
+            },
+            {
+              "n": "4",
+              "text": "The system checks that the cell index is valid and the cell is empty."
+            },
+            {
+              "n": "5",
+              "text": "The system places the mark of the current player in the cell."
+            },
+            {
+              "n": "6",
+              "text": "The system checks for a win or a draw and switches the turn."
+            },
+            {
+              "n": "7",
+              "text": "The system saves the game and renders the board with the new status line."
+            }
+          ],
+          "alt_flows": {
+            "Game is over": [
+              {
+                "n": "1",
+                "text": "The system rejects the move with the message 'The game is over'."
+              },
+              {
+                "n": "2",
+                "text": "The system renders the unchanged board and status line with the message."
+              }
+            ],
+            "Cell is taken": [
+              {
+                "n": "1",
+                "text": "The system rejects the move with the message 'That cell is taken'."
+              },
+              {
+                "n": "2",
+                "text": "The system renders the unchanged board and status line with the message."
+              }
+            ],
+            "Invalid cell": [
+              {
+                "n": "1",
+                "text": "The system rejects the move with the message 'Invalid cell'."
+              },
+              {
+                "n": "2",
+                "text": "The system renders the unchanged board and status line with the message."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start a new game",
+          "description": "A player presses New game; the board is cleared and X starts again.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The shared game is empty and it is X's turn.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player presses the New game control."
+            },
+            {
+              "n": "2",
+              "text": "The system resets the shared game to an empty board."
+            },
+            {
+              "n": "3",
+              "text": "The system sets the status to 'Turn: X'."
+            },
+            {
+              "n": "4",
+              "text": "The system saves the game and renders the empty board with the status line."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "See the game result",
+          "description": "After a move the player sees whether the game ended with a win for X, a win for O or a draw.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A move has just been accepted.",
+          "post": "The status line names the winner or shows 'Draw'.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The system evaluates the board after the accepted move."
+            },
+            {
+              "n": "2",
+              "text": "The system detects three marks in a horizontal, vertical or diagonal line, or a full board without a line."
+            },
+            {
+              "n": "3",
+              "text": "The system sets the status to 'X wins', 'O wins' or 'Draw'."
+            },
+            {
+              "n": "4",
+              "text": "The system renders the status line with the result."
+            }
+          ],
+          "alt_flows": {
+            "No result yet": [
+              {
+                "n": "1",
+                "text": "The system keeps the game in progress and renders 'Turn: X' or 'Turn: O'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

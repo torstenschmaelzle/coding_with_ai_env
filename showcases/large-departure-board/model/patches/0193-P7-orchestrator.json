@@ -1,0 +1,28 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-081",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "CR-006 was rejected"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-081",
+        "fields": {},
+        "reason": "CR-006 was rejected"
+      }
+    ],
+    "summary": "drop TST-081",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

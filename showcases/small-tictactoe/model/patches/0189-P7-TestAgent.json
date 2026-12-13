@@ -1,0 +1,26 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-007: test_cleanup_rename_game_store",
+          "verifies": [],
+          "level": "regression",
+          "technique": "reproduces CR-007",
+          "oracle_quote": "Requested change — the app does not do this yet; the test checks the requested behaviour: Clean up what the rename to GameStore left behind; the behaviour stays exactly the same. (1) app/game_repository.py only keeps the old name alive (GameRepository = GameStore) and is no longer part of the design"
+        },
+        "reason": "reproduces CR-007"
+      }
+    ],
+    "summary": "regression test for CR-007",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-113"
+  }
+}

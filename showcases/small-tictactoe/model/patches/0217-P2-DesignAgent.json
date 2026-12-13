@@ -1,0 +1,145 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "state_machine",
+        "id": "SM-006",
+        "fields": {
+          "name": "Game status",
+          "context_class": "CLS-001",
+          "status_enum": "ENM-001",
+          "states": [
+            {
+              "id": "STA-026",
+              "name": "TURN_X",
+              "literal": "TURN_X"
+            },
+            {
+              "id": "STA-027",
+              "name": "TURN_O",
+              "literal": "TURN_O"
+            },
+            {
+              "id": "STA-028",
+              "name": "X_WINS",
+              "literal": "X_WINS"
+            },
+            {
+              "id": "STA-029",
+              "name": "O_WINS",
+              "literal": "O_WINS"
+            },
+            {
+              "id": "STA-030",
+              "name": "DRAW",
+              "literal": "DRAW"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "TRN-052",
+              "source": "STA-026",
+              "target": "STA-027",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-053",
+              "source": "STA-026",
+              "target": "STA-028",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-054",
+              "source": "STA-026",
+              "target": "STA-030",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-055",
+              "source": "STA-027",
+              "target": "STA-026",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-056",
+              "source": "STA-027",
+              "target": "STA-029",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-057",
+              "source": "STA-027",
+              "target": "STA-030",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-058",
+              "source": "STA-026",
+              "target": "STA-026",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-059",
+              "source": "STA-027",
+              "target": "STA-026",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-060",
+              "source": "STA-028",
+              "target": "STA-026",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-061",
+              "source": "STA-029",
+              "target": "STA-026",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-062",
+              "source": "STA-030",
+              "target": "STA-026",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            }
+          ],
+          "initial": "STA-026",
+          "finals": [
+            "STA-028",
+            "STA-029",
+            "STA-030"
+          ]
+        },
+        "reason": "lifecycle of CLS-001"
+      }
+    ],
+    "summary": "State machines: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

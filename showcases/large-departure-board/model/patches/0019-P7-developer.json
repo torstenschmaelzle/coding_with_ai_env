@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: In SEQ-001 the 'data source reports the stop as unknown' alt puts the UnknownStopError return in the then-branch but the controller hand-off and the 404 'Unknown stop' page in the else-branch, so a known stop would be answered with 404 and an unknown stop would not. → Swap the branches of that alt so the unknown branch returns UnknownStopError to BoardController and renders the 404 'Unknown stop' page, and the else branch continues with the fetch result. (about SEQ-001, MSG-027, MSG-028, MSG-029, CLS-010, REQ-005)\n- inconsistency in sequences: In SEQ-001 the 'data source raises BoardError' alt is empty in the then-branch and does the stale fallback in the else-branch, and the 'data source returns departures' alt is empty in the then-branch and does the build/cache/select/return in the else-branch; a successful fetch would therefore take the stale path and an API error would take the success path. → Swap the branches of both alts so the BoardError branch performs the stale fallback (DepartureCache.get, select_departures, build_board with stale=true) and the departures branch builds the raw board, puts it in DepartureCache, selects and returns it. (about SEQ-001, MSG-016, MSG-030, MSG-031, MSG-019, MSG-032, MSG-020, MSG-011, MSG-033, MSG-034, MSG-035, MSG-036, MSG-037, REQ-006, REQ-007, REQ-008)\n- unclear_responsibility in classes: HH:MM formatting is split: BoardService.format_time (OP-009) sits on the service, while Departure.display_time (OP-004) and Board.to_dict (OP-019, which must format last_updated) sit on entities, so Board.to_dict cannot reuse BoardService.format_time without an entity-to-service dependency and the formatting logic is duplicated. → Move the formatting to one place (e.g. Clock.format_time(moment) or a shared helper) and have Departure.display_time, Board.to_dict and BoardController.render_page use it; remove BoardService.format_time. (about CLS-004, OP-009, CLS-002, OP-004, CLS-003, OP-019, REQ-016)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T08:36:23+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-002"
+  }
+}

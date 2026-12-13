@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: validate_stop_name only checks the raw name format; fetch_departures returns a departure list or BoardError, and SEQ-001's BoardError alt treats every error as an API error and returns 200 stale/empty. There is no path that produces 404 'Unknown stop' on either route. → Add an explicit unknown-stop signal (e.g. BoardError with status_code 404 or a distinct UnknownStopError) from TransportDataSource.fetch_departures, propagate it through BoardService.get_board, and have BoardController map it to 404 on both board_page and api_board; add the 404 path to SEQ-001. (about CLS-004, OP-007, CLS-007, OP-015, CLS-009, SEQ-001, MSG-016, UC-004, REQ-005)\n- missing_element in classes: api_board returns Board, but Board has stop_name/departures/last_updated/stale and Departure has scheduled_time/cancelled; the JSON contract needs stop, time and countdown. No operation builds that JSON-ready shape, and there is no sequence for /api/board. → Add a JSON-ready DTO or Board.to_dict(now)/Departure.to_dict(now) using display_time and countdown, have BoardController.api_board return it, and add a sequence for /api/board. (about CLS-003, CLS-002, OP-014, OP-003, OP-004, OP-009, REQ-002)\n- missing_element in classes: Clock.now returns a datetime and display_time/format_time take a datetime, but no element assigns Europe/Zurich conversion. If the clock is UTC, displayed times, countdowns and last_updated will be wrong. → Make Clock.now return an aware Europe/Zurich datetime or add a timezone/formatter responsibility used by Departure.display_time and BoardService.format_time; use it for Board.last_updated as well. (about CLS-008, OP-016, CLS-002, OP-004, CLS-004, OP-009, CLS-003, ATT-010, REQ-016)\n- missing_element in classes: fetch_departures has no timeout parameter or attribute; SEQ-001 mentions a timeout after 5 s but no operation enforces it, so the stale fallback on timeout is not designed. → Add a 5-second timeout to TransportDataSource/TransportClient (e.g. fetch_departures(stop_name, timeout=5s) or a client attribute) and have it raise BoardError on timeout. (about CLS-007, OP-015, CLS-009, SEQ-001, MSG-016, REQ-017)\n- inconsistency in sequences: validate_stop_name can reject empty or too-long names, but SEQ-001 has no validation-failure alt and the controller operations do not show how BoardError.status_code becomes a 400 HTML/JSON response on both routes. → Add a validation-failure path to SEQ-001 and have BoardController.board_page/api_board map BoardError.status_code 400 to the required HTML/JSON error responses. (about OP-007, CLS-009, OP-013, OP-014, SEQ-001, MSG-005, REQ-003, REQ-004)\n- uncovered_requirement in classes: UC-003 exists, but no class/operation/template is responsible for emitting the presentation-only script that calls /api/board?stop=... every 30000 ms; board_page returns str but the script is not represented. → Add a page-renderer/template responsibility (or make BoardController.board_page explicitly emit the script with URL-encoded stop and 30000 ms) and show it in SEQ-001. (about UC-003, OP-013, CMP-001, REQ-013)\n- inconsistency in sequences: On a cache hit SEQ-001 calls select_departures but returns the cached board without showing a new Board with the selected departures; on a fetch it calls put(stop_name, board) before a Board is constructed. This leaves filtering/sorting/limit and cached last_updated ambiguous. → Show BoardService constructing a new Board(stop_name, selected_departures, last_updated, stale) on both paths, and cache the raw Board before selection. (about SEQ-001, MSG-008, MSG-009, MSG-012, MSG-014, MSG-015, CLS-003, REQ-007, REQ-009, REQ-010)\n- unclear_responsibility in domain: Board and Stop both hold stop name, last_updated and stale; DepartureCache stores Board, so Stop.is_fresh is unused. The domain model also gives Stop the departures association while the class view puts departures on Board. Ownership of cache freshness and departures is unclear. → Choose one owner: either make Board reference Stop and move is_fresh to Board (or use Stop as the cache entry), remove duplicate fields, and align the domain and class associations. (about CLS-001, CLS-003, OP-001, CLS-005, DOM-001, DOM-003, DAS-001, DAS-003, REQ-007, REQ-015)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T08:33:52+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- m",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-001"
+  }
+}

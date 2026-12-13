@@ -79,6 +79,17 @@ class ArtefactStore:
     def load(self) -> ProjectModel:
         return ProjectModel.model_validate_json(self.model_path.read_text(encoding="utf-8"))
 
+    def load_at(self, sha: str) -> ProjectModel | None:
+        """The model as committed at `sha`; None when it had none."""
+        try:
+            return ProjectModel.model_validate_json(self._git("show", f"{sha}:model/model.json"))
+        except Exception:  # no such commit or no model in it
+            return None
+
+    def last_commit(self, gate: str) -> str | None:
+        """The newest commit made at `gate` ("P2", …)."""
+        return next((sha for sha, subject, _ in self.history() if subject.startswith(f"{gate}:")), None)
+
     def save(self, model: ProjectModel) -> None:
         self.write_model(_dump(model))
 
@@ -94,11 +105,13 @@ class ArtefactStore:
         result = apply_patch(self.load(), patch)
         return Preview(result.model, result.changes, result.resolved, validate(result.model))
 
-    def apply(self, patch: ModelPatch) -> AppliedPatch:
+    def apply(self, patch: ModelPatch, strict: bool = True) -> AppliedPatch:
+        """strict=False: one step of a larger change that is validated as a whole afterwards (a whole design applied
+        view by view passes through states where an old sequence still points at a renamed participant)."""
         before = self.model_path.read_text(encoding="utf-8")
         preview = self.preview(patch)
         errors = [f for f in preview.findings if f.severity == "error"]
-        if errors:
+        if errors and strict:
             raise PatchError("; ".join(f.message for f in errors))
         self.save(preview.model)
         after = self.model_path.read_text(encoding="utf-8")

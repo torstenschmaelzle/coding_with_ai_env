@@ -16,7 +16,10 @@ HEADER = """@startuml
 skinparam shadowing false
 skinparam hyperlinkColor #1d1d1b
 skinparam defaultFontName Helvetica
-skinparam roundCorner 6"""
+skinparam defaultFontSize 14
+skinparam roundCorner 6
+skinparam ArrowColor #555555
+skinparam BackgroundColor #FFFFFF"""
 
 
 def alias(element_id: str) -> str:

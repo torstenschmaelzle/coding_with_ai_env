@@ -1,19 +1,23 @@
-{# ADR 0014 / P7: change a requirement or a diagram from a later phase. Everything that depends on it is marked
-   suspect and re-checked; the run goes back to the earliest phase that changed. #}
-{% if gate.earlier %}
+{# ADR 0030: ask for a change in any phase, in your own words. The ChangeAnalyst decides where it starts
+   (requirements, design or code), the run goes back to that phase, and everything that depends on it is marked
+   suspect and redone; everything else keeps its approval. Choosing the target yourself is still possible. #}
+{% if "change_earlier" in (gate.options or []) %}
 <details class="phase-actions change-earlier">
-  <summary>Change something earlier (requirement or diagram)</summary>
+  <summary>Ask for a change</summary>
   <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
-    <p class="muted">The change is applied to that one artefact. Whatever depends on it is marked <span class="chip st-suspect">suspect</span> with the reason and re-checked by its agent; the run goes back to the earliest phase that changed, and everything else keeps its approval.</p>
-    <label class="muted">What to change
+    <p class="muted">Describe what you want, in your own words. The system decides where the change starts —
+      a requirement, the design or the code — goes back to that phase and redoes only what the change affects;
+      everything else keeps its approval.</p>
+    <textarea name="feedback" rows="3" required placeholder="e.g. “Users can also set a weekly budget.” or “The Save button should be green.”"></textarea>
+    <label class="muted">Where it starts
       <select name="target">
+        <option value="">Let the system decide (recommended)</option>
         {% for phase, label in [("P1", "Requirements"), ("P2", "Design diagrams")] %}
-          {% set group = gate.earlier|selectattr("phase", "equalto", phase)|list %}
+          {% set group = (gate.earlier or [])|selectattr("phase", "equalto", phase)|list %}
           {% if group %}<optgroup label="{{ label }}">{% for e in group %}<option value="{{ e.key }}">{{ e.title }}</option>{% endfor %}</optgroup>{% endif %}
         {% endfor %}
       </select></label>
-    <textarea name="feedback" rows="3" placeholder="e.g. “REQ-002: the limit is 3 h, not 2 h.” or “Rooms have a floor.”"></textarea>
-    <div class="actions"><button class="primary" name="action" value="change_earlier">Send the change request</button></div>
+    <div class="actions"><button class="primary" name="action" value="change_earlier">Send the change</button></div>
   </form>
 </details>
 {% endif %}

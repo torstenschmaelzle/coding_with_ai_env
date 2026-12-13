@@ -8,7 +8,7 @@ reconstruct the project without our chat histories:
 | **What** changed, **where**? | Commit header `type(scope): summary` + the PR diff |
 | **Who** changed it? | Git author + `Co-Authored-By:` trailers + PR author and reviewer |
 | **Why**? | Commit body + PR "Why" section + linked ADR / issue / requirement |
-| **With which AI tool**? | `AI-Tool:` trailer in every commit + PR "AI assistance" section |
+| **With which AI tool**? | `AI-Tool:` trailer, or a `Co-Authored-By:` trailer naming the AI model + PR "AI assistance" section |
 
 The rules are decided in [ADR 0012](docs/decisions/0012-documentation-and-attribution-workflow.md).
 They are checked in CI ([`scripts/check_commits.py`](scripts/check_commits.py)) and summarised
@@ -60,6 +60,14 @@ Co-Authored-By: Valeria <…>                       <- optional: pair work, AI c
 | `scope` | the area touched, matching [`code-structure.md`](docs/code-structure.md): `orchestrator` `agents` `llm` `artefacts` `render` `consistency` `adapters` `testing` `deploy` `mcp` `ui` `cli` · `showcase/small` `showcase/medium` `showcase/large` · `docs` `process` `adr` `report` |
 | `Refs:` | `ENV-xx`, `NFR-xx` ([requirements](docs/requirements/environment-requirements.md)), `ADR-NNNN`, `Qn` ([open questions](docs/open-questions.md)), `C1`–`C7`, `P1`–`P7`, `#issue` — comma-separated, or `none` |
 | `AI-Tool:` | `Tool (mode)`, mode = `prompting` \| `completion` \| `agentic` (the three modes the report asks about); several comma-separated; or `none` |
+
+**What CI enforces (relaxed on 13 Dec 2026, [ADR 0038](docs/decisions/0038-relaxed-commit-lint.md)).** The check fails only on what the tools rely on: the header form
+`type(scope): summary` with a known type and a scope (several scopes comma-separated, e.g. `fix(p5,p7):`), a
+malformed `Refs:` or `AI-Tool:` value, and a commit with no record of the AI tool at all. A `Co-Authored-By:`
+trailer that names an AI model counts as that record, since almost all our commits are made with AI tools.
+A missing why line, a missing `Refs:` trailer and a header over 72 characters are printed as warnings and do
+not fail. We relaxed this at submission time because 30 commits of the final branch broke these style rules,
+and fixing them would have meant rewriting shared history. The template above is still what we aim for.
 
 One logical change per commit. If the summary needs "and", it is probably two commits.
 

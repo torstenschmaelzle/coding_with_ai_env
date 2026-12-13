@@ -6,6 +6,7 @@ Every agent answer is scripted by prompt; a change of a view returns its multipl
 import json
 
 from env.llm.transport import Completion
+from tests.fakes_code import whole_tests
 
 # ---------------------------------------------------------------- P1
 DRAFT = {"requirements": [
@@ -82,10 +83,20 @@ def _views(single, multi):
     return [single, multi]
 
 
-DESIGN = {"design.use_cases": _views(USE_CASES, USE_CASES_MULTI), "design.domain": _views(DOMAIN, DOMAIN_MULTI),
-          "design.classes": _views(CLASSES, CLASSES_MULTI), "design.states": [{"machines": []}],
-          "design.deployment": _views(DEPLOYMENT, DEPLOYMENT_MULTI), "design.check": [{"conflicts": []}], "design.critique": [{"findings": []}],
-          "design.assess": [{"views": [], "reason": "nothing else must change"}]}
+def full(use_cases, domain, classes, deployment, seqs) -> dict:
+    """The one-call design answer (ADR 0035): the per-view answers with every cross-view reference as a key."""
+    import re
+    keys = {"CLS": "C", "DOM": "D", "UC": "U", "ACT": "A"}
+    text = json.dumps({"use_cases": use_cases, "domain": domain, "classes": classes,
+                       "sequences": {"sequences": [x for sq in seqs for x in sq["sequences"]]},
+                       "states": {"machines": []}, "deployment": deployment, "verdicts": []})
+    return json.loads(re.sub(r'"(CLS|DOM|UC|ACT)-0*(\d+)"', lambda m: f'"{keys[m.group(1)]}{m.group(2)}"', text))
+
+
+# first answer: single player; any later one (a change or a rebuild): the multiplayer version
+DESIGN = {"design.all": [full(USE_CASES, DOMAIN, CLASSES, DEPLOYMENT, [SEQUENCES, AGAIN]),
+                         full(USE_CASES_MULTI, DOMAIN_MULTI, CLASSES_MULTI, DEPLOYMENT_MULTI, [SEQUENCES, AGAIN, TURN])],
+          "design.critique": [{"findings": []}]}
 
 # ---------------------------------------------------------------- P4 / P5
 SERVICE = {"imports": [], "methods": [
@@ -159,6 +170,26 @@ CHANGE_SET = {"fundamental": True, "reason": "single player becomes multiplayer:
                          "the round ends", "the game asks to play again", ref="AC-002")}]}
 
 
+def app(user: str) -> dict:
+    """The whole app in one answer: each service gets the bodies of the methods its skeleton has (play_again
+    moves with TurnLoop after the split), the entry point; the entity stays as designed."""
+    from tests.fakes_code import _fill, skeletons_of
+    sk = skeletons_of(user)
+    files = []
+    for rel in ("app/game_service.py", "app/turn_loop.py"):
+        if rel in sk:
+            mine = [x for x in SERVICE["methods"] if f"def {x['name']}(" in sk[rel]]
+            files.append({"path": rel, "content": _fill(sk[rel], {"imports": [], "methods": mine})})
+    entry = ENTRY_SPLIT if "app/turn_loop.py" in sk else ENTRY
+    return {**entry, "files": files + entry["files"]}
+
+
+def tests_for(user: str) -> dict:
+    """Every test in one answer; once play_again lives in TurnLoop its test follows it."""
+    table = TESTS_SPLIT if "TurnLoop" in user else TESTS
+    return whole_tests(user, lambda u: table.get(u.split("\n")[1], TESTS_NEW))
+
+
 class GuessTransport:
     """Answers by prompt; class code by class name, tests by requirement (they run in parallel)."""
 
@@ -171,13 +202,12 @@ class GuessTransport:
     def _base():
         return {
             "requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], "requirements.assess": [CHANGE_SET],
-            "requirements.check": [{"conflicts": []}], **DESIGN,
-            "design.sequences": [sequences]}
+            "requirements.check": [{"conflicts": []}], **DESIGN}
 
     def complete(self, model, messages, temperature, json_mode, reasoning=None):
         system, user = messages[0]["content"], messages[1]["content"]
-        for marker, answer in (("code.class", lambda: SERVICE), ("code.entrypoint", lambda: ENTRY),
-                               ("test.cases", lambda: TESTS.get(user.split("\n", 2)[1].split(" ")[0], TESTS_NEW))):
+        for marker, answer in (("code.all", lambda: app(user)),
+                               ("test.all", lambda: tests_for(user))):
             if f"[prompt:{marker}]" in system and marker in self.scripted.script:
                 break  # a scenario overrides this answer
             if f"[prompt:{marker}]" in system:
@@ -246,3 +276,8 @@ TESTS_SPLIT = {**TESTS, "REQ-002": {"imports": ["from app.turn_loop import TurnL
 def cases_split(messages):
     """Test cases per requirement once play_again lives in TurnLoop."""
     return TESTS_SPLIT.get(messages[1]["content"].split("\n", 2)[1].split(" ")[0], TESTS_NEW)
+
+
+# the split as ONE design answer (ADR 0035): TurnLoop has play_again, it is in Game core, it answers Play again
+SINGLE = DESIGN["design.all"][0]
+SPLIT_FULL = full(USE_CASES, DOMAIN, SPLIT, DEPLOY_3, [SEQUENCES, AGAIN_TL])

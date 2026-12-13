@@ -1,0 +1,16 @@
+{# What the system is doing: the last steps of the run and the current line (see flow_steps). #}
+{% if flow and flow.steps %}
+<div class="flow" aria-label="What the system is doing">
+  <ol class="flow-steps">
+    {% if flow.more %}<li class="flow-more">…</li>{% endif %}
+    {% for s in flow.steps %}
+    <li class="flow-step{% if s.active %} active{% elif s.err %} err{% else %} done{% endif %}">
+      <span class="flow-dot">{% if s.active %}<span class="pulse"></span>{% elif s.err %}!{% else %}✓{% endif %}</span>
+      <span class="flow-text"><b>{{ s.title }}</b><small>{{ s.sub }}</small></span>
+    </li>
+    {% endfor %}
+    {% if flow.waiting %}<li class="flow-step you"><span class="flow-dot">●</span><span class="flow-text"><b>Your turn</b><small>at the gate</small></span></li>{% endif %}
+  </ol>
+  {% if flow.now.msg %}<p class="flow-now"><span>{{ flow.now.who }}</span> {{ flow.now.msg }}</p>{% endif %}
+</div>
+{% endif %}

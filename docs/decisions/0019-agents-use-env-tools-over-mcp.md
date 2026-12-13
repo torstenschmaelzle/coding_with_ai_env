@@ -1,6 +1,7 @@
 # 0019 — Agents reach env-tools over MCP: one server process per agent step, serving only its tools
 
-- **Status:** Proposed
+- **Status:** Superseded by [ADR 0035](0035-one-pipeline.md) (2026-12-10): no agent calls tools any more;
+  each agent makes one call and the system runs every check. The MCP server stays for Claude Code (`env mcp`).
 - **Date:** 2026-12-01
 - **Deciders:** Torsten, Valeria (to confirm)
 - **Discussion:** [2026-12-01 W4 plan](../discussions/2026-12-01-w4-plan.md)

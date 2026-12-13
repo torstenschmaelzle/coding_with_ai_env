@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: REQ-003 needs the role of the logged-in user to decide between the student and staff pages and to render the 403 page with a link back to the user's own start page. SessionStore.user_id_for_token (OP-042) returns only a user id, and Repository offers only find_user_by_username (OP-016) — there is no operation that turns a session into a User/Role, so no class can perform the role check. → Add Repository.get_user(user_id : int) : Optional[User] (or make SessionStore.create_session/user_id_for_token carry the Role) and give WebController a role-check helper that returns the 403 'Not allowed' page with the correct start-page link. (about CLS-007, OP-042, CLS-005, OP-016, CLS-006, REQ-003, AC-006, AC-007)\n- missing_element in classes: Nothing in the design creates the SQLite schema or seeds the three rooms and the student1/staff1 accounts: Repository has save_room (OP-020) but no save_user and no initialise/seed operation, and StudyRoomService has no bootstrap operation. AC-046 and the 'pre-seeded accounts' of REQ-002 therefore cannot be realised. → Add Repository.initialize() (create tables if missing) and Repository.save_user(user), plus a StudyRoomService.bootstrap()/seed() operation that inserts Alpha/Beta/Gamma and the seeded accounts on first start. (about CLS-005, OP-020, CLS-004, REQ-022, AC-046, REQ-002)\n- missing_element in classes: can_student_cancel (OP-008) returns a single bool, but REQ-015 needs two different outcomes: a foreign booking must give 403 'Not allowed' (AC-033) while a too-late cancellation must give 400 'Cancellation is only possible up to 2 hours before the start' (AC-032). A bool cannot tell the controller which of the two to render, and cancel_own_booking (OP-009) does not say how it signals them. → Replace can_student_cancel with an operation that distinguishes the cases (e.g. check_own_cancellation(booking_id, user_id) returning an enum {allowed, not_owner, too_late}) and have cancel_own_booking raise AppError with status_code 403 or 400 accordingly. (about OP-008, OP-009, CLS-008, REQ-015, AC-032, AC-033)\n- uncovered_requirement in sequences: SEQ-001 shows create_booking succeeding (MSG-014) after only three rejections: duration, room inactive/overlap and past start. The 14-day window (REQ-008), the opening-hours/slot-boundary rules (REQ-009) and the student's own overlap (REQ-012) never appear, so the design does not show where those rules live or which messages they produce. → Add alt fragments to SEQ-001 inside StudyRoomService.create_booking for the 14-day limit ('Bookings can be made at most 14 days ahead'), the 20:00 end / 30-minute boundary checks, and the student-overlap check ('You already have a booking at this time'), and place all error fragments before the success return. (about SEQ-001, OP-006, MSG-014, REQ-008, REQ-009, REQ-012, AC-018, AC-019, AC-020, AC-025)\n- missing_element in classes: AppError carries a single message (ATT-021), but AC-037 requires the add-room page to show 'Name is required' and 'Capacity must be between 1 and 100' at the same time for one request. With one message per error the controller cannot render both. → Let AppError hold a list of messages (or add a ValidationErrors element) so add_room/edit_room can report all field errors of one submission together. (about CLS-008, ATT-021, OP-011, REQ-017, AC-037)\n- inconsistency in deployment: The component view shows Web using the StudyRoomService interface but no component provides it, and SessionStore (CLS-007), Clock (CLS-009) and AppError (CLS-008) are assigned to no component at all, so the module layout the code must follow is undefined. → Draw the provided interface from CMP-002 (Domain) to StudyRoomService and state explicitly which component contains SessionStore, Clock and AppError (e.g. SessionStore in Web, Clock and AppError in Domain). (about CMP-001, CMP-002, CLS-007, CLS-009, CLS-008, REQ-023)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T10:15:17+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- m",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-001"
+  }
+}

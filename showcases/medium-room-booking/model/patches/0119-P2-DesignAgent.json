@@ -1,0 +1,170 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "HTTP pages and routes, session cookie handling, role check and error rendering.",
+          "provides": [
+            "HTTP API (16 routes)",
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check"
+          ],
+          "requires": [
+            "StudyRoomService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Domain",
+          "description": "The booking and room rules, the entities and the injectable clock.",
+          "provides": [
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite storage of rooms, bookings and users in app/data.db.",
+          "provides": [
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "The Python standard library SQLite driver.",
+          "provides": [
+            "SQLite library"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_002",
+        "fields": {
+          "name": "app (python:3.12-slim, 8000:8000)",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "DB_PATH": "app/data.db"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "studyroom-app",
+          "node": "$nod_NOD_002",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NOD-001-NOD-002",
+          "a": "NOD-001",
+          "b": "$nod_NOD_002",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "NOD-002-NOD-003",
+          "a": "$nod_NOD_002",
+          "b": "NOD-003",
+          "protocol": "SQLite file access",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 11 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$nod_NOD_002": "NOD-004",
+    "$cpa_0": "CPA-006",
+    "$cpa_1": "CPA-007"
+  }
+}

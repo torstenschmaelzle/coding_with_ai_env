@@ -1,0 +1,52 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-008",
+        "fields": {
+          "marks": {
+            "03-code/app/cell.py": "suspect",
+            "03-code/app/game.py": "suspect",
+            "03-code/app/game_controller.py": "suspect",
+            "03-code/app/game_repository.py": "suspect",
+            "03-code/app/game_service.py": "suspect",
+            "03-code/app/game_store.py": "suspect",
+            "03-code/app/main.py": "suspect",
+            "04-tests/regression/test_cr_007.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_002.py": "suspect",
+            "04-tests/test_req_006.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "ASC-005": "changed",
+            "ASC-009": "new",
+            "ASC-010": "new",
+            "CLS-001": "changed",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-005": "changed",
+            "CLS-008": "changed",
+            "CMP-001": "changed",
+            "CPA-007": "changed",
+            "DOM-001": "changed",
+            "NOD-006": "changed",
+            "SEQ-001": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "CLS-007": "changed",
+            "SM-006": "changed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-008: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

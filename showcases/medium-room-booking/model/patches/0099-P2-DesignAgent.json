@@ -1,0 +1,111 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "HTTP pages, session lookup, role checks and health endpoint.",
+          "provides": [
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check",
+            "GET /health"
+          ],
+          "requires": [
+            "StudyRoomService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-010 belongs to Web"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Domain",
+          "description": "Booking and room rules, current time and domain entities.",
+          "provides": [
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite-backed repository for rooms, bookings and users.",
+          "provides": [
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "Python's built-in SQLite library.",
+          "provides": [
+            "SQLite library"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {},
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,73 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "The nine cells of the board, whose turn it is, and the result: none, X wins, O wins or draw.",
+          "attributes": [
+            "the nine cells of the board",
+            "whose turn it is",
+            "the result: none, X wins, O wins or draw"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-008"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Score",
+          "description": "The tally of finished games since the server started.",
+          "attributes": [
+            "games won by X",
+            "games won by O",
+            "drawn games"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Score is needed by REQ-014"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-010",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

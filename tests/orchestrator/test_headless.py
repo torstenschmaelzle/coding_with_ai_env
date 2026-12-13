@@ -50,6 +50,7 @@ def test_env_run_cli_in_replay_strict_needs_no_network(tmp_path, monkeypatch, ca
     monkeypatch.chdir(tmp_path)
     monkeypatch.setenv("LLM_MODE", "replay-strict")
     monkeypatch.setenv("LLM_CACHE_PATH", str(cache))
+    monkeypatch.setenv("LLM_MODEL", "deepseek/deepseek-v4.1-flash-1017")  # replay with the profile it was recorded with
     monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
     assert main(["run", str(desc), "--home", str(tmp_path / "home")]) == 0
     out = capsys.readouterr().out

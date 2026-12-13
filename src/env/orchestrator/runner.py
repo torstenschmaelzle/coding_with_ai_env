@@ -22,16 +22,18 @@ from langgraph.types import Command
 from env.agents.code import CodeAgent
 from env.agents.critic import DesignCritic
 from env.agents.design import DesignAgent
-from env.agents.failure import FailureAnalyst
+from env.agents.change import ChangeAnalyst
+from env.agents.repair import RepairAgent
 from env.agents.test import TestAgent
 from env.agents.requirements import RequirementsAgent
 from env.artefacts.store import ArtefactStore
+from env.adapters.python import PythonAdapter
 from env.deploy.render import Entry
 from env.deploy.verify import RunningApp, start_app
 from env.llm.client import LLMClient
 
 from .events import EventLog
-from .graph import Deps, build_p1_graph
+from .graph import Deps, build_p1_graph, drift_rows
 
 
 @dataclass
@@ -81,10 +83,11 @@ class RunManager:
                     code=CodeAgent(llm) if "P4" in phases else None,
                     tests=TestAgent(llm) if "P5" in phases else None,
                     deploy_mode=deploy_mode if "P6" in phases else None,
-                    failure=FailureAnalyst(llm) if "P6" in phases else None,
                     critic=DesignCritic(llm) if "P2" in phases and "P3" in phases else None,
-                    seeded_faults=seeded_faults)
+                    repair=RepairAgent(llm) if "P5" in phases else None,
+                    change=ChangeAnalyst(llm), seeded_faults=seeded_faults if "P5" in phases else 0)
         self.graph = build_p1_graph(deps, SqliteSaver(conn))
+        self._adapter = deps.code.adapter if deps.code else PythonAdapter()
         self._threads: dict[str, threading.Thread] = {}
         self._apps: dict[str, RunningApp] = {}  # generated apps started after P6, by run
         self.log = _server_log(self.home / "server.log")
@@ -154,6 +157,17 @@ class RunManager:
         if t:
             t.join(timeout)
 
+    def p3_rounds(self, run_id: str) -> list[tuple[int, list[dict]]]:
+        """Every P3 critique round of the run with its findings, oldest first, from the saved state history: the
+        state keeps only the last round, and an applied round-1 finding must stay visible."""
+        rounds: dict[int, list[dict]] = {}
+        for snap in self.graph.get_state_history(self._config(run_id)):  # newest first
+            v = snap.values or {}
+            rnd, found = v.get("p3_round") or 0, v.get("p3_findings")
+            if rnd and found is not None and rnd not in rounds:
+                rounds[rnd] = found
+        return sorted(rounds.items())
+
     def view(self, run_id: str) -> RunView:
         info = next(r for r in self.list_runs() if r.run_id == run_id)
         state = self.graph.get_state(self._config(run_id))
@@ -164,7 +178,11 @@ class RunManager:
         if run_id in self._errors:
             return RunView(run_id, info.name, "error", values=values, error=self._errors[run_id])
         if state.interrupts:
-            return RunView(run_id, info.name, "waiting", gate=state.interrupts[0].value, values=values,
+            gate = state.interrupts[0].value
+            if isinstance(gate, dict) and gate.get("gate") == "P7" and values.get("project_root"):
+                # the code may have been edited by hand since the gate was built: drift is read now (ENV-63)
+                gate = {**gate, "drift": drift_rows(values["project_root"], self._adapter)}
+            return RunView(run_id, info.name, "waiting", gate=gate, values=values,
                            checkpoint=(state.config or {}).get("configurable", {}).get("checkpoint_id"))
         if state.next:
             return RunView(run_id, info.name, "stopped", values=values)  # crashed mid-node: can be continued

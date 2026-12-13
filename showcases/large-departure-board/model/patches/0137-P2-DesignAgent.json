@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop whose departures are shown on a board.",
+          "attributes": [
+            "name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Board",
+          "description": "The departure board of one stop with its departures and the state of the data.",
+          "attributes": [
+            "last_updated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

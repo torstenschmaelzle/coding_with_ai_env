@@ -1,0 +1,394 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "Log in",
+          "description": "A student or staff member signs in with a pre-seeded account.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "No session cookie.",
+          "post": "A server-side session exists and the user is on the start page for their role.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The user opens GET /login."
+            },
+            {
+              "n": "2",
+              "text": "The system shows the username and password form without a register link."
+            },
+            {
+              "n": "3",
+              "text": "The user submits username and password."
+            },
+            {
+              "n": "4",
+              "text": "The system checks the credentials against the seeded accounts."
+            },
+            {
+              "n": "5",
+              "text": "The system creates a session and redirects to the start page for the user's role."
+            }
+          ],
+          "alt_flows": {
+            "invalid credentials": [
+              {
+                "n": "1",
+                "text": "The system shows 'Invalid username or password' with the username kept and the password field empty."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "View room availability",
+          "description": "A student sees which active rooms are free or busy for a 30-minute slot.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in.",
+          "post": "The active rooms are listed alphabetically with Free or Busy and a Book button on free rooms.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens GET /availability."
+            },
+            {
+              "n": "2",
+              "text": "The system shows the date and start-time form and lists no rooms."
+            },
+            {
+              "n": "3",
+              "text": "The student submits a date and start time."
+            },
+            {
+              "n": "4",
+              "text": "The system validates the slot for the availability page, including the weekend 10:00-16:00 rule."
+            },
+            {
+              "n": "5",
+              "text": "The system lists the active rooms alphabetically with Free or Busy and a Book button on free rooms."
+            }
+          ],
+          "alt_flows": {
+            "weekend outside hours": [
+              {
+                "n": "1",
+                "text": "The system shows 'At the weekend rooms can only be booked between 10:00 and 16:00' with the entered values and lists no rooms."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Book a room",
+          "description": "A student books a free room for a chosen slot and duration.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in and the room is free for the slot.",
+          "post": "A confirmed booking exists and the student is on My bookings.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student clicks Book on a free room."
+            },
+            {
+              "n": "2",
+              "text": "The system shows the booking form with room, date, start and duration options 30, 60, 90 and 120."
+            },
+            {
+              "n": "3",
+              "text": "The student submits the booking."
+            },
+            {
+              "n": "4",
+              "text": "The system validates duration, slot grid, opening hours, past, 14-day window, room availability and the student's own overlaps."
+            },
+            {
+              "n": "5",
+              "text": "The system saves the booking as confirmed and redirects to My bookings."
+            }
+          ],
+          "alt_flows": {
+            "room not available": [
+              {
+                "n": "1",
+                "text": "The system shows 'Room is not available' and creates no booking."
+              }
+            ],
+            "invalid duration": [
+              {
+                "n": "1",
+                "text": "The system shows 'Duration must be 30, 60, 90 or 120 minutes' and keeps the entered values."
+              }
+            ],
+            "past start": [
+              {
+                "n": "1",
+                "text": "The system shows 'Booking cannot be in the past' and creates no booking."
+              }
+            ],
+            "too far ahead": [
+              {
+                "n": "1",
+                "text": "The system shows 'Bookings can be made at most 14 days ahead' and creates no booking."
+              }
+            ],
+            "slot or opening hours": [
+              {
+                "n": "1",
+                "text": "The system shows the matching slot or opening-hours message and keeps the entered values."
+              }
+            ],
+            "room double booked": [
+              {
+                "n": "1",
+                "text": "The system shows 'Room is already booked for this time' and creates no booking."
+              }
+            ],
+            "student overlap": [
+              {
+                "n": "1",
+                "text": "The system shows 'You already have a booking at this time' and creates no booking."
+              }
+            ]
+          },
+          "includes": [
+            "UC-002"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "View and cancel own bookings",
+          "description": "A student lists their bookings and cancels one in time.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in.",
+          "post": "The booking list is shown; a cancelled booking keeps status cancelled and frees its slot.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens GET /bookings."
+            },
+            {
+              "n": "2",
+              "text": "The system lists the student's bookings earliest start first with room, date, time and status."
+            },
+            {
+              "n": "3",
+              "text": "The system shows a Cancel button only where cancellation is still allowed."
+            },
+            {
+              "n": "4",
+              "text": "The student clicks Cancel."
+            },
+            {
+              "n": "5",
+              "text": "The system checks ownership and the 2-hour deadline."
+            },
+            {
+              "n": "6",
+              "text": "The system marks the booking cancelled and redirects to My bookings."
+            }
+          ],
+          "alt_flows": {
+            "too late": [
+              {
+                "n": "1",
+                "text": "The system shows 'Cancellation is only possible up to 2 hours before the start' and the booking stays confirmed."
+              }
+            ],
+            "foreign booking": [
+              {
+                "n": "1",
+                "text": "The system shows 'Not allowed' with a link back to the student's start page."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff list, add, edit, deactivate and reactivate rooms.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "The staff member is logged in.",
+          "post": "The room list reflects the change; rooms are never deleted.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff member opens GET /staff/rooms."
+            },
+            {
+              "n": "2",
+              "text": "The system lists all rooms with details and state, an add-room form and per-room Edit and Deactivate/Activate controls."
+            },
+            {
+              "n": "3",
+              "text": "The staff member submits a new room or an edit."
+            },
+            {
+              "n": "4",
+              "text": "The system validates name, capacity and location, including a unique trimmed case-insensitive name."
+            },
+            {
+              "n": "5",
+              "text": "The system saves the room and redirects to the staff room page."
+            }
+          ],
+          "alt_flows": {
+            "invalid room": [
+              {
+                "n": "1",
+                "text": "The system shows 'Name is required' and/or 'Capacity must be between 1 and 100' and adds nothing."
+              }
+            ],
+            "duplicate name": [
+              {
+                "n": "1",
+                "text": "The system shows 'Room name already exists' and keeps the previous values."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-006",
+        "fields": {
+          "name": "Manage all bookings",
+          "description": "Staff see all non-cancelled bookings that have not ended and cancel any booking.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The staff member is logged in.",
+          "post": "The staff bookings list is shown; a cancelled booking is no longer listed.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff member opens GET /staff/bookings."
+            },
+            {
+              "n": "2",
+              "text": "The system lists every non-cancelled booking whose end is after now, earliest start first and ties by room name."
+            },
+            {
+              "n": "3",
+              "text": "The staff member clicks Cancel on a booking."
+            },
+            {
+              "n": "4",
+              "text": "The system cancels the booking without the 2-hour rule and redirects to the staff bookings page."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-006",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

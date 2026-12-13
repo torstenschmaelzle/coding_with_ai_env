@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-13T09:06:33+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T09:06:41+00:00",
+              "state": "reproduced",
+              "note": "TST-040 fails: AssertionError: assert ('Invalid cell' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\nclient = <starlette.testclient.TestClient object at 0x10cc3f4d0>\n\n    @pytest."
+            }
+          ],
+          "regression_test": "TST-040",
+          "evidence": "AssertionError: assert ('Invalid cell' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\nclient = <starlette.testclient.TestClient object at 0x10cc3f4d0>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_test_non_canonical_cell_rejected(client):\n        \"\"\"TST-040: reproduces CR-004.\"\"\"\n        for bad in [\"+4\", \" 4\", \"٤\"]:\n            client.post(\"/new\")\n            r = client.post(\"/move\", data={\"cell\": bad})\n            assert r.status_code == 200\n>           assert \"Invalid cell\" in r.text and \"Turn: X\" in r.text  # bug check\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE           AssertionError: assert ('Invalid cell' in the page\nE             the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-final/.env-testbeds/final-tictactoe/projects/tic-tac-toe-6312bc/04-tests/regression/test_cr_004.py:13: AssertionError"
+        },
+        "reason": "TST-040 fails: AssertionError: assert ('Invalid cell' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\nclient = <starlette.testclient.TestClient object at 0x10cc3f4d0>\n\n    @pytest."
+      }
+    ],
+    "summary": "CR-004 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

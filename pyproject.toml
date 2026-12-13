@@ -15,6 +15,7 @@ dependencies = [
     "pygments>=2.17",
     "mcp>=1.30,<2",  # env-tools server and client (ADR 0019); 2.x is a new major line
     "anthropic>=2.16,<3",  # Anthropic provider, official SDK (ADR 0024)
+    "pyflakes>=3.2",  # static check of the generated code: undefined names (ADR 0035)
 ]
 
 [project.scripts]
@@ -31,7 +32,7 @@ build-backend = "setuptools.build_meta"
 where = ["src"]
 
 [tool.setuptools.package-data]
-"env.agents" = ["prompts/*.md"]
+"env.agents" = ["prompts/*.md", "prompts/reference/app/*.py", "prompts/reference/app/templates/*.html", "prompts/reference/tests/*.py"]
 "env.ui" = ["templates/*.html", "static/*"]
 
 [tool.pytest.ini_options]

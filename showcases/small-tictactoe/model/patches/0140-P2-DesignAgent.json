@@ -1,0 +1,307 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View board and status",
+          "description": "A player opens the page and sees the nine cells, the status line, the score line and the New game control.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The page shows the current board, the status line, the score line and the New game control.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player requests the start page."
+            },
+            {
+              "n": "2",
+              "text": "The system reads the single shared game and score."
+            },
+            {
+              "n": "3",
+              "text": "The system renders the nine cells with their marks."
+            },
+            {
+              "n": "4",
+              "text": "The system renders the status line and the score line."
+            },
+            {
+              "n": "5",
+              "text": "The system returns the page with the New game control."
+            }
+          ],
+          "alt_flows": {
+            "Game finished": [
+              {
+                "n": "1",
+                "text": "The status line shows 'X wins', 'O wins' or 'Draw'."
+              },
+              {
+                "n": "2",
+                "text": "The New game control is still shown."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Play a move",
+          "description": "The player whose turn it is clicks an empty cell; the mark is placed, the turn changes and the result is evaluated.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The game is in progress and it is the player's turn.",
+          "post": "The cell holds the player's mark, the turn has changed, and a win or draw is recorded in the score.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player submits a move for a cell index."
+            },
+            {
+              "n": "2",
+              "text": "The system checks that the game is not over."
+            },
+            {
+              "n": "3",
+              "text": "The system checks that the cell index is valid."
+            },
+            {
+              "n": "4",
+              "text": "The system checks that the cell is empty."
+            },
+            {
+              "n": "5",
+              "text": "The system places the mark, evaluates the board and switches the turn."
+            },
+            {
+              "n": "6",
+              "text": "The system records a win or draw in the score when the game ends."
+            },
+            {
+              "n": "7",
+              "text": "The system returns the page with the new board and status line."
+            }
+          ],
+          "alt_flows": {
+            "Cell already taken": [
+              {
+                "n": "1",
+                "text": "The system rejects the move with 'That cell is taken'."
+              },
+              {
+                "n": "2",
+                "text": "The board, the turn and the score are unchanged."
+              }
+            ],
+            "Game already over": [
+              {
+                "n": "1",
+                "text": "The system rejects the move with 'The game is over'."
+              },
+              {
+                "n": "2",
+                "text": "The board, the turn and the score are unchanged."
+              }
+            ],
+            "Invalid cell": [
+              {
+                "n": "1",
+                "text": "The system rejects the move with 'Invalid cell'."
+              },
+              {
+                "n": "2",
+                "text": "The board, the turn and the score are unchanged."
+              }
+            ]
+          },
+          "includes": [
+            "UC-004"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-011"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start a new game",
+          "description": "A player presses New game; the board is cleared and X starts again while the score is kept.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running; a game may be in progress or finished.",
+          "post": "The board is empty, it is X's turn, and the score is unchanged.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player presses the New game control."
+            },
+            {
+              "n": "2",
+              "text": "The system clears all nine cells."
+            },
+            {
+              "n": "3",
+              "text": "The system sets the status to 'Turn: X'."
+            },
+            {
+              "n": "4",
+              "text": "The system keeps the score unchanged."
+            },
+            {
+              "n": "5",
+              "text": "The system returns the page with the empty board."
+            }
+          ],
+          "alt_flows": {
+            "New game after a finished game": [
+              {
+                "n": "1",
+                "text": "The finished result stays in the score."
+              },
+              {
+                "n": "2",
+                "text": "The board is cleared and X starts again."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Start a new game realises REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "See the game result",
+          "description": "After a move the player sees whether the game continues, who won, or that it is a draw, and the score line reflects it.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A move has just been accepted.",
+          "post": "The status line shows 'Turn: X', 'Turn: O', 'X wins', 'O wins' or 'Draw' and the score line is up to date.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The system evaluates the three rows, three columns and two diagonals."
+            },
+            {
+              "n": "2",
+              "text": "The system sets the status to the winner or to Draw when the board is full."
+            },
+            {
+              "n": "3",
+              "text": "The system increments the winner's count or Draws."
+            },
+            {
+              "n": "4",
+              "text": "The system shows the result in the status line and the score line."
+            }
+          ],
+          "alt_flows": {
+            "Game continues": [
+              {
+                "n": "1",
+                "text": "No line is complete and cells remain empty."
+              },
+              {
+                "n": "2",
+                "text": "The status line shows the next player's turn and the score is unchanged."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

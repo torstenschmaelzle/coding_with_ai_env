@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-006: open_data_source_fetches_stationboard",
+          "verifies": [
+            "REQ-006"
+          ],
+          "level": "regression",
+          "technique": "reproduces CR-006",
+          "oracle_quote": "Since CR-004 the deployed board shows no departures at all: GET /board?stop=St. Gallen and every other stop answer 200 with 'Departure data currently unavailable', and GET /api/board?stop=St. Gallen gives {\"departures\": [], \"last_updated\": null, \"stale\": true}, although transport.opendata.ch answers"
+        },
+        "reason": "reproduces CR-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$reg",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "regression test for REQ-006"
+      }
+    ],
+    "summary": "regression test for CR-006",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-081"
+  }
+}

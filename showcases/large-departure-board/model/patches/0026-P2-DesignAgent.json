@@ -1,0 +1,148 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Board Web",
+          "description": "HTTP layer: the board page, the JSON endpoint, the clock and the error types.",
+          "provides": [
+            "GET /board",
+            "GET /api/board",
+            "Clock.now",
+            "Clock.format_time"
+          ],
+          "requires": [
+            "BoardService.get_board"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-009 belongs to Board Web"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-010 belongs to Board Web"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules: validation, cache use, filtering, sorting, limiting, countdowns and stale fallback.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_departures",
+            "BoardService.build_board"
+          ],
+          "requires": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "TransportDataSource.fetch_departures"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Departure Cache",
+          "description": "In-memory per-stop cache of the last successful board.",
+          "provides": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Data-source implementation that calls transport.opendata.ch /v1/stationboard with a 5 second timeout.",
+          "provides": [
+            "TransportDataSource.fetch_departures"
+          ],
+          "requires": [
+            "transport.opendata.ch /v1/stationboard"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "Public Swiss transport API.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      }
+    ],
+    "summary": "Components & deployment: 9 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

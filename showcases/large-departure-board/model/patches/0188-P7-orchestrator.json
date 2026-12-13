@@ -1,0 +1,48 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-006",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-13T10:13:59+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T10:14:15+00:00",
+              "state": "reproduced",
+              "note": "TST-081 fails: assert (False)\n +  where False = isinstance(NotImplementedError(), list)\n@pytest.mark.trace(\"TST-081\")\n    def test_tst081_open_data_source_fetches_stationboard():\n        \"\"\"TST-081: reproduces CR-00"
+            },
+            {
+              "ts": "2026-12-13T10:14:17+00:00",
+              "state": "fixing",
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-13T10:16:33+00:00",
+              "state": "open",
+              "note": "waiting for CR-007: the fix needs a change upstream first — CR-006: OpenDataTransportDataSource.fetch_departures only delegated to the abstract TransportDataSource.fetch_departures, which raises NotImplementedError, so the deployed board never got data. I implemented the real HTTP call to the stationboard endpoint (base_url + station param, 5 s timeout), parsing of stationboard entries into Departure objects with the line derived from category/number, and mapping of timeouts/HTTP/JSON failures to DataSourceError and of an unknown station to UnknownStopError. · follow-up 1: The failures all sha"
+            },
+            {
+              "ts": "2026-12-13T11:57:37+00:00",
+              "state": "reproduced",
+              "note": "CR-007 is deployed: work this again"
+            }
+          ],
+          "blocked_by": null
+        },
+        "reason": "CR-007 is deployed: work this again"
+      }
+    ],
+    "summary": "CR-006 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

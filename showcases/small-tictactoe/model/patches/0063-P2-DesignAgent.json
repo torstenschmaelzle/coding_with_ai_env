@@ -1,0 +1,141 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "state_machine",
+        "id": "SM-004",
+        "fields": {
+          "name": "Game status",
+          "context_class": "CLS-001",
+          "status_enum": "ENM-001",
+          "states": [
+            {
+              "id": "STA-016",
+              "name": "TURN_X",
+              "literal": "TURN_X"
+            },
+            {
+              "id": "STA-017",
+              "name": "TURN_O",
+              "literal": "TURN_O"
+            },
+            {
+              "id": "STA-018",
+              "name": "X_WINS",
+              "literal": "X_WINS"
+            },
+            {
+              "id": "STA-019",
+              "name": "O_WINS",
+              "literal": "O_WINS"
+            },
+            {
+              "id": "STA-020",
+              "name": "DRAW",
+              "literal": "DRAW"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "TRN-030",
+              "source": "STA-016",
+              "target": "STA-017",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-031",
+              "source": "STA-016",
+              "target": "STA-018",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-032",
+              "source": "STA-016",
+              "target": "STA-020",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-033",
+              "source": "STA-017",
+              "target": "STA-016",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-034",
+              "source": "STA-017",
+              "target": "STA-019",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-035",
+              "source": "STA-017",
+              "target": "STA-020",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "TRN-039",
+              "source": "STA-016",
+              "target": "STA-016",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-040",
+              "source": "STA-017",
+              "target": "STA-016",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-036",
+              "source": "STA-018",
+              "target": "STA-016",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-037",
+              "source": "STA-019",
+              "target": "STA-016",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "TRN-038",
+              "source": "STA-020",
+              "target": "STA-016",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            }
+          ],
+          "initial": "STA-016",
+          "finals": []
+        },
+        "reason": "lifecycle of CLS-001"
+      }
+    ],
+    "summary": "State machines: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

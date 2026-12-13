@@ -1,0 +1,215 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Board Web",
+          "description": "HTTP layer: the board page and the board JSON endpoint.",
+          "provides": [
+            "GET /board",
+            "GET /api/board",
+            "BoardController.board_page",
+            "BoardController.api_board",
+            "BoardController.render_page"
+          ],
+          "requires": [
+            "Board Core",
+            "Board Domain"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules: validation, cache lookup, fetching, filtering, countdowns and stale fallback.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_upcoming_departures",
+            "BoardService.build_board"
+          ],
+          "requires": [
+            "Board Domain",
+            "Board Cache",
+            "Transport Client"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_003",
+        "fields": {
+          "name": "Board Cache",
+          "description": "In-memory store of the last good board per stop.",
+          "provides": [
+            "BoardCache.get",
+            "BoardCache.put",
+            "BoardCache.clear"
+          ],
+          "requires": [
+            "Board Domain"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-013",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-013 belongs to Board Cache"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Data-source interface and its OpenData implementation with line derivation.",
+          "provides": [
+            "TransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource._derive_line"
+          ],
+          "requires": [
+            "Board Domain",
+            "OpenData API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "Public Swiss transport stationboard API at transport.opendata.ch.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-006",
+        "fields": {
+          "name": "Board Domain",
+          "description": "Entities, clock and errors shared by the other components.",
+          "provides": [
+            "Stop",
+            "Departure",
+            "Board",
+            "Clock.now",
+            "Clock.format_time",
+            "BoardError",
+            "UnknownStopError",
+            "DataSourceError"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/board?stop=St.%20Gallen%2C%20Bahnhof', timeout=3)\""
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "board-app-image",
+          "node": "NOD-003",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "$cmp_CMP_003",
+            "CMP-004",
+            "CMP-006"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "$cmp_CMP_003",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "board-app-image deploys CMP-003"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-003",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 11 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cmp_CMP_003": "CMP-007"
+  }
+}

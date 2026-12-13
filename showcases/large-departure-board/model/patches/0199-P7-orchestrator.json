@@ -1,0 +1,42 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-008",
+        "fields": {
+          "state": "verified",
+          "history": [
+            {
+              "ts": "2026-12-13T12:20:52+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T12:21:09+00:00",
+              "state": "reproduced",
+              "note": "TST-113 fails: assert (200 == 404)\n +  where 200 = <Response [200 OK]>.status_code\nclient = <starlette.testclient.TestClient object at 0x108c61400>\n\n    @pytest.mark.trace(\"TST-113\")\n    def test_tst113_unknown_stop"
+            },
+            {
+              "ts": "2026-12-13T12:21:11+00:00",
+              "state": "fixing",
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-13T12:21:36+00:00",
+              "state": "verified",
+              "note": "TST-113 passes and no other test broke; changed app/open_data_transport_data_source.py"
+            }
+          ]
+        },
+        "reason": "TST-113 passes and no other test broke; changed app/open_data_transport_data_source.py"
+      }
+    ],
+    "summary": "CR-008 → verified",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

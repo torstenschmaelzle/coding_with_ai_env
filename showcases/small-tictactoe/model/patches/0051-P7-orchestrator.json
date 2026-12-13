@@ -1,0 +1,48 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "closed",
+          "history": [
+            {
+              "ts": "2026-12-13T09:06:33+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T09:06:41+00:00",
+              "state": "reproduced",
+              "note": "TST-040 fails: AssertionError: assert ('Invalid cell' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\nclient = <starlette.testclient.TestClient object at 0x10cc3f4d0>\n\n    @pytest."
+            },
+            {
+              "ts": "2026-12-13T09:06:43+00:00",
+              "state": "fixing",
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-13T09:06:51+00:00",
+              "state": "verified",
+              "note": "TST-040 passes and no other test broke; changed app/game_service.py"
+            },
+            {
+              "ts": "2026-12-13T09:09:58+00:00",
+              "state": "closed",
+              "note": "deployed and passing (998c2cc)"
+            }
+          ],
+          "commit": "998c2cc2c2455d13c3f13308398f9d6702a9078f"
+        },
+        "reason": "deployed and passing (998c2cc)"
+      }
+    ],
+    "summary": "CR-004 → closed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

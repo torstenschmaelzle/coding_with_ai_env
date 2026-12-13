@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_fault_is_over_inverted_rejects_first_move",
+          "verifies": [
+            "REQ-007"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-004"
+        },
+        "reason": "catches the seeded fault app/game.py:44 (OP-002): self._status in (GameStatus.X_WINS, GameStatus.O_WINS, GameStatus.DRAW) → self._status not in (GameStatus.X_WINS, GameStatus.O_WINS, GameStatus.DRAW)"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-007"
+      }
+    ],
+    "summary": "strength test for REQ-007",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-108"
+  }
+}

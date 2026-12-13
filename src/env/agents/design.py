@@ -1,4 +1,4 @@
-"""DesignAgent (P2): one view per call, domain-shaped drafts, deterministic builders (ADR 0013).
+"""DesignAgent (P2): the whole design in one call (ADR 0035), domain-shaped drafts, deterministic builders (ADR 0013).
 
 Order: use cases → domain model → design classes → sequences → state machines → components/deployment.
 Each view sees the model built so far *with real IDs* (`context()`), may reference existing IDs, and uses
@@ -21,7 +21,6 @@ from env.artefacts.reconcile import reconcile
 from env.render import render
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
-from env.llm.usage import ScopedPool
 
 from .prompts import load_prompt
 
@@ -38,9 +37,6 @@ def view_diagrams(view: str, model: ProjectModel, scope: set[str] | None = None)
             "deployment": ["component", "deployment"]}[view]
 
 
-REVISE = ("The developer asks for a change to the EXISTING view below (see the context: current elements with their "
-          "IDs). Return the COMPLETE view — unchanged elements too, with exactly the same names — changed only as "
-          "asked; anything you leave out is removed.\nChange request: ")
 VIEW_TITLES = {"use_cases": "Use cases", "domain": "Domain model", "classes": "Design classes",
                "sequences": "Sequence diagrams", "states": "State machines", "deployment": "Components & deployment"}
 
@@ -114,6 +110,7 @@ class DOperation(BaseModel):
     static: bool = False
     rule_ids: list[str] = []
     requirement_ids: list[str] = []
+    route: str | None = None  # "METHOD /path" for an operation of a web controller (ADR 0032)
 
 
 class DClass(BaseModel):
@@ -245,6 +242,71 @@ DRAFTS: dict[str, type[BaseModel]] = {"use_cases": UseCaseDraft, "domain": Domai
                                       "sequences": SequenceDraft, "states": StateDraft, "deployment": DeploymentDraft}
 
 
+class Verdict(BaseModel):
+    """Whose fault a finding is, as the DesignAgent judges it (lean mode): it fixes the design, or says why the
+    requirement or the check is wrong — it never edits requirements and is never sent twice for the same finding."""
+    finding: str
+    fault: Literal["design", "requirement", "check"] = "design"
+    reason: str = ""
+
+
+class FullDesignDraft(BaseModel):
+    """The whole design in one answer (lean mode): one draft per view; cross-view references use the keys."""
+    use_cases: UseCaseDraft
+    domain: DomainDraft
+    classes: ClassDraft
+    sequences: SequenceDraft = SequenceDraft(sequences=[])
+    states: StateDraft = StateDraft()
+    deployment: DeploymentDraft
+    verdicts: list[Verdict] = []
+
+
+def _resolve(ref: str | None, keys: dict[str, str], pools: list[dict]) -> str | None:
+    """A reference in a one-call draft → a model ID: an existing ID stays; a key becomes the ID of the element
+    with that key's name (the view it belongs to was applied just before)."""
+    if not ref:
+        return ref
+    if any(ref in pool for pool in pools):
+        return ref
+    name = keys.get(ref)
+    if name is None:
+        return ref  # unknown: the builder drops it with a warning
+    want = _norm(name)
+    return next((i for pool in pools for i, e in pool.items() if _norm(getattr(e, "name", "")) == want), ref)
+
+
+def resolve_view(view: str, full: FullDesignDraft, m: ProjectModel) -> BaseModel:
+    """The draft of one view with its references to EARLIER views turned into the IDs those views got in `m`."""
+    key_names: dict[str, str] = {}
+    for x in [*full.use_cases.actors, *full.use_cases.use_cases, *full.domain.concepts, *full.classes.classes,
+              *full.classes.enums]:
+        key_names.setdefault(x.key, x.name)  # a repeated key: the builders keep the first one too
+    if view == "classes":
+        d = full.classes.model_copy(deep=True)
+        for c in d.classes:
+            c.concept_id = _resolve(c.concept_id, key_names, [m.concepts])
+        return d
+    if view == "sequences":
+        d = full.sequences.model_copy(deep=True)
+        for s in d.sequences:
+            s.use_case_id = _resolve(s.use_case_id, key_names, [m.use_cases]) or s.use_case_id
+            for p in s.participants:
+                p.ref = _resolve(p.ref, key_names, [m.actors, m.classes, m.components]) or p.ref
+        return d
+    if view == "states":
+        d = full.states.model_copy(deep=True)
+        for sm in d.machines:
+            sm.class_id = _resolve(sm.class_id, key_names, [m.classes]) or sm.class_id
+            sm.status_enum_id = _resolve(sm.status_enum_id, key_names, [m.enums])
+        return d
+    if view == "deployment":
+        d = full.deployment.model_copy(deep=True)
+        for c in d.components:
+            c.class_ids = [_resolve(i, key_names, [m.classes]) or i for i in c.class_ids]
+        return d
+    return getattr(full, view)
+
+
 # ---------------------------------------------------------------- context the LLM sees (compact, with IDs)
 def context(model: ProjectModel) -> str:
     """Compact text view of everything designed so far, with IDs to reference."""
@@ -371,6 +433,14 @@ def build_domain(d: DomainDraft, m: ProjectModel) -> Build:
     return b
 
 
+def _route(route: str | None) -> str | None:
+    """" get /api/rooms " -> "GET /api/rooms"; whatever is not "METHOD /path" is kept as written for the API rule."""
+    parts = (route or "").split()
+    if len(parts) == 2 and parts[1].startswith("/"):
+        return f"{parts[0].upper()} {parts[1]}"
+    return (route or "").strip() or None
+
+
 def build_classes(d: ClassDraft, m: ProjectModel) -> Build:
     b = Build()
     d = ClassDraft(enums=_unique(d.enums, "enumeration", b), classes=_unique(d.classes, "class", b),
@@ -395,6 +465,7 @@ def build_classes(d: ClassDraft, m: ProjectModel) -> Build:
             rules = b.existing(o.rule_ids, m.rules, "business rule", f"{c.name}.{o.name}")
             ops.append({"id": _handle("op", f"{c.key}_{j}"), "name": o.name, "visibility": o.visibility,
                         "static": o.static, "rule_refs": rules,
+                        "route": _route(o.route),
                         "params": [{"name": p.name, "type": tref(p)} for p in o.params],
                         "returns": tref(o.returns) if o.returns else None})
         b.add("design_class", classes[c.key], {
@@ -410,8 +481,11 @@ def build_classes(d: ClassDraft, m: ProjectModel) -> Build:
                 b.link(_handle("op", f"{c.key}_{j}"), rid, "realises", f"{c.name}.{o.name} realises {rid}")
     for i, a in enumerate(d.associations):
         src, tgt = classes.get(a.source) or by_name.get(_norm(a.source)), classes.get(a.target) or by_name.get(_norm(a.target))
-        if not src or not tgt or not src.startswith("$cls") or not tgt.startswith("$cls"):
-            b.warnings.append(f"association {a.source}–{a.target}: unknown class, dropped")
+        # a class may point at an enumeration (Expense → Category); live run 2026-12-03 dropped those as "unknown"
+        bad = next((end for end, h in ((a.source, src), (a.target, tgt)) if not h), None)
+        if bad or not src.startswith("$cls") or not tgt.startswith(("$cls", "$enm")):
+            b.warnings.append(f"association {a.source}–{a.target}: " + (
+                f"{bad} is no class or enumeration of the draft" if bad else "it must start at a class") + ", dropped")
             continue
         b.add("association", f"$asc_{i}", {"name": a.label or f"{a.source}-{a.target}", "kind": a.kind, "source": src,
                                           "target": tgt, "label": a.label, "mult_source": a.mult_source,
@@ -484,6 +558,8 @@ def build_states(d: StateDraft, m: ProjectModel) -> Build:
             continue
         trans = []
         for j, t in enumerate(sm.transitions):
+            if "[*]" in (t.source, t.target):  # the UML start/end pseudo-state: the start is `initial`, no state
+                continue  # (tic-tac-toe 2026-12-12: four `[*]→…` transitions were reported as unknown states)
             if t.source not in states or t.target not in states:
                 b.warnings.append(f"state machine {sm.name}: transition {t.source}→{t.target} unknown state, dropped")
                 continue
@@ -509,7 +585,10 @@ def build_deployment(d: DeploymentDraft, m: ProjectModel) -> Build:
     for c in d.components:
         b.add("component", comps[c.key], {"name": c.name, "description": c.description, "provides": c.provides,
                                            "requires": c.requires, "external": c.external}, "building block")
-        for cid in b.existing(c.class_ids, m.classes, "class", f"component {c.name}"):
+        # an enumeration listed in a component is not lost: enums have no component of their own and go where their
+        # classes are; it was reported as "unknown class 'ENM-001' dropped" 7 times in one room booking run
+        members = [i for i in c.class_ids if i not in m.enums]
+        for cid in b.existing(members, m.classes, "class", f"component {c.name}"):
             b.ops.append(ModelOp(op="update", kind="design_class", id=cid, fields={"component": comps[c.key]},
                                  reason=f"{cid} belongs to {c.name}"))
     for n in d.nodes:
@@ -560,131 +639,35 @@ class DesignAgent:
     name = "DesignAgent"
     phase = "P2"
 
-    def __init__(self, llm: LLMClient, workers: int = 4):
+    def __init__(self, llm: LLMClient):
         self.llm = llm
-        self.workers = workers
 
-    def generate(self, view: str, model: ProjectModel, description: str, feedback: str = "") -> ViewResult:
-        schema = DRAFTS[view]
-        if view == "sequences" and len(model.use_cases) > 1:
-            return self._sequences_per_use_case(model, description, feedback)
-        result = self.llm.call(self.name, load_prompt(f"design.{view}"), {
-            "description": description, "context": context(model), "feedback": feedback or "(none)",
-            "focus": "every use case"}, schema, phase=self.phase)
-        return self._finish(view, result, model)
+    def design_all(self, model: ProjectModel, description: str, request: str = "") -> LLMResult:
+        """The whole design in ONE call (ADR 0033) — a first design, or a change to the existing one (then the
+        current design goes along as PlantUML and the answer is the complete design, changed as asked)."""
+        from env.render import diagrams
+        design = "\n".join(render(k, model) for k, _, _ in diagrams(model)) if model.use_cases else "(none)"
+        return self.llm.call(self.name, load_prompt("design.all"), {
+            "description": description, "context": context(model), "design": design,
+            "feedback": request or "(none)"}, FullDesignDraft, phase=self.phase)
 
-    def revise(self, view: str, model: ProjectModel, description: str, request: str,
-               scope: set[str] | None = None) -> ViewResult:
-        """Change an existing view as asked, as a delta that keeps IDs (`reconcile`). With `scope`, only those
-        elements may change (one sequence diagram, one state machine); a sequence is regenerated for its use
-        case only."""
-        feedback = REVISE + request + "\n\nThe view as it is now (PlantUML):\n" + "\n".join(
-            render(k, model) for k in view_diagrams(view, model, scope))
-        if view == "sequences" and scope:
-            uids = sorted({model.sequences[s].use_case for s in scope if s in model.sequences})
-            r = self._sequences_per_use_case(model, description, feedback, uids)
-        else:
-            r = self.generate(view, model, description, feedback)
-        delta = reconcile(model, r.patch, VIEW_KINDS[view], scope)
-        changed = sum(1 for o in delta.ops if o.op in ("add", "update", "remove"))
-        delta.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
-            f"{VIEW_TITLES[view]}: nothing needed to change"
-        return ViewResult(view, r.draft, delta, r.warnings, r.llm)
-
-    def _finish(self, view: str, result: LLMResult, model: ProjectModel) -> ViewResult:
-        b = BUILDERS[view](result.value, model)
-        patch = ModelPatch(agent=self.name, phase=self.phase, ops=b.ops, provenance=result.provenance,
+    def build_view(self, view: str, full: FullDesignDraft, model: ProjectModel, llm: LLMResult,
+                   revise: bool) -> ViewResult:
+        """One view of a one-call design as a patch on `model` (the earlier views already applied). A change is
+        reconciled against the view's elements, so everything that keeps its name keeps its ID."""
+        draft = resolve_view(view, full, model)
+        b = BUILDERS[view](draft, model)
+        patch = ModelPatch(agent=self.name, phase=self.phase, ops=b.ops, provenance=llm.provenance,
                            summary=f"{VIEW_TITLES[view]}: {sum(1 for o in b.ops if o.op == 'add')} element(s)")
-        return ViewResult(view, result.value, patch, b.warnings, result)
-
-    def _sequences_per_use_case(self, model: ProjectModel, description: str, feedback: str,
-                                uids: list[str] | None = None) -> ViewResult:
-        """One call per use case, in parallel: a single call for all of them produced a huge answer that
-        took ~5 minutes (live run 2026-11-15); small answers are faster and fail independently.
-
-        Each call keeps only the sequences of its own use case. Live run 2026-12-01: asked to revise ONLY one use
-        case with the whole view in the prompt, the model answered with every use case's sequences; reconcile
-        matched one per name and added the rest as near-duplicates."""
-        prompt, ctx = load_prompt("design.sequences"), context(model)
-        uids = [u for u in (sorted(model.use_cases) if uids is None else uids) if u in model.use_cases]
-
-        def one(uid: str) -> LLMResult:
-            return self.llm.call(self.name, prompt, {
-                "description": description, "context": ctx, "feedback": feedback or "(none)",
-                "focus": f"ONLY use case {uid} ({model.use_cases[uid].name})"}, SequenceDraft, phase=self.phase)
-
-        with ScopedPool(max_workers=self.workers) as pool:
-            results = list(pool.map(one, uids))
-        kept, off = [], []
-        for uid, r in zip(uids, results):
-            for q in r.value.sequences:
-                (kept if q.use_case_id == uid else off).append(q)
-        merged = SequenceDraft(sequences=kept)
-        total = LLMResult(merged, cached=all(r.cached for r in results), repairs=sum(r.repairs for r in results),
-                          prompt_tokens=sum(r.prompt_tokens for r in results),
-                          completion_tokens=sum(r.completion_tokens for r in results))
-        out = self._finish("sequences", total, model)
-        if off:
-            out.warnings.append(f"dropped {len(off)} sequence(s) the model wrote for another use case than the "
-                                f"one asked: {', '.join(sorted({f'{q.use_case_id} {q.name}' for q in off}))}")
-        return out
-
-
-class DesignConflicts(BaseModel):
-    conflicts: list[dict] = []
-
-
-def check_against_requirements(agent: "DesignAgent", model: ProjectModel, view: str, request: str,
-                               scope: set[str] | None = None) -> tuple[list[dict], LLMResult]:
-    """ADR 0016 §5: does a changed view contradict or go beyond an approved requirement? Unknown requirement IDs
-    are kept as null (the conflict itself still counts)."""
-    from env.agents.requirements import requirement_text
-    reqs = "\n".join(requirement_text(model, rid) for rid, r in model.requirements.items() if r.status == "approved")
-    r = agent.llm.call(agent.name, load_prompt("design.check"), {
-        "requirements": reqs or "(none approved)", "request": request,
-        "diagram": "\n".join(render(k, model) for k in view_diagrams(view, model, scope))}, DesignConflicts,
-        phase=agent.phase)
-    out = []
-    for c in r.value.conflicts:
-        kind = c.get("kind")
-        if kind not in ("contradicts", "beyond"):
-            continue
-        rid = c.get("requirement")
-        out.append({"requirement": rid if rid in model.requirements else None, "kind": kind,
-                    "reason": str(c.get("reason", ""))[:300], "request": request[:500]})
-    return out, r
-
-
-class ViewRequest(BaseModel):
-    view: str
-    request: str
-
-
-class DesignAssessment(BaseModel):
-    views: list[ViewRequest] = []
-    reason: str = ""
-
-
-def assess_design_change(agent: "DesignAgent", model: ProjectModel, view: str | None, request: str, changes: str,
-                         findings: list[str], tools=None) -> tuple[list[ViewRequest], str, LLMResult]:
-    """ADR 0017: which OTHER views must change, and how, for a design change to stay consistent? `view` None = a
-    design ticket without a target (every view may change). Unknown views and the changed view are dropped."""
-    from env.render import diagrams
-    from env.agents.registry import toolbox
-    box, rounds = toolbox(agent.name, "assess", tools)  # tools: an env.tools.ToolContext (ADR 0018)
-    design = "\n".join(render(k, model) for k, _, _ in diagrams(model))
-    r = agent.llm.call(agent.name, load_prompt("design.assess"), {
-        "view": VIEW_TITLES.get(view, "(none — a design ticket)") if view else "(none — a design ticket)",
-        "request": request, "changes": changes or "(nothing yet)", "findings": "\n".join(findings) or "(none)",
-        "design": design}, DesignAssessment, phase=agent.phase, tools=box, max_rounds=rounds)
-    seen, out = set(), []
-    for v in r.value.views:
-        if v.view in VIEWS and v.view != view and v.view not in seen and v.request.strip():
-            seen.add(v.view)
-            out.append(v)
-    return sorted(out, key=lambda x: VIEWS.index(x.view)), r.value.reason, r
-
+        warnings = [w for w in b.warnings if not w.endswith("has no sequence diagram")]  # one main sequence
+        if revise:
+            patch = reconcile(model, patch, VIEW_KINDS[view], None)
+            changed = sum(1 for o in patch.ops if o.op in ("add", "update", "remove"))
+            patch.summary = f"{VIEW_TITLES[view]}: {changed} element(s) changed" if changed else \
+                f"{VIEW_TITLES[view]}: nothing needed to change"
+        return ViewResult(view, draft, patch, warnings, llm)
 
 # where a consistency finding is fixed (ADR 0017): the view whose revision closes the gap
-FIXED_IN = {"L1": "classes", "L2": "deployment", "L4": "states", "L5": "sequences", "COV-SEQ": "sequences",
+FIXED_IN = {"L1": "classes", "L2": "deployment", "L4": "states", "L5": "sequences", "L6": "sequences",
+            "COV-SEQ": "sequences",
             "COV-UC": "sequences", "COV-CMP": "deployment", "COV-REQ": "use_cases"}

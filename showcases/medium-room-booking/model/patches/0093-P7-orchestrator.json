@@ -1,0 +1,42 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T11:48:23+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T11:49:08+00:00",
+              "state": "fixing",
+              "note": "change set: 3 changed, 0 new, 0 removed"
+            },
+            {
+              "ts": "2026-12-13T11:50:16+00:00",
+              "state": "fixing",
+              "note": "marks cleared: ASC-001, ASC-002, ASC-003, ASC-004, ASC-005, ASC-006, ASC-007, ASC-008, ASC-009, ASC-010, ASC-011, SM-001 — the DesignAgent re-checked them: they still fit"
+            },
+            {
+              "ts": "2026-12-13T11:52:26+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F2, F3, F4"
+            }
+          ]
+        },
+        "reason": "P3 round 1: findings F1, F2, F3, F4"
+      }
+    ],
+    "summary": "CR-005 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

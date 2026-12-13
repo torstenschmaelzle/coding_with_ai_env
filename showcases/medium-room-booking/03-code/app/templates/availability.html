@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Availability{% endblock %}
+{% block content %}
+<h2>Availability</h2>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<form method="get" action="/availability">
+  <label for="date">Date</label>
+  <input id="date" name="date" type="date" value="{{ date }}">
+  <label for="start">Start time</label>
+  <input id="start" name="start" type="time" value="{{ start }}">
+  <button type="submit">Show availability</button>
+</form>
+{% if rooms %}
+<table>
+  <thead><tr><th>Room</th><th>Capacity</th><th>Status</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rooms %}
+    <tr>
+      <td>{{ row.room.name }}</td>
+      <td>{{ row.room.capacity }}</td>
+      <td>{% if row.free %}Free{% else %}Busy{% endif %}</td>
+      <td>{% if row.free %}<a class="button" href="/availability/{{ row.room.id }}/book?date={{ date }}&start={{ start }}">Book</a>{% endif %}</td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endif %}
+{% endblock %}

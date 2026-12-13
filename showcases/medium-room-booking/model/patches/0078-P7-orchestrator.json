@@ -1,0 +1,58 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "closed",
+          "history": [
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
+            },
+            {
+              "ts": "2026-12-13T11:15:46+00:00",
+              "state": "open",
+              "note": "kept as bug by the developer"
+            },
+            {
+              "ts": "2026-12-13T11:16:15+00:00",
+              "state": "reproduced",
+              "note": "TST-071 fails: assert (200 == 400)\n +  where 200 = <Response [200 OK]>.status_code\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a62b820>\nclient = <starlette.testclient.TestClient object at 0x10ac5b4d"
+            },
+            {
+              "ts": "2026-12-13T11:16:18+00:00",
+              "state": "fixing",
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-13T11:17:18+00:00",
+              "state": "verified",
+              "note": "TST-071 passes and no other test broke; changed app/web_controller.py"
+            },
+            {
+              "ts": "2026-12-13T11:25:40+00:00",
+              "state": "closed",
+              "note": "deployed and passing (c0df87f)"
+            }
+          ],
+          "commit": "c0df87fc5fdf502007e75b57e2b7bc7c310fda9d"
+        },
+        "reason": "deployed and passing (c0df87f)"
+      }
+    ],
+    "summary": "CR-004 → closed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

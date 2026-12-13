@@ -50,6 +50,29 @@ class Change:
     before: dict | None = None
     after: dict | None = None
 
+    @property
+    def substantive(self) -> bool:
+        """More than reworded prose: a design rewritten in one call words every description a little differently,
+        and each such element counted as changed — a TWINT payment change regenerated ten unrelated classes
+        (Kaffeekasse, 2026-12-05). Adds and removes always count."""
+        if self.op != "update" or self.before is None or self.after is None:
+            return True
+        return _without_prose(self.before) != _without_prose(self.after)
+
+
+PROSE = {"description", "pre", "post", "notes", "rationale", "status", "provenance", "summary"}
+
+
+def _without_prose(value):
+    """The substance of an element: no prose, and no field left at its empty default (a patch may leave out
+    `static: false` that the stored element spells out)."""
+    if isinstance(value, dict):
+        return {k: _without_prose(v) for k, v in value.items()
+                if k not in PROSE and v not in (None, False, "", [], {})}
+    if isinstance(value, list):
+        return [_without_prose(v) for v in value]
+    return value
+
 
 @dataclass
 class PatchResult:

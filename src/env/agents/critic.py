@@ -9,7 +9,7 @@ applied as a design change set (ADR 0017) and reviewed again in P2. Code checks 
 
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, model_validator
 
 from env.artefacts.model import ProjectModel
 from env.llm.client import LLMClient, LLMResult
@@ -28,6 +28,27 @@ class CritiqueFinding(BaseModel):
     requirements: list[str] = Field(default_factory=list)
     why: str
     suggestion: str = ""
+    # does leaving it make the app wrong (behaviour, a requirement, two views the code cannot both follow)? False:
+    # how the diagrams present things. Only these are applied; a round without one ends refinement (2026-12-11)
+    affects_app: bool = True
+
+    @model_validator(mode="after")
+    def _code_facing_always_counts(self) -> "CritiqueFinding":
+        """What the code is built from — an operation, an attribute, a signature, a route, an uncovered requirement —
+        always affects the app, whatever the critic marked: departure board 2026-12-11, a broken signature was
+        marked "diagram only" and left out of refinement."""
+        text = f"{self.why} {self.suggestion}".lower()
+        if self.kind == "uncovered_requirement" or any(e.startswith(("OP-", "ATT-")) for e in self.elements) or \
+                any(w in text for w in ("signature", "parameter", "return type", "route", "endpoint")):
+            self.affects_app = True
+        return self
+
+
+def finding_key(f: "CritiqueFinding | dict") -> str:
+    """What a finding is about, independent of its wording: its kind and the IDs it cites (spec D8)."""
+    d = f if isinstance(f, dict) else f.model_dump()
+    kind = f"{d['kind']}/{d['rule']}" if d.get("rule") else d["kind"]  # a rule finding: its rule, not only "inconsistency"
+    return f"{kind}:{','.join(sorted(set(d.get('elements') or []) | set(d.get('requirements') or [])))}"
 
 
 class Critique(BaseModel):
@@ -46,19 +67,22 @@ class DesignCritic:
     def __init__(self, llm: LLMClient):
         self.llm = llm
 
-    def critique(self, model: ProjectModel, rule_findings: list[str], tools=None
-                 ) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
-        """The critic's findings, cleaned by code: unknown IDs dropped (and reported), unknown views emptied,
-        duplicates removed, at most MAX_FINDINGS. `tools` is an env.tools.ToolContext (ADR 0018)."""
-        from env.agents.registry import toolbox
+    def critique(self, model: ProjectModel, rule_findings: list[str], scope: list[str] | None = None,
+                 decided: set[str] = frozenset()) -> tuple[list[CritiqueFinding], list[str], LLMResult]:
+        """ONE review (every view as PlantUML, every requirement), cleaned by code: unknown IDs dropped (and
+        reported), unknown views emptied, duplicates removed, at most MAX_FINDINGS. `scope`: after a change, only
+        these elements are reviewed — a finding that cites none of them is dropped (critics invent problems, and
+        more so the more they are asked to look at)."""
         from env.agents.requirements import requirement_text
         from env.consistency.impact import owners
-        box, rounds = toolbox(self.name, "critique", tools)
         reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
         r = self.llm.call(self.name, load_prompt("design.critique"), {
             "requirements": reqs, "design": _design_text(model),
-            "rule_findings": "\n".join(f"- {f}" for f in rule_findings) or "(none)"},
-            Critique, phase=self.phase, tools=box, max_rounds=rounds)
+            "rule_findings": "\n".join(f"- {f}" for f in rule_findings) or "(none)",
+            "scope": ("ONLY these elements changed — review them and what they directly touch, nothing else: "
+                      + ", ".join(scope)) if scope else "the whole design (a new design)",
+            "decided": "\n".join(f"- {k}" for k in sorted(decided)) or "(none)"},
+            Critique, phase=self.phase)
         own = owners(model)
         known, warnings, out, seen = set(own), [], [], set()
 
@@ -80,7 +104,16 @@ class DesignCritic:
             if not f.why.strip() or sig in seen:
                 continue
             seen.add(sig)
+            if finding_key(f) in decided:  # applied or dismissed by the developer in an earlier round (spec D8)
+                warnings.append(f"already decided: {finding_key(f)}")
+                continue
             out.append(f)
+        if scope:
+            inside = set(scope)
+            beyond = [f for f in out if not (set(f.elements) | set(f.requirements)) & inside]
+            if beyond:
+                warnings.append(f"{len(beyond)} finding(s) about elements the change did not touch left out")
+            out = [f for f in out if f not in beyond]
         if len(out) > MAX_FINDINGS:
             warnings.append(f"{len(out) - MAX_FINDINGS} finding(s) beyond the first {MAX_FINDINGS} dropped")
         return out[:MAX_FINDINGS], warnings, r

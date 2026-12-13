@@ -1,0 +1,5993 @@
+{
+  "activities": {},
+  "actors": {
+    "ACT-001": {
+      "description": "",
+      "id": "ACT-001",
+      "kind": "human",
+      "name": "Player",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "artifacts": {
+    "ART-001": {
+      "description": "",
+      "id": "ART-001",
+      "manifests": [
+        "CMP-001",
+        "CMP-002",
+        "CMP-003"
+      ],
+      "name": "tic-tac-toe app",
+      "node": "NOD-006",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "associations": {
+    "ASC-001": {
+      "description": "",
+      "id": "ASC-001",
+      "kind": "composition",
+      "label": "has",
+      "mult_source": "1",
+      "mult_target": "9",
+      "name": "has",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-001",
+      "status": "approved",
+      "target": "CLS-002"
+    },
+    "ASC-003": {
+      "description": "",
+      "id": "ASC-003",
+      "kind": "dependency",
+      "label": "applies moves to",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "applies moves to",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-003",
+      "status": "approved",
+      "target": "CLS-001"
+    },
+    "ASC-004": {
+      "description": "",
+      "id": "ASC-004",
+      "kind": "dependency",
+      "label": "calls",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "calls",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-005",
+      "status": "approved",
+      "target": "CLS-003"
+    },
+    "ASC-005": {
+      "description": "",
+      "id": "ASC-005",
+      "kind": "dependency",
+      "label": "catches",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "catches",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-005",
+      "status": "approved",
+      "target": "CLS-006"
+    },
+    "ASC-006": {
+      "description": "",
+      "id": "ASC-006",
+      "kind": "dependency",
+      "label": "updates the score through",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "updates the score through",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-003",
+      "status": "approved",
+      "target": "CLS-007"
+    },
+    "ASC-007": {
+      "description": "",
+      "id": "ASC-007",
+      "kind": "dependency",
+      "label": "reads the score line from",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "reads the score line from",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-005",
+      "status": "approved",
+      "target": "CLS-007"
+    },
+    "ASC-008": {
+      "description": "",
+      "id": "ASC-008",
+      "kind": "dependency",
+      "label": "loads and saves through",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "loads and saves through",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-003",
+      "status": "approved",
+      "target": "CLS-008"
+    },
+    "ASC-009": {
+      "description": "",
+      "id": "ASC-009",
+      "kind": "dependency",
+      "label": "renders",
+      "mult_source": "1",
+      "mult_target": "1",
+      "name": "renders",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-005",
+      "status": "approved",
+      "target": "CLS-001"
+    },
+    "ASC-010": {
+      "description": "",
+      "id": "ASC-010",
+      "kind": "dependency",
+      "label": "reads marks from",
+      "mult_source": "1",
+      "mult_target": "9",
+      "name": "reads marks from",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "role_target": null,
+      "source": "CLS-005",
+      "status": "approved",
+      "target": "CLS-002"
+    }
+  },
+  "changes": {
+    "CR-001": {
+      "blocked_by": null,
+      "commit": null,
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T08:32:58+00:00"
+        },
+        {
+          "note": "P3 round 1: findings F1, F2, F3, F4, F5, F6",
+          "state": "fixing",
+          "ts": "2026-12-13T08:32:58+00:00"
+        },
+        {
+          "note": "applied in P3 and approved in P2",
+          "state": "closed",
+          "ts": "2026-12-13T08:33:27+00:00"
+        }
+      ],
+      "id": "CR-001",
+      "impact": [
+        "ART-001",
+        "ASC-005",
+        "CLS-001",
+        "CLS-002",
+        "CLS-003",
+        "CLS-004",
+        "CLS-005",
+        "CMP-001",
+        "CMP-002",
+        "CMP-003",
+        "CPA-001",
+        "CPA-002",
+        "NOD-002",
+        "NOD-003",
+        "SEQ-001",
+        "SM-001",
+        "SM-002",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004"
+      ],
+      "impact_summary": "21 element(s) in 5 view(s) changed; 0 code file(s) and 0 test module(s) marked; 56 untouched",
+      "kind": "design",
+      "marks": {
+        "ART-001": "changed",
+        "ASC-005": "changed",
+        "CLS-001": "changed",
+        "CLS-002": "changed",
+        "CLS-003": "changed",
+        "CLS-004": "changed",
+        "CLS-005": "changed",
+        "CMP-001": "changed",
+        "CMP-002": "changed",
+        "CMP-003": "changed",
+        "CPA-001": "removed",
+        "CPA-002": "new",
+        "NOD-002": "removed",
+        "NOD-003": "new",
+        "SEQ-001": "changed",
+        "SM-001": "removed",
+        "SM-002": "new",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed"
+      },
+      "name": "Apply these design review findings (P3), and only these:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [],
+      "source": "developer",
+      "state": "closed",
+      "status": "draft",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: REQ-009 requires 'Invalid cell' for a non-numeric or out-of-range cell, but GameService.play_move(cell : str) (OP-010) passes the string straight to Game.cell_at(index : int) (OP-001) in SEQ-001 (MSG-007), and no operation parses or range-checks the cell; SEQ-001 has no branch for an invalid cell, so the 'Invalid cell' message can never be produced. → Add a validation step in GameService.play_move (or a new operation on GameService) that parses the cell string and raises MoveError('Invalid cell') for non-numeric or out-of-range values before calling cell_at, and add the corresponding alt branch to SEQ-001. (about CLS-003, OP-010, SEQ-001, MSG-007, OP-001, REQ-009, AC-019, AC-020)\n- missing_element in sequences: REQ-005 requires 'The game is over' for any move after a win or draw, but SEQ-001 calls Game.is_over() (MSG-005) and shows only the False reply (MSG-006); there is no branch for True that returns MoveError('The game is over'), so the rejection after a win or draw is not realised in the interaction. → Add an alt branch to SEQ-001 after MSG-005/MSG-006 for is_over() == True that returns MoveError('The game is over') to GameController and renders the page with that message, leaving the board and status unchanged. (about SEQ-001, MSG-005, MSG-006, CLS-006, REQ-005, AC-009, AC-010)\n- unclear_responsibility in classes: Both GameRepository.reset() : Game (OP-014) and Game.reset() : None (OP-006) claim to reset the game, and no sequence shows what GameService.new_game() (OP-011) does; the state machine's new_game / reset() action points at Game.reset() while the repository also has a reset, so it is unclear which operation clears the board and status. → Add a sequence for POST /new showing GameService.new_game() loading the game, calling Game.reset(), and saving it, and remove GameRepository.reset() (or make it the only reset and drop Game.reset()). (about OP-014, OP-006, OP-011, CLS-004, CLS-001, REQ-008, AC-016, AC-017)\n- inconsistency in deployment: In the component diagram, I_GameService and I_GameRepository are used by CMP_001 and CMP_002 but no component provides/realises them, and no component shows which classes (GameController, GameService, Game, Cell, GameRepository) it contains, so the code generator cannot tell where each class lives. → Add provides/realisation arrows from CMP_002 to I_GameService and from CMP_003 to I_GameRepository, and show the class containment (GameController in Web, GameService/Game/Cell in Game logic, GameRepository in Storage). (about CMP-001, CMP-002, CMP-003, REQ-001, REQ-008, REQ-014)\n- inconsistency in classes: GameService.play_move is declared to return Game (OP-010), but SEQ-001 MSG-011 returns a MoveError to GameController, and the class diagram shows GameController 'catches' MoveError (ASC-005); the signature does not declare the error path, so the two views disagree on how rejection is communicated. → Declare the error path explicitly — e.g., note that GameService.play_move raises MoveError and show MSG-011 as an exception/return of MoveError — or change the return type to a result that can carry either a Game or a MoveError. (about OP-010, MSG-011, CLS-006, ASC-005, REQ-004)\n- naming in states: The state machine is titled 'Game status (Game)' but its transitions are triggered by play_move and new_game (TRN-001, TRN-007), which are GameService operations, while the actions are Game.apply_move() (OP-003) and Game.reset() (OP-006); the Game class has no play_move or new_game operation, so the triggers do not match the class's operations. → Relabel the transitions to use Game's operations (apply_move for the play transitions and reset for the new-game transitions), or state that the state machine is at the service level. (about STA-001, STA-002, TRN-001, TRN-007, OP-003, OP-006, REQ-003, REQ-008)"
+    },
+    "CR-002": {
+      "blocked_by": null,
+      "commit": null,
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T08:34:44+00:00"
+        },
+        {
+          "note": "P3 round 2: findings F1, F2, F3, F4, F5, F6, F7",
+          "state": "fixing",
+          "ts": "2026-12-13T08:34:44+00:00"
+        },
+        {
+          "note": "applied in P3 and approved in P2",
+          "state": "closed",
+          "ts": "2026-12-13T08:35:12+00:00"
+        }
+      ],
+      "id": "CR-002",
+      "impact": [
+        "ART-001",
+        "ASC-005",
+        "CLS-001",
+        "CLS-002",
+        "CLS-003",
+        "CLS-004",
+        "CLS-005",
+        "CMP-002",
+        "CPA-002",
+        "CPA-003",
+        "NOD-003",
+        "NOD-004",
+        "SEQ-001",
+        "SM-002",
+        "SM-003",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004"
+      ],
+      "impact_summary": "19 element(s) in 5 view(s) changed; 0 code file(s) and 0 test module(s) marked; 60 untouched",
+      "kind": "design",
+      "marks": {
+        "ART-001": "changed",
+        "ASC-005": "changed",
+        "CLS-001": "changed",
+        "CLS-002": "changed",
+        "CLS-003": "changed",
+        "CLS-004": "changed",
+        "CLS-005": "changed",
+        "CMP-002": "changed",
+        "CPA-002": "removed",
+        "CPA-003": "new",
+        "NOD-003": "removed",
+        "NOD-004": "new",
+        "SEQ-001": "changed",
+        "SM-002": "removed",
+        "SM-003": "new",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed"
+      },
+      "name": "Apply these design review findings (P3), and only these:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [],
+      "source": "developer",
+      "state": "closed",
+      "status": "draft",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: SEQ-001 checks parse_cell (MSG-020/MSG-021) before is_over() (MSG-005/MSG-006), so a move with an out-of-range or non-numeric cell after a win or draw returns 'Invalid cell' instead of 'The game is over'. REQ-005 says any move after a win or draw is rejected with 'The game is over', and REQ-009 limits 'Invalid cell' to while the game is in progress. The taken-cell check is correctly placed after is_over(), so the ordering is also internally inconsistent. → In SEQ-001, move the is_over() check (MSG-005/MSG-006 and the 'The game is over' alt) before the parse_cell self-call (MSG-020/MSG-021), so game-over takes precedence over invalid-cell, matching REQ-005. (about SEQ-001, MSG-020, MSG-021, MSG-005, MSG-006, REQ-005, REQ-009)\n- inconsistency in states: SM-002 only has reset() transitions from the terminal states STA_008, STA_009 and STA_010 to STA_006. AC-016 requires POST /new to reset a game in progress (TURN_X or TURN_O) to an empty board with 'Turn: X', but there is no reset() transition from STA_006 or STA_007, so the state machine contradicts REQ-008. → Add reset() transitions from STA_006 and STA_007 to STA_006 in SM-002 (or a single reset() transition from every state to STA_006) so a new game can be started while the game is in progress. (about SM-002, STA-006, STA-007, TRN-016, TRN-017, TRN-018, REQ-008, AC-016)\n- missing_element in classes: Cell (CLS-002) exposes only is_empty() (OP-007) and set_mark() (OP-008); its mark field is private and there is no operation to read it. GameController.show_board() (OP-015) must render the board showing X vs O (AC-002, AC-024, AC-025), but it can only learn whether a cell is empty, not which mark it holds, so the board cannot be rendered correctly. SEQ-001's final page message (MSG-019) also does not show the controller reading status_text() or a cell mark. → Add a read operation to CLS-002, e.g. mark() : str, or a board-rendering operation on CLS-001 that returns the nine marks, and show GameController.show_board() using it. (about CLS-002, OP-007, OP-008, CLS-005, OP-015, REQ-001, AC-002, REQ-011, AC-024, AC-025)\n- unclear_responsibility in classes: GameRepository.load() (OP-012) is declared to return a non-optional Game, but its field game (ATT-005) is Optional[Game] and is None on a fresh server. The design does not say who creates the initial Game: either the repository instantiates a domain object (mixing creation into storage) or load() returns None and the signature is wrong, which would break the first GET /. → Make the creation responsibility explicit: either change OP-012 to load() : Optional[Game] and have GameService.get_game() (OP-009) create and save a new Game when None, or state that GameRepository.load() creates the initial Game. (about CLS-004, OP-012, ATT-005, CLS-003, OP-009, REQ-014, REQ-015)\n- inconsistency in deployment: CMP-002 'Game logic' lists only GameService as provided, and CMP-001/CMP-003 list only GameController/GameRepository. The entity classes Game (CLS-001), Cell (CLS-002), GameStatus (ENM-001) and MoveError (CLS-006) are not assigned to any component, so the generated code has no defined module for them and the component view does not match the class view. → Add Game, Cell, GameStatus and MoveError to CMP-002's provides list (or add a shared/domain component) so every class in the class view belongs to exactly one component. (about CMP-002, CLS-001, CLS-002, CLS-006, ENM-001, REQ-001, REQ-006, REQ-007)\n- missing_element in sequences: Only UC-002 (play a move) has a sequence (SEQ-001). UC-001 (view board and status) and UC-003 (start a new game) have no sequence, so the design does not show how GameController.show_board() (OP-015) obtains and renders the game, or how GameController.new_game() (OP-017) resets it through GameService and GameRepository. The reset flow in particular is left to the reader. → Add a sequence for UC-001 showing GameController.show_board() calling GameService.get_game() and rendering status_text()/cell marks, and a sequence for UC-003 showing GameController.new_game() -> GameService.new_game() -> GameRepository.load()/save() and Game.reset(). (about UC-001, UC-003, OP-015, OP-017, SEQ-001, REQ-001, REQ-008)\n- naming in deployment: CMP-001's provides list is duplicated and garbled: 'HTTP API (3 routes), HTTP API: GET /, POST /move, POST /new, GameController'. The repeated 'HTTP API' and the mix of routes and a class name make it unclear what the component provides. → Rewrite CMP-001's provides list as 'HTTP API: GET /, POST /move, POST /new; GameController' (one entry per provided element). (about CMP-001)"
+    },
+    "CR-003": {
+      "blocked_by": null,
+      "commit": "17db66072703c4db5a2ed5b2ed1a70a1aaf30d4c",
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T08:38:51+00:00"
+        },
+        {
+          "note": "P3 round 3: findings F1, F2",
+          "state": "fixing",
+          "ts": "2026-12-13T08:38:51+00:00"
+        },
+        {
+          "note": "deployed and passing (17db660)",
+          "state": "closed",
+          "ts": "2026-12-13T09:03:27+00:00"
+        }
+      ],
+      "id": "CR-003",
+      "impact": [
+        "CLS-003",
+        "CLS-004",
+        "CLS-005",
+        "CMP-001",
+        "CPA-003",
+        "NOD-004",
+        "SEQ-001",
+        "SM-003",
+        "SM-004",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004"
+      ],
+      "impact_summary": "13 element(s) in 5 view(s) changed; 0 code file(s) and 0 test module(s) marked; 67 untouched",
+      "kind": "design",
+      "marks": {
+        "CLS-003": "changed",
+        "CLS-004": "changed",
+        "CLS-005": "changed",
+        "CMP-001": "changed",
+        "CPA-003": "changed",
+        "NOD-004": "changed",
+        "SEQ-001": "changed",
+        "SM-003": "removed",
+        "SM-004": "new",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed"
+      },
+      "name": "Apply these design review findings (P3), and only these:",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [],
+      "source": "developer",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: SEQ-001 calls GameRepository.load() (MSG-003) and treats the result as a Game (MSG-004), but OP-012 returns Optional[Game]. On a fresh server or after a restart (REQ-015) there is no game to load, and the sequence has no step that creates one, so the first POST /move would fail. → In SEQ-001, after MSG-004 add a branch where GameService creates a new Game when load() returns None (or have play_move call GameService.get_game() instead of load()), and show the new game being saved before the move is applied. (about SEQ-001, CLS-003, CLS-004, OP-012, MSG-003, MSG-004, REQ-015, REQ-002, REQ-014)\n- missing_element in sequences: The three error branches of SEQ-001 (MSG-021/022, MSG-023/024, MSG-025) return a page that shows the board and status line, but the sequence never shows GameController obtaining the game; MoveError carries only a message, so the controller has no way to render the board and status required by AC-007, AC-009 and AC-019. → In each error branch of SEQ-001, add a call from GameController to GameService.get_game() (OP-009) and show the controller rendering the board and status line before returning the page. (about SEQ-001, MSG-021, MSG-022, MSG-023, MSG-024, MSG-025, CLS-005, OP-009, REQ-004, REQ-005, REQ-009, REQ-013)"
+    },
+    "CR-004": {
+      "blocked_by": null,
+      "commit": "998c2cc2c2455d13c3f13308398f9d6702a9078f",
+      "description": "",
+      "evidence": "AssertionError: assert ('Invalid cell' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\nclient = <starlette.testclient.TestClient object at 0x10cc3f4d0>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_test_non_canonical_cell_rejected(client):\n        \"\"\"TST-040: reproduces CR-004.\"\"\"\n        for bad in [\"+4\", \" 4\", \"٤\"]:\n            client.post(\"/new\")\n            r = client.post(\"/move\", data={\"cell\": bad})\n            assert r.status_code == 200\n>           assert \"Invalid cell\" in r.text and \"Turn: X\" in r.text  # bug check\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE           AssertionError: assert ('Invalid cell' in the page\nE             the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-final/.env-testbeds/final-tictactoe/projects/tic-tac-toe-6312bc/04-tests/regression/test_cr_004.py:13: AssertionError",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T09:06:33+00:00"
+        },
+        {
+          "note": "TST-040 fails: AssertionError: assert ('Invalid cell' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe Turn: O X New game)\nclient = <starlette.testclient.TestClient object at 0x10cc3f4d0>\n\n    @pytest.",
+          "state": "reproduced",
+          "ts": "2026-12-13T09:06:41+00:00"
+        },
+        {
+          "note": "fix attempt 1 of 3",
+          "state": "fixing",
+          "ts": "2026-12-13T09:06:43+00:00"
+        },
+        {
+          "note": "TST-040 passes and no other test broke; changed app/game_service.py",
+          "state": "verified",
+          "ts": "2026-12-13T09:06:51+00:00"
+        },
+        {
+          "note": "deployed and passing (998c2cc)",
+          "state": "closed",
+          "ts": "2026-12-13T09:09:58+00:00"
+        }
+      ],
+      "id": "CR-004",
+      "impact": [],
+      "impact_summary": "",
+      "kind": "bug",
+      "marks": {
+        "03-code/app/game_service.py": "changed"
+      },
+      "name": "A cell value that is not one of the indices 0-8 is still accepted as a move when",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": "TST-040",
+      "seeds": [
+        "REQ-009"
+      ],
+      "source": "developer",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "A cell value that is not one of the indices 0-8 is still accepted as a move when Python's int() can read it. Reproduce on a fresh game: POST /move with cell=+4, with cell=' 4' (a leading space) or with cell=٤ (the Arabic-Indic digit four) each places X on cell 4 and gives 'Turn: O', while cell=4.0 is rejected with 'Invalid cell'. REQ-009 / BR-009 say a move naming a cell outside 0-8 or a non-numeric cell is rejected with 'Invalid cell' and changes nothing: the cell must be exactly one of the strings '0' to '8'; anything else (signs, spaces, other digit characters, decimals) is answered with 'Invalid cell', the board and the turn stay unchanged. Once the game is over every move is still answered with 'The game is over'."
+    },
+    "CR-005": {
+      "blocked_by": null,
+      "commit": "b1262f832d386178fe36baf7714374d33cce048a",
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T09:22:45+00:00"
+        },
+        {
+          "note": "change set: 8 changed, 2 new, 0 removed",
+          "state": "fixing",
+          "ts": "2026-12-13T09:23:42+00:00"
+        },
+        {
+          "note": "marks cleared: DOM-002, DAS-001, CLS-002, ASC-001, ASC-002, ASC-003, ASC-004 — the DesignAgent re-checked them: they still fit",
+          "state": "fixing",
+          "ts": "2026-12-13T09:24:43+00:00"
+        },
+        {
+          "note": "P3 round 1: findings F1, F2, F3, F4, F5",
+          "state": "fixing",
+          "ts": "2026-12-13T09:28:53+00:00"
+        },
+        {
+          "note": "P3 round 2: findings F1",
+          "state": "fixing",
+          "ts": "2026-12-13T09:31:56+00:00"
+        },
+        {
+          "note": "P3 round 3: findings F1, F3",
+          "state": "fixing",
+          "ts": "2026-12-13T09:34:03+00:00"
+        },
+        {
+          "note": "deployed and passing (b1262f8)",
+          "state": "closed",
+          "ts": "2026-12-13T09:40:55+00:00"
+        }
+      ],
+      "id": "CR-005",
+      "impact": [
+        "CLS-001",
+        "CLS-003",
+        "CLS-004",
+        "CLS-005",
+        "CMP-002",
+        "DOM-001",
+        "NOD-004",
+        "SEQ-001",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004"
+      ],
+      "impact_summary": "12 element(s) in 5 view(s) changed; 7 code file(s) and 15 test module(s) marked; 117 untouched",
+      "kind": "requirement",
+      "marks": {
+        "03-code/app/cell.py": "changed",
+        "03-code/app/game.py": "changed",
+        "03-code/app/game_controller.py": "changed",
+        "03-code/app/game_repository.py": "changed",
+        "03-code/app/game_service.py": "changed",
+        "03-code/app/main.py": "changed",
+        "03-code/app/move_error.py": "changed",
+        "03-code/app/score.py": "new",
+        "03-code/app/static/style.css": "changed",
+        "03-code/app/templates/index.html": "changed",
+        "04-tests/test_req_001.py": "changed",
+        "04-tests/test_req_002.py": "suspect",
+        "04-tests/test_req_003.py": "changed",
+        "04-tests/test_req_004.py": "changed",
+        "04-tests/test_req_005.py": "changed",
+        "04-tests/test_req_006.py": "suspect",
+        "04-tests/test_req_007.py": "changed",
+        "04-tests/test_req_008.py": "changed",
+        "04-tests/test_req_009.py": "changed",
+        "04-tests/test_req_010.py": "changed",
+        "04-tests/test_req_011.py": "changed",
+        "04-tests/test_req_012.py": "changed",
+        "04-tests/test_req_013.py": "changed",
+        "04-tests/test_req_014.py": "changed",
+        "04-tests/test_req_015.py": "changed",
+        "04-tests/test_req_016.py": "changed",
+        "ASC-005": "changed",
+        "BR-007": "changed",
+        "BR-010": "changed",
+        "BR-011": "changed",
+        "BR-013": "new",
+        "CLS-001": "changed",
+        "CLS-002": "changed",
+        "CLS-003": "changed",
+        "CLS-004": "changed",
+        "CLS-005": "changed",
+        "CLS-007": "changed",
+        "CMP-002": "changed",
+        "DOM-001": "changed",
+        "NOD-004": "changed",
+        "REQ-001": "changed",
+        "REQ-008": "changed",
+        "REQ-012": "changed",
+        "REQ-014": "changed",
+        "REQ-015": "changed",
+        "REQ-016": "new",
+        "SEQ-001": "changed",
+        "SM-004": "suspect",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed"
+      },
+      "name": "Show a score: the page shows how many games X has won, O has won and how many en",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [
+        "BR-007",
+        "BR-010",
+        "BR-011",
+        "BR-013",
+        "REQ-001",
+        "REQ-008",
+        "REQ-012",
+        "REQ-014",
+        "REQ-015",
+        "REQ-016"
+      ],
+      "source": "developer",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Show a score: the page shows how many games X has won, O has won and how many ended in a draw since the server started, as the line 'Score: X 1 · O 0 · Draws 0'. Starting a new game keeps the score; a server restart clears it. This replaces the current 'no names or scores' requirement (REQ-012) as far as the score is concerned: players still have no names."
+    },
+    "CR-006": {
+      "blocked_by": null,
+      "commit": "7d74a289a57a7edfd0fb618dab18187222331499",
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T09:55:57+00:00"
+        },
+        {
+          "note": "design change set over the whole design",
+          "state": "fixing",
+          "ts": "2026-12-13T09:55:57+00:00"
+        },
+        {
+          "note": "P3 round 1: findings F1, F3",
+          "state": "fixing",
+          "ts": "2026-12-13T09:58:29+00:00"
+        },
+        {
+          "note": "P3 round 2: findings F1, F2",
+          "state": "fixing",
+          "ts": "2026-12-13T10:15:05+00:00"
+        },
+        {
+          "note": "deployed and passing (7d74a28)",
+          "state": "closed",
+          "ts": "2026-12-13T10:35:13+00:00"
+        }
+      ],
+      "id": "CR-006",
+      "impact": [
+        "ART-001",
+        "ASC-005",
+        "CLS-001",
+        "CLS-002",
+        "CLS-003",
+        "CLS-005",
+        "CLS-007",
+        "CLS-008",
+        "CMP-001",
+        "CPA-004",
+        "CPA-005",
+        "CPA-006",
+        "CPA-007",
+        "NOD-005",
+        "NOD-006",
+        "SEQ-001",
+        "SM-005",
+        "SM-006",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004"
+      ],
+      "impact_summary": "22 element(s) in 5 view(s) changed; 8 code file(s) and 16 test module(s) marked; 114 untouched",
+      "kind": "design",
+      "marks": {
+        "03-code/app/cell.py": "changed",
+        "03-code/app/game.py": "changed",
+        "03-code/app/game_controller.py": "changed",
+        "03-code/app/game_repository.py": "new",
+        "03-code/app/game_service.py": "changed",
+        "03-code/app/game_store.py": "new",
+        "03-code/app/main.py": "changed",
+        "03-code/app/move_error.py": "changed",
+        "03-code/app/score.py": "changed",
+        "04-tests/test_req_001.py": "suspect",
+        "04-tests/test_req_002.py": "suspect",
+        "04-tests/test_req_003.py": "changed",
+        "04-tests/test_req_004.py": "changed",
+        "04-tests/test_req_005.py": "changed",
+        "04-tests/test_req_006.py": "suspect",
+        "04-tests/test_req_007.py": "changed",
+        "04-tests/test_req_008.py": "suspect",
+        "04-tests/test_req_009.py": "changed",
+        "04-tests/test_req_010.py": "changed",
+        "04-tests/test_req_011.py": "changed",
+        "04-tests/test_req_012.py": "changed",
+        "04-tests/test_req_013.py": "changed",
+        "04-tests/test_req_014.py": "changed",
+        "04-tests/test_req_015.py": "changed",
+        "04-tests/test_req_016.py": "changed",
+        "ART-001": "changed",
+        "ASC-002": "removed",
+        "ASC-005": "changed",
+        "ASC-008": "new",
+        "CLS-001": "changed",
+        "CLS-002": "changed",
+        "CLS-003": "changed",
+        "CLS-004": "removed",
+        "CLS-005": "changed",
+        "CLS-007": "changed",
+        "CLS-008": "new",
+        "CMP-001": "changed",
+        "CMP-002": "changed",
+        "CMP-003": "changed",
+        "CPA-003": "removed",
+        "CPA-004": "new",
+        "CPA-005": "new",
+        "CPA-006": "new",
+        "CPA-007": "new",
+        "NOD-004": "removed",
+        "NOD-005": "new",
+        "NOD-006": "new",
+        "SEQ-001": "changed",
+        "SM-004": "removed",
+        "SM-005": "new",
+        "SM-006": "new",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed"
+      },
+      "name": "Rename the class GameRepository to GameStore: it only holds the one shared game ",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [
+        "CLS-004"
+      ],
+      "source": "developer",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Rename the class GameRepository to GameStore: it only holds the one shared game and the score in memory for the lifetime of the server, and the name 'Repository' wrongly suggests persistent storage (REQ-015 says nothing survives a restart). Keep its operations, attributes and behaviour unchanged; GameService keeps using it the same way."
+    },
+    "CR-007": {
+      "blocked_by": null,
+      "commit": "ca030ce6282e9a25dc3a0444098b5ce919eb8175",
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by developer",
+          "state": "open",
+          "ts": "2026-12-13T11:13:20+00:00"
+        },
+        {
+          "note": "app/game_store.py, app/score.py changed with the ticket as the request",
+          "state": "fixing",
+          "ts": "2026-12-13T11:13:41+00:00"
+        },
+        {
+          "note": "deployed and passing (ca030ce)",
+          "state": "closed",
+          "ts": "2026-12-13T11:13:57+00:00"
+        }
+      ],
+      "id": "CR-007",
+      "impact": [],
+      "impact_summary": "",
+      "kind": "code",
+      "marks": {},
+      "name": "Clean up what the rename to GameStore left behind; the behaviour stays exactly t",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": "TST-113",
+      "seeds": [
+        "CLS-008"
+      ],
+      "source": "developer",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Clean up what the rename to GameStore left behind; the behaviour stays exactly the same. (1) app/game_repository.py only keeps the old name alive (GameRepository = GameStore) and is no longer part of the design: remove it, and let the two test modules that still import GameRepository from app.game_repository (test_req_002.py, test_req_006.py) use GameStore from app.game_store. (2) GameStore.__init__ annotates its parameters as 'Game | None | None' and 'Score | None | None': make them 'Game | None' and 'Score | None'. (3) app/score.py imports dataclass twice ('from dataclasses import dataclass, field' and again 'from dataclasses import dataclass'): keep one import."
+    },
+    "CR-008": {
+      "blocked_by": null,
+      "commit": "23289db9af7961ff80890502b0f23e12e366821f",
+      "description": "",
+      "evidence": "",
+      "fundamental": false,
+      "history": [
+        {
+          "note": "opened by drift",
+          "state": "open",
+          "ts": "2026-12-13T11:15:22+00:00"
+        },
+        {
+          "note": "design change set over the whole design",
+          "state": "fixing",
+          "ts": "2026-12-13T11:15:22+00:00"
+        },
+        {
+          "note": "P3 round 1: findings F1, F2, F4",
+          "state": "fixing",
+          "ts": "2026-12-13T11:20:24+00:00"
+        },
+        {
+          "note": "P3 round 2: findings F1",
+          "state": "fixing",
+          "ts": "2026-12-13T11:22:33+00:00"
+        },
+        {
+          "note": "P3 round 3: findings F1, F2, F6",
+          "state": "fixing",
+          "ts": "2026-12-13T11:24:31+00:00"
+        },
+        {
+          "note": "deployed and passing (23289db)",
+          "state": "closed",
+          "ts": "2026-12-13T11:27:15+00:00"
+        }
+      ],
+      "id": "CR-008",
+      "impact": [
+        "CLS-001",
+        "CLS-003",
+        "CLS-005",
+        "CLS-006",
+        "CLS-008",
+        "CMP-001",
+        "CMP-002",
+        "CPA-008",
+        "CPA-009",
+        "NOD-006",
+        "SEQ-001",
+        "UC-001",
+        "UC-002",
+        "UC-003",
+        "UC-004"
+      ],
+      "impact_summary": "15 element(s) in 4 view(s) changed; 9 code file(s) and 9 test module(s) marked; 129 untouched",
+      "kind": "design",
+      "marks": {
+        "03-code/app/cell.py": "changed",
+        "03-code/app/game.py": "changed",
+        "03-code/app/game_controller.py": "changed",
+        "03-code/app/game_repository.py": "changed",
+        "03-code/app/game_service.py": "changed",
+        "03-code/app/game_store.py": "changed",
+        "03-code/app/main.py": "changed",
+        "03-code/app/move_error.py": "changed",
+        "03-code/app/score.py": "changed",
+        "04-tests/regression/test_cr_007.py": "suspect",
+        "04-tests/test_req_001.py": "suspect",
+        "04-tests/test_req_002.py": "suspect",
+        "04-tests/test_req_006.py": "suspect",
+        "04-tests/test_req_008.py": "suspect",
+        "04-tests/test_req_012.py": "changed",
+        "04-tests/test_req_014.py": "changed",
+        "04-tests/test_req_015.py": "changed",
+        "04-tests/test_req_016.py": "changed",
+        "ASC-005": "changed",
+        "ASC-009": "new",
+        "ASC-010": "new",
+        "CLS-001": "changed",
+        "CLS-002": "changed",
+        "CLS-003": "changed",
+        "CLS-005": "changed",
+        "CLS-006": "changed",
+        "CLS-007": "changed",
+        "CLS-008": "changed",
+        "CMP-001": "changed",
+        "CMP-002": "changed",
+        "CPA-007": "changed",
+        "CPA-008": "new",
+        "CPA-009": "new",
+        "DOM-001": "changed",
+        "NOD-006": "changed",
+        "SEQ-001": "changed",
+        "SM-006": "changed",
+        "UC-001": "changed",
+        "UC-002": "changed",
+        "UC-003": "changed",
+        "UC-004": "changed"
+      },
+      "name": "Bring the design in line with the code (drift found in P7). Add or change exactl",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "regression_test": null,
+      "seeds": [
+        "CLS-002"
+      ],
+      "source": "drift",
+      "state": "closed",
+      "status": "approved",
+      "suggested_kind": null,
+      "suggestion": "",
+      "target": null,
+      "text": "Bring the design in line with the code (drift found in P7). Add or change exactly these members in the class diagram, with the signatures the code has, and nothing else:\n- Cell.export_csv (app/cell.py:11) is in the code but not in the design"
+    }
+  },
+  "clarifications": {
+    "CLR-001": {
+      "answer": "In memory only; the game resets when the server restarts.",
+      "assumption_if_unanswered": "In memory only; the game resets when the server restarts.",
+      "description": "",
+      "id": "CLR-001",
+      "name": "Must the current game (board, whose turn, winner) survive a server restart, or i",
+      "options": [
+        "In memory only (game resets when the server restarts)",
+        "Persist to a JSON file on the server",
+        "Persist to SQLite on the server"
+      ],
+      "provenance": "LIVE",
+      "question": "Must the current game (board, whose turn, winner) survive a server restart, or is it fine to keep it only in memory while the server runs?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-002": {
+      "answer": "One global game shared by all visitors (two players at one computer).",
+      "assumption_if_unanswered": "One global game shared by all visitors.",
+      "description": "",
+      "id": "CLR-002",
+      "name": "Is there exactly one shared game for everyone who opens the page, or should each",
+      "options": [
+        "One global game shared by all visitors",
+        "A separate game per browser session"
+      ],
+      "provenance": "LIVE",
+      "question": "Is there exactly one shared game for everyone who opens the page, or should each browser session get its own separate game?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-003": {
+      "answer": "Show a message on the page and change nothing: 'That cell is taken' for a taken cell, 'The game is over' for any move after a win or a draw. The page answers with status 200.",
+      "assumption_if_unanswered": "Silently ignore the click: the board and turn stay unchanged and no error is shown.",
+      "description": "",
+      "id": "CLR-003",
+      "name": "What should happen when a player clicks a cell that is already taken, or any cel",
+      "options": [
+        "Silently ignore it: board and turn stay unchanged, no message",
+        "Show an error message on the page (e.g. 'That cell is taken')",
+        "Return an HTTP 400 error"
+      ],
+      "provenance": "LIVE",
+      "question": "What should happen when a player clicks a cell that is already taken, or any cell after the game has ended?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-004": {
+      "answer": "Yes: a status line 'Turn: X' / 'Turn: O' while the game runs; at the end 'X wins', 'O wins' or 'Draw' instead.",
+      "assumption_if_unanswered": "Yes, show a status line naming the current player.",
+      "description": "",
+      "id": "CLR-004",
+      "name": "Should the page show whose turn it is (X or O) while the game is in progress?",
+      "options": [
+        "Yes, show a status line like 'X's turn'",
+        "No, only the board is shown"
+      ],
+      "provenance": "LIVE",
+      "question": "Should the page show whose turn it is (X or O) while the game is in progress?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-005": {
+      "answer": "Just X and O, no names and no score.",
+      "assumption_if_unanswered": "Just X and O; no names and no scorekeeping.",
+      "description": "",
+      "id": "CLR-005",
+      "name": "Do players have names or scores, or are they just 'X' and 'O' with no scorekeepi",
+      "options": [
+        "Just X and O, no names, no scores",
+        "Players can enter names",
+        "Keep a running score across games"
+      ],
+      "provenance": "LIVE",
+      "question": "Do players have names or scores, or are they just 'X' and 'O' with no scorekeeping?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-006": {
+      "answer": "Yes, 'New game' is always available and always clears the board with X to move.",
+      "assumption_if_unanswered": "Yes, 'New game' is always available and always clears the board with X to move.",
+      "description": "",
+      "id": "CLR-006",
+      "name": "May 'New game' be pressed at any time, including in the middle of a game, and do",
+      "options": [
+        "Yes, always available and always resets with X to move",
+        "Only after a game has ended"
+      ],
+      "provenance": "LIVE",
+      "question": "May 'New game' be pressed at any time, including in the middle of a game, and does it always reset the board with X to move?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-007": {
+      "answer": "Answer 200 with the message 'Invalid cell' and change nothing (while the game is in progress).",
+      "assumption_if_unanswered": "Answer 200 with the message 'Invalid cell' and change nothing.",
+      "description": "",
+      "id": "CLR-007",
+      "name": "What should happen if a request names a cell that does not exist (for example in",
+      "options": [
+        "Answer 200 with the message 'Invalid cell' and change nothing",
+        "Answer HTTP 400 with an error",
+        "Ignore it silently and re-render the unchanged board"
+      ],
+      "provenance": "LIVE",
+      "question": "What should happen if a request names a cell that does not exist (for example index 9, -1, or a non-numeric value)?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-008": {
+      "answer": "Only in the response to that click; the next page view shows just the board and the status line.",
+      "assumption_if_unanswered": "The message appears only in the response to that click; the next page view shows just the status line.",
+      "description": "",
+      "id": "CLR-008",
+      "name": "How long should the message ('That cell is taken', 'The game is over', 'Invalid ",
+      "options": [
+        "Only in the response to that click; the next page view shows just the status line",
+        "It stays on the page until the next valid move or 'New game'"
+      ],
+      "provenance": "LIVE",
+      "question": "How long should the message ('That cell is taken', 'The game is over', 'Invalid cell') stay visible?",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CLR-009": {
+      "answer": "No undo: a placed mark stays until 'New game'.",
+      "assumption_if_unanswered": "No undo: a placed mark stays until 'New game'.",
+      "description": "",
+      "id": "CLR-009",
+      "name": "Should there be any way to undo the last move (take back a mark), or is a move f",
+      "options": [
+        "No undo: a placed mark stays until 'New game'",
+        "Yes, an 'Undo' button that removes the last mark and gives the turn back"
+      ],
+      "provenance": "LIVE",
+      "question": "Should there be any way to undo the last move (take back a mark), or is a move final until 'New game'?",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "classes": {
+    "CLS-001": {
+      "attributes": [
+        {
+          "id": "ATT-001",
+          "name": "cells",
+          "static": false,
+          "type": {
+            "collection": "list",
+            "name": "Cell",
+            "ref": "CLS-002"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-002",
+          "name": "_status",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "GameStatus",
+            "ref": "ENM-001"
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-002",
+      "description": "The single game: nine cells, whose turn it is, and the result once it ends.",
+      "generalises": [],
+      "id": "CLS-001",
+      "implements": [],
+      "name": "Game",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-001",
+          "name": "cell_at",
+          "params": [
+            {
+              "name": "index",
+              "type": {
+                "collection": null,
+                "name": "int",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "Cell",
+            "ref": "CLS-002"
+          },
+          "route": null,
+          "rule_refs": [],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-002",
+          "name": "is_over",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "bool",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-006"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-003",
+          "name": "apply_move",
+          "params": [
+            {
+              "name": "index",
+              "type": {
+                "collection": null,
+                "name": "int",
+                "ref": null
+              }
+            }
+          ],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-002",
+            "BR-003",
+            "BR-004",
+            "BR-005",
+            "BR-008"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-004",
+          "name": "evaluate",
+          "params": [],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-004",
+            "BR-005"
+          ],
+          "static": false,
+          "visibility": "-"
+        },
+        {
+          "abstract": false,
+          "id": "OP-005",
+          "name": "status_text",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-006",
+          "name": "reset",
+          "params": [],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-001",
+            "BR-007"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-025",
+          "name": "status",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "GameStatus",
+            "ref": "ENM-001"
+          },
+          "route": null,
+          "rule_refs": [],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": "DOM-001",
+      "status": "approved",
+      "stereotype": "entity",
+      "technical": false
+    },
+    "CLS-002": {
+      "attributes": [
+        {
+          "id": "ATT-003",
+          "name": "index",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-004",
+          "name": "mark",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-002",
+      "description": "One square of the board with its index and its mark.",
+      "generalises": [],
+      "id": "CLS-002",
+      "implements": [],
+      "name": "Cell",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-007",
+          "name": "is_empty",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "bool",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-003"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-008",
+          "name": "set_mark",
+          "params": [
+            {
+              "name": "mark",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-008"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-019",
+          "name": "mark_text",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": "DOM-002",
+      "status": "approved",
+      "stereotype": "entity",
+      "technical": false
+    },
+    "CLS-003": {
+      "attributes": [],
+      "component": "CMP-002",
+      "description": "Owns the rules: validates a move, applies it, detects win and draw, updates the score and resets the game.",
+      "generalises": [],
+      "id": "CLS-003",
+      "implements": [],
+      "name": "GameService",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-009",
+          "name": "get_game",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "Game",
+            "ref": "CLS-001"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-010"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-020",
+          "name": "get_score",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "Score",
+            "ref": "CLS-007"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-010"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-010",
+          "name": "play_move",
+          "params": [
+            {
+              "name": "cell",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "Game",
+            "ref": "CLS-001"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-002",
+            "BR-003",
+            "BR-004",
+            "BR-005",
+            "BR-006",
+            "BR-009",
+            "BR-012"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-011",
+          "name": "new_game",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "Game",
+            "ref": "CLS-001"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-001",
+            "BR-007",
+            "BR-013"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-018",
+          "name": "parse_cell",
+          "params": [
+            {
+              "name": "cell",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-009"
+          ],
+          "static": false,
+          "visibility": "-"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "service",
+      "technical": false
+    },
+    "CLS-005": {
+      "attributes": [],
+      "component": "CMP-001",
+      "description": "Serves the page and handles the two browser actions; renders the board, status line, score line and a transient message.",
+      "generalises": [],
+      "id": "CLS-005",
+      "implements": [],
+      "name": "GameController",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-015",
+          "name": "show_board",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": "GET /",
+          "rule_refs": [
+            "BR-012"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-016",
+          "name": "play_move",
+          "params": [
+            {
+              "name": "cell",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": "POST /move",
+          "rule_refs": [
+            "BR-012"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-017",
+          "name": "new_game",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": "POST /new",
+          "rule_refs": [
+            "BR-007"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-026",
+          "name": "render_page",
+          "params": [
+            {
+              "name": "game",
+              "type": {
+                "collection": null,
+                "name": "Game",
+                "ref": "CLS-001"
+              }
+            },
+            {
+              "name": "score",
+              "type": {
+                "collection": null,
+                "name": "Score",
+                "ref": "CLS-007"
+              }
+            },
+            {
+              "name": "message",
+              "type": {
+                "collection": null,
+                "name": "str",
+                "ref": null
+              }
+            }
+          ],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-012"
+          ],
+          "static": false,
+          "visibility": "-"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "controller",
+      "technical": false
+    },
+    "CLS-006": {
+      "attributes": [
+        {
+          "id": "ATT-006",
+          "name": "message",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "visibility": "+"
+        }
+      ],
+      "component": "CMP-001",
+      "description": "Raised when a move is rejected; carries the message shown once in the response.",
+      "generalises": [],
+      "id": "CLS-006",
+      "implements": [],
+      "name": "MoveError",
+      "operations": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": null,
+      "technical": false
+    },
+    "CLS-007": {
+      "attributes": [
+        {
+          "id": "ATT-008",
+          "name": "x_wins",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-009",
+          "name": "o_wins",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-010",
+          "name": "draws",
+          "static": false,
+          "type": {
+            "collection": null,
+            "name": "int",
+            "ref": null
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-002",
+      "description": "Counts games won by X, games won by O and drawn games since the server started.",
+      "generalises": [],
+      "id": "CLS-007",
+      "implements": [],
+      "name": "Score",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-023",
+          "name": "record_result",
+          "params": [
+            {
+              "name": "status",
+              "type": {
+                "collection": null,
+                "name": "GameStatus",
+                "ref": "ENM-001"
+              }
+            }
+          ],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-013"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-024",
+          "name": "text",
+          "params": [],
+          "returns": {
+            "collection": null,
+            "name": "str",
+            "ref": null
+          },
+          "route": null,
+          "rule_refs": [],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": "DOM-003",
+      "status": "approved",
+      "stereotype": "entity",
+      "technical": false
+    },
+    "CLS-008": {
+      "attributes": [
+        {
+          "id": "ATT-011",
+          "name": "game",
+          "static": false,
+          "type": {
+            "collection": "optional",
+            "name": "Game",
+            "ref": "CLS-001"
+          },
+          "visibility": "-"
+        },
+        {
+          "id": "ATT-012",
+          "name": "score",
+          "static": false,
+          "type": {
+            "collection": "optional",
+            "name": "Score",
+            "ref": "CLS-007"
+          },
+          "visibility": "-"
+        }
+      ],
+      "component": "CMP-003",
+      "description": "Holds the one shared game and score in memory for the lifetime of the process.",
+      "generalises": [],
+      "id": "CLS-008",
+      "implements": [],
+      "name": "GameStore",
+      "operations": [
+        {
+          "abstract": false,
+          "id": "OP-027",
+          "name": "load",
+          "params": [],
+          "returns": {
+            "collection": "optional",
+            "name": "Game",
+            "ref": "CLS-001"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-010",
+            "BR-011"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-028",
+          "name": "save",
+          "params": [
+            {
+              "name": "game",
+              "type": {
+                "collection": null,
+                "name": "Game",
+                "ref": "CLS-001"
+              }
+            }
+          ],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-010",
+            "BR-011"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-029",
+          "name": "load_score",
+          "params": [],
+          "returns": {
+            "collection": "optional",
+            "name": "Score",
+            "ref": "CLS-007"
+          },
+          "route": null,
+          "rule_refs": [
+            "BR-010",
+            "BR-011"
+          ],
+          "static": false,
+          "visibility": "+"
+        },
+        {
+          "abstract": false,
+          "id": "OP-030",
+          "name": "save_score",
+          "params": [
+            {
+              "name": "score",
+              "type": {
+                "collection": null,
+                "name": "Score",
+                "ref": "CLS-007"
+              }
+            }
+          ],
+          "returns": null,
+          "route": null,
+          "rule_refs": [
+            "BR-010",
+            "BR-011",
+            "BR-013"
+          ],
+          "static": false,
+          "visibility": "+"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "realises_concept": null,
+      "status": "approved",
+      "stereotype": "repository",
+      "technical": false
+    }
+  },
+  "comm_paths": {
+    "CPA-007": {
+      "a": "NOD-001",
+      "b": "NOD-006",
+      "description": "",
+      "id": "CPA-007",
+      "name": "NOD-001-NOD-006",
+      "port": 8000,
+      "protocol": "HTTP",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CPA-008": {
+      "a": "CMP-001",
+      "b": "CMP-002",
+      "description": "",
+      "id": "CPA-008",
+      "name": "CMP-001-CMP-002",
+      "port": null,
+      "protocol": "in-process call",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "CPA-009": {
+      "a": "CMP-002",
+      "b": "CMP-003",
+      "description": "",
+      "id": "CPA-009",
+      "name": "CMP-002-CMP-003",
+      "port": null,
+      "protocol": "in-process call",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "components": {
+    "CMP-001": {
+      "description": "HTTP layer: serves the page and handles the move and new-game actions.",
+      "external": false,
+      "id": "CMP-001",
+      "language": "python",
+      "name": "Web",
+      "provenance": "LIVE",
+      "provides": [
+        "HTTP API: GET /, POST /move, POST /new"
+      ],
+      "rationale_ref": null,
+      "requires": [
+        "GameService",
+        "Game",
+        "Score"
+      ],
+      "status": "approved"
+    },
+    "CMP-002": {
+      "description": "Rules of tic-tac-toe: turns, taken cells, win, draw, score.",
+      "external": false,
+      "id": "CMP-002",
+      "language": "python",
+      "name": "Game logic",
+      "provenance": "LIVE",
+      "provides": [
+        "GameService",
+        "Game",
+        "Cell",
+        "Score"
+      ],
+      "rationale_ref": null,
+      "requires": [
+        "GameStore"
+      ],
+      "status": "approved"
+    },
+    "CMP-003": {
+      "description": "In-memory holder of the single shared game and score.",
+      "external": false,
+      "id": "CMP-003",
+      "language": "python",
+      "name": "Storage",
+      "provenance": "LIVE",
+      "provides": [
+        "GameStore"
+      ],
+      "rationale_ref": null,
+      "requires": [],
+      "status": "approved"
+    }
+  },
+  "concepts": {
+    "DOM-001": {
+      "attributes": [
+        "nine cells",
+        "turn",
+        "result"
+      ],
+      "description": "One round of tic-tac-toe on a 3x3 board with a turn and a result.",
+      "id": "DOM-001",
+      "name": "Game",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "DOM-002": {
+      "attributes": [
+        "position 0 to 8",
+        "mark X, O or empty"
+      ],
+      "description": "One square of the board, empty or marked with X or O.",
+      "id": "DOM-002",
+      "name": "Cell",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "DOM-003": {
+      "attributes": [
+        "games won by X",
+        "games won by O",
+        "drawn games"
+      ],
+      "description": "The running count of finished games since the server started.",
+      "id": "DOM-003",
+      "name": "Score",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "decisions": {},
+  "deviations": {
+    "DEV-001": {
+      "description": "disputed by the DesignAgent: The design standard for this project allows exactly one sequence diagram, for the main flow of the most important use case (UC-002). The view and reset flows are fully specified by GameController.show_board()/new_game(), GameService.get_game()/new_game(), GameRepository.load()/save() and Game.reset(), and by the state machine's reset() transitions.",
+      "finding": "UC-001 and UC-003 have no sequence diagram.",
+      "id": "DEV-001",
+      "name": "UC-001 and UC-003 have no sequence diagram.",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "refs": [],
+      "status": "draft"
+    }
+  },
+  "domain_assocs": {
+    "DAS-001": {
+      "description": "",
+      "id": "DAS-001",
+      "label": "contains",
+      "mult_source": "1",
+      "mult_target": "9",
+      "name": "contains",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source": "DOM-001",
+      "status": "approved",
+      "target": "DOM-002"
+    },
+    "DAS-002": {
+      "description": "",
+      "id": "DAS-002",
+      "label": "counts the results of",
+      "mult_source": "1",
+      "mult_target": "0..*",
+      "name": "counts the results of",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source": "DOM-003",
+      "status": "approved",
+      "target": "DOM-001"
+    }
+  },
+  "enums": {
+    "ENM-001": {
+      "description": "",
+      "id": "ENM-001",
+      "literals": [
+        "TURN_X",
+        "TURN_O",
+        "X_WINS",
+        "O_WINS",
+        "DRAW"
+      ],
+      "name": "GameStatus",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "glossary": {
+    "TRM-001": {
+      "description": "The 3x3 grid of nine cells where X and O are placed.",
+      "id": "TRM-001",
+      "name": "Board",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "grid"
+      ]
+    },
+    "TRM-002": {
+      "description": "One of the nine positions on the board, indexed 0 through 8.",
+      "id": "TRM-002",
+      "name": "Cell",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "square",
+        "position"
+      ]
+    },
+    "TRM-003": {
+      "description": "An X or an O placed in a cell.",
+      "id": "TRM-003",
+      "name": "Mark",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "symbol"
+      ]
+    },
+    "TRM-004": {
+      "description": "The player whose move is next.",
+      "id": "TRM-004",
+      "name": "Turn",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "move"
+      ]
+    },
+    "TRM-005": {
+      "description": "The page text that shows whose turn it is or the final result.",
+      "id": "TRM-005",
+      "name": "Status line",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "status"
+      ]
+    },
+    "TRM-006": {
+      "description": "The page element that shows rejection messages such as 'That cell is taken'.",
+      "id": "TRM-006",
+      "name": "Message area",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "message"
+      ]
+    },
+    "TRM-007": {
+      "description": "Three marks of one player in a horizontal, vertical, or diagonal line.",
+      "id": "TRM-007",
+      "name": "Win",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "victory"
+      ]
+    },
+    "TRM-008": {
+      "description": "All nine cells are filled and no player has three marks in a row.",
+      "id": "TRM-008",
+      "name": "Draw",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "tie"
+      ]
+    },
+    "TRM-009": {
+      "description": "The control that clears the board and gives X the next move.",
+      "id": "TRM-009",
+      "name": "New game",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "reset"
+      ]
+    },
+    "TRM-010": {
+      "description": "The single game state shared by all visitors while the server runs.",
+      "id": "TRM-010",
+      "name": "Global game",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "shared game"
+      ]
+    },
+    "TRM-011": {
+      "description": "Game state kept only in the running server process and lost on restart.",
+      "id": "TRM-011",
+      "name": "In-memory",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved",
+      "synonyms": [
+        "volatile"
+      ]
+    }
+  },
+  "meta": {
+    "counters": {
+      "AC": 38,
+      "ACT": 1,
+      "ART": 1,
+      "ASC": 10,
+      "ATT": 12,
+      "BR": 13,
+      "CLR": 9,
+      "CLS": 8,
+      "CMP": 3,
+      "CPA": 9,
+      "CR": 8,
+      "DAS": 2,
+      "DEV": 1,
+      "DOM": 3,
+      "ENM": 1,
+      "MSG": 269,
+      "NOD": 6,
+      "OP": 31,
+      "PAR": 8,
+      "REQ": 16,
+      "SEQ": 1,
+      "SM": 6,
+      "STA": 30,
+      "TRM": 11,
+      "TRN": 62,
+      "TST": 126,
+      "UC": 4
+    },
+    "name": "Tic-tac-toe"
+  },
+  "nodes": {
+    "NOD-001": {
+      "description": "",
+      "env": {},
+      "healthcheck": null,
+      "id": "NOD-001",
+      "image": null,
+      "kind": "device",
+      "name": "Browser",
+      "parent": null,
+      "ports": [],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "NOD-006": {
+      "description": "",
+      "env": {
+        "PORT": "8000"
+      },
+      "healthcheck": "GET /health",
+      "id": "NOD-006",
+      "image": "python:3.12-slim",
+      "kind": "container",
+      "name": "app",
+      "parent": null,
+      "ports": [
+        "8000:8000"
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "requirements": {
+    "REQ-001": {
+      "acceptance": [
+        {
+          "given": "a fresh server with no moves",
+          "id": "AC-001",
+          "then": "the response has status 200 and contains nine move controls for cell indices 0 through 8, the text 'Turn: X', the text 'Score: X 0 · O 0 · Draws 0', and a control labelled 'New game'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "a game in progress",
+          "id": "AC-002",
+          "then": "the response has status 200 and shows the current marks, the current status line, the current score line, and the 'New game' control.",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "The start page at GET / shows a 3x3 board of nine cell controls, the status line, the score line, and a New game control.",
+      "flags": [],
+      "id": "REQ-001",
+      "kind": "functional",
+      "name": "Show start page",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [],
+      "status": "approved"
+    },
+    "REQ-002": {
+      "acceptance": [
+        {
+          "given": "a fresh game",
+          "id": "AC-003",
+          "then": "the status line is exactly 'Turn: X'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "a fresh game",
+          "id": "AC-004",
+          "then": "the response has status 200, cell 4 shows X, and the status line is exactly 'Turn: O'.",
+          "when": "the client sends POST /move with cell=4"
+        }
+      ],
+      "description": "A fresh game has X to move, and the first accepted move places an X.",
+      "flags": [],
+      "id": "REQ-002",
+      "kind": "functional",
+      "name": "X starts the game",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [],
+      "status": "approved"
+    },
+    "REQ-003": {
+      "acceptance": [
+        {
+          "given": "X has played cell 0 and O has played cell 1",
+          "id": "AC-005",
+          "then": "the status line is exactly 'Turn: X'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "X has played cell 0, O has played cell 1, and X has played cell 2",
+          "id": "AC-006",
+          "then": "the status line is exactly 'Turn: O'.",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "After each accepted move, the turn changes from X to O or from O to X.",
+      "flags": [],
+      "id": "REQ-003",
+      "kind": "functional",
+      "name": "Alternate turns",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [],
+      "status": "approved"
+    },
+    "REQ-004": {
+      "acceptance": [
+        {
+          "given": "X has played cell 0 and it is O's turn",
+          "id": "AC-007",
+          "then": "the response has status 200, contains the message 'That cell is taken', cell 0 still shows X, and the status line is exactly 'Turn: O'.",
+          "when": "the client sends POST /move with cell=0"
+        },
+        {
+          "given": "O has played cell 4 and it is X's turn",
+          "id": "AC-008",
+          "then": "the response has status 200, contains the message 'That cell is taken', cell 4 still shows O, and the status line is exactly 'Turn: X'.",
+          "when": "the client sends POST /move with cell=4"
+        }
+      ],
+      "description": "A move on a cell that already contains a mark is rejected with the message 'That cell is taken' and changes nothing.",
+      "flags": [],
+      "id": "REQ-004",
+      "kind": "functional",
+      "name": "Reject taken cell",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-003"
+      ],
+      "status": "approved"
+    },
+    "REQ-005": {
+      "acceptance": [
+        {
+          "given": "X has won with marks at cells 0, 1, and 2",
+          "id": "AC-009",
+          "then": "the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'X wins'.",
+          "when": "the client sends POST /move with cell=5"
+        },
+        {
+          "given": "the game is a draw with all nine cells filled",
+          "id": "AC-010",
+          "then": "the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'Draw'.",
+          "when": "the client sends POST /move with cell=0"
+        }
+      ],
+      "description": "Any move after a win or draw is rejected with the message 'The game is over' and changes nothing.",
+      "flags": [],
+      "id": "REQ-005",
+      "kind": "functional",
+      "name": "Reject move after game over",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-003"
+      ],
+      "status": "approved"
+    },
+    "REQ-006": {
+      "acceptance": [
+        {
+          "given": "X has marks at cells 0 and 1 and O has marks at cells 3 and 4",
+          "id": "AC-011",
+          "then": "the response has status 200, cell 2 shows X, and the status line is exactly 'X wins'.",
+          "when": "X sends POST /move with cell=2"
+        },
+        {
+          "given": "O has marks at cells 1 and 4 and X has marks at cells 0, 2, and 3",
+          "id": "AC-012",
+          "then": "the response has status 200, cell 7 shows O, and the status line is exactly 'O wins'.",
+          "when": "O sends POST /move with cell=7"
+        },
+        {
+          "given": "X has marks at cells 0 and 4 and O has marks at cells 1 and 2",
+          "id": "AC-013",
+          "then": "the response has status 200, cell 8 shows X, and the status line is exactly 'X wins'.",
+          "when": "X sends POST /move with cell=8"
+        }
+      ],
+      "description": "The game ends when a player has three marks in a horizontal, vertical, or diagonal line, and the status line names the winner.",
+      "flags": [],
+      "id": "REQ-006",
+      "kind": "functional",
+      "name": "Detect win and name winner",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-004"
+      ],
+      "status": "approved"
+    },
+    "REQ-007": {
+      "acceptance": [
+        {
+          "given": "X has marks at cells 0, 2, 3, and 5 and O has marks at cells 1, 4, 6, and 8, and it is X's turn",
+          "id": "AC-014",
+          "then": "the response has status 200, cell 7 shows X, and the status line is exactly 'Draw'.",
+          "when": "X sends POST /move with cell=7"
+        },
+        {
+          "given": "the game is a draw",
+          "id": "AC-015",
+          "then": "the status line is exactly 'Draw' and the board shows all nine marks.",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "The game ends as a draw when all nine cells are filled and no player has three in a row.",
+      "flags": [],
+      "id": "REQ-007",
+      "kind": "functional",
+      "name": "Detect draw",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-004"
+      ],
+      "status": "approved"
+    },
+    "REQ-008": {
+      "acceptance": [
+        {
+          "given": "a finished game",
+          "id": "AC-018",
+          "then": "the response contains the control labelled 'New game'",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "The New game control is always available, including after a game has finished.",
+      "flags": [],
+      "id": "REQ-008",
+      "kind": "functional",
+      "name": "New game control always available",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-006"
+      ],
+      "status": "approved"
+    },
+    "REQ-009": {
+      "acceptance": [
+        {
+          "given": "a game in progress with X to move",
+          "id": "AC-019",
+          "then": "the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'.",
+          "when": "the client sends POST /move with cell=9"
+        },
+        {
+          "given": "a game in progress with X to move",
+          "id": "AC-020",
+          "then": "the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'.",
+          "when": "the client sends POST /move with cell=abc"
+        }
+      ],
+      "description": "A move naming a cell outside 0-8 or a non-numeric cell is rejected with the message 'Invalid cell' and changes nothing while the game is in progress.",
+      "flags": [],
+      "id": "REQ-009",
+      "kind": "functional",
+      "name": "Reject invalid cell",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-007"
+      ],
+      "status": "approved"
+    },
+    "REQ-010": {
+      "acceptance": [
+        {
+          "given": "a fresh game",
+          "id": "AC-021",
+          "then": "the status line is exactly 'Turn: X'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "X has played cell 0",
+          "id": "AC-022",
+          "then": "the status line is exactly 'Turn: O'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "X has won with marks at cells 0, 1, and 2",
+          "id": "AC-023",
+          "then": "the status line is exactly 'X wins'.",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "The page shows a status line with 'Turn: X' or 'Turn: O' while the game runs, and 'X wins', 'O wins', or 'Draw' when it ends.",
+      "flags": [],
+      "id": "REQ-010",
+      "kind": "functional",
+      "name": "Show status line",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-004"
+      ],
+      "status": "approved"
+    },
+    "REQ-011": {
+      "acceptance": [
+        {
+          "given": "X has played cell 0",
+          "id": "AC-024",
+          "then": "cell 0 shows X, the status line is exactly 'Turn: O', and the board area contains no control labelled 'Undo'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "X has played cell 0 and O has played cell 1",
+          "id": "AC-025",
+          "then": "cell 0 shows X, cell 1 shows O, and the board area contains no control labelled 'Undo'.",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "A placed mark stays until New game; there is no undo control.",
+      "flags": [],
+      "id": "REQ-011",
+      "kind": "functional",
+      "name": "No undo",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-009"
+      ],
+      "status": "approved"
+    },
+    "REQ-012": {
+      "acceptance": [
+        {
+          "given": "a fresh game",
+          "id": "AC-026",
+          "then": "the status line contains only the text 'Turn: X' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "X has played cell 0",
+          "id": "AC-027",
+          "then": "the status line contains only the text 'Turn: O' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+          "when": "the client sends GET /"
+        }
+      ],
+      "description": "Players are only X and O; the status line shows only the turn or result, with no player names. The page also shows a score line 'Score: X n · O n · Draws n'.",
+      "flags": [],
+      "id": "REQ-012",
+      "kind": "functional",
+      "name": "No player names; score line",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-005"
+      ],
+      "status": "approved"
+    },
+    "REQ-013": {
+      "acceptance": [
+        {
+          "given": "X has played cell 0 and it is O's turn",
+          "id": "AC-028",
+          "then": "the POST response contains 'That cell is taken' and the GET response shows an empty message area and the status line exactly 'Turn: O'.",
+          "when": "O sends POST /move with cell=0 and then the client sends GET /"
+        },
+        {
+          "given": "a game in progress with X to move",
+          "id": "AC-029",
+          "then": "the POST response contains 'Invalid cell' and the GET response shows an empty message area and the status line exactly 'Turn: X'.",
+          "when": "the client sends POST /move with cell=9 and then the client sends GET /"
+        }
+      ],
+      "description": "The messages 'That cell is taken', 'The game is over', and 'Invalid cell' appear only in the response to the rejected move; the next page view shows just the board and status line.",
+      "flags": [],
+      "id": "REQ-013",
+      "kind": "functional",
+      "name": "Show messages only for the triggering response",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-008"
+      ],
+      "status": "approved"
+    },
+    "REQ-014": {
+      "acceptance": [
+        {
+          "given": "client A has played X at cell 0",
+          "id": "AC-030",
+          "then": "client B sees cell 0 as X, the status line exactly 'Turn: O', and the score line exactly 'Score: X 0 · O 0 · Draws 0'.",
+          "when": "client B sends GET /"
+        },
+        {
+          "given": "client A has started a new game after a win by X (score 'Score: X 1 · O 0 · Draws 0')",
+          "id": "AC-031",
+          "then": "client B sees an empty board, the status line exactly 'Turn: X', and the score line exactly 'Score: X 1 · O 0 · Draws 0'.",
+          "when": "client B sends GET /"
+        }
+      ],
+      "description": "All visitors use the same single game state and score while the server runs.",
+      "flags": [],
+      "id": "REQ-014",
+      "kind": "functional",
+      "name": "Share one global game and score",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-002"
+      ],
+      "status": "approved"
+    },
+    "REQ-015": {
+      "acceptance": [
+        {
+          "given": "a game with X at cell 0 and score 'Score: X 1 · O 0 · Draws 0'",
+          "id": "AC-032",
+          "then": "the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+          "when": "the server process is restarted and the client sends GET /"
+        },
+        {
+          "given": "a finished game with status 'X wins' and score 'Score: X 1 · O 0 · Draws 0'",
+          "id": "AC-033",
+          "then": "the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+          "when": "the server process is restarted and the client sends GET /"
+        }
+      ],
+      "description": "The game state and score are held in memory only and reset when the server restarts.",
+      "flags": [],
+      "id": "REQ-015",
+      "kind": "non_functional",
+      "name": "Keep game and score in memory only",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [
+        "CLR-001"
+      ],
+      "status": "approved"
+    },
+    "REQ-016": {
+      "acceptance": [
+        {
+          "given": "a fresh server",
+          "id": "AC-034",
+          "then": "the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "X has won a game with marks at cells 0, 1, and 2 and the score was 'Score: X 0 · O 0 · Draws 0'",
+          "id": "AC-035",
+          "then": "the score line is exactly 'Score: X 1 · O 0 · Draws 0'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "O has won a game and the score was 'Score: X 1 · O 0 · Draws 0'",
+          "id": "AC-036",
+          "then": "the score line is exactly 'Score: X 1 · O 1 · Draws 0'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "a draw occurred and the score was 'Score: X 1 · O 1 · Draws 0'",
+          "id": "AC-037",
+          "then": "the score line is exactly 'Score: X 1 · O 1 · Draws 1'.",
+          "when": "the client sends GET /"
+        },
+        {
+          "given": "the score is 'Score: X 1 · O 0 · Draws 0' and a game in progress",
+          "id": "AC-038",
+          "then": "the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 1 · O 0 · Draws 0'.",
+          "when": "the client sends POST /new"
+        }
+      ],
+      "description": "The page shows a score line 'Score: X n · O n · Draws n' counting games won by X, games won by O, and drawn games since the server started. A win increments the winner's count; a draw increments Draws. New game does not change the score.",
+      "flags": [],
+      "id": "REQ-016",
+      "kind": "functional",
+      "name": "Show and update score",
+      "nfr_category": null,
+      "priority": "must",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "source_clarifications": [],
+      "status": "approved"
+    }
+  },
+  "rules": {
+    "BR-001": {
+      "condition": "A fresh game or a game after New game has X to move.",
+      "description": "",
+      "id": "BR-001",
+      "name": "X starts",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-002": {
+      "condition": "After an accepted move, the turn changes to the other player.",
+      "description": "",
+      "id": "BR-002",
+      "name": "Turns alternate",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-003": {
+      "condition": "A move on a cell that already contains X or O is rejected and does not change the board or turn.",
+      "description": "",
+      "id": "BR-003",
+      "name": "Taken cell cannot be chosen",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-004": {
+      "condition": "A player with three marks in a horizontal, vertical, or diagonal line wins and no further moves are accepted.",
+      "description": "",
+      "id": "BR-004",
+      "name": "Win ends game",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-005": {
+      "condition": "When all nine cells are filled and no player has three in a row, the game is a draw and no further moves are accepted.",
+      "description": "",
+      "id": "BR-005",
+      "name": "Draw ends game",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-006": {
+      "condition": "After a win or draw, every move is rejected with 'The game is over'.",
+      "description": "",
+      "id": "BR-006",
+      "name": "No moves after game over",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-007": {
+      "condition": "New game is always available and resets the board to empty with X to move; the score is unchanged.",
+      "description": "",
+      "id": "BR-007",
+      "name": "New game resets",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-008": {
+      "condition": "A placed mark stays until New game.",
+      "description": "",
+      "id": "BR-008",
+      "name": "No undo",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-009": {
+      "condition": "A move with a cell index outside 0-8 or a non-numeric cell is rejected with 'Invalid cell' while the game is in progress.",
+      "description": "",
+      "id": "BR-009",
+      "name": "Invalid cell rejected",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-010": {
+      "condition": "All visitors share the same single game state and score while the server runs.",
+      "description": "",
+      "id": "BR-010",
+      "name": "One global game and score",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-011": {
+      "condition": "Game state and score are not persisted and reset on server restart.",
+      "description": "",
+      "id": "BR-011",
+      "name": "In-memory only",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-012": {
+      "condition": "Rejection messages appear only in the response to the rejected move.",
+      "description": "",
+      "id": "BR-012",
+      "name": "Messages transient",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    },
+    "BR-013": {
+      "condition": "A win increments the winning player's count; a draw increments Draws; New game does not change the score.",
+      "description": "",
+      "id": "BR-013",
+      "name": "Score counts wins and draws",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "status": "approved"
+    }
+  },
+  "schema_version": 0,
+  "sequences": {
+    "SEQ-001": {
+      "description": "",
+      "id": "SEQ-001",
+      "messages": [
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "cell='4'",
+          "id": "MSG-001",
+          "kind": "sync",
+          "op_ref": "OP-016",
+          "rule_ref": null,
+          "source": "PAR-001",
+          "target": "PAR-002"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "cell='4'",
+          "id": "MSG-002",
+          "kind": "sync",
+          "op_ref": "OP-010",
+          "rule_ref": null,
+          "source": "PAR-002",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-259",
+          "kind": "sync",
+          "op_ref": "OP-027",
+          "rule_ref": "BR-010",
+          "source": "PAR-003",
+          "target": "PAR-008"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "game",
+          "id": "MSG-260",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-008",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-261",
+          "kind": "sync",
+          "op_ref": "OP-029",
+          "rule_ref": "BR-010",
+          "source": "PAR-003",
+          "target": "PAR-008"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "score",
+          "id": "MSG-262",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-008",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-231",
+          "kind": "sync",
+          "op_ref": "OP-002",
+          "rule_ref": "BR-006",
+          "source": "PAR-003",
+          "target": "PAR-005"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "False",
+          "id": "MSG-235",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-005",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "cell='4'",
+          "id": "MSG-263",
+          "kind": "self",
+          "op_ref": "OP-018",
+          "rule_ref": "BR-009",
+          "source": "PAR-003",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "4",
+          "id": "MSG-058",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-003",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "index=4",
+          "id": "MSG-007",
+          "kind": "sync",
+          "op_ref": "OP-001",
+          "rule_ref": null,
+          "source": "PAR-003",
+          "target": "PAR-005"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "cell",
+          "id": "MSG-008",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-005",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-009",
+          "kind": "sync",
+          "op_ref": "OP-007",
+          "rule_ref": "BR-003",
+          "source": "PAR-003",
+          "target": "PAR-006"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "True",
+          "id": "MSG-010",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-006",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "index=4",
+          "id": "MSG-013",
+          "kind": "sync",
+          "op_ref": "OP-003",
+          "rule_ref": "BR-002",
+          "source": "PAR-003",
+          "target": "PAR-005"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "mark='X'",
+          "id": "MSG-014",
+          "kind": "sync",
+          "op_ref": "OP-008",
+          "rule_ref": "BR-008",
+          "source": "PAR-005",
+          "target": "PAR-006"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-015",
+          "kind": "self",
+          "op_ref": "OP-004",
+          "rule_ref": "BR-004",
+          "source": "PAR-005",
+          "target": "PAR-005"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-111",
+          "kind": "sync",
+          "op_ref": "OP-025",
+          "rule_ref": null,
+          "source": "PAR-003",
+          "target": "PAR-005"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "TURN_O",
+          "id": "MSG-246",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-005",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": "terminal status",
+          "alt_guard": "status is X_WINS, O_WINS or DRAW",
+          "args": "status=status",
+          "id": "MSG-264",
+          "kind": "sync",
+          "op_ref": "OP-023",
+          "rule_ref": "BR-013",
+          "source": "PAR-003",
+          "target": "PAR-007"
+        },
+        {
+          "alt_group": "terminal status",
+          "alt_guard": "status is X_WINS, O_WINS or DRAW",
+          "args": "None",
+          "id": "MSG-257",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-007",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": "terminal status",
+          "alt_guard": "status is X_WINS, O_WINS or DRAW",
+          "args": "score=score",
+          "id": "MSG-265",
+          "kind": "sync",
+          "op_ref": "OP-030",
+          "rule_ref": "BR-013",
+          "source": "PAR-003",
+          "target": "PAR-008"
+        },
+        {
+          "alt_group": "terminal status",
+          "alt_guard": "status is X_WINS, O_WINS or DRAW",
+          "args": "None",
+          "id": "MSG-266",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-008",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "game=game",
+          "id": "MSG-267",
+          "kind": "sync",
+          "op_ref": "OP-028",
+          "rule_ref": "BR-010",
+          "source": "PAR-003",
+          "target": "PAR-008"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "None",
+          "id": "MSG-268",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-008",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "game",
+          "id": "MSG-238",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-003",
+          "target": "PAR-002"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "",
+          "id": "MSG-249",
+          "kind": "sync",
+          "op_ref": "OP-020",
+          "rule_ref": "BR-010",
+          "source": "PAR-002",
+          "target": "PAR-003"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "score",
+          "id": "MSG-250",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-003",
+          "target": "PAR-002"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "game=game, score=score, message=''",
+          "id": "MSG-269",
+          "kind": "self",
+          "op_ref": "OP-026",
+          "rule_ref": "BR-012",
+          "source": "PAR-002",
+          "target": "PAR-002"
+        },
+        {
+          "alt_group": null,
+          "alt_guard": null,
+          "args": "page: cell 4 shows X, status line 'Turn: O', score line 'Score: X 0 · O 0 · Draws 0'",
+          "id": "MSG-087",
+          "kind": "return",
+          "op_ref": null,
+          "rule_ref": null,
+          "source": "PAR-002",
+          "target": "PAR-001"
+        }
+      ],
+      "name": "Play a move",
+      "participants": [
+        {
+          "id": "PAR-001",
+          "ref": "ACT-001"
+        },
+        {
+          "id": "PAR-002",
+          "ref": "CLS-005"
+        },
+        {
+          "id": "PAR-003",
+          "ref": "CLS-003"
+        },
+        {
+          "id": "PAR-008",
+          "ref": "CLS-008"
+        },
+        {
+          "id": "PAR-005",
+          "ref": "CLS-001"
+        },
+        {
+          "id": "PAR-006",
+          "ref": "CLS-002"
+        },
+        {
+          "id": "PAR-007",
+          "ref": "CLS-007"
+        }
+      ],
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "scenario": "main",
+      "status": "approved",
+      "use_case": "UC-002"
+    }
+  },
+  "state_machines": {
+    "SM-006": {
+      "context_class": "CLS-001",
+      "description": "",
+      "finals": [
+        "STA-028",
+        "STA-029",
+        "STA-030"
+      ],
+      "id": "SM-006",
+      "initial": "STA-026",
+      "name": "Game status",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "states": [
+        {
+          "id": "STA-026",
+          "literal": "TURN_X",
+          "name": "TURN_X"
+        },
+        {
+          "id": "STA-027",
+          "literal": "TURN_O",
+          "name": "TURN_O"
+        },
+        {
+          "id": "STA-028",
+          "literal": "X_WINS",
+          "name": "X_WINS"
+        },
+        {
+          "id": "STA-029",
+          "literal": "O_WINS",
+          "name": "O_WINS"
+        },
+        {
+          "id": "STA-030",
+          "literal": "DRAW",
+          "name": "DRAW"
+        }
+      ],
+      "status": "approved",
+      "status_enum": "ENM-001",
+      "transitions": [
+        {
+          "effect_op": "OP-003",
+          "guard_rule": "BR-002",
+          "id": "TRN-052",
+          "source": "STA-026",
+          "target": "STA-027",
+          "trigger": "apply_move(index)"
+        },
+        {
+          "effect_op": "OP-003",
+          "guard_rule": "BR-004",
+          "id": "TRN-053",
+          "source": "STA-026",
+          "target": "STA-028",
+          "trigger": "apply_move(index)"
+        },
+        {
+          "effect_op": "OP-003",
+          "guard_rule": "BR-005",
+          "id": "TRN-054",
+          "source": "STA-026",
+          "target": "STA-030",
+          "trigger": "apply_move(index)"
+        },
+        {
+          "effect_op": "OP-003",
+          "guard_rule": "BR-002",
+          "id": "TRN-055",
+          "source": "STA-027",
+          "target": "STA-026",
+          "trigger": "apply_move(index)"
+        },
+        {
+          "effect_op": "OP-003",
+          "guard_rule": "BR-004",
+          "id": "TRN-056",
+          "source": "STA-027",
+          "target": "STA-029",
+          "trigger": "apply_move(index)"
+        },
+        {
+          "effect_op": "OP-003",
+          "guard_rule": "BR-005",
+          "id": "TRN-057",
+          "source": "STA-027",
+          "target": "STA-030",
+          "trigger": "apply_move(index)"
+        },
+        {
+          "effect_op": "OP-006",
+          "guard_rule": "BR-007",
+          "id": "TRN-058",
+          "source": "STA-026",
+          "target": "STA-026",
+          "trigger": "reset()"
+        },
+        {
+          "effect_op": "OP-006",
+          "guard_rule": "BR-007",
+          "id": "TRN-059",
+          "source": "STA-027",
+          "target": "STA-026",
+          "trigger": "reset()"
+        },
+        {
+          "effect_op": "OP-006",
+          "guard_rule": "BR-007",
+          "id": "TRN-060",
+          "source": "STA-028",
+          "target": "STA-026",
+          "trigger": "reset()"
+        },
+        {
+          "effect_op": "OP-006",
+          "guard_rule": "BR-007",
+          "id": "TRN-061",
+          "source": "STA-029",
+          "target": "STA-026",
+          "trigger": "reset()"
+        },
+        {
+          "effect_op": "OP-006",
+          "guard_rule": "BR-007",
+          "id": "TRN-062",
+          "source": "STA-030",
+          "target": "STA-026",
+          "trigger": "reset()"
+        }
+      ]
+    }
+  },
+  "tests": {
+    "TST-004": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-004",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_fresh_game_status_is_turn_x",
+      "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line is exactly 'Turn: X'.",
+      "oracle_ref": "AC-003",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-002",
+        "AC-003"
+      ]
+    },
+    "TST-005": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-005",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_x_plays_cell_4_then_turn_o",
+      "oracle_quote": "Given a fresh game, when the client sends POST /move with cell=4, then the response has status 200, cell 4 shows X, and the status line is exactly 'Turn: O'.",
+      "oracle_ref": "AC-004",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-002",
+        "AC-004"
+      ]
+    },
+    "TST-006": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-006",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_play_move_system",
+      "oracle_quote": "UC-002 Play a move, main flow: The player submits a move for a cell index. / The system loads the shared game. / The system checks that the game is not over. / The system checks that the cell index is valid and the cell is empty. / The system places the mark of the current player in the cell. / The system checks for a win or a draw and switches the turn. / The system saves the game and renders the board with the new status line.. Post-condition: The mark is placed, the turn has switched, or the game has ended with a winner or a draw..",
+      "oracle_ref": "UC-002",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-002",
+        "UC-002"
+      ]
+    },
+    "TST-013": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-013",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_x_wins_with_cells_0_1_2",
+      "oracle_quote": "Given X has marks at cells 0 and 1 and O has marks at cells 3 and 4, when X sends POST /move with cell=2, then the response has status 200, cell 2 shows X, and the status line is exactly 'X wins'.",
+      "oracle_ref": "AC-011",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-006",
+        "AC-011"
+      ]
+    },
+    "TST-014": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-014",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_o_wins_with_cells_1_4_7",
+      "oracle_quote": "Given O has marks at cells 1 and 4 and X has marks at cells 0, 2, and 3, when O sends POST /move with cell=7, then the response has status 200, cell 7 shows O, and the status line is exactly 'O wins'.",
+      "oracle_ref": "AC-012",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-006",
+        "AC-012"
+      ]
+    },
+    "TST-015": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-015",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_x_wins_with_cells_0_4_8",
+      "oracle_quote": "Given X has marks at cells 0 and 4 and O has marks at cells 1 and 2, when X sends POST /move with cell=8, then the response has status 200, cell 8 shows X, and the status line is exactly 'X wins'.",
+      "oracle_ref": "AC-013",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-006",
+        "AC-013"
+      ]
+    },
+    "TST-016": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-016",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_see_game_result_system",
+      "oracle_quote": "UC-004 See the game result, main flow: The system evaluates the board after the accepted move. / The system detects three marks in a horizontal, vertical or diagonal line, or a full board without a line. / The system sets the status to 'X wins', 'O wins' or 'Draw'. / The system renders the status line with the result.. Post-condition: The status line names the winner or shows 'Draw'..",
+      "oracle_ref": "UC-004",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-006",
+        "UC-004"
+      ]
+    },
+    "TST-040": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-040",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "regression",
+      "name": "CR-004: test_non_canonical_cell_rejected",
+      "oracle_quote": "A cell value that is not one of the indices 0-8 is still accepted as a move when Python's int() can read it. Reproduce on a fresh game: POST /move with cell=+4, with cell=' 4' (a leading space) or with cell=٤ (the Arabic-Indic digit four) each places X on cell 4 and gives 'Turn: O', while cell=4.0 i",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "reproduces CR-004",
+      "verifies": [
+        "REQ-009"
+      ]
+    },
+    "TST-041": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-041",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_start_page_shows_nine_cells_turn_score_and_new_game",
+      "oracle_quote": "Given a fresh server with no moves, when the client sends GET /, then the response has status 200 and contains nine move controls for cell indices 0 through 8, the text 'Turn: X', the text 'Score: X 0 · O 0 · Draws 0', and a control labelled 'New game'.",
+      "oracle_ref": "AC-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-001",
+        "AC-001"
+      ]
+    },
+    "TST-042": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-042",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_page_in_progress_shows_marks_status_score_and_new_game",
+      "oracle_quote": "Given a game in progress, when the client sends GET /, then the response has status 200 and shows the current marks, the current status line, the current score line, and the 'New game' control.",
+      "oracle_ref": "AC-002",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-001",
+        "AC-002"
+      ]
+    },
+    "TST-043": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-043",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_view_board_and_status_main_flow",
+      "oracle_quote": "UC-001 View board and status, main flow: The player requests the start page with GET /. / The system reads the single shared game and the single shared score. / The system renders the nine cells with their marks. / The system renders the status line from the game status. / The system renders the score line and the New game control.. Post-condition: The page shows the current marks, the current status line, the current score line and the New game control; no rejection message is shown..",
+      "oracle_ref": "UC-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-001",
+        "UC-001"
+      ]
+    },
+    "TST-052": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-052",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_new_game_control_available_after_finished_game",
+      "oracle_quote": "Given a finished game, when the client sends GET /, then the response contains the control labelled 'New game'",
+      "oracle_ref": "AC-018",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-008",
+        "AC-018"
+      ]
+    },
+    "TST-053": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-053",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "integration",
+      "name": "test_new_game_resets_board_keeps_score",
+      "oracle_quote": "UC-003 Start a new game, main flow: The player presses the New game control, sending POST /new. / The system clears all nine cells. / The system sets the turn back to X. / The system keeps the score as it is. / The system shows the empty board with the status line 'Turn: X' and the score line.. Post-condition: The board is empty, the status line is 'Turn: X' and the score is unchanged..",
+      "oracle_ref": "UC-003",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "system",
+      "verifies": [
+        "REQ-008",
+        "UC-003"
+      ]
+    },
+    "TST-079": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-079",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req003_x_then_o_turn_returns_to_x",
+      "oracle_quote": "Given X has played cell 0 and O has played cell 1, when the client sends GET /, then the status line is exactly 'Turn: X'.",
+      "oracle_ref": "AC-005",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-003",
+        "AC-005"
+      ]
+    },
+    "TST-080": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-080",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req003_three_moves_turn_is_o",
+      "oracle_quote": "Given X has played cell 0, O has played cell 1, and X has played cell 2, when the client sends GET /, then the status line is exactly 'Turn: O'.",
+      "oracle_ref": "AC-006",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-003",
+        "AC-006"
+      ]
+    },
+    "TST-081": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-081",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req004_taken_cell_rejected_x_mark",
+      "oracle_quote": "Given X has played cell 0 and it is O's turn, when the client sends POST /move with cell=0, then the response has status 200, contains the message 'That cell is taken', cell 0 still shows X, and the status line is exactly 'Turn: O'.",
+      "oracle_ref": "AC-007",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-004",
+        "AC-007"
+      ]
+    },
+    "TST-082": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-082",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req004_taken_cell_rejected_o_mark",
+      "oracle_quote": "Given O has played cell 4 and it is X's turn, when the client sends POST /move with cell=4, then the response has status 200, contains the message 'That cell is taken', cell 4 still shows O, and the status line is exactly 'Turn: X'.",
+      "oracle_ref": "AC-008",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-004",
+        "AC-008"
+      ]
+    },
+    "TST-083": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-083",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req005_move_after_x_win_rejected",
+      "oracle_quote": "Given X has won with marks at cells 0, 1, and 2, when the client sends POST /move with cell=5, then the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'X wins'.",
+      "oracle_ref": "AC-009",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-005",
+        "AC-009"
+      ]
+    },
+    "TST-084": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-084",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req005_move_after_draw_rejected",
+      "oracle_quote": "Given the game is a draw with all nine cells filled, when the client sends POST /move with cell=0, then the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'Draw'.",
+      "oracle_ref": "AC-010",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-005",
+        "AC-010"
+      ]
+    },
+    "TST-085": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-085",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req007_final_move_makes_draw",
+      "oracle_quote": "Given X has marks at cells 0, 2, 3, and 5 and O has marks at cells 1, 4, 6, and 8, and it is X's turn, when X sends POST /move with cell=7, then the response has status 200, cell 7 shows X, and the status line is exactly 'Draw'.",
+      "oracle_ref": "AC-014",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-007",
+        "AC-014"
+      ]
+    },
+    "TST-086": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-086",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req007_draw_persists_on_get",
+      "oracle_quote": "Given the game is a draw, when the client sends GET /, then the status line is exactly 'Draw' and the board shows all nine marks.",
+      "oracle_ref": "AC-015",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-007",
+        "AC-015"
+      ]
+    },
+    "TST-087": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-087",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req009_cell_nine_invalid",
+      "oracle_quote": "Given a game in progress with X to move, when the client sends POST /move with cell=9, then the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'.",
+      "oracle_ref": "AC-019",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-009",
+        "AC-019"
+      ]
+    },
+    "TST-088": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-088",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req009_non_numeric_cell_invalid",
+      "oracle_quote": "Given a game in progress with X to move, when the client sends POST /move with cell=abc, then the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'.",
+      "oracle_ref": "AC-020",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-009",
+        "AC-020"
+      ]
+    },
+    "TST-089": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-089",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req010_fresh_game_turn_x",
+      "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line is exactly 'Turn: X'.",
+      "oracle_ref": "AC-021",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-010",
+        "AC-021"
+      ]
+    },
+    "TST-090": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-090",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req010_after_x_move_turn_o",
+      "oracle_quote": "Given X has played cell 0, when the client sends GET /, then the status line is exactly 'Turn: O'.",
+      "oracle_ref": "AC-022",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-010",
+        "AC-022"
+      ]
+    },
+    "TST-091": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-091",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req010_after_x_win_status_x_wins",
+      "oracle_quote": "Given X has won with marks at cells 0, 1, and 2, when the client sends GET /, then the status line is exactly 'X wins'.",
+      "oracle_ref": "AC-023",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-010",
+        "AC-023"
+      ]
+    },
+    "TST-092": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-092",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req011_no_undo_after_one_move",
+      "oracle_quote": "Given X has played cell 0, when the client sends GET /, then cell 0 shows X, the status line is exactly 'Turn: O', and the board area contains no control labelled 'Undo'.",
+      "oracle_ref": "AC-024",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-011",
+        "AC-024"
+      ]
+    },
+    "TST-093": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-093",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req011_no_undo_after_two_moves",
+      "oracle_quote": "Given X has played cell 0 and O has played cell 1, when the client sends GET /, then cell 0 shows X, cell 1 shows O, and the board area contains no control labelled 'Undo'.",
+      "oracle_ref": "AC-025",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-011",
+        "AC-025"
+      ]
+    },
+    "TST-096": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-096",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req013_taken_message_only_on_post",
+      "oracle_quote": "Given X has played cell 0 and it is O's turn, when O sends POST /move with cell=0 and then the client sends GET /, then the POST response contains 'That cell is taken' and the GET response shows an empty message area and the status line exactly 'Turn: O'.",
+      "oracle_ref": "AC-028",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-013",
+        "AC-028"
+      ]
+    },
+    "TST-097": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-097",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req013_invalid_message_only_on_post",
+      "oracle_quote": "Given a game in progress with X to move, when the client sends POST /move with cell=9 and then the client sends GET /, then the POST response contains 'Invalid cell' and the GET response shows an empty message area and the status line exactly 'Turn: X'.",
+      "oracle_ref": "AC-029",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-013",
+        "AC-029"
+      ]
+    },
+    "TST-107": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-107",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_fault_controller_game_over_message_not_invalid_cell",
+      "oracle_quote": "AC-009",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-009"
+      ]
+    },
+    "TST-108": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-108",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_fault_is_over_inverted_rejects_first_move",
+      "oracle_quote": "AC-004",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-007"
+      ]
+    },
+    "TST-109": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-109",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_fault_apply_move_places_wrong_mark",
+      "oracle_quote": "AC-004",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-007"
+      ]
+    },
+    "TST-110": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-110",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_fault_parse_cell_rejects_valid_cell",
+      "oracle_quote": "AC-004",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-009"
+      ]
+    },
+    "TST-111": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-111",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_move_after_win_on_0_4_8_is_rejected",
+      "oracle_quote": "BR-005",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-007"
+      ]
+    },
+    "TST-112": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-112",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_taken_cell_is_rejected",
+      "oracle_quote": "BR-002",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-009"
+      ]
+    },
+    "TST-113": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-113",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "regression",
+      "name": "CR-007: test_cleanup_rename_game_store",
+      "oracle_quote": "Requested change — the app does not do this yet; the test checks the requested behaviour: Clean up what the rename to GameStore left behind; the behaviour stays exactly the same. (1) app/game_repository.py only keeps the old name alive (GameRepository = GameStore) and is no longer part of the design",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "reproduces CR-007",
+      "verifies": []
+    },
+    "TST-114": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-114",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req012_fresh_game_status_line_and_score_line",
+      "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line contains only the text 'Turn: X' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-026",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-012",
+        "AC-026"
+      ]
+    },
+    "TST-115": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-115",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req012_after_x_move_status_is_turn_o_and_score_unchanged",
+      "oracle_quote": "Given X has played cell 0, when the client sends GET /, then the status line contains only the text 'Turn: O' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-027",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-012",
+        "AC-027"
+      ]
+    },
+    "TST-116": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-116",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req014_second_browser_sees_the_same_global_game",
+      "oracle_quote": "Given client A has played X at cell 0, when client B sends GET /, then client B sees cell 0 as X, the status line exactly 'Turn: O', and the score line exactly 'Score: X 0 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-030",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-014",
+        "AC-030"
+      ]
+    },
+    "TST-117": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-117",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req014_second_browser_sees_new_game_and_shared_score",
+      "oracle_quote": "Given client A has started a new game after a win by X (score 'Score: X 1 · O 0 · Draws 0'), when client B sends GET /, then client B sees an empty board, the status line exactly 'Turn: X', and the score line exactly 'Score: X 1 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-031",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-014",
+        "AC-031"
+      ]
+    },
+    "TST-118": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-118",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req015_restart_clears_board_and_score",
+      "oracle_quote": "Given a game with X at cell 0 and score 'Score: X 1 · O 0 · Draws 0', when the server process is restarted and the client sends GET /, then the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-032",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-015",
+        "AC-032"
+      ]
+    },
+    "TST-119": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-119",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req015_restart_clears_finished_game_and_score",
+      "oracle_quote": "Given a finished game with status 'X wins' and score 'Score: X 1 · O 0 · Draws 0', when the server process is restarted and the client sends GET /, then the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-033",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-015",
+        "AC-033"
+      ]
+    },
+    "TST-120": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-120",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req016_fresh_server_score_is_zero",
+      "oracle_quote": "Given a fresh server, when the client sends GET /, then the score line is exactly 'Score: X 0 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-034",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-034"
+      ]
+    },
+    "TST-121": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-121",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req016_x_win_increments_x_score",
+      "oracle_quote": "Given X has won a game with marks at cells 0, 1, and 2 and the score was 'Score: X 0 · O 0 · Draws 0', when the client sends GET /, then the score line is exactly 'Score: X 1 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-035",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-035"
+      ]
+    },
+    "TST-122": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-122",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req016_o_win_increments_o_score",
+      "oracle_quote": "Given O has won a game and the score was 'Score: X 1 · O 0 · Draws 0', when the client sends GET /, then the score line is exactly 'Score: X 1 · O 1 · Draws 0'.",
+      "oracle_ref": "AC-036",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-036"
+      ]
+    },
+    "TST-123": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-123",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req016_draw_increments_draws",
+      "oracle_quote": "Given a draw occurred and the score was 'Score: X 1 · O 1 · Draws 0', when the client sends GET /, then the score line is exactly 'Score: X 1 · O 1 · Draws 1'.",
+      "oracle_ref": "AC-037",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-037"
+      ]
+    },
+    "TST-124": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-124",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "unit",
+      "name": "test_req016_new_game_resets_board_but_keeps_score",
+      "oracle_quote": "Given the score is 'Score: X 1 · O 0 · Draws 0' and a game in progress, when the client sends POST /new, then the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 1 · O 0 · Draws 0'.",
+      "oracle_ref": "AC-038",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "acceptance",
+      "verifies": [
+        "REQ-016",
+        "AC-038"
+      ]
+    },
+    "TST-125": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-125",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_game_over_message_is_shown",
+      "oracle_quote": "AC-009",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-006"
+      ]
+    },
+    "TST-126": {
+      "description": "",
+      "expected_values": {},
+      "id": "TST-126",
+      "inputs": {},
+      "last_result": "not_run",
+      "level": "strength",
+      "name": "test_turn_returns_to_x_after_two_moves",
+      "oracle_quote": "AC-005",
+      "oracle_ref": null,
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "smoke": false,
+      "status": "approved",
+      "technique": "catches a seeded fault",
+      "verifies": [
+        "REQ-005"
+      ]
+    }
+  },
+  "traces": [
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-001",
+      "target": "REQ-002",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-001",
+      "target": "REQ-008",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-002",
+      "target": "REQ-003",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-003",
+      "target": "REQ-004",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-004",
+      "target": "REQ-006",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-004",
+      "target": "REQ-005",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-005",
+      "target": "REQ-007",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-005",
+      "target": "REQ-005",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-006",
+      "target": "REQ-005",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-007",
+      "target": "REQ-008",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-008",
+      "target": "REQ-011",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-009",
+      "target": "REQ-009",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-010",
+      "target": "REQ-014",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-011",
+      "target": "REQ-015",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "BR-012",
+      "target": "REQ-013",
+      "type": "derives"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-003",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-004",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-004",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-004",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-002",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-002",
+      "target": "REQ-004",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-002",
+      "target": "REQ-011",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-002",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-003",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-003",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-003",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-004",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-004",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-005",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-006",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-002",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-002",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-007",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-008",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-009",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-011",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-017",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "SEQ-001",
+      "target": "UC-002",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-001",
+      "target": "CMP-001",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-001",
+      "target": "CMP-002",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "ART-001",
+      "target": "CMP-003",
+      "type": "deploys"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-006",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-007",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-018",
+      "target": "REQ-009",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-019",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-004",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-005",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-006",
+      "target": "REQ-002",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-013",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-014",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-015",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-016",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-040",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-003",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-003",
+      "target": "REQ-016",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-020",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-017",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-007",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-023",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-024",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-041",
+      "target": "REQ-001",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-042",
+      "target": "REQ-001",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-043",
+      "target": "REQ-001",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-052",
+      "target": "REQ-008",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-053",
+      "target": "REQ-008",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-008",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-008",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-027",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-028",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-029",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-029",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-030",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-079",
+      "target": "REQ-003",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-080",
+      "target": "REQ-003",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-081",
+      "target": "REQ-004",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-082",
+      "target": "REQ-004",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-083",
+      "target": "REQ-005",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-084",
+      "target": "REQ-005",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-085",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-086",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-087",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-088",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-089",
+      "target": "REQ-010",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-090",
+      "target": "REQ-010",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-091",
+      "target": "REQ-010",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-092",
+      "target": "REQ-011",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-093",
+      "target": "REQ-011",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-096",
+      "target": "REQ-013",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-097",
+      "target": "REQ-013",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-107",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-108",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-109",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-110",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-111",
+      "target": "REQ-007",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-112",
+      "target": "REQ-009",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-001",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-008",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-006",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-016",
+      "target": "REQ-007",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-026",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-002",
+      "target": "REQ-001",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-003",
+      "target": "REQ-012",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-003",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-005",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-025",
+      "target": "REQ-010",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-002",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-009",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-006",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-007",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-024",
+      "target": "REQ-012",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-008",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-029",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-030",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-001",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-002",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "UC-004",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-003",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "DOM-001",
+      "target": "REQ-010",
+      "type": "refines"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-003",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-004",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-001",
+      "target": "REQ-005",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-001",
+      "target": "REQ-001",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-003",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-025",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-008",
+      "target": "REQ-002",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-003",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-010",
+      "target": "REQ-013",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-011",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "CLS-005",
+      "target": "REQ-016",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-011",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-015",
+      "target": "REQ-014",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-028",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "OP-030",
+      "target": "REQ-015",
+      "type": "realises"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-114",
+      "target": "REQ-012",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-115",
+      "target": "REQ-012",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-116",
+      "target": "REQ-014",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-117",
+      "target": "REQ-014",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-118",
+      "target": "REQ-015",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-119",
+      "target": "REQ-015",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-120",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-121",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-122",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-123",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-124",
+      "target": "REQ-016",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-125",
+      "target": "REQ-006",
+      "type": "verifies"
+    },
+    {
+      "confidence": 1.0,
+      "origin": "llm",
+      "source": "TST-126",
+      "target": "REQ-005",
+      "type": "verifies"
+    }
+  ],
+  "use_cases": {
+    "UC-001": {
+      "alt_flows": {
+        "Game finished": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The system renders the final status line 'X wins', 'O wins' or 'Draw'."
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The system still renders the New game control."
+          }
+        ]
+      },
+      "description": "A player opens the page and sees the 3x3 board, the status line, the score line and the New game control.",
+      "extends": [],
+      "id": "UC-001",
+      "includes": [],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "The player requests the start page."
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "The system reads the single shared game and score."
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "The system renders the nine cells with their marks."
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "The system renders the status line and the score line."
+        },
+        {
+          "actor_ref": null,
+          "n": "5",
+          "rule_ref": null,
+          "text": "The system returns the page with the New game control."
+        }
+      ],
+      "name": "View board and status",
+      "post": "The page shows the current marks, the status line, the score line and the New game control.",
+      "pre": "The server is running.",
+      "primary_actor": "ACT-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [],
+      "status": "approved"
+    },
+    "UC-002": {
+      "alt_flows": {
+        "Cell already taken": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The system rejects the move and changes nothing."
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The system returns the page with the message 'That cell is taken'."
+          }
+        ],
+        "Game already over": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The system rejects the move and changes nothing."
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The system returns the page with the message 'The game is over'."
+          }
+        ],
+        "Invalid cell": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The system rejects the move and changes nothing."
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The system returns the page with the message 'Invalid cell'."
+          }
+        ]
+      },
+      "description": "The player whose turn it is clicks an empty cell and the mark is placed, then the turn changes or the game ends.",
+      "extends": [],
+      "id": "UC-002",
+      "includes": [
+        "UC-004"
+      ],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "The player clicks an empty cell."
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "The system checks that the game is not over."
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "The system checks that the cell index is valid and the cell is empty."
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "The system places the mark of the player whose turn it is."
+        },
+        {
+          "actor_ref": null,
+          "n": "5",
+          "rule_ref": null,
+          "text": "The system checks for a win or a draw and updates the turn or the result."
+        },
+        {
+          "actor_ref": null,
+          "n": "6",
+          "rule_ref": null,
+          "text": "The system returns the page with the new board and status line."
+        }
+      ],
+      "name": "Play a move",
+      "post": "The cell carries the player's mark, the turn has changed, or the game has ended with a win or a draw.",
+      "pre": "A game is in progress and it is the player's turn.",
+      "primary_actor": "ACT-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [],
+      "status": "approved"
+    },
+    "UC-003": {
+      "alt_flows": {
+        "New game after a finished game": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The system clears the finished game."
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The system keeps the score including the finished game's result."
+          }
+        ]
+      },
+      "description": "The player presses New game; the board is cleared, X starts again and the score is unchanged.",
+      "extends": [],
+      "id": "UC-003",
+      "includes": [],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "The player presses the New game control."
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "The system clears all nine cells."
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "The system sets the turn to X."
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "The system keeps the score as it is."
+        },
+        {
+          "actor_ref": null,
+          "n": "5",
+          "rule_ref": null,
+          "text": "The system returns the page with the empty board and 'Turn: X'."
+        }
+      ],
+      "name": "Start a new game",
+      "post": "The board is empty, it is X's turn and the score is unchanged.",
+      "pre": "The server is running; a game may be in progress or finished.",
+      "primary_actor": "ACT-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [],
+      "status": "approved"
+    },
+    "UC-004": {
+      "alt_flows": {
+        "Draw": [
+          {
+            "actor_ref": null,
+            "n": "1",
+            "rule_ref": null,
+            "text": "The system finds no line and all nine cells filled."
+          },
+          {
+            "actor_ref": null,
+            "n": "2",
+            "rule_ref": null,
+            "text": "The system ends the game as a draw and increments Draws."
+          },
+          {
+            "actor_ref": null,
+            "n": "3",
+            "rule_ref": null,
+            "text": "The system returns the page with the status line 'Draw'."
+          }
+        ]
+      },
+      "description": "When a move completes a line or fills the board, the page names the winner or shows the draw and the score is updated.",
+      "extends": [],
+      "id": "UC-004",
+      "includes": [],
+      "main_flow": [
+        {
+          "actor_ref": null,
+          "n": "1",
+          "rule_ref": null,
+          "text": "The system checks the three rows, three columns and two diagonals for three equal marks."
+        },
+        {
+          "actor_ref": null,
+          "n": "2",
+          "rule_ref": null,
+          "text": "The system finds a line and ends the game with the winner."
+        },
+        {
+          "actor_ref": null,
+          "n": "3",
+          "rule_ref": null,
+          "text": "The system increments the winner's count in the score."
+        },
+        {
+          "actor_ref": null,
+          "n": "4",
+          "rule_ref": null,
+          "text": "The system returns the page with the status line naming the winner."
+        }
+      ],
+      "name": "See the game result",
+      "post": "The status line shows 'X wins', 'O wins' or 'Draw' and the score counts the result once.",
+      "pre": "A move has just been accepted.",
+      "primary_actor": "ACT-001",
+      "provenance": "LIVE",
+      "rationale_ref": null,
+      "secondary_actors": [],
+      "status": "approved"
+    }
+  }
+}

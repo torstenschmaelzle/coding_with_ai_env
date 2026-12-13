@@ -3,6 +3,7 @@
 - **Status:** Accepted (2026-11-12)
 - **Date:** 2026-11-12
 - **Deciders:** Torsten, Valeria
+- **Note:** Amended by [ADR 0038](0038-relaxed-commit-lint.md): a missing why line, `Refs:` trailer or a long header is a warning; a `Co-Authored-By:` AI trailer records the AI tool.
 - **Discussion:** [2026-11-12 documentation workflow](../discussions/2026-11-12-documentation-workflow.md)
 - **Affects criteria:** C4 (documentation), C5, individual report ("which AI tools, which mode, which tasks")
 

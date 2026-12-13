@@ -1,0 +1,177 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Board Web",
+          "description": "HTTP layer: board page and board JSON endpoint.",
+          "provides": [
+            "HTTP API (2 routes)",
+            "GET /board",
+            "GET /api/board",
+            "BoardController.board_page",
+            "BoardController.api_board",
+            "BoardController.render_page"
+          ],
+          "requires": [
+            "Board Core",
+            "Board Domain"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules: validation, cache use, fetching, filtering, sorting, limiting and stale fallback.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_upcoming_departures",
+            "BoardService.build_board"
+          ],
+          "requires": [
+            "Board Cache",
+            "Board Domain",
+            "Transport Client"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Data-source interface and the OpenData implementation that calls transport.opendata.ch.",
+          "provides": [
+            "TransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource._derive_line"
+          ],
+          "requires": [
+            "Board Domain",
+            "OpenData API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "External Swiss public transport stationboard API.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-006",
+        "fields": {
+          "name": "Board Domain",
+          "description": "Domain entities, clock and error types.",
+          "provides": [
+            "Stop",
+            "Departure",
+            "Board",
+            "Clock.now",
+            "Clock.format_time",
+            "BoardError",
+            "UnknownStopError",
+            "DataSourceError"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-007",
+        "fields": {
+          "name": "Board Cache",
+          "description": "In-memory per-stop cache of boards.",
+          "provides": [
+            "BoardCache.get",
+            "BoardCache.put",
+            "BoardCache.clear"
+          ],
+          "requires": [
+            "Board Domain"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "board-app-image",
+          "node": "NOD-003",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-004",
+            "CMP-006",
+            "CMP-007"
+          ]
+        },
+        "reason": "deployable unit"
+      }
+    ],
+    "summary": "Components & deployment: 9 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,8 @@
+{
+  "id": "CR-011",
+  "kind": "design",
+  "opened_by": "drift",
+  "text": "Bring the design in line with the code (drift found in P7). Add or change exactly these members in the class diagram, with the signatures the code has, and nothing else:\n- Board.export_csv (app/board.py:25) is in the code but not in the design",
+  "end_state": "closed",
+  "end_note": "deployed and passing (3d1a947)"
+}

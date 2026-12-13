@@ -1,0 +1,63 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-009",
+        "fields": {
+          "marks": {
+            "03-code/app/board.py": "changed",
+            "03-code/app/board_cache.py": "new",
+            "03-code/app/board_controller.py": "changed",
+            "03-code/app/board_error.py": "changed",
+            "03-code/app/board_service.py": "changed",
+            "03-code/app/main.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_002.py": "suspect",
+            "04-tests/test_req_003.py": "suspect",
+            "04-tests/test_req_005.py": "suspect",
+            "04-tests/test_req_006.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_013.py": "suspect",
+            "ART-001": "changed",
+            "ASC-003": "removed",
+            "ASC-007": "removed",
+            "ASC-009": "changed",
+            "ASC-010": "changed",
+            "ASC-011": "changed",
+            "ASC-012": "changed",
+            "ASC-013": "changed",
+            "ASC-014": "changed",
+            "ASC-015": "changed",
+            "ASC-016": "changed",
+            "ASC-019": "new",
+            "ASC-020": "new",
+            "CLS-004": "changed",
+            "CLS-005": "removed",
+            "CLS-006": "changed",
+            "CLS-013": "new",
+            "CMP-002": "changed",
+            "CMP-003": "removed",
+            "CMP-007": "new",
+            "NOD-003": "changed",
+            "SEQ-001": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed",
+            "UC-006": "changed",
+            "UC-007": "changed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-009: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

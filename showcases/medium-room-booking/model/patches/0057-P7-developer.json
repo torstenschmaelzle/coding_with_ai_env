@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "The availability page offers slots that cannot be booked. Logged in as student1,",
+          "kind": "bug",
+          "text": "The availability page offers slots that cannot be booked. Logged in as student1, GET /availability with start=10:15 (not on the 30-minute grid), start=06:00 or start=21:00 (outside 08:00-20:00), date=2025-01-01 (in the past) or a date 30 days ahead answers 200 and lists Alpha, Beta and Gamma as 'Free' with a 'Book' button; the booking form (GET /availability/1/book?date=...&start=10:15 or start=21:00) opens too, and only the final POST /bookings is refused. REQ-004 says the page shows Free or Busy for a 30-minute slot, and BR-002 / BR-004 say a booking starts on a slot between 08:00 and 20:00, no earlier than now and at most 14 days ahead. A start that is not such a slot must not be shown as bookable: the availability page answers 400 with the same message the booking would give (e.g. 'Start time must be on a 30-minute slot', 'Booking must start at 08:00 or later', 'Booking cannot be in the past', 'Bookings can be made at most 14 days ahead') and the entered date and time kept, without a room list; the booking form for such a slot answers 400 with that message too.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "REQ-004",
+            "REQ-005"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: The availability page offers slots that cannot be booked. Lo",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-004"
+  }
+}

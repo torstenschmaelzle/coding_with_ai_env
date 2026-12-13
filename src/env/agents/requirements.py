@@ -15,12 +15,17 @@ from typing import Literal
 
 from pydantic import BaseModel
 
+from env.adapters.base import LanguageAdapter, PlatformConflict
+from env.adapters.python import PythonAdapter
 from env.artefacts.ops import ModelOp, ModelPatch
 from env.llm.client import LLMClient, LLMResult
 
 from .prompts import load_prompt
 
-MAX_ROUNDS = 2
+MAX_ROUNDS = 3  # question rounds, the pipeline's one rule (2026-12-11); "Skip all" ends them any time
+# no cap on the questions of a round: the agent asks every open question it has (departure board 2026-12-11: a
+# cap of 8 left the rest to later rounds, so a cap of rounds would cut off questions it already knew)
+Flag = Literal["ambiguous", "untestable", "conflict", "adapted"]  # adapted: rewritten as its platform equivalent
 
 
 class ClarifyingQuestion(BaseModel):
@@ -59,7 +64,7 @@ class DraftRequirement(BaseModel):
     priority: Literal["must", "should", "could"] = "must"
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[DraftCriterion] = []
-    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []
+    flags: list[Flag] = []
     based_on_questions: list[int] = []
 
 
@@ -97,25 +102,53 @@ def _answered(clarifications: list[Clarification]) -> str:
                      for i, c in enumerate(clarifications))
 
 
+def platform_question(conflicts: list[PlatformConflict],
+                      questions: list[ClarifyingQuestion]) -> ClarifyingQuestion | None:
+    """The "I can only build X; I will do Y instead — OK?" question for what the description asks outside the
+    platform, or None if there is no conflict or the LLM already asked about it."""
+    if not conflicts:
+        return None
+    asked = " ".join(f"{q.question} {q.assumption_if_unanswered}" for q in questions).lower()
+    if "can only build" in asked or any(c.found.lower() in asked for c in conflicts):
+        return None
+    wants = ", ".join(f"{c.asked} (\"{c.found}\")" for c in conflicts)
+    instead = "; ".join(dict.fromkeys(c.instead for c in conflicts))
+    return ClarifyingQuestion(
+        question=f"I can only build Python apps (a FastAPI web app or a command-line program, tested with pytest). "
+                 f"Your description asks for {wants}. I will build {instead} instead — OK?",
+        why="Requirements must be buildable and testable here; otherwise the generated tests can never pass.",
+        options=["OK, build the Python equivalent", "No, I need exactly what I described (out of scope here)"],
+        assumption_if_unanswered=f"Build the Python equivalent: {instead}.")
+
+
 class RequirementsAgent:
     name = "RequirementsAgent"
     phase = "P1"
 
-    def __init__(self, llm: LLMClient):
+    def __init__(self, llm: LLMClient, adapter: LanguageAdapter | None = None):
         self.llm = llm
+        self.adapter = adapter or PythonAdapter()  # the platform: what can be built at all (ADR 0003)
 
     def clarify(self, description: str, answered: list[Clarification], round: int) -> LLMResult[ClarifyOutput]:
         if round > MAX_ROUNDS:  # loop cap enforced in code (NFR-06)
             return LLMResult(ClarifyOutput(questions=[], ready=True), cached=False, repairs=0,
                              prompt_tokens=0, completion_tokens=0)
-        return self.llm.call(self.name, load_prompt("requirements.clarify"),
-                             {"description": description, "answered": _answered(answered), "round": round},
-                             ClarifyOutput, phase=self.phase)
+        result = self.llm.call(self.name, load_prompt("requirements.clarify"), {
+            "description": description, "answered": _answered(answered), "round": round,
+            "max_rounds": MAX_ROUNDS, "platform": self.adapter.platform}, ClarifyOutput, phase=self.phase)
+        questions = list(result.value.questions)
+        if round == 1:  # backstop: a request outside the platform is always asked first, whatever the LLM did
+            missed = platform_question(self.adapter.platform_conflicts(description), questions)
+            if missed:
+                questions.insert(0, missed)
+        result.value = ClarifyOutput(questions=questions,
+                                     ready=result.value.ready and not questions)
+        return result
 
     def draft(self, description: str, clarifications: list[Clarification], feedback: str = "",
               previous: dict | None = None) -> DraftResult:
         result = self.llm.call(self.name, load_prompt("requirements.draft"), {
-            "description": description,
+            "description": description, "platform": self.adapter.platform,
             "answered": _answered(clarifications),
             "previous": json.dumps(previous, ensure_ascii=False, indent=1) if previous else "(none)",
             "feedback": feedback or "(none)",
@@ -123,14 +156,23 @@ class RequirementsAgent:
         patch, warnings = self.to_patch(result.value, clarifications, result.provenance)
         return DraftResult(result.value, patch, warnings, result)
 
-    def revise_one(self, model, description: str, rid: str, feedback: str):
-        """Change ONE requirement as the developer asks; criteria that stay keep their AC- IDs."""
+    def revise_one(self, model, description: str, rid: str, feedback: str, allow_remove: bool = False):
+        """Change ONE requirement as the developer asks; criteria that stay keep their AC- IDs. With `allow_remove`
+        (reconcile) the agent may instead remove a requirement that says nothing another one does not already say:
+        rewriting was its only option, and it left an empty shell nothing could test (tic-tac-toe run 2026-12-11)."""
         result = self.llm.call(self.name, load_prompt("requirements.revise"), {
             "description": description, "requirement": requirement_text(model, rid), "others": _others(model, rid),
             "feedback": feedback}, RevisedRequirement, phase=self.phase)
-        patch, warnings = requirement_patch(model, rid, result.value, f"developer asked: {feedback}"[:200],
-                                            provenance=result.provenance, agent=self.name)
-        return patch, warnings, result
+        why = result.value.remove.strip()
+        if why and allow_remove:
+            from env.artefacts.reconcile import removal_ops
+            ops = removal_ops(model, "requirement", [rid], f"removed: {why}"[:200])
+            return ModelPatch(agent=self.name, phase="P1", provenance=result.provenance, summary=f"{rid} removed",
+                              ops=ops), [], result
+        warnings = [f"{rid}: the agent proposed removing it ({why}) — kept, only reconciling may remove"] if why else []
+        patch, more = requirement_patch(model, rid, result.value, f"developer asked: {feedback}"[:200],
+                                        provenance=result.provenance, agent=self.name)
+        return patch, warnings + more, result
 
     def check(self, model, rid: str) -> tuple[list[Conflict], LLMResult]:
         """Does `rid` contradict or duplicate another requirement? Unknown partners are ignored."""
@@ -210,7 +252,8 @@ class RevisedRequirement(BaseModel):
     priority: Literal["must", "should", "could"] = "must"
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[RevisedCriterion] = []
-    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []
+    flags: list[Flag] = []
+    remove: str = ""  # why this requirement says nothing of its own: it goes (reconcile only)
 
 
 class Conflict(BaseModel):
@@ -234,8 +277,19 @@ def _others(model, rid: str) -> str:
     return "\n".join(requirement_text(model, o) for o in model.requirements if o != rid) or "(none)"
 
 
+def _dropped_criteria_ops(model, ops: list[ModelOp], reason: str) -> list[ModelOp]:
+    """Updates of requirements that drop existing criteria: what referred to those criteria lets go of them."""
+    from env.artefacts.reconcile import reference_cleanup
+    gone: set[str] = set()
+    for op in ops:
+        if op.op == "update" and op.kind == "requirement" and op.id in model.requirements and "acceptance" in op.fields:
+            kept = {a["id"] for a in op.fields["acceptance"]}
+            gone |= {a.id for a in model.requirements[op.id].acceptance} - kept
+    return reference_cleanup(model, ops, gone, reason) if gone else []
+
+
 def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, provenance: str = "EDITED",
-                      agent: str = "developer") -> tuple[ModelPatch, list[str]]:
+                      agent: str = "developer", cleanup: bool = True) -> tuple[ModelPatch, list[str]]:
     """One `update` of a requirement: kept criteria keep their AC- IDs, new ones get handles, the rest go."""
     old = model.requirements[rid]
     existing = {a.id for a in old.acceptance}
@@ -243,12 +297,15 @@ def requirement_patch(model, rid: str, rev: RevisedRequirement, reason: str, pro
     for j, a in enumerate(rev.acceptance):
         if a.ref and a.ref not in existing:
             warnings.append(f"{rid}: criterion {a.ref} does not exist, added as a new one")
-        keep = a.ref if a.ref in existing else f"$ac_{j}"
+        keep = a.ref if a.ref in existing else f"$ac_{rid.lower().replace('-', '_')}_{j}"  # unique per requirement:
+        # a change set modifies several requirements in ONE patch (Kaffeekasse run 2026-12-04: $ac_1 defined twice)
         acceptance.append({"id": keep, "given": a.given, "when": a.when, "then": a.then})
     fields = {"name": rev.name, "description": rev.description, "kind": rev.kind, "priority": rev.priority,
               "nfr_category": rev.nfr_category, "flags": list(rev.flags), "acceptance": acceptance}
-    return ModelPatch(agent=agent, phase="P1", provenance=provenance, summary=f"{rid} {rev.name}",
-                      ops=[ModelOp(op="update", kind="requirement", id=rid, fields=fields, reason=reason)]), warnings
+    ops = [ModelOp(op="update", kind="requirement", id=rid, fields=fields, reason=reason)]
+    if cleanup:
+        ops += _dropped_criteria_ops(model, ops, reason)
+    return ModelPatch(agent=agent, phase="P1", provenance=provenance, summary=f"{rid} {rev.name}", ops=ops), warnings
 
 
 def form_to_revision(model, rid: str, form: dict) -> RevisedRequirement:
@@ -286,11 +343,18 @@ def current_draft(draft: dict | None, resolved: dict, model) -> dict | None:
 
 
 # ---------------------------------------------------------------- change sets (ADR 0016)
+class RevisedRule(BaseModel):
+    name: str
+    condition: str
+
+
 class ChangeItem(BaseModel):
     action: Literal["modify", "add", "remove"]
     ref: str | None = None
     reason: str = ""
     requirement: RevisedRequirement | None = None
+    rule: RevisedRule | None = None  # a business rule (BR-…) instead of a requirement: tic-tac-toe 2026-12-12,
+    # BR-009 "no score" contradicted the score ticket and no agent could change it
 
 
 class ChangeSet(BaseModel):
@@ -301,15 +365,34 @@ class ChangeSet(BaseModel):
 
 
 def assess_change(agent: "RequirementsAgent", model, description: str, request: str,
-                  answered: list[Clarification], tools=None) -> LLMResult[ChangeSet]:
+                  answered: list[Clarification]) -> LLMResult[ChangeSet]:
     """The change set a requirement change needs: modified, new and removed requirements, open questions, and
     whether it is fundamental (ADR 0016). Nothing is applied here."""
-    from env.agents.registry import toolbox
-    box, rounds = toolbox(agent.name, "assess", tools)  # tools: an env.tools.ToolContext (ADR 0018)
     reqs = "\n".join(requirement_text(model, rid) for rid in model.requirements) or "(none)"
+    rules = "\n".join(f"{bid} {b.name}: {b.condition}" for bid, b in model.rules.items()) or "(none)"
     return agent.llm.call(agent.name, load_prompt("requirements.assess"), {
-        "description": description, "requirements": reqs, "request": request,
-        "answered": _answered(answered)}, ChangeSet, phase="P7", tools=box, max_rounds=rounds)
+        "description": description, "requirements": reqs, "rules": rules, "request": request,
+        "answered": _answered(answered)}, ChangeSet, phase="P7")
+
+
+def _rule_ops(model, c: ChangeItem, n: int, why: str, marks: dict[str, str], warnings: list[str]) -> list[ModelOp]:
+    """A business rule in a change set: modified, added or removed like a requirement (marks drive the impact)."""
+    from env.artefacts.reconcile import removal_ops
+    if c.action in ("modify", "remove") and c.ref not in model.rules:
+        warnings.append(f"{c.action} {c.ref!r}: no such business rule — ignored")
+        return []
+    if c.action == "remove":
+        marks[c.ref] = "removed"
+        return removal_ops(model, "business_rule", [c.ref], why)
+    if c.rule is None:
+        warnings.append(f"{c.action} {c.ref or ''}: no rule given — ignored")
+        return []
+    fields = {"name": c.rule.name, "condition": c.rule.condition}
+    if c.action == "modify":
+        marks[c.ref] = "changed"
+        return [ModelOp(op="update", kind="business_rule", id=c.ref, fields=fields, reason=why)]
+    marks[f"$rule{n}"] = "new"
+    return [ModelOp(op="add", kind="business_rule", id=f"$rule{n}", reason=why, fields=fields)]
 
 
 def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dict[str, str], list[str]]:
@@ -321,6 +404,9 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
     warnings: list[str] = []
     for n, c in enumerate(cs.changes):
         why = f"{ticket}: {c.reason}".strip(": ") or ticket
+        if c.rule is not None or (c.ref or "").startswith("BR-"):
+            ops += _rule_ops(model, c, n, why, marks, warnings)
+            continue
         if c.action in ("modify", "remove") and c.ref not in model.requirements:
             warnings.append(f"{c.action} {c.ref!r}: no such requirement — ignored")
             continue
@@ -330,7 +416,7 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
         elif c.requirement is None:
             warnings.append(f"{c.action} {c.ref or ''}: no requirement given — ignored")
         elif c.action == "modify":
-            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent")
+            patch, w = requirement_patch(model, c.ref, c.requirement, why, agent="RequirementsAgent", cleanup=False)
             ops += patch.ops
             warnings += w
             marks[c.ref] = "changed"
@@ -342,5 +428,6 @@ def change_set_patch(model, cs: ChangeSet, ticket: str) -> tuple[ModelPatch, dic
                 "acceptance": [{"id": f"$newac{n}_{j}", "given": a.given, "when": a.when, "then": a.then}
                                for j, a in enumerate(r.acceptance)]}))
             marks[f"$new{n}"] = "new"
+    ops += _dropped_criteria_ops(model, ops, ticket)  # once for the whole set: two updates may touch one test
     return ModelPatch(agent="RequirementsAgent", phase="P1", summary=f"{ticket}: change set", ops=ops,
                       provenance="LIVE"), marks, warnings

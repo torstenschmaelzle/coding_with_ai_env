@@ -9,26 +9,32 @@ from .common import alias, color, link, text, wrap
 ARROWS = {"association": "-->", "aggregation": "o-->", "composition": "*-->", "dependency": "..>"}
 
 
-def type_label(t: TypeRef | None) -> str:
+def type_label(t: TypeRef | None, names: dict[str, str] | None = None) -> str:
+    """`names`: element ID → name. A type that refers to a model element shows its name, never its ID (run 13
+    showed `role : ENM-001`)."""
     if t is None:
         return "None"
-    return {"list": f"list[{t.name}]", "set": f"set[{t.name}]", "optional": f"Optional[{t.name}]"}.get(
-        t.collection or "", t.name)
+    names = names or {}
+    name = names.get(t.ref or "") or names.get(t.name, t.name)
+    return {"list": f"list[{name}]", "set": f"set[{name}]", "optional": f"Optional[{name}]"}.get(
+        t.collection or "", name)
 
 
-def _members(c: DesignClass) -> list[str]:
+def _members(c: DesignClass, names: dict[str, str]) -> list[str]:
     # Static members carry the UML property string "{static}" in the label: PlantUML's {static} modifier
     # underlines the member, which is indistinguishable from the link underline.
     lines = []
     for a in c.attributes:
         prop = " {static}" if a.static else ""
-        lines.append(f"  {{field}} {a.visibility} {link(a.id, f'{a.name} : {type_label(a.type)}{prop}')}")
+        lines.append(f"  {{field}} {a.visibility} {link(a.id, f'{a.name} : {type_label(a.type, names)}{prop}')}")
     for o in c.operations:
         mods = "{abstract} " if o.abstract else ""
         prop = " {static}" if o.static else ""
-        params = ", ".join(f"{p.name} : {type_label(p.type)}" for p in o.params)
+        params = ", ".join(f"{p.name} : {type_label(p.type, names)}" for p in o.params)
         lines.append(f"  {{method}} {mods}{o.visibility} "
-                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns)}{prop}')}")
+                     f"{link(o.id, f'{o.name}({params}) : {type_label(o.returns, names)}{prop}')}")
+        # the routes (ADR 0032) are shown in the API routes view and on the sequence diagrams, not here:
+        # a class diagram shows the controller's methods, a URL is part of the API contract
     return lines
 
 
@@ -47,13 +53,18 @@ def _relation(aid: str, a: Association) -> str:
 
 
 def render_classes(model: ProjectModel, highlight_ids=frozenset()) -> str:
-    body = ["hide empty members"]
+    # readable at a glance: no "C"/"E" circles, white boxes with a tinted name row
+    # (classAttributeIconSize 0 would show + - as text, but then PlantUML garbles the route lines)
+    body = ["hide empty members", "hide circle",
+            "skinparam class {", "  BackgroundColor #FFFFFF", "  BorderColor #7A869A", "  HeaderBackgroundColor #E8EEF6",
+            "  FontStyle bold", "}", "skinparam nodesep 40", "skinparam ranksep 50"]
     for eid, e in sorted(model.enums.items()):
         body.append(f'enum "{text(e.name)}" as {alias(eid)} [[#{eid}]]{color(eid, highlight_ids)} {{')
         body += [f"  {text(lit)}" for lit in e.literals]
         body.append("}")
+    names = {**{k: e.name for k, e in model.enums.items()}, **{k: c.name for k, c in model.classes.items()}}
     for cid, c in sorted(model.classes.items()):
-        members = _members(c)
+        members = _members(c, names)
         body.append(_head(cid, c, highlight_ids) + (" {" if members else ""))
         if members:
             body += members + ["}"]

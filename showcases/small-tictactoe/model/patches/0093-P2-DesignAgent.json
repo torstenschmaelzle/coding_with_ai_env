@@ -1,0 +1,86 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "The HTTP layer: serves the board page and handles the move and new-game posts.",
+          "provides": [
+            "HTTP API: GET /, POST /move, POST /new",
+            "GameController"
+          ],
+          "requires": [
+            "GameService",
+            "Score",
+            "MoveError"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game logic",
+          "description": "The rules of tic-tac-toe, the board, the score and the rejection error.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
+          ],
+          "requires": [
+            "GameRepository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Storage",
+          "description": "Holds the single game and the single score in memory for the life of the process.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PORT": "8000"
+          },
+          "healthcheck": "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://localhost:8000/').status == 200 else 1)\""
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

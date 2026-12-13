@@ -1,0 +1,571 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "name": "View departure board",
+          "use_case": "UC-001",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-001",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-002",
+              "ref": "CLS-006"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-004",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "$par_0_PAR_005",
+              "ref": "CLS-012"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-008"
+            },
+            {
+              "id": "PAR-007",
+              "ref": "CLS-002"
+            },
+            {
+              "id": "PAR-008",
+              "ref": "CLS-003"
+            }
+          ],
+          "messages": [
+            {
+              "id": "MSG-001",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-013",
+              "kind": "sync",
+              "args": "stop='St. Gallen, Bahnhof'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-068",
+              "source": "PAR-002",
+              "target": "PAR-006",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-069",
+              "source": "PAR-006",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "now: datetime (Europe/Zurich)",
+              "rule_ref": "BR-011",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-070",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-006",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-005",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-007",
+              "kind": "self",
+              "args": "raw_stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-001",
+              "alt_group": "validation",
+              "alt_guard": "trimmed name is empty or longer than 100 characters"
+            },
+            {
+              "id": "MSG-057",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardError: 'Please enter a stop' (400) or 'Stop name too long' (400)",
+              "rule_ref": "BR-002",
+              "alt_group": "validation",
+              "alt_guard": "trimmed name is empty or longer than 100 characters"
+            },
+            {
+              "id": "MSG-024",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "400 HTML with the message",
+              "rule_ref": "BR-003",
+              "alt_group": "validation",
+              "alt_guard": "trimmed name is empty or longer than 100 characters"
+            },
+            {
+              "id": "MSG-060",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-061",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cached_board: Board | None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-025",
+              "kind": "self",
+              "args": "departures=cached_board.departures, now=now (sort ascending by scheduled_time, keep first 10, drop scheduled_time < now)",
+              "rule_ref": "BR-005",
+              "alt_group": "cache_hit",
+              "alt_guard": "cached_board is not None and (now - cached_board.last_updated) < 30 s"
+            },
+            {
+              "id": "MSG-025",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=cached_board.stop, departures=selected, last_updated=cached_board.last_updated, stale=False",
+              "rule_ref": null,
+              "alt_group": "cache_hit",
+              "alt_guard": "cached_board is not None and (now - cached_board.last_updated) < 30 s"
+            },
+            {
+              "id": "MSG-071",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "board: Board",
+              "rule_ref": null,
+              "alt_group": "cache_hit",
+              "alt_guard": "cached_board is not None and (now - cached_board.last_updated) < 30 s"
+            },
+            {
+              "id": "$msg_0_12",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_005",
+              "op_ref": "OP-026",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', timeout_seconds=5.0",
+              "rule_ref": "BR-006",
+              "alt_group": "cache_miss",
+              "alt_guard": "cached_board is None or (now - cached_board.last_updated) >= 30 s"
+            },
+            {
+              "id": "$msg_0_13",
+              "source": "$par_0_PAR_005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: 'Unknown stop' (404)",
+              "rule_ref": "BR-004",
+              "alt_group": "unknown_stop",
+              "alt_guard": "data source reports the stop as unknown"
+            },
+            {
+              "id": "MSG-028",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError",
+              "rule_ref": null,
+              "alt_group": "unknown_stop",
+              "alt_guard": "data source reports the stop as unknown"
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 HTML 'Unknown stop'",
+              "rule_ref": null,
+              "alt_group": "unknown_stop",
+              "alt_guard": "data source reports the stop as unknown"
+            },
+            {
+              "id": "$msg_0_16",
+              "source": "$par_0_PAR_005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "DataSourceError: API error or timeout after 5 s",
+              "rule_ref": "BR-006",
+              "alt_group": "data_source_error",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "$msg_0_17",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-010",
+              "alt_group": "data_source_error",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "$msg_0_18",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cached_board: Board | None",
+              "rule_ref": null,
+              "alt_group": "data_source_error",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "$msg_0_19",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-025",
+              "kind": "self",
+              "args": "departures=cached_board.departures if cached_board else [], now=now (sort ascending by scheduled_time, keep first 10, drop scheduled_time < now)",
+              "rule_ref": "BR-010",
+              "alt_group": "data_source_error",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "MSG-032",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=Stop(stop_name), departures=selected, last_updated=cached_board.last_updated if cached_board else None, stale=True",
+              "rule_ref": null,
+              "alt_group": "data_source_error",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "board: Board (stale=true or empty)",
+              "rule_ref": null,
+              "alt_group": "data_source_error",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "$msg_0_22",
+              "source": "$par_0_PAR_005",
+              "target": "$par_0_PAR_005",
+              "op_ref": "OP-027",
+              "kind": "self",
+              "args": "category='B', number='120'",
+              "rule_ref": "BR-014",
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "$msg_0_23",
+              "source": "$par_0_PAR_005",
+              "target": "$par_0_PAR_005",
+              "op_ref": null,
+              "kind": "return",
+              "args": "line: 'B 120'",
+              "rule_ref": null,
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "$msg_0_24",
+              "source": "$par_0_PAR_005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "departures: list[Departure]",
+              "rule_ref": null,
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-033",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=Stop(stop_name), departures=departures, last_updated=now, stale=False",
+              "rule_ref": null,
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-034",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-011",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', board=raw_board",
+              "rule_ref": "BR-005",
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "$msg_0_28",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-025",
+              "kind": "self",
+              "args": "departures=raw_board.departures, now=now (sort ascending by scheduled_time, keep first 10, drop scheduled_time < now)",
+              "rule_ref": "BR-009",
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-036",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=raw_board.stop, departures=selected, last_updated=raw_board.last_updated, stale=False",
+              "rule_ref": null,
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "$msg_0_30",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "board: Board",
+              "rule_ref": null,
+              "alt_group": "success",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-051",
+              "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-021",
+              "kind": "self",
+              "args": "board=board, stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": "BR-011",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-021",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML board page",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-067",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-014",
+              "kind": "sync",
+              "args": "stop='St. Gallen, Bahnhof'",
+              "rule_ref": null,
+              "alt_group": "json_endpoint",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "$msg_0_34",
+              "source": "PAR-002",
+              "target": "PAR-006",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "json_endpoint",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "$msg_0_35",
+              "source": "PAR-006",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "now: datetime (Europe/Zurich)",
+              "rule_ref": "BR-011",
+              "alt_group": "json_endpoint",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "$msg_0_36",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-006",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": null,
+              "alt_group": "json_endpoint",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "$msg_0_37",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "board: Board",
+              "rule_ref": null,
+              "alt_group": "json_endpoint",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "MSG-072",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "400 JSON {'error': 'Please enter a stop'} or {'error': 'Stop name too long'}",
+              "rule_ref": "BR-002",
+              "alt_group": "board_error",
+              "alt_guard": "BoardError raised"
+            },
+            {
+              "id": "MSG-073",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 JSON {'error': 'Unknown stop'}",
+              "rule_ref": "BR-004",
+              "alt_group": "unknown_stop_json",
+              "alt_guard": "UnknownStopError raised"
+            },
+            {
+              "id": "MSG-074",
+              "source": "PAR-002",
+              "target": "PAR-008",
+              "op_ref": "OP-019",
+              "kind": "sync",
+              "args": "now=now, clock=clock",
+              "rule_ref": null,
+              "alt_group": "json_response",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "MSG-075",
+              "source": "PAR-008",
+              "target": "PAR-007",
+              "op_ref": "OP-017",
+              "kind": "sync",
+              "args": "now=now, clock=clock",
+              "rule_ref": null,
+              "alt_group": "json_response",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "MSG-076",
+              "source": "PAR-007",
+              "target": "PAR-008",
+              "op_ref": null,
+              "kind": "return",
+              "args": "dict: line, destination, time, countdown, cancelled",
+              "rule_ref": null,
+              "alt_group": "json_response",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "MSG-077",
+              "source": "PAR-008",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "dict: stop, departures, last_updated, stale",
+              "rule_ref": null,
+              "alt_group": "json_response",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            },
+            {
+              "id": "MSG-078",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 JSON board data",
+              "rule_ref": null,
+              "alt_group": "json_response",
+              "alt_guard": "the request is the JSON endpoint instead of the page"
+            }
+          ]
+        },
+        "reason": "scenario of UC-001"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$par_0_PAR_005": "PAR-009",
+    "$msg_0_9": "MSG-079",
+    "$msg_0_12": "MSG-080",
+    "$msg_0_13": "MSG-081",
+    "$msg_0_16": "MSG-082",
+    "$msg_0_17": "MSG-083",
+    "$msg_0_18": "MSG-084",
+    "$msg_0_19": "MSG-085",
+    "$msg_0_22": "MSG-086",
+    "$msg_0_23": "MSG-087",
+    "$msg_0_24": "MSG-088",
+    "$msg_0_28": "MSG-089",
+    "$msg_0_30": "MSG-090",
+    "$msg_0_34": "MSG-091",
+    "$msg_0_35": "MSG-092",
+    "$msg_0_36": "MSG-093",
+    "$msg_0_37": "MSG-094"
+  }
+}

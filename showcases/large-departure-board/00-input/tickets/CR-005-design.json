@@ -1,0 +1,8 @@
+{
+  "id": "CR-005",
+  "kind": "design",
+  "opened_by": "repair_agent",
+  "text": "The repair in P5 needs changes the design does not allow yet:\n- CLS-007: TransportDataSource.derive_line is public but not in the class diagram: make it private (_derive_line) or leave it out\nChange the design so this becomes possible (or say why it should be done differently).",
+  "end_state": "rejected",
+  "end_note": "closed by the system: CR-004 deployed and passing without this design change, so nothing waits for it"
+}

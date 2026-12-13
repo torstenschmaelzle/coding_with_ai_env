@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: ASC-003 says StudyRoomService raises AppError, but SEQ-001 draws every validation failure as a return message and the alt fragments have no else or stop, so the flow falls through all of them and still reaches MSG-011 Booking(...) and MSG-012 save_booking. Read literally, a booking is created even when a rule fails. → In SEQ-001, show the failures as raises (or add an explicit return/stop after each AppError) and put the checks in one alt/opt so MSG-011 and MSG-012 are only reached when every check passes. (about SEQ-001, CLS-004, ASC-003, MSG-016, MSG-018, MSG-022, MSG-023, MSG-024, MSG-017, MSG-025, MSG-011, MSG-012, REQ-006, REQ-007, REQ-008, REQ-009, REQ-010, REQ-011, REQ-012)\n- missing_element in classes: CancellationCheck has only allowed, not_owner and too_late. For a booking that is already cancelled (AC-029) or does not exist, check_own_cancellation has no outcome, so show_my_bookings cannot reliably hide the Cancel button and cancel_own_booking has no defined result. → Add an already_cancelled (and a not_found) value to ENM-003 and state that OP-046 returns it, so OP-031 hides the Cancel button for cancelled rows and OP-032 rejects the request. (about ENM-003, OP-046, OP-031, OP-032, CLS-002, REQ-013, REQ-014, REQ-015, AC-029)\n- uncovered_requirement in classes: AC-009 needs rooms alphabetical, AC-027 needs bookings earliest start first and AC-042 needs earliest start with ties by room name, but neither the service operations nor the Repository queries state any ordering, so the generated code may return insertion order and fail these criteria. → State the ordering on OP-004 (name ascending), OP-007 (start ascending) and OP-014 (start ascending, then room name), and have OP-019, OP-024 and OP-025 order the same way. (about CLS-004, OP-004, OP-007, OP-014, CLS-005, OP-019, OP-024, OP-025, REQ-004, REQ-013, REQ-020, AC-009, AC-027, AC-042)\n- missing_element in classes: AC-034 requires an 'Edit' link per room, but the API routes view has no GET route and WebController has no operation to render a pre-filled edit form; only the POST /staff/rooms/{room_id}/edit (OP-035) exists, so the link has no target. → Either add a GET /staff/rooms/{room_id}/edit route with a WebController operation that renders the pre-filled form, or state that OP-033 renders the edit form inline on the staff rooms page. (about CLS-006, OP-033, OP-035, CMP-001, REQ-016, REQ-018, AC-034, AC-038)\n- missing_element in sequences: find_room_by_name returns Optional[Room] (OP-018), but SEQ-001 has no branch for None; the 'Room is not available' alt only covers an inactive room or an overlap, so POST /bookings with an unknown room name has no defined response. → Extend the 'Room is not available' alt in SEQ-001 to also cover find_room_by_name returning None, so an unknown room name gets the same 400 as an inactive room. (about SEQ-001, MSG-005, MSG-006, MSG-017, CLS-005, OP-018, REQ-010, AC-022)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T10:17:36+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-002"
+  }
+}

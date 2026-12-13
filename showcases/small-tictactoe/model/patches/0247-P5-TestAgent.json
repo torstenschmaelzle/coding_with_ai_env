@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_turn_returns_to_x_after_two_moves",
+          "verifies": [
+            "REQ-005"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-005"
+        },
+        "reason": "catches the seeded fault app/game.py:58 (OP-004): mark == self.cells[b].mark == self.cells[c].mark → mark != self.cells[b].mark == self.cells[c].mark"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-005"
+      }
+    ],
+    "summary": "strength test for REQ-005",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-126"
+  }
+}

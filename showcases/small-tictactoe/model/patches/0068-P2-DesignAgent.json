@@ -1,0 +1,241 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View board and status",
+          "description": "The player opens the page and sees the board, status line, score line and New game control.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The current board, status line, score line and New game control are shown.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player requests GET /."
+            },
+            {
+              "n": "2",
+              "text": "Controller asks the service for the current game and score."
+            },
+            {
+              "n": "3",
+              "text": "Controller renders the board, status line, score line and New game control."
+            },
+            {
+              "n": "4",
+              "text": "Player sees the page."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Play a move",
+          "description": "The player whose turn it is clicks an empty cell and places their mark.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The game is in progress and it is the player's turn.",
+          "post": "The mark is placed, the turn changes or the game ends, and the page shows the result.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player clicks an empty cell, sending POST /move with the cell index."
+            },
+            {
+              "n": "2",
+              "text": "Controller passes the move to the service."
+            },
+            {
+              "n": "3",
+              "text": "Service validates the cell and the game state."
+            },
+            {
+              "n": "4",
+              "text": "Service applies the move to the game."
+            },
+            {
+              "n": "5",
+              "text": "Service checks for a win or draw and updates the score if the game ended."
+            },
+            {
+              "n": "6",
+              "text": "Controller renders the updated board, status line and score line."
+            }
+          ],
+          "alt_flows": {
+            "Taken cell": [
+              {
+                "n": "1",
+                "text": "Service finds the cell already marked."
+              },
+              {
+                "n": "2",
+                "text": "Service returns 'That cell is taken'."
+              },
+              {
+                "n": "3",
+                "text": "Controller renders the page with the message and unchanged board."
+              }
+            ],
+            "Game over": [
+              {
+                "n": "1",
+                "text": "Service finds the game already over."
+              },
+              {
+                "n": "2",
+                "text": "Service returns 'The game is over'."
+              },
+              {
+                "n": "3",
+                "text": "Controller renders the page with the message and unchanged board."
+              }
+            ],
+            "Invalid cell": [
+              {
+                "n": "1",
+                "text": "Service cannot parse the cell index or it is outside 0-8."
+              },
+              {
+                "n": "2",
+                "text": "Service returns 'Invalid cell'."
+              },
+              {
+                "n": "3",
+                "text": "Controller renders the page with the message and unchanged board."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start a new game",
+          "description": "The player clicks New game to clear the board and start again with X to move.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The board is empty, X is to move, and the score is unchanged.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player clicks New game, sending POST /new."
+            },
+            {
+              "n": "2",
+              "text": "Controller asks the service to start a new game."
+            },
+            {
+              "n": "3",
+              "text": "Service resets the game board and turn."
+            },
+            {
+              "n": "4",
+              "text": "Controller renders the empty board with 'Turn: X' and the unchanged score line."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Start a new game realises REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "See the game result",
+          "description": "The player sees the winner or draw in the status line when the game ends.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A move has just ended the game.",
+          "post": "The status line shows 'X wins', 'O wins' or 'Draw' and the score line is updated.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Player makes a move that completes a line or fills the board."
+            },
+            {
+              "n": "2",
+              "text": "Service detects the win or draw."
+            },
+            {
+              "n": "3",
+              "text": "Service updates the score."
+            },
+            {
+              "n": "4",
+              "text": "Controller renders the status line with the result and the updated score line."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

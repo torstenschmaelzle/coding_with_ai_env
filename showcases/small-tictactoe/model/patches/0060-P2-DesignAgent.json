@@ -1,0 +1,137 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "One tic-tac-toe game shared by all visitors: the nine cells, whose turn it is and the result.",
+          "attributes": [
+            "nine cells",
+            "whose turn it is",
+            "the result (none, X wins, O wins, draw)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-005",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-005"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the board, identified by its position and holding X, O or nothing.",
+          "attributes": [
+            "position 0 to 8",
+            "mark X, O or empty"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_DOM_003",
+        "fields": {
+          "name": "Score",
+          "description": "The running count of finished games since the server started: wins by X, wins by O and draws.",
+          "attributes": [
+            "games won by X",
+            "games won by O",
+            "drawn games"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_DOM_003",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Score is needed by REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_DOM_003",
+        "fields": {
+          "target": "REQ-015",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Score is needed by REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_DOM_003",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Score is needed by REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_1",
+        "fields": {
+          "name": "counts the results of",
+          "source": "$dom_DOM_003",
+          "target": "DOM-001",
+          "label": "counts the results of",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-015",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_DOM_003": "DOM-003",
+    "$das_1": "DAS-002"
+  }
+}

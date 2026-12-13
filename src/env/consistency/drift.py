@@ -6,7 +6,7 @@ the last sync as baseline, plan §2.3). Used right after code generation as a se
 generated project must have zero drift.
 """
 
-# implements: ENV-63, ENV-31
+# implements: ENV-63, ENV-31, ENV-65
 
 import re
 from dataclasses import dataclass
@@ -23,6 +23,7 @@ class DriftFinding:
     code: str | None
     message: str
     severity: str = "error"
+    confidence: str = "deterministic"  # "llm": read by an LLM for a language without an adapter (ENV-65)
 
 
 def _norm(s: str) -> str:
@@ -34,7 +35,7 @@ def _norm(s: str) -> str:
 # The entry point is glue the design deliberately does not model (plan §2.1, CodeAgent): web request
 # schemas, CLI parsers. Its classes are traced to components by the file header, not to design classes,
 # so they are never "missing in the design" (live run 2026-11-16: OpenRequest, CellClickRequest, …).
-GLUE = re.compile(r"^(app/)?(main\.py|web/[^/]+\.py)$")
+GLUE = re.compile(r"^(app/)?(main\.py|__main__\.py|clock\.py|web/[^/]+\.py)$")
 
 
 def detect_drift(model: ProjectModel, code: CodeStructure) -> list[DriftFinding]:
@@ -85,4 +86,11 @@ def detect_drift(model: ProjectModel, code: CodeStructure) -> list[DriftFinding]
 
 
 def check_code(model: ProjectModel, adapter: LanguageAdapter, root: Path) -> list[DriftFinding]:
-    return detect_drift(model, adapter.extract_structure(root))
+    """Drift of the code under `root`. With a language adapter the structure is parsed and the result is
+    deterministic; with an LLM reader (no adapter for the language) every finding is a lower-confidence warning."""
+    findings = detect_drift(model, adapter.extract_structure(root))
+    if getattr(adapter, "confidence", "deterministic") == "llm":
+        for f in findings:
+            f.confidence, f.severity = "llm", "warning"
+            f.message += " (read by an LLM: lower confidence)"
+    return findings

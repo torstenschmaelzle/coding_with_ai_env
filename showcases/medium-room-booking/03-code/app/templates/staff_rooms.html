@@ -1,0 +1,37 @@
+{% extends "base.html" %}
+{% block title %}Rooms{% endblock %}
+{% block content %}
+<h2>Rooms</h2>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+<table>
+  <thead><tr><th>Name</th><th>Capacity</th><th>Location</th><th>State</th><th></th></tr></thead>
+  <tbody>
+  {% for room in rooms %}
+    <tr>
+      <td>{{ room.name }}</td>
+      <td>{{ room.capacity }}</td>
+      <td>{{ room.location or "" }}</td>
+      <td>{% if room.active %}active{% else %}inactive{% endif %}</td>
+      <td>
+        <a href="/staff/rooms/{{ room.id }}/edit">Edit</a>
+        {% if room.active %}
+        <form method="post" action="/staff/rooms/{{ room.id }}/deactivate"><button type="submit">Deactivate</button></form>
+        {% else %}
+        <form method="post" action="/staff/rooms/{{ room.id }}/activate"><button type="submit">Activate</button></form>
+        {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+<h3>Add a room</h3>
+<form method="post" action="/staff/rooms">
+  <label for="name">Name</label>
+  <input id="name" name="name" value="{{ form_name }}">
+  <label for="capacity">Capacity</label>
+  <input id="capacity" name="capacity" type="number" value="{{ form_capacity }}">
+  <label for="location">Location</label>
+  <input id="location" name="location" value="{{ form_location }}">
+  <button type="submit">Add room</button>
+</form>
+{% endblock %}

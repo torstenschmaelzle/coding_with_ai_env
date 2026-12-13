@@ -3,9 +3,21 @@
 skinparam shadowing false
 skinparam hyperlinkColor #1d1d1b
 skinparam defaultFontName Helvetica
+skinparam defaultFontSize 14
 skinparam roundCorner 6
+skinparam ArrowColor #555555
+skinparam BackgroundColor #FFFFFF
 title HSG room booking — design classes
 hide empty members
+hide circle
+skinparam class {
+  BackgroundColor #FFFFFF
+  BorderColor #7A869A
+  HeaderBackgroundColor #E8EEF6
+  FontStyle bold
+}
+skinparam nodesep 40
+skinparam ranksep 50
 enum "BookingStatus" as ENM_001 [[#ENM-001]] {
   REQUESTED
   CONFIRMED

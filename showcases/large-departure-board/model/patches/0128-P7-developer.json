@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Since CR-004 the deployed board shows no departures at all: GET /board?stop=St. ",
+          "kind": "bug",
+          "text": "Since CR-004 the deployed board shows no departures at all: GET /board?stop=St. Gallen and every other stop answer 200 with 'Departure data currently unavailable', and GET /api/board?stop=St. Gallen gives {\"departures\": [], \"last_updated\": null, \"stale\": true}, although transport.opendata.ch answers normally (curl https://transport.opendata.ch/v1/stationboard?station=St.%20Gallen gives departures). Cause: OpenDataTransportDataSource.fetch_departures only calls TransportDataSource.fetch_departures, which raises NotImplementedError, so every fetch fails and the stale fallback is served. REQ-006 requires the server to fetch the departures from transport.opendata.ch /v1/stationboard; REQ-001/REQ-002 require the current departures on the page and in the JSON. OpenDataTransportDataSource must call the API itself (stop name, limit, the 5-second timeout), turn each stationboard entry into a Departure (line from category and number as BR-014 says, destination, scheduled time, cancelled), report an unknown stop as before and raise the data-source error on a timeout or HTTP failure.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "REQ-006",
+            "CLS-012"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T10:13:59+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Since CR-004 the deployed board shows no departures at all: ",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-006"
+  }
+}

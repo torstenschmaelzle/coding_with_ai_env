@@ -1,0 +1,53 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-017",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-017"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Booking",
+          "description": "A student's reservation of one room for a time slot on a day.",
+          "attributes": [
+            "date",
+            "start time",
+            "duration in minutes",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "User",
+          "description": "A person with an account, either a student or a staff member.",
+          "attributes": [
+            "username",
+            "password",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

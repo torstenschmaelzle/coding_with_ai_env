@@ -1,6 +1,7 @@
 # 0011 — Showcases: Task CLI, HSG room booking (live demo), St. Gallen departure board
 
 - **Status:** Accepted (2026-11-12)
+- **Note:** Amended 2026-12-11: **tic-tac-toe** replaced the Task CLI as the small showcase (a browser game fits the platform the environment generates for). The departure board is built in Python (FastAPI, live page updates) like the rest: the TypeScript frontend through an LLM-fallback adapter was never built, and the grader asked for an all-Python large showcase.
 - **Date:** 2026-11-09
 - **Deciders:** Torsten, Valeria
 - **Discussion:** [2026-11-09 design session](../discussions/2026-11-09-design-session.md) · [implementation plan](../implementation-plan.md)

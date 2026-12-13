@@ -1,0 +1,518 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-094",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-095",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-098",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-099",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-100",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-101",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-102",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-103",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-104",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-105",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-106",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-094",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-095",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-098",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-099",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-100",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-101",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-102",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-103",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-104",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-105",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-106",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_req012_fresh_game_status_line_and_score_line",
+          "verifies": [
+            "REQ-012",
+            "AC-026"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-026",
+          "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line contains only the text 'Turn: X' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_req012_after_x_move_status_is_turn_o_and_score_unchanged",
+          "verifies": [
+            "REQ-012",
+            "AC-027"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-027",
+          "oracle_quote": "Given X has played cell 0, when the client sends GET /, then the status line contains only the text 'Turn: O' and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "name": "test_req014_second_browser_sees_the_same_global_game",
+          "verifies": [
+            "REQ-014",
+            "AC-030"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-030",
+          "oracle_quote": "Given client A has played X at cell 0, when client B sends GET /, then client B sees cell 0 as X, the status line exactly 'Turn: O', and the score line exactly 'Score: X 0 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "name": "test_req014_second_browser_sees_new_game_and_shared_score",
+          "verifies": [
+            "REQ-014",
+            "AC-031"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-031",
+          "oracle_quote": "Given client A has started a new game after a win by X (score 'Score: X 1 · O 0 · Draws 0'), when client B sends GET /, then client B sees an empty board, the status line exactly 'Turn: X', and the score line exactly 'Score: X 1 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "name": "test_req015_restart_clears_board_and_score",
+          "verifies": [
+            "REQ-015",
+            "AC-032"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-032",
+          "oracle_quote": "Given a game with X at cell 0 and score 'Score: X 1 · O 0 · Draws 0', when the server process is restarted and the client sends GET /, then the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "name": "test_req015_restart_clears_finished_game_and_score",
+          "verifies": [
+            "REQ-015",
+            "AC-033"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-033",
+          "oracle_quote": "Given a finished game with status 'X wins' and score 'Score: X 1 · O 0 · Draws 0', when the server process is restarted and the client sends GET /, then the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-033"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "name": "test_req016_fresh_server_score_is_zero",
+          "verifies": [
+            "REQ-016",
+            "AC-034"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-034",
+          "oracle_quote": "Given a fresh server, when the client sends GET /, then the score line is exactly 'Score: X 0 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-034"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_1",
+        "fields": {
+          "name": "test_req016_x_win_increments_x_score",
+          "verifies": [
+            "REQ-016",
+            "AC-035"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-035",
+          "oracle_quote": "Given X has won a game with marks at cells 0, 1, and 2 and the score was 'Score: X 0 · O 0 · Draws 0', when the client sends GET /, then the score line is exactly 'Score: X 1 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-035"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_1",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_2",
+        "fields": {
+          "name": "test_req016_o_win_increments_o_score",
+          "verifies": [
+            "REQ-016",
+            "AC-036"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-036",
+          "oracle_quote": "Given O has won a game and the score was 'Score: X 1 · O 0 · Draws 0', when the client sends GET /, then the score line is exactly 'Score: X 1 · O 1 · Draws 0'."
+        },
+        "reason": "verifies AC-036"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_2",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_3",
+        "fields": {
+          "name": "test_req016_draw_increments_draws",
+          "verifies": [
+            "REQ-016",
+            "AC-037"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-037",
+          "oracle_quote": "Given a draw occurred and the score was 'Score: X 1 · O 1 · Draws 0', when the client sends GET /, then the score line is exactly 'Score: X 1 · O 1 · Draws 1'."
+        },
+        "reason": "verifies AC-037"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_3",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_4",
+        "fields": {
+          "name": "test_req016_new_game_resets_board_but_keeps_score",
+          "verifies": [
+            "REQ-016",
+            "AC-038"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-038",
+          "oracle_quote": "Given the score is 'Score: X 1 · O 0 · Draws 0' and a game in progress, when the client sends POST /new, then the board is empty, the status line is exactly 'Turn: X', and the score line is exactly 'Score: X 1 · O 0 · Draws 0'."
+        },
+        "reason": "verifies AC-038"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_4",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      }
+    ],
+    "summary": "11 test(s) for 4 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_012_0": "TST-114",
+    "$tst_req_012_1": "TST-115",
+    "$tst_req_014_0": "TST-116",
+    "$tst_req_014_1": "TST-117",
+    "$tst_req_015_0": "TST-118",
+    "$tst_req_015_1": "TST-119",
+    "$tst_req_016_0": "TST-120",
+    "$tst_req_016_1": "TST-121",
+    "$tst_req_016_2": "TST-122",
+    "$tst_req_016_3": "TST-123",
+    "$tst_req_016_4": "TST-124"
+  }
+}

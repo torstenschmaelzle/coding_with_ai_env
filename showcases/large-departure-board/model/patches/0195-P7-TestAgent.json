@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-008: unknown_stop_returns_404_json",
+          "verifies": [
+            "REQ-005"
+          ],
+          "level": "regression",
+          "technique": "reproduces CR-008",
+          "oracle_quote": "An unknown stop is shown as an empty board instead of 'Unknown stop'. GET /api/board?stop=Qwertzuiop against the real transport.opendata.ch API answers 200 with {\"stop\": \"Qwertzuiop\", \"departures\": [], \"last_updated\": \"13:19\", \"stale\": false}, and GET /board?stop=Qwertzuiop shows 'No departures'. Fo"
+        },
+        "reason": "reproduces CR-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$reg",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "regression test for REQ-005"
+      }
+    ],
+    "summary": "regression test for CR-008",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-113"
+  }
+}

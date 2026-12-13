@@ -52,6 +52,8 @@ class ToolSpec:
     description: str
     args: type[BaseModel]
     handler: Callable[[ToolContext, BaseModel], str]
+    writes: bool = False  # changes the project: earlier answers of the same call may be stale now (ADR 0028)
+    clip: int = CLIP
 
     def openai(self) -> dict:
         """The tool as the chat completions API expects it."""
@@ -70,7 +72,7 @@ class ToolSpec:
             out = self.handler(ctx, parsed)
         except Exception as e:  # a tool must never break the agent's loop; the model sees what went wrong
             return f"{self.name} failed: {type(e).__name__}: {e}"[:500]
-        return out if len(out) <= CLIP else out[:CLIP] + f"\n… (cut at {CLIP} characters)"
+        return out if len(out) <= self.clip else out[:self.clip] + f"\n… (cut at {self.clip} characters)"
 
 
 # ---------------------------------------------------------------- helpers over the model
@@ -275,11 +277,14 @@ def locate_symbol(ctx: ToolContext, a: RefArg) -> str:
         sym = min(around, key=lambda s: s.end_line - s.line)
         owner = sym.trace_id or next((s.trace_id for s in around if s.trace_id), None)
         why = "" if not owner else "\n" + query_trace(ctx, TraceArg(id=owner, direction="why"))
-        return f"{a.ref} is in {sym.kind} {sym.qualname} → design element {owner or '(no trace)'}{why}"
+        # with its code: a location alone left the FailureAnalyst guessing (live run 2026-12-03)
+        return f"{a.ref} is in {sym.kind} {sym.qualname} → design element {owner or '(no trace)'}{why}\n\n" + \
+            _source(ctx, sym)
     hits = [s for s in code.symbols if s.qualname == a.ref or s.qualname.endswith("." + a.ref)]
     if not hits:
         return f"no symbol {a.ref!r} in the generated code"
-    return "\n".join(f"{s.kind} {s.qualname} in {s.file}:{s.line} → {s.trace_id or '(no trace)'}" for s in hits[:10])
+    return "\n\n".join(f"→ {s.trace_id or '(no trace)'}\n" + _source(ctx, s) for s in hits[:3]) + (
+        f"\n\n({len(hits) - 3} more)" if len(hits) > 3 else "")
 
 
 class ChecksArg(BaseModel):

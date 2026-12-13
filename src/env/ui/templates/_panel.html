@@ -48,7 +48,7 @@
 <form class="gate wizard" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
   <header class="gate-head"><div class="eyebrow"><span class="pulse"></span>{{ where }} · waiting for you</div>
     {% if gate.ticket %}<h2>Questions about <span class="id">{{ gate.ticket }}</span></h2>
-    {% else %}<h2>Clarifying questions <span class="chip">round {{ gate.round }} of 2</span></h2>{% endif %}</header>
+    {% else %}<h2>Clarifying questions <span class="chip">round {{ gate.round }} of at most {{ gate.max_rounds or 4 }}</span></h2>{% endif %}</header>
   <div class="viewer">
     <p class="muted">{% if gate.ticket %}The RequirementsAgent needs these answers to assess the change. {% endif %}The RequirementsAgent found gaps in the description. One question at a time — leave an answer empty to use the stated assumption.</p>
     <div class="wizard-progress" aria-hidden="true">{% for q in gate.questions %}<span data-dot="{{ loop.index0 }}"></span>{% endfor %}</div>
@@ -111,6 +111,7 @@
   <div class="viewer">
     {% include "_ticket_banner.html" %}
     <p class="muted">{{ gate.summary }}. Approve each requirement, edit it in place, or ask the agent to change it; every change is checked against the other requirements. The phase is done when every item is approved.</p>
+    {% include "_change_earlier.html" %}
     {% for w in gate.warnings %}<div class="notice">Dropped from the draft: {{ w }}</div>{% endfor %}
     <div class="review">
       {% include "_review_nav.html" %}
@@ -151,7 +152,7 @@
     {% endfor %}
     </div>
     <div class="bar-side">
-      <button type="submit" form="phase-form" class="secondary" name="action" value="approve"{% if gate.conflicts %} disabled title="resolve the conflicts first"{% endif %}>Approve all remaining</button>
+      <button type="submit" form="phase-form" class="secondary" name="action" value="approve"{% if gate.conflicts %} disabled title="Each conflict needs your decision: Keep both, or let the agent reconcile"{% endif %}>{% if gate.conflicts %}Resolve {{ gate.conflicts|length }} conflict(s) first{% else %}Approve all remaining{% endif %}</button>
       <button type="button" class="quiet" data-toggle="phase-all">Redraft or reject…</button>
     </div>
   </footer>
@@ -166,7 +167,7 @@
     {% include "_ticket_banner.html" %}
     <p class="muted">The DesignAgent builds the design view by view, each from the approved ones before it. Approve a diagram, ask for a change, or edit its PlantUML source — a change keeps the IDs of everything it does not touch. Click any element to see what it is traced to.</p>
     {% set warn = gate.views|map(attribute="warnings")|sum(start=[]) %}
-    {% if warn %}<details class="notice"><summary>{{ warn|length }} reference(s) the agent got wrong were dropped — check them</summary>
+    {% if warn %}<details class="checker-notes"><summary>Design check: {{ warn|length }} note(s)</summary><p class="muted">References in the agent's answer that point at nothing in the model were left out; everything else was kept.</p>
       <ul>{% for v in gate.views %}{% for w in v.warnings %}<li><strong>{{ v.title }}:</strong> {{ w }}</li>{% endfor %}{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
       <div>
@@ -274,10 +275,11 @@
   </div>
   <footer class="actionbar">
     <div class="bar-main"><button class="primary" name="action" value="approve">Approve the design — generate the code</button>
-      {% if gate.findings %}<button class="secondary" name="action" value="apply">Apply the ticked findings</button>{% endif %}</div>
+      {% if gate.findings and "apply" in (gate.options or ["apply"]) %}<button class="secondary" name="action" value="apply">Apply the ticked findings</button>{% endif %}</div>
     <div class="bar-side"><button class="danger" name="action" value="reject">Reject</button></div>
   </footer>
 </form>
+<div class="gate-extra">{% include "_change_earlier.html" %}</div>
 
 {% elif view.status == "waiting" and gate.gate == "P4" %}
   {% set items = gate["items"] %}
@@ -294,7 +296,7 @@
       {% if gate.entry %}<li>Run: <code>{{ gate.entry.run }}</code>{% if gate.entry.port %} · port {{ gate.entry.port }}{% endif %}</li>{% endif %}
     </ul>
     {% if not gate.check_ok %}<pre class="notice err">{{ gate.check_output }}</pre>{% endif %}
-    {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if gate.warnings %}<details class="checker-notes"><summary>Design check: {{ gate.warnings|length }} note(s)</summary><p class="muted">The parser holds the agent's answer to the design; what is listed here did not fit and was left out or adjusted.</p><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
       {% include "_review_nav.html" %}
       <section class="review-detail">
@@ -367,14 +369,31 @@
       <li class="{{ 'ok' if not c.failed and not c.error else 'bad' }}">{{ c.passed or 0 }} passed · {{ c.failed or 0 }} failed · {{ c.error or 0 }} error(s) of {{ gate.tests }} test(s)</li>
       {% if gate.timed_out %}<li class="bad">⏱ the test run hit its time limit</li>{% endif %}
     </ul>
+    {% set rep = gate.repair or {} %}
+    {% if rep.entries %}<div class="notice{{ ' err' if rep.stopped else '' }}"><strong>Automatic repair: {{ rep.rounds }} round(s) of at most {{ rep.max }}</strong> —
+      {% if rep.stopped %}stopped: {{ rep.stopped }}. What was tried for each failure that is left is shown with its requirement.{% else %}every generated test passes now.{% endif %}
+      {% set changed = rep.entries|map(attribute="changed")|sum(start=[]) %}
+      {% if changed %}<div>Changed: {% for c in changed|unique %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %} — review them below (code files are listed under “Code repaired in P5”).</div>{% endif %}
+      {% set opened = rep.entries|map(attribute="tickets")|sum(start=[]) %}
+      {% if opened %}<div>Unclear requirements became tickets: {% for c in opened %}<span class="id">{{ c }}</span>{% if not loop.last %}, {% endif %}{% endfor %} (P7).</div>{% endif %}
+      {% if rep.stopped and "repair" in gate.options %}<form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+        <p class="muted">P5 cannot be approved while a test fails, and nothing is deployed with a failing test. Repair again, fix a test (Ask for a change / Edit), remove a test that is wrong (with the reason, under the test), or change the design if the tests contradict each other.</p>
+        <button class="primary" name="action" value="repair">Repair again (up to {{ rep.max }} more rounds)</button></form>{% endif %}
+    </div>{% endif %}
+    {% if gate.set_aside %}<div class="notice err"><strong>The RepairAgent proposes to drop {{ gate.set_aside|length }} test(s)</strong>
+      ({% for t in gate.set_aside %}<span class="id">{{ t }}</span>{% if not loop.last %}, {% endif %}{% endfor %}) because they assert more than their acceptance criterion says.
+      They do not run until you decide — drop or keep each one under its requirement below. P5 cannot be approved before that.</div>{% endif %}
+    {% if rep.entries and rep.entries[-1].summary %}<div class="notice"><strong>What the RepairAgent did in round {{ rep.entries[-1].round }}:</strong> {{ rep.entries[-1].summary }}</div>{% endif %}
+    {% if gate.dropped %}<details class="notice" open><summary>{{ gate.dropped|length }} test(s) removed as wrong</summary><ul>{% for d in gate.dropped %}<li><span class="id">{{ d.id }}</span> {{ d.name }} (<code>{{ d.module }}</code>): {{ d.reason }}</li>{% endfor %}</ul></details>{% endif %}
     {% if gate.blocked %}<div class="notice err"><strong>The tests did not run, so P5 cannot be approved.</strong><pre>{{ gate.blocked }}</pre>Fix the module (Edit, or ask for a change), and the tests run again.</div>{% endif %}
-    {% if gate.warnings %}<details class="notice"><summary>{{ gate.warnings|length }} part(s) of the agent's answer were rejected</summary><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
+    {% if gate.warnings %}<details class="checker-notes"><summary>Design check: {{ gate.warnings|length }} note(s)</summary><p class="muted">The parser holds the agent's answer to the design; what is listed here did not fit and was left out or adjusted.</p><ul>{% for w in gate.warnings %}<li>{{ w }}</li>{% endfor %}</ul></details>{% endif %}
     <div class="review design" data-rid="{{ rid }}">
       {% include "_review_nav.html" %}
       <section class="review-detail">
         {% for i in items %}
         <article class="review-card" data-item="{{ i.key }}"{% if i.key != focus %} hidden{% endif %}
-                 hx-get="/runs/{{ rid }}/code?area=tests&path={{ i.key|urlencode }}" hx-target="find .code-slot"
+                 {% set is_code = i.key.startswith("03-code/") %}
+                 hx-get="/runs/{{ rid }}/code?area={{ 'code' if is_code else 'tests' }}&path={{ (i.key[8:] if is_code else i.key)|urlencode }}" hx-target="find .code-slot"
                  hx-trigger="{{ 'load' if i.key == focus else 'review:shown once' }}">
           <header><span class="chip">{{ i.group }}</span> <span class="chip st-{{ i.status }}">{{ i.status }}</span>{% if i.mark %} <span class="chip mark mark-{{ i.mark }}">{{ gate.ticket.id if gate.ticket else "" }} · {{ i.mark }}</span>{% endif %}</header>
           <h3 class="card-title">{% if i.requirement %}<span class="id">{{ i.requirement }}</span> {% endif %}<code>{{ i.key }}</code></h3>
@@ -425,7 +444,8 @@
     {% endfor %}
     </div>
     <div class="bar-side">
-      <button type="submit" form="phase-form" class="secondary" name="action" value="approve">Approve all tests</button>
+      {% if "approve" in gate.options %}<button type="submit" form="phase-form" class="secondary" name="action" value="approve">Approve all tests</button>
+      {% else %}<span class="bar-note">{{ (c.failed or 0) + (c.error or 0) }} failing — not approvable</span>{% endif %}
       <button type="button" class="quiet" data-toggle="phase-all">Regenerate or reject…</button>
     </div>
   </footer>
@@ -439,11 +459,12 @@
     <p class="muted">Rendered from the deployment diagram (no LLM): every file starts with the <code># trace:</code> of the node and artifact it realises. Then the environment started the app {{ "in a Docker container" if gate.mode == "docker" else "locally, the same way the container would (no Docker daemon available)" }} and probed it.</p>
     {% set checks = gate.checks %}{% include "_checks.html" %}
     {% for r in gate.repairs %}
-      <div class="notice{{ '' if r.changed else ' err' }}"><strong>Repair round {{ r.round }} · {{ r.classification }}</strong> — {{ r.explanation }}
-        {% if r.frames %}<div class="muted">Located: {% for f in r.frames %}<code>{{ f }}</code>{% if not loop.last %} ← {% endif %}{% endfor %}</div>{% endif %}
-        <div>{% if r.changed %}Changed <code>{{ r.changed }}</code>: {{ r.fix }}{% else %}No code was changed{% if r.classification == "SPEC_AMBIGUITY" %} — the requirement must be clarified first{% if r.ticket %} (ticket <span class="id">{{ r.ticket }}</span> opened){% endif %}{% endif %}.{% endif %}</div></div>
+      <div class="notice{{ '' if r.changed else ' err' }}"><strong>Repair round {{ r.round }}</strong>{% if r.changed %} — changed {% for c in r.changed %}<code>{{ c }}</code>{% if not loop.last %}, {% endif %}{% endfor %}{% else %} — nothing changed{% endif %}{% if r.stopped %} ({{ r.stopped }}){% endif %}
+        <ul>{% for g in r.groups %}<li><code>{{ g.key }}</code>{% if g.classification %} · {{ g.classification }}{% endif %} — {{ g.explanation }}{% if g.fix %} <span class="muted">Fix: {{ g.fix }}</span>{% endif %} → {{ g.action }}
+          {% if g.frames %}<div class="muted">Located: {% for f in g.frames %}<code>{{ f }}</code>{% if not loop.last %} ← {% endif %}{% endfor %}</div>{% endif %}</li>{% endfor %}</ul>
+        {% if r.design_tickets %}<div>The fix needed method(s) the class diagram lacks: design ticket(s) {% for c in r.design_tickets %}<span class="id">{{ c }}</span>{% if not loop.last %}, {% endif %}{% endfor %} opened (P7).</div>{% endif %}</div>
     {% endfor %}
-    {% if "approve" not in gate.options %}<div class="notice err">The app does not run yet, so it cannot be approved as deployed.{% if "repair" not in gate.options and gate.repair_rounds %} The automatic repairs are used up — change something earlier, ship it with a ticket, or reject.{% endif %}</div>{% endif %}
+    {% if "approve" not in gate.options %}<div class="notice err">The deployment does not pass its checks yet, so it cannot be approved.{% if gate.repair_stop %} The automatic repair stopped: {{ gate.repair_stop }}. Repair again, change something earlier, or reject — a deployment that fails a check is never shipped.{% endif %}</div>{% endif %}
     {% include "_app_run.html" %}
     <section class="artefact"><h3>Deployment files</h3>{% include "_deploy.html" %}</section>
     {% include "_change_earlier.html" %}
@@ -452,8 +473,7 @@
     <form class="bar-form" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
       <div class="bar-main">
         {% if "approve" in gate.options %}<button class="primary" name="action" value="approve">Approve deployment</button>
-        {% else %}{% if "repair" in gate.options %}<button class="primary" name="action" value="repair">Let the FailureAnalyst repair it (round {{ gate.repair_rounds + 1 }} of {{ gate.max_repair_rounds }})</button>{% endif %}
-          {% if "ship_anyway" in gate.options %}<button name="action" value="ship_anyway">Ship anyway — opens a bug ticket</button>{% endif %}{% endif %}
+        {% else %}{% if "repair" in gate.options %}<button class="primary" name="action" value="repair">Repair again (up to {{ gate.max_repair_rounds }} more rounds)</button>{% endif %}{% endif %}
         <button name="action" value="retry">Check again</button>
       </div>
       <div class="bar-side"><button class="danger" name="action" value="reject">Reject</button></div>
@@ -471,11 +491,25 @@
     {% set checks = d.checks %}{% include "_checks.html" %}
     {% include "_app_run.html" %}
     {% if gate.notice %}<p class="notice">{{ gate.notice }}</p>{% endif %}
+    {% if gate.drift %}
+    <section class="artefact" id="drift">
+      <h3>Design and code disagree ({{ gate.drift|length }})</h3>
+      <ul>{% for d in gate.drift %}<li><span class="tag">{{ d.kind }}</span> {{ d.message }}</li>{% endfor %}</ul>
+      <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
+        <input type="hidden" name="action" value="repair_drift">
+        <div class="actions">
+          <button class="primary" name="direction" value="code_from_design">Change the code to match the design</button>
+          <button name="direction" value="design_from_code">Change the design to match the code</button>
+          <span class="muted">You choose the direction; either way it becomes a ticket with review, tests and deployment.</span></div>
+      </form>
+    </section>
+    {% endif %}
     <section class="artefact" id="new-ticket">
       <h3>Open a ticket</h3>
       <form id="open-ticket" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel">
         <div class="row">
           <label class="muted">Kind <select name="kind">
+            <option value="auto">Let the system decide (recommended)</option>
             <option value="bug">Bug — something does not work</option>
             <option value="requirement">Requirement — what the app must do changes</option>
             <option value="design">Design — a diagram should change</option>
@@ -486,17 +520,25 @@
             <optgroup label="Files">{% for f in ticket_files or [] %}<option value="{{ f }}">{{ f }}</option>{% endfor %}</optgroup></select></label>
         </div>
         <textarea name="feedback" rows="3" placeholder="What is wrong or should change? For a bug: what you did, what happened, what you expected."></textarea>
+        <div class="actions"><button type="submit" class="primary" name="action" value="open_ticket">Open the ticket</button>
+          <span class="muted">It is recorded first; start the work with “Work on …” on its card.</span></div>
       </form>
     </section>
-    <section class="artefact">
+    <section class="artefact design" data-rid="{{ rid }}">
       <h3>Tickets</h3>
       {% if not gate.tickets %}<p class="muted">No tickets yet.</p>{% endif %}
-      {% for t in gate.tickets %}{% include "_ticket.html" %}{% endfor %}
+      {% set suggested = gate.tickets|selectattr("suggested")|list %}
+      {% if suggested %}<h4>Suggested by the system <span class="muted">— not in the queue until you accept it</span></h4>
+      <ul class="suggestions">{% for t in suggested %}<li><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> {{ t.text|truncate(160) }} <span class="muted">from {{ t.source|replace("_", " ") }}</span>
+        <form hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel" class="inline"><input type="hidden" name="item" value="{{ t.id }}">
+          <button name="action" value="accept_suggestion" class="primary">Accept</button>
+          <button name="action" value="dismiss_suggestion" class="quiet">Dismiss</button></form></li>{% endfor %}</ul>{% endif %}
+      <div class="split"><div>{% for t in gate.tickets if not t.suggested %}{% include "_ticket.html" %}{% endfor %}</div>
+        <aside id="element" class="element"><p class="muted">Click an ID in a ticket to see what it is traced to.</p></aside></div>
     </section>
   </div>
   <footer class="actionbar">
-    <div class="bar-main"><button type="submit" form="open-ticket" class="primary" name="action" value="open_ticket">Open the ticket</button>
-      <span class="bar-note">Describe it under “Open a ticket”; work on an open ticket from its card.</span></div>
+    <div class="bar-main"><span class="bar-note">Open a ticket in the form above; work on an open ticket from its card.</span></div>
   </footer>
 </div>
 

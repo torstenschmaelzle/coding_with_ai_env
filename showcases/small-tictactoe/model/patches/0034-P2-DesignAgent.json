@@ -1,0 +1,51 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "The single tic-tac-toe game shared by all visitors while the server runs.",
+          "attributes": [
+            "nine cells",
+            "whose turn it is",
+            "the result (none, X wins, O wins, draw)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-015",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-015"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Cell",
+          "description": "One of the nine positions of the board, holding X, O or nothing.",
+          "attributes": [
+            "position 0 to 8",
+            "mark X, O or empty"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

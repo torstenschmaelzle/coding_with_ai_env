@@ -35,7 +35,7 @@ def to_svg(puml: str, cache_dir: Path | str = REPO / ".env-cache" / "svg", jar: 
     key = hashlib.sha256(f"{jar.name}\n{puml}".encode()).hexdigest()
     cached = cache_dir / f"{key}.svg"
     if cached.exists():
-        return cached.read_text(encoding="utf-8")
+        return scalable(cached.read_text(encoding="utf-8"))
     proc = subprocess.run(
         ["java", "-Djava.awt.headless=true", "-jar", str(jar), "-tsvg", "-pipe", "-nometadata", "-charset", "UTF-8"],
         input=puml.encode(), capture_output=True, timeout=60)
@@ -47,4 +47,18 @@ def to_svg(puml: str, cache_dir: Path | str = REPO / ".env-cache" / "svg", jar: 
         raise RenderError(f"PlantUML syntax error at {where}: {detail[:200] or 'see diagram source'}")
     cache_dir.mkdir(parents=True, exist_ok=True)
     cached.write_text(svg, encoding="utf-8")
-    return svg
+    return scalable(svg)
+
+
+def scalable(svg: str) -> str:
+    """PlantUML fixes the size in an inline style and sets preserveAspectRatio="none": scaled to the page width,
+    the height stayed and every letter was stretched (room booking run 13). The width/height attributes keep the
+    natural size; the style no longer pins it and the aspect ratio is kept."""
+    head_end = svg.find(">", svg.find("<svg"))
+    if head_end < 0:
+        return svg
+    head = svg[:head_end]
+    head = re.sub(r"(style=\"[^\"]*?)width:[^;\"]*;?", r"\1", head, count=1)
+    head = re.sub(r"(style=\"[^\"]*?)height:[^;\"]*;?", r"\1", head, count=1)
+    head = head.replace('preserveAspectRatio="none"', 'preserveAspectRatio="xMidYMin meet"')
+    return head + svg[head_end:]

@@ -1,0 +1,65 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game logic",
+          "description": "Game rules, state, and score.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "GameStatus",
+            "Score",
+            "MoveError"
+          ],
+          "requires": [
+            "GameRepository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Storage",
+          "description": "In-memory repository for game and score.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {},
+          "healthcheck": "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\""
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

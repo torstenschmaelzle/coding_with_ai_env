@@ -1,0 +1,10 @@
+{
+  "requirement": {"open": {"kind": "requirement", "text": "Coffee with milk costs CHF 1.00."}},
+  "design": {"open": {"kind": "design", "text": "Move the money calculations into a BalanceService."}},
+  "code": {"open": {"kind": "code", "text": "The debt list shows amounts with two decimals."}},
+  "bug": {"open": {"kind": "bug", "text": "The monthly overview shows 0 for someone who had coffee."}},
+  "drift-design-from-code": {"drift": "design_from_code"},
+  "drift-code-from-design": {"drift": "code_from_design"},
+  "reject": {"open": {"kind": "requirement", "text": "Members can pay by card."}, "reject": true},
+  "undo": {"open": {"kind": "code", "text": "The debt list shows the member's name in bold."}, "undo": true}
+}

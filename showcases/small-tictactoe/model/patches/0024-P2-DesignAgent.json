@@ -1,0 +1,387 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "name": "Play a move",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-001",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-002",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-003"
+            },
+            {
+              "id": "PAR-004",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-005",
+              "ref": "CLS-001"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-002"
+            }
+          ],
+          "messages": [
+            {
+              "id": "MSG-001",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-003",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-012",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-004",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-005",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-006",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-023",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: The game is over",
+              "rule_ref": "BR-006",
+              "alt_group": "game is over",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-024",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'The game is over', board and status unchanged",
+              "rule_ref": "BR-012",
+              "alt_group": "game is over",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-018",
+              "kind": "self",
+              "args": "cell='4'",
+              "rule_ref": "BR-009",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-021",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: Invalid cell",
+              "rule_ref": "BR-009",
+              "alt_group": "cell is not a number or outside 0-8",
+              "alt_guard": "parse_cell fails"
+            },
+            {
+              "id": "MSG-022",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'Invalid cell', board and status unchanged",
+              "rule_ref": "BR-012",
+              "alt_group": "cell is not a number or outside 0-8",
+              "alt_guard": "parse_cell fails"
+            },
+            {
+              "id": "MSG-007",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-008",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-009",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-010",
+              "source": "PAR-006",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-011",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: That cell is taken",
+              "rule_ref": "BR-003",
+              "alt_group": "cell is not empty",
+              "alt_guard": "is_empty() is False"
+            },
+            {
+              "id": "MSG-025",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'That cell is taken', board and status unchanged",
+              "rule_ref": "BR-012",
+              "alt_group": "cell is not empty",
+              "alt_guard": "is_empty() is False"
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-003",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": "BR-002",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-014",
+              "source": "PAR-005",
+              "target": "PAR-006",
+              "op_ref": "OP-008",
+              "kind": "sync",
+              "args": "mark='X'",
+              "rule_ref": "BR-008",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-015",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-016",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-013",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-017",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-018",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_23",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_24",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Turn: O'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_25",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_26",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_27",
+              "source": "PAR-002",
+              "target": "PAR-006",
+              "op_ref": "OP-019",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_28",
+              "source": "PAR-006",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'X'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-019",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page: cell 4 shows X, status line 'Turn: O'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$msg_0_23": "MSG-026",
+    "$msg_0_24": "MSG-027",
+    "$msg_0_25": "MSG-028",
+    "$msg_0_26": "MSG-029",
+    "$msg_0_27": "MSG-030",
+    "$msg_0_28": "MSG-031"
+  }
+}

@@ -1,0 +1,301 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View board and status",
+          "description": "A player opens the page and sees the shared 3x3 board, the status line and the New game control.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running; the single global game exists in memory (empty after a restart).",
+          "post": "The page shows the nine cells with their marks, the status line ('Turn: X', 'Turn: O', 'X wins', 'O wins' or 'Draw') and the New game control; no rejection message is shown.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player requests GET / in the browser."
+            },
+            {
+              "n": "2",
+              "text": "GameController asks GameService for the current game."
+            },
+            {
+              "n": "3",
+              "text": "GameService loads the single game from GameRepository."
+            },
+            {
+              "n": "4",
+              "text": "GameController renders the nine cells, the status line and the New game control."
+            },
+            {
+              "n": "5",
+              "text": "The player reads the board and the status line."
+            }
+          ],
+          "alt_flows": {
+            "Server was restarted": [
+              {
+                "n": "1",
+                "text": "GameRepository has no game yet, so it creates a fresh one with X to move."
+              },
+              {
+                "n": "2",
+                "text": "The page shows an empty board and the status line 'Turn: X'."
+              }
+            ],
+            "Another visitor changed the game": [
+              {
+                "n": "1",
+                "text": "The page shows the marks and the status line of the one shared game, whoever played them."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Play a move",
+          "description": "A player clicks an empty cell; the move is validated, the mark is placed, the turn changes and the result is evaluated.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The game is in progress (status TURN_X or TURN_O).",
+          "post": "The cell carries the mark of the player who moved, the turn has changed or the game has ended with a win or a draw, and the new state is saved in the single global game.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player clicks an empty cell on the board."
+            },
+            {
+              "n": "2",
+              "text": "The browser sends POST /move with the cell index."
+            },
+            {
+              "n": "3",
+              "text": "GameController calls GameService.play_move with the cell text."
+            },
+            {
+              "n": "4",
+              "text": "GameService parses the cell, checks that the game is not over and that the cell is empty, then applies the move."
+            },
+            {
+              "n": "5",
+              "text": "Game.apply_move places the mark, changes the turn and evaluates the board."
+            },
+            {
+              "n": "6",
+              "text": "GameService saves the game and GameController renders the board with the new mark and the new status line."
+            }
+          ],
+          "alt_flows": {
+            "Cell is not a number or outside 0-8": [
+              {
+                "n": "1",
+                "text": "GameService.parse_cell raises MoveError('Invalid cell')."
+              },
+              {
+                "n": "2",
+                "text": "GameController renders the page with the message 'Invalid cell'; the board and the status line are unchanged."
+              }
+            ],
+            "Game is already over": [
+              {
+                "n": "1",
+                "text": "Game.is_over() is true, so GameService raises MoveError('The game is over')."
+              },
+              {
+                "n": "2",
+                "text": "GameController renders the page with the message 'The game is over'; the board and the status line are unchanged."
+              }
+            ],
+            "Cell is already taken": [
+              {
+                "n": "1",
+                "text": "Cell.is_empty() is false, so GameService raises MoveError('That cell is taken')."
+              },
+              {
+                "n": "2",
+                "text": "GameController renders the page with the message 'That cell is taken'; the board and the status line are unchanged."
+              }
+            ],
+            "The move completes a line": [
+              {
+                "n": "1",
+                "text": "Game.evaluate() sets the status to X_WINS or O_WINS."
+              },
+              {
+                "n": "2",
+                "text": "The status line names the winner and later moves are rejected."
+              }
+            ],
+            "The move fills the last cell without a line": [
+              {
+                "n": "1",
+                "text": "Game.evaluate() sets the status to DRAW."
+              },
+              {
+                "n": "2",
+                "text": "The status line shows 'Draw' and later moves are rejected."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Play a move realises REQ-013"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start a new game",
+          "description": "A player presses New game; the single shared board is cleared and X starts again.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running; the game may be in progress or finished.",
+          "post": "The board is empty, the status is TURN_X and the New game control is still available.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player presses the New game control."
+            },
+            {
+              "n": "2",
+              "text": "The browser sends POST /new."
+            },
+            {
+              "n": "3",
+              "text": "GameController calls GameService.new_game."
+            },
+            {
+              "n": "4",
+              "text": "GameService loads the game, calls Game.reset and saves the game."
+            },
+            {
+              "n": "5",
+              "text": "GameController renders the empty board with the status line 'Turn: X'."
+            }
+          ],
+          "alt_flows": {
+            "The game was already finished": [
+              {
+                "n": "1",
+                "text": "The finished status is discarded and the board is cleared."
+              },
+              {
+                "n": "2",
+                "text": "The status line is 'Turn: X' again."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Start a new game realises REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Start a new game realises REQ-015"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "See the game result",
+          "description": "When a line is completed or the board is full, the status line names the winner or shows the draw and the game stops accepting moves.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A move has just been accepted.",
+          "post": "The status line shows 'X wins', 'O wins' or 'Draw' and every further move is rejected with 'The game is over'.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "A player places the third mark of a line or the ninth mark of the board."
+            },
+            {
+              "n": "2",
+              "text": "Game.evaluate() detects the line or the full board."
+            },
+            {
+              "n": "3",
+              "text": "Game.status_text() produces 'X wins', 'O wins' or 'Draw'."
+            },
+            {
+              "n": "4",
+              "text": "GameController renders the status line with the result."
+            },
+            {
+              "n": "5",
+              "text": "The player reads the result; the board stays unchanged until New game."
+            }
+          ],
+          "alt_flows": {
+            "A player tries to move after the result": [
+              {
+                "n": "1",
+                "text": "GameService raises MoveError('The game is over')."
+              },
+              {
+                "n": "2",
+                "text": "The page shows the message and the unchanged board and result."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "See the game result realises REQ-005"
+      }
+    ],
+    "summary": "Use cases: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

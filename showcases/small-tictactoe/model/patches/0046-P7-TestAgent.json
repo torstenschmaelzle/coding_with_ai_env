@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-004: test_non_canonical_cell_rejected",
+          "verifies": [
+            "REQ-009"
+          ],
+          "level": "regression",
+          "technique": "reproduces CR-004",
+          "oracle_quote": "A cell value that is not one of the indices 0-8 is still accepted as a move when Python's int() can read it. Reproduce on a fresh game: POST /move with cell=+4, with cell=' 4' (a leading space) or with cell=٤ (the Arabic-Indic digit four) each places X on cell 4 and gives 'Turn: O', while cell=4.0 i"
+        },
+        "reason": "reproduces CR-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$reg",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "regression test for REQ-009"
+      }
+    ],
+    "summary": "regression test for CR-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-040"
+  }
+}

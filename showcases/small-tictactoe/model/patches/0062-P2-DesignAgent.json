@@ -1,0 +1,762 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "name": "Play a move",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-001",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-002",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-003"
+            },
+            {
+              "id": "PAR-004",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-005",
+              "ref": "CLS-001"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-002"
+            },
+            {
+              "id": "$par_0_PAR_007",
+              "ref": "CLS-007"
+            }
+          ],
+          "messages": [
+            {
+              "id": "MSG-001",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-003",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-012",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-049",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-032",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "create",
+              "args": "Game()",
+              "rule_ref": "BR-011",
+              "alt_group": "no game yet",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "MSG-048",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-013",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": "no game yet",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "no game yet",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-005",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-006",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: The game is over",
+              "rule_ref": "BR-006",
+              "alt_group": "game over",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-044",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-009",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-050",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-051",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-035",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'X wins'",
+              "rule_ref": null,
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_14",
+              "source": "PAR-002",
+              "target": "$par_0_PAR_007",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_15",
+              "source": "$par_0_PAR_007",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Score: X 1 · O 0 · Draws 0'",
+              "rule_ref": null,
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_16",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'The game is over', unchanged board, status line and score line",
+              "rule_ref": "BR-012",
+              "alt_group": "game over",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-018",
+              "kind": "self",
+              "args": "cell='4'",
+              "rule_ref": "BR-009",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_18",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_19",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: Invalid cell",
+              "rule_ref": "BR-009",
+              "alt_group": "invalid cell",
+              "alt_guard": "cell is not 0-8"
+            },
+            {
+              "id": "$msg_0_20",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-009",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_21",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_22",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-041",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Turn: X'",
+              "rule_ref": null,
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_24",
+              "source": "PAR-002",
+              "target": "$par_0_PAR_007",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_25",
+              "source": "$par_0_PAR_007",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Score: X 0 · O 0 · Draws 0'",
+              "rule_ref": null,
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_26",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'Invalid cell', unchanged board, status line and score line",
+              "rule_ref": "BR-012",
+              "alt_group": "invalid cell",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-007",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-008",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-009",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-010",
+              "source": "PAR-006",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_31",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: That cell is taken",
+              "rule_ref": "BR-003",
+              "alt_group": "cell taken",
+              "alt_guard": "is_empty() is False"
+            },
+            {
+              "id": "$msg_0_32",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-009",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_33",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_34",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-052",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Turn: O'",
+              "rule_ref": null,
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_36",
+              "source": "PAR-002",
+              "target": "$par_0_PAR_007",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_37",
+              "source": "$par_0_PAR_007",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Score: X 0 · O 0 · Draws 0'",
+              "rule_ref": null,
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_38",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'That cell is taken', unchanged board, status line and score line",
+              "rule_ref": "BR-012",
+              "alt_group": "cell taken",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-003",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": "BR-002",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-014",
+              "source": "PAR-005",
+              "target": "PAR-006",
+              "op_ref": "OP-008",
+              "kind": "sync",
+              "args": "mark='X'",
+              "rule_ref": "BR-008",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-015",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_42",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_43",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_44",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-021",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": "game ended",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "$msg_0_45",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "score",
+              "rule_ref": null,
+              "alt_group": "game ended",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_46",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_007",
+              "op_ref": "OP-023",
+              "kind": "sync",
+              "args": "status",
+              "rule_ref": "BR-013",
+              "alt_group": "game ended",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_47",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-022",
+              "kind": "sync",
+              "args": "score",
+              "rule_ref": "BR-010",
+              "alt_group": "game ended",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_48",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "game ended",
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_49",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-013",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_50",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_51",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_52",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_53",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Turn: O'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_54",
+              "source": "PAR-002",
+              "target": "$par_0_PAR_007",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_55",
+              "source": "$par_0_PAR_007",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Score: X 0 · O 0 · Draws 0'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-028",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-030",
+              "source": "PAR-002",
+              "target": "PAR-006",
+              "op_ref": "OP-019",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-031",
+              "source": "PAR-006",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'X'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_60",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page: cell 4 shows X, status line 'Turn: O', score line 'Score: X 0 · O 0 · Draws 0'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$par_0_PAR_007": "PAR-007",
+    "$msg_0_6": "MSG-053",
+    "$msg_0_9": "MSG-054",
+    "$msg_0_14": "MSG-055",
+    "$msg_0_15": "MSG-056",
+    "$msg_0_16": "MSG-057",
+    "$msg_0_18": "MSG-058",
+    "$msg_0_19": "MSG-059",
+    "$msg_0_20": "MSG-060",
+    "$msg_0_21": "MSG-061",
+    "$msg_0_22": "MSG-062",
+    "$msg_0_24": "MSG-063",
+    "$msg_0_25": "MSG-064",
+    "$msg_0_26": "MSG-065",
+    "$msg_0_31": "MSG-066",
+    "$msg_0_32": "MSG-067",
+    "$msg_0_33": "MSG-068",
+    "$msg_0_34": "MSG-069",
+    "$msg_0_36": "MSG-070",
+    "$msg_0_37": "MSG-071",
+    "$msg_0_38": "MSG-072",
+    "$msg_0_42": "MSG-073",
+    "$msg_0_43": "MSG-074",
+    "$msg_0_44": "MSG-075",
+    "$msg_0_45": "MSG-076",
+    "$msg_0_46": "MSG-077",
+    "$msg_0_47": "MSG-078",
+    "$msg_0_48": "MSG-079",
+    "$msg_0_49": "MSG-080",
+    "$msg_0_50": "MSG-081",
+    "$msg_0_51": "MSG-082",
+    "$msg_0_52": "MSG-083",
+    "$msg_0_53": "MSG-084",
+    "$msg_0_54": "MSG-085",
+    "$msg_0_55": "MSG-086",
+    "$msg_0_60": "MSG-087"
+  }
+}

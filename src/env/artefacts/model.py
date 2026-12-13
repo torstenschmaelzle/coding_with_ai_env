@@ -49,7 +49,7 @@ class Requirement(Element):  # REQ-
     nfr_category: Literal["performance", "security", "usability", "reliability", "constraint"] | None = None
     acceptance: list[AcceptanceCriterion] = []
     source_clarifications: list[str] = []  # CLR-…
-    flags: list[Literal["ambiguous", "untestable", "conflict"]] = []  # ENV-13
+    flags: list[Literal["ambiguous", "untestable", "conflict", "adapted"]] = []  # ENV-13; adapted = platform equivalent
 
 
 class Clarification(Element):  # CLR-
@@ -131,6 +131,7 @@ class Operation(Strict):  # OP- (global, so sequence messages can reference them
     abstract: bool = False
     static: bool = False
     rule_refs: list[str] = []  # BR-…
+    route: str | None = None  # "GET /api/rooms": the HTTP route of a web controller's operation (ADR 0032)
 
 
 class DesignClass(Element):  # CLS-
@@ -267,7 +268,7 @@ class DesignDecision(Element):  # DEC-
 
 class TestCase(Element):  # TST-
     verifies: list[str]  # REQ/AC/UC/SEQ/TRN
-    level: Literal["unit", "integration", "scenario", "smoke", "regression"] = "unit"
+    level: Literal["unit", "integration", "scenario", "smoke", "regression", "strength"] = "unit"
     technique: str = ""  # e.g. boundary value, state transition
     oracle_ref: str | None = None  # AC-/BR- the expected values come from
     oracle_quote: str = ""  # exact text of the oracle
@@ -283,7 +284,8 @@ class TicketEvent(Strict):
     note: str = ""
 
 
-TicketState = Literal["open", "reproduced", "fixing", "verified", "closed", "rejected", "cannot_reproduce", "undone"]
+TicketState = Literal["suggested", "open", "reproduced", "fixing", "verified", "closed", "rejected",
+                      "cannot_reproduce", "undone"]
 
 
 class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
@@ -292,7 +294,8 @@ class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
     seeds: list[str] = []
     impact: list[str] = []
     commit: str | None = None
-    source: Literal["developer", "smoke_test", "test_run", "failure_analyst"] = "developer"
+    source: Literal["developer", "smoke_test", "test_run", "failure_analyst", "code_agent", "repair_agent",
+                    "design_agent", "drift"] = "developer"
     state: TicketState = "open"
     target: str | None = None  # what the ticket is about: a REQ-…, a diagram key, a file in 03-code
     evidence: str = ""  # error output, failed checks, the failing regression test
@@ -302,6 +305,9 @@ class ChangeRequest(Element):  # CR- — a maintenance ticket (ADR 0015)
     marks: dict[str, str] = {}  # element ID or "03-code/…" / "04-tests/…" -> new | changed | removed | suspect
     fundamental: bool = False
     impact_summary: str = ""
+    blocked_by: str | None = None  # a bug waiting for the design ticket its fix needs (ADR 0035); re-queued after it
+    suggested_kind: str | None = None  # the ChangeAnalyst or a path thinks the ticket is of another kind (ADR 0035)
+    suggestion: str = ""  # why — shown to the developer, who confirms; never applied silently
 
 
 class AcceptedDeviation(Element):  # DEV- — a drift finding the developer chose to keep

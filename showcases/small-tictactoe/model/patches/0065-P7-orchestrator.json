@@ -1,0 +1,68 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "marks": {
+            "03-code/app/cell.py": "suspect",
+            "03-code/app/game.py": "suspect",
+            "03-code/app/game_controller.py": "suspect",
+            "03-code/app/game_repository.py": "suspect",
+            "03-code/app/game_service.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_012.py": "suspect",
+            "04-tests/test_req_014.py": "suspect",
+            "04-tests/test_req_015.py": "suspect",
+            "ASC-005": "suspect",
+            "BR-007": "changed",
+            "BR-010": "changed",
+            "BR-011": "changed",
+            "BR-013": "new",
+            "CLS-001": "suspect",
+            "CLS-003": "suspect",
+            "CLS-004": "suspect",
+            "CLS-005": "suspect",
+            "DOM-001": "suspect",
+            "REQ-001": "changed",
+            "REQ-008": "changed",
+            "REQ-012": "changed",
+            "REQ-014": "changed",
+            "REQ-015": "changed",
+            "REQ-016": "new",
+            "SEQ-001": "suspect",
+            "SM-004": "suspect",
+            "UC-001": "suspect",
+            "UC-003": "suspect"
+          },
+          "history": [
+            {
+              "ts": "2026-12-13T09:22:45+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T09:23:42+00:00",
+              "state": "fixing",
+              "note": "change set: 8 changed, 2 new, 0 removed"
+            },
+            {
+              "ts": "2026-12-13T09:24:43+00:00",
+              "state": "fixing",
+              "note": "marks cleared: DOM-002, DAS-001, CLS-002, ASC-001, ASC-002, ASC-003, ASC-004 — the DesignAgent re-checked them: they still fit"
+            }
+          ]
+        },
+        "reason": "the DesignAgent re-checked them: they still fit"
+      }
+    ],
+    "summary": "CR-005: marks cleared",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

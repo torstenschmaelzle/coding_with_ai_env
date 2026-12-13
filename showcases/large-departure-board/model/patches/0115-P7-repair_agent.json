@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "repair_agent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "The repair in P5 needs changes the design does not allow yet:",
+          "kind": "design",
+          "text": "The repair in P5 needs changes the design does not allow yet:\n- CLS-007: TransportDataSource.derive_line is public but not in the class diagram: make it private (_derive_line) or leave it out\nChange the design so this becomes possible (or say why it should be done differently).",
+          "target": null,
+          "source": "repair_agent",
+          "evidence": "raised by CR-004",
+          "seeds": [
+            "CLS-007"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T09:52:14+00:00",
+              "state": "open",
+              "note": "opened by repair_agent"
+            }
+          ]
+        },
+        "reason": "opened by repair_agent"
+      }
+    ],
+    "summary": "ticket: The repair in P5 needs changes the design does not allow yet",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-005"
+  }
+}

@@ -33,7 +33,15 @@
     }
   });
 
-  window.selectTab = function (btn) { btn.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn)); };
+  window.selectTab = function (btn) {
+    btn.parentNode.querySelectorAll("button").forEach(b => b.classList.toggle("active", b === btn));
+    // the "Use cases" tab opens the row of its sequence diagrams; any other main tab closes it
+    const nav = btn.parentNode; if (nav.classList.contains("sub")) return;
+    const sub = nav.parentNode.querySelector(':scope > nav.tabs.sub[data-sub="uc"]');
+    if (!sub) return;
+    sub.hidden = btn.dataset.group !== "uc";
+    if (!sub.hidden) sub.querySelectorAll("button").forEach((b, i) => b.classList.toggle("active", i === 0));
+  };
 
   // C5 navigation: any link to "#ID" inside a design area (SVG element, trace comment, test table) shows that
   // element and its traces in the area's own #element pane.

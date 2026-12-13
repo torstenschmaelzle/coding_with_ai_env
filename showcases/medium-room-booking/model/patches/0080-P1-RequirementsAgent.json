@@ -1,0 +1,133 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "business_rule",
+        "id": "BR-002",
+        "fields": {
+          "name": "Slot grid and opening hours",
+          "condition": "Bookings use 30-minute slots between 08:00 and 20:00 local Europe/Zurich time on Monday to Friday, and between 10:00 and 16:00 on Saturday and Sunday; a booking starts and ends on a slot boundary and ends by the closing time."
+        },
+        "reason": "CR-005: Opening hours now differ between weekdays and weekends."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-009",
+        "fields": {
+          "name": "Keep bookings inside opening hours and on slot boundaries",
+          "description": "A booking starts and ends on a 30-minute slot boundary. On Monday to Friday it starts no earlier than 08:00 and ends no later than 20:00; on Saturday and Sunday it starts no earlier than 10:00 and ends no later than 16:00. A weekend booking outside those hours is rejected with 'At the weekend rooms can only be booked between 10:00 and 16:00' and the form is shown again with the entered values.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-019",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=19:00, duration=120",
+              "then": "status 400, the page shows 'Booking must end by 20:00' and no booking is created"
+            },
+            {
+              "id": "AC-020",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=10:15, duration=60",
+              "then": "status 400, the page shows 'Start time must be on a 30-minute slot' and no booking is created"
+            },
+            {
+              "id": "$ac_req_009_2",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "POST /bookings with room=Alpha, date=2025-06-07, start=09:00, duration=60",
+              "then": "status 400, the page shows 'At the weekend rooms can only be booked between 10:00 and 16:00', the entered room, date and start are kept, and no booking is created"
+            },
+            {
+              "id": "$ac_req_009_3",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "POST /bookings with room=Alpha, date=2025-06-07, start=15:30, duration=60",
+              "then": "status 400, the page shows 'At the weekend rooms can only be booked between 10:00 and 16:00', the entered room, date and start are kept, and no booking is created"
+            },
+            {
+              "id": "$ac_req_009_4",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "POST /bookings with room=Alpha, date=2025-06-07, start=10:00, duration=60",
+              "then": "status 303 with Location /bookings"
+            },
+            {
+              "id": "$ac_req_009_5",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "POST /bookings with room=Alpha, date=2025-06-07, start=15:30, duration=30",
+              "then": "status 303 with Location /bookings"
+            }
+          ]
+        },
+        "reason": "CR-005: The opening-hours rule must reflect the new weekend hours and the specific rejection message."
+      },
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-004",
+        "fields": {
+          "name": "Show availability for a chosen slot",
+          "description": "The availability page shows a date and start-time form; once both are given it lists the active rooms alphabetically with Free or Busy for that 30-minute slot and a Book button on free rooms, without revealing other students. On Saturday and Sunday, a start time outside 10:00-16:00 is rejected with 'At the weekend rooms can only be booked between 10:00 and 16:00' and the form is shown again with the entered values, and no rooms are listed.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-008",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "GET /availability is requested without parameters",
+              "then": "status 200, the page shows a date input and a start-time input and lists no room (the text 'Alpha' does not appear)"
+            },
+            {
+              "id": "AC-009",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "GET /availability?date=2025-06-02&start=10:00 is requested",
+              "then": "status 200 and the rooms appear in the order Alpha, Beta, Gamma, each marked 'Free' with a 'Book' button and no student name shown"
+            },
+            {
+              "id": "AC-010",
+              "given": "the clock is 2025-06-02T08:00 and a confirmed booking for Beta on 2025-06-02 from 10:00 to 11:00 exists",
+              "when": "GET /availability?date=2025-06-02&start=10:00 is requested",
+              "then": "Beta is marked 'Busy' and has no 'Book' button, while Alpha and Gamma are marked 'Free'"
+            },
+            {
+              "id": "$ac_req_004_3",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "GET /availability?date=2025-06-07&start=09:00 is requested",
+              "then": "status 400, the page shows 'At the weekend rooms can only be booked between 10:00 and 16:00', the date input still holds '2025-06-07' and the start-time input still holds '09:00', and no room is listed"
+            },
+            {
+              "id": "$ac_req_004_4",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "GET /availability?date=2025-06-07&start=10:00 is requested",
+              "then": "status 200 and the rooms appear in the order Alpha, Beta, Gamma, each marked 'Free' with a 'Book' button"
+            },
+            {
+              "id": "$ac_req_004_5",
+              "given": "logged in as student1 and the clock is 2025-06-07T08:00 (Saturday)",
+              "when": "GET /availability?date=2025-06-07&start=16:00 is requested",
+              "then": "status 400, the page shows 'At the weekend rooms can only be booked between 10:00 and 16:00', the date input still holds '2025-06-07' and the start-time input still holds '16:00', and no room is listed"
+            }
+          ]
+        },
+        "reason": "CR-005: The availability page must reject weekend start times outside the new hours with the specified message and show the form again with entered values."
+      }
+    ],
+    "summary": "CR-005: change set",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$ac_req_009_2": "AC-050",
+    "$ac_req_009_3": "AC-051",
+    "$ac_req_009_4": "AC-052",
+    "$ac_req_009_5": "AC-053",
+    "$ac_req_004_3": "AC-054",
+    "$ac_req_004_4": "AC-055",
+    "$ac_req_004_5": "AC-056"
+  }
+}

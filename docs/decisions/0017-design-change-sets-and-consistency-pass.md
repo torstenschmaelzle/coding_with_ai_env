@@ -34,7 +34,9 @@ exist.
    - **L1** a business rule used as a state-transition guard is also enforced by an operation or a sequence
      message; **L2** every class in a sequence is in a component, every component is deployed on a node;
      **L4** a state machine's states are its status enum's literals; **L5** every use-case actor appears in a
-     sequence; **L3** (no diagram contradicts a constraint) stays the LLM requirements check.
+     sequence; **L6** (added 2026-12-03) a sequence's return arrow that names a model type names the type the
+     called operation declares (an error type on it is a raise); **L3** (no diagram contradicts a constraint)
+     stays the LLM requirements check.
    - **Coverage:** every class with operations is used in ≥ 1 sequence (data-only classes — stereotype entity
      / dto — and classes marked `technical` are exempt); every class is in a component; every use case has a
      sequence; every functional requirement is traced to ≥ 1 design element.

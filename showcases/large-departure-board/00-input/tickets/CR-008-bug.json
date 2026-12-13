@@ -1,0 +1,8 @@
+{
+  "id": "CR-008",
+  "kind": "bug",
+  "opened_by": "developer",
+  "text": "An unknown stop is shown as an empty board instead of 'Unknown stop'. GET /api/board?stop=Qwertzuiop against the real transport.opendata.ch API answers 200 with {\"stop\": \"Qwertzuiop\", \"departures\": [], \"last_updated\": \"13:19\", \"stale\": false}, and GET /board?stop=Qwertzuiop shows 'No departures'. For a stop it does not know, the API answers 200 with {\"station\": null, \"stationboard\": []}: the keys are there but 'station' is null. OpenDataTransportDataSource only checks that the keys exist. REQ-005 / BR-004: a stop the API does not know answers 404 with 'Unknown stop' on the page and {\"error\": \"Unknown stop\"} in the JSON; a known stop with no departures stays 200 'No departures'.",
+  "end_state": "closed",
+  "end_note": "deployed and passing (1b46404)"
+}

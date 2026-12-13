@@ -1,0 +1,507 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View departure board",
+          "description": "A viewer opens the board page for a stop and sees the next departures with countdowns, cancelled markers and notices, rendered by the server.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The web app is running and the viewer has the board URL with a stop name.",
+          "post": "The HTML board page for the stop shows at most 10 upcoming departures sorted by time, or a notice when no data is available.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Viewer requests GET /board?stop=<stop name>."
+            },
+            {
+              "n": "2",
+              "text": "BoardController reads the current time from Clock and asks BoardService for the board of the stop."
+            },
+            {
+              "n": "3",
+              "text": "BoardService trims and validates the stop name."
+            },
+            {
+              "n": "4",
+              "text": "BoardService returns a fresh cached board or fetches the departures through TransportDataSource and caches them for 30 seconds."
+            },
+            {
+              "n": "5",
+              "text": "BoardService keeps only current and future departures, sorts them, limits them to 10 and computes the countdowns."
+            },
+            {
+              "n": "6",
+              "text": "BoardController renders the HTML page with departures, countdowns, cancelled markers and notices."
+            },
+            {
+              "n": "7",
+              "text": "Viewer sees the board for the stop."
+            }
+          ],
+          "alt_flows": {
+            "Empty stop name": [
+              {
+                "n": "1",
+                "text": "BoardService rejects the trimmed name with 'Please enter a stop'."
+              },
+              {
+                "n": "2",
+                "text": "BoardController answers 400 and renders the message on the page."
+              }
+            ],
+            "Stop name too long": [
+              {
+                "n": "1",
+                "text": "BoardService rejects a trimmed name longer than 100 characters with 'Stop name too long'."
+              },
+              {
+                "n": "2",
+                "text": "BoardController answers 400 and renders the message on the page."
+              }
+            ],
+            "Unknown stop": [
+              {
+                "n": "1",
+                "text": "TransportDataSource reports the stop as unknown and raises UnknownStopError."
+              },
+              {
+                "n": "2",
+                "text": "BoardController answers 404 and renders 'Unknown stop' on the page."
+              }
+            ],
+            "API error or timeout": [
+              {
+                "n": "1",
+                "text": "TransportDataSource raises DataSourceError after an API error or a 5 second timeout."
+              },
+              {
+                "n": "2",
+                "text": "BoardService serves the last cached departures for the stop with stale=true, filtered and recounted against the current clock."
+              },
+              {
+                "n": "3",
+                "text": "BoardController renders 'Last updated at HH:MM', or 'Departure data currently unavailable' when nothing was ever fetched."
+              }
+            ]
+          },
+          "includes": [
+            "UC-004",
+            "UC-005",
+            "UC-006",
+            "UC-007"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View departure board realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "View board data as JSON",
+          "description": "A viewer (or the polling script) reads the board data of a stop as JSON with stop, departures, last_updated and stale.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The web app is running and a stop name may be given in the query.",
+          "post": "A JSON document with the stop, the next departures, last_updated and stale is returned, or a JSON error with 400/404.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Viewer requests GET /api/board?stop=<stop name>."
+            },
+            {
+              "n": "2",
+              "text": "BoardController reads the current time from Clock and asks BoardService for the board of the stop."
+            },
+            {
+              "n": "3",
+              "text": "BoardService trims and validates the stop name."
+            },
+            {
+              "n": "4",
+              "text": "BoardService returns a fresh cached board or fetches and caches the departures."
+            },
+            {
+              "n": "5",
+              "text": "BoardService filters, sorts, limits and counts down the departures."
+            },
+            {
+              "n": "6",
+              "text": "BoardController serialises the board with Board.to_dict and returns it as JSON."
+            }
+          ],
+          "alt_flows": {
+            "Empty stop name": [
+              {
+                "n": "1",
+                "text": "BoardService rejects the name with 'Please enter a stop'."
+              },
+              {
+                "n": "2",
+                "text": "BoardController answers 400 with JSON {\"error\":\"Please enter a stop\"}."
+              }
+            ],
+            "Stop name too long": [
+              {
+                "n": "1",
+                "text": "BoardService rejects the name with 'Stop name too long'."
+              },
+              {
+                "n": "2",
+                "text": "BoardController answers 400 with JSON {\"error\":\"Stop name too long\"}."
+              }
+            ],
+            "Unknown stop": [
+              {
+                "n": "1",
+                "text": "TransportDataSource raises UnknownStopError."
+              },
+              {
+                "n": "2",
+                "text": "BoardController answers 404 with JSON {\"error\":\"Unknown stop\"}."
+              }
+            ],
+            "API error or timeout": [
+              {
+                "n": "1",
+                "text": "TransportDataSource raises DataSourceError."
+              },
+              {
+                "n": "2",
+                "text": "BoardService serves the cached departures with stale=true, or an empty list with last_updated null when nothing was cached."
+              }
+            ]
+          },
+          "includes": [
+            "UC-004",
+            "UC-005",
+            "UC-006",
+            "UC-007"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View board data as JSON realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View board data as JSON realises REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View board data as JSON realises REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View board data as JSON realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View board data as JSON realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Poll board for updates",
+          "description": "The presentation-only script on the board page polls the JSON endpoint every 30 seconds and replaces the displayed departures and notices without a full page reload.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "ACT-001"
+          ],
+          "pre": "The board page for a stop is open in the browser.",
+          "post": "The displayed departures and notices match the latest server-side board data.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Timer fires every 30000 ms in the browser."
+            },
+            {
+              "n": "2",
+              "text": "The page script requests GET /api/board?stop=<stop name>."
+            },
+            {
+              "n": "3",
+              "text": "The server answers with the current board JSON."
+            },
+            {
+              "n": "4",
+              "text": "The script replaces the departure rows and notices in the page without reloading."
+            }
+          ],
+          "alt_flows": {
+            "Polling request fails": [
+              {
+                "n": "1",
+                "text": "The script keeps the last rendered rows and tries again on the next interval."
+              }
+            ]
+          },
+          "includes": [
+            "UC-002"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "Reject invalid stop name",
+          "description": "A missing, empty, whitespace-only or too long stop name is rejected with HTTP 400 and a message on both the page and the JSON endpoint.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A board request arrives with a stop parameter that is missing, blank or longer than 100 characters after trimming.",
+          "post": "The request is answered with 400 and the message 'Please enter a stop' or 'Stop name too long'; no data source call is made.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "BoardService trims the raw stop name."
+            },
+            {
+              "n": "2",
+              "text": "BoardService finds the trimmed name empty or longer than 100 characters."
+            },
+            {
+              "n": "3",
+              "text": "BoardService raises BoardError with status 400 and the matching message."
+            },
+            {
+              "n": "4",
+              "text": "BoardController answers 400 with the message on the page or as JSON."
+            }
+          ],
+          "alt_flows": {
+            "Name is valid": [
+              {
+                "n": "1",
+                "text": "BoardService returns the trimmed name and the board request continues."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Serve stale departures",
+          "description": "When the data source fails or times out, the board serves the last successfully fetched departures for the stop with a visible notice, or an unavailable notice when nothing was ever fetched.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "A board request needs data and the data source raises DataSourceError.",
+          "post": "The board shows the cached departures filtered and recounted against the current clock with stale=true, or an empty board with stale=true.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "BoardService calls TransportDataSource.fetch_departures and receives DataSourceError."
+            },
+            {
+              "n": "2",
+              "text": "BoardService reads the cached board for the stop from DepartureCache."
+            },
+            {
+              "n": "3",
+              "text": "BoardService filters the cached departures and recomputes their countdowns against the current clock."
+            },
+            {
+              "n": "4",
+              "text": "BoardService builds a board with stale=true and the last_updated of the cached data."
+            },
+            {
+              "n": "5",
+              "text": "BoardController renders 'Last updated at HH:MM' or 'Departure data currently unavailable'."
+            }
+          ],
+          "alt_flows": {
+            "Nothing was ever cached": [
+              {
+                "n": "1",
+                "text": "BoardService builds an empty board with last_updated null and stale=true."
+              },
+              {
+                "n": "2",
+                "text": "BoardController renders 'Departure data currently unavailable'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-006",
+        "fields": {
+          "name": "Fetch departures from data source",
+          "description": "The server fetches the departures of a stop from transport.opendata.ch through the injectable data source, with a 5 second timeout, and caches the result per stop for 30 seconds.",
+          "primary_actor": "ACT-003",
+          "secondary_actors": [],
+          "pre": "The cache holds no fresh board for the stop.",
+          "post": "The departures are returned to BoardService and the raw board is stored in the in-memory cache under the stop name.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "BoardService calls TransportDataSource.fetch_departures with the trimmed stop name and a 5 second timeout."
+            },
+            {
+              "n": "2",
+              "text": "TransportDataSource calls transport.opendata.ch /v1/stationboard."
+            },
+            {
+              "n": "3",
+              "text": "TransportDataSource maps the answer to Departure objects and returns them."
+            },
+            {
+              "n": "4",
+              "text": "BoardService caches the raw board under the stop name for 30 seconds."
+            }
+          ],
+          "alt_flows": {
+            "Stop is unknown to the API": [
+              {
+                "n": "1",
+                "text": "TransportDataSource raises UnknownStopError."
+              },
+              {
+                "n": "2",
+                "text": "BoardService passes it on so the controller answers 404."
+              }
+            ],
+            "API error or timeout": [
+              {
+                "n": "1",
+                "text": "TransportDataSource raises DataSourceError."
+              },
+              {
+                "n": "2",
+                "text": "BoardService falls back to the cached departures."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-006",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Fetch departures from data source realises REQ-017"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-007",
+        "fields": {
+          "name": "Reject unknown stop",
+          "description": "A stop name the external API does not know is rejected with HTTP 404 and the message 'Unknown stop' on both the page and the JSON endpoint.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The stop name is valid but the data source reports it as unknown.",
+          "post": "The request is answered with 404 and the message 'Unknown stop'; nothing is cached.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "TransportDataSource reports the stop as unknown and raises UnknownStopError."
+            },
+            {
+              "n": "2",
+              "text": "BoardService lets UnknownStopError pass through instead of serving stale data."
+            },
+            {
+              "n": "3",
+              "text": "BoardController answers 404 with 'Unknown stop' on the page or as JSON."
+            }
+          ],
+          "alt_flows": {
+            "Stop is known": [
+              {
+                "n": "1",
+                "text": "The departures are returned and the board is built normally."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      }
+    ],
+    "summary": "Use cases: 7 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

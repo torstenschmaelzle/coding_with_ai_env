@@ -1,0 +1,161 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "Serves the three page routes and renders the board, status line, score line and transient message.",
+          "provides": [
+            "HTTP API: GET /, POST /move, POST /new",
+            "GameController"
+          ],
+          "requires": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game logic",
+          "description": "Owns the rules: move validation, turn switching, win and draw detection, score counting.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
+          ],
+          "requires": [
+            "GameStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Storage",
+          "description": "Holds the single game and the single score in memory for the process lifetime.",
+          "provides": [
+            "GameStore"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_004",
+        "fields": {
+          "name": "app (python:3.12-slim, 8000:8000)",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "tic-tac-toe app",
+          "node": "$nod_NOD_004",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NOD-001-NOD-004",
+          "a": "NOD-001",
+          "b": "$nod_NOD_004",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "CMP-001-CMP-002",
+          "a": "CMP-001",
+          "b": "CMP-002",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "Components & deployment: 10 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$nod_NOD_004": "NOD-005",
+    "$cpa_0": "CPA-004",
+    "$cpa_1": "CPA-005",
+    "$cpa_2": "CPA-006"
+  }
+}

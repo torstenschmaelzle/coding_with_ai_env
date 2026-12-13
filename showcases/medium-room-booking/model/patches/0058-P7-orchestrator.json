@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
+            }
+          ],
+          "suggested_kind": "requirement",
+          "suggestion": "REQ-004 and REQ-005 describe the availability page and booking form for a valid 30-minute slot, but no existing requirement says GET /availability or GET /availability/{room_id}/book must reject an invalid, past or out-of-window start with 400 and keep the entered values. BR-002 and BR-004 are already enforced by POST /bookings; extending that validation to the GET pages is new user-visible behaviour, so this is a requirement change rather than a bug."
+        },
+        "reason": "the ChangeAnalyst thinks this is a requirement change"
+      }
+    ],
+    "summary": "CR-004 → open",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

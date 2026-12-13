@@ -149,3 +149,21 @@ def test_locate_symbol_lists_what_a_file_contains_with_design_ids(project):
     out = call(ctx, "locate_symbol", ref="app/booking_service.py")
     assert f"→ {cid}" in out and "lines" in out
     assert "no file" in call(ctx, "locate_symbol", ref="app/missing.py")
+
+
+@pytest.mark.req("ENV-42", "ENV-63")
+def test_locate_symbol_shows_the_code_for_a_location_and_for_a_method_name(project):
+    """Live run 2026-12-03: the FailureAnalyst asked for `app/expense_service.py:118` and `load_log` again and
+    again, got only line numbers, and diagnosed the bug blind ("I could not read the code") for three rounds."""
+    ctx, model = project
+    cid = next(c for c in model.classes if "Service" in model.classes[c].name)
+    down = call(ctx, "locate_symbol", ref=cid)
+    path = down.split("\n")[0].split(" ")[-1].split(":")[0]
+    line = int(down.split("\n")[0].split(":")[1].split("-")[0])
+    method = next(s for s in ctx.code.symbols if s.file == path and s.kind != "class" and "." in s.qualname)
+    at = call(ctx, "locate_symbol", ref=f"{path}:{method.line + 1}")
+    assert cid in at or method.trace_id in at, "still says which design element it is"
+    assert f"def {method.qualname.split('.')[-1]}(" in at, "and now shows the code"
+    named = call(ctx, "locate_symbol", ref=method.qualname.split(".")[-1])
+    assert f"def {method.qualname.split('.')[-1]}(" in named
+    assert line

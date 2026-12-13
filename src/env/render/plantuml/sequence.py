@@ -32,6 +32,10 @@ def _op_name(model: ProjectModel, op_ref: str | None) -> str | None:
     return None
 
 
+def _route(model: ProjectModel, m: Message) -> str | None:
+    return next((o.route for c in model.classes.values() for o in c.operations if o.id == m.op_ref and o.route), None)
+
+
 def _label(model: ProjectModel, m: Message) -> str:
     op = _op_name(model, m.op_ref)
     label = f"{op}({m.args})" if op else (m.args or ("<<create>>" if m.kind == "create" else ""))
@@ -50,6 +54,7 @@ def render_sequence(model: ProjectModel, seq: SequenceDiagram, highlight_ids=fro
         decl[p.id] = f'{keyword} "{text(name)}" as {alias(p.id)} [[#{p.ref}]]{hl}'
         if p.id not in created:  # created participants appear where they are created (PlantUML drops their link)
             body.append(decl[p.id])
+    actors = {p.id for p in seq.participants if p.ref in model.actors}
     open_group: str | None = None
     current: str | None = None
     for m in seq.messages:
@@ -69,7 +74,11 @@ def render_sequence(model: ProjectModel, seq: SequenceDiagram, highlight_ids=fro
         label = _label(model, m)
         hl = " #FFF3B0" if m.id in highlight_ids or m.op_ref in highlight_ids else ""
         line = f"{alias(m.source)} {ARROW[m.kind]} {alias(target)}"
-        body.append(f"{line} : {link(m.id, label)}" if label else line)
+        route = _route(model, m) if m.source in actors else None  # the request that starts it, as on the wire
+        if route:
+            body.append(f"{line} : <color:#5A6B82><plain>{text(route)}</plain></color>\\n{link(m.id, label)}")
+        else:
+            body.append(f"{line} : {link(m.id, label)}" if label else line)
         if hl:
             body.append(f"note right{hl}: {m.id}")
     if open_group:

@@ -1,0 +1,1537 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q0",
+        "fields": {
+          "name": "How do we know who a user is and whether they are a student or staff member?",
+          "question": "How do we know who a user is and whether they are a student or staff member?",
+          "answer": "Username + password login with pre-seeded accounts only, no self-registration: students student1, student2, student3 (password 'student') and staff staff1 (password 'staff'). Each user has the role student or staff. Staff cannot book; students cannot manage rooms. Who is logged in comes from a server-side session keyed by a cookie, per request; sessions are in memory only.",
+          "options": [
+            "Login with email + password stored on the server, each account flagged student or staff",
+            "No login: a student types name + email per booking, staff area protected by one shared password",
+            "Login with email only (no password); staff emails listed in a config file"
+          ],
+          "assumption_if_unanswered": "Login with email + password stored on the server; each account has a role flag (student or staff)."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q1",
+        "fields": {
+          "name": "What is the maximum length of a single booking?",
+          "question": "What is the maximum length of a single booking?",
+          "answer": "At most 2 hours; the student chooses a duration of 30, 60, 90 or 120 minutes.",
+          "options": [
+            "1 hour",
+            "2 hours",
+            "3 hours"
+          ],
+          "assumption_if_unanswered": "A single booking may last at most 2 hours."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q2",
+        "fields": {
+          "name": "What time grid and opening hours do bookings use?",
+          "question": "What time grid and opening hours do bookings use?",
+          "answer": "30-minute slots, 08:00-20:00 every day; a booking starts and ends on a slot boundary and ends by 20:00. All times are local Europe/Zurich time. The app reads the current time from one injectable clock, so every rule about 'now' can be tested with a fixed time.",
+          "options": [
+            "30-minute slots, rooms bookable 08:00–20:00",
+            "60-minute slots, rooms bookable 08:00–20:00",
+            "15-minute slots, rooms bookable 07:00–22:00"
+          ],
+          "assumption_if_unanswered": "Bookings start and end on 30-minute boundaries between 08:00 and 20:00."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q3",
+        "fields": {
+          "name": "How early before the start must a booking be cancelled?",
+          "question": "How early before the start must a booking be cancelled?",
+          "answer": "A student can cancel their own booking up to 2 hours before its start (exactly 2 hours before is still allowed); later the cancellation is rejected with a message. Staff can cancel any booking at any time. A cancelled booking is kept with status 'cancelled' and frees its slot.",
+          "options": [
+            "At least 2 hours before the start",
+            "At least 24 hours before the start",
+            "At least 1 hour before the start"
+          ],
+          "assumption_if_unanswered": "A booking can only be cancelled at least 2 hours before its start time; later cancellations are rejected."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q4",
+        "fields": {
+          "name": "Which details does a room have, and must the room name be unique?",
+          "question": "Which details does a room have, and must the room name be unique?",
+          "answer": "Name (required, unique case-insensitively after trimming, 1-50 characters), capacity (required, integer 1 to 100), location (optional, at most 100 characters) and an active/inactive flag.",
+          "options": [
+            "Name (unique), capacity, location, equipment notes",
+            "Name (unique) and capacity only",
+            "Name (unique), capacity, building/floor"
+          ],
+          "assumption_if_unanswered": "A room has a unique name, a capacity (positive integer) and an optional location; name is required and unique."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q5",
+        "fields": {
+          "name": "Can a student change an existing booking (move it to another time or room), or o",
+          "question": "Can a student change an existing booking (move it to another time or room), or only cancel and book again?",
+          "answer": "Only cancel and book again; no editing and no undo.",
+          "options": [
+            "Only cancel, then book again",
+            "Edit time and/or room, subject to the same rules as a new booking"
+          ],
+          "assumption_if_unanswered": "Students can only cancel a booking and create a new one; there is no edit of an existing booking."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q6",
+        "fields": {
+          "name": "What stops double booking: can two students hold overlapping bookings for the sa",
+          "question": "What stops double booking: can two students hold overlapping bookings for the same room, and can one student hold overlapping bookings?",
+          "answer": "A room cannot be double-booked, and a student cannot hold two overlapping bookings (back-to-back is fine). No other limit.",
+          "options": [
+            "No overlapping bookings for the same room at all; a student may hold at most one active booking per time slot",
+            "No overlapping bookings for the same room; a student may hold several bookings at the same time in different rooms",
+            "Overlapping bookings allowed if the room's capacity is not exceeded"
+          ],
+          "assumption_if_unanswered": "A room can never have two overlapping bookings, and a student may hold at most one active booking per time slot."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q7",
+        "fields": {
+          "name": "How far in advance may a booking be made, and can bookings be made for times in ",
+          "question": "How far in advance may a booking be made, and can bookings be made for times in the past?",
+          "answer": "From now up to 14 days ahead (a start at now is allowed); a booking in the past is rejected.",
+          "options": [
+            "Up to 14 days ahead, never in the past",
+            "Up to 30 days ahead, never in the past",
+            "Any future time, no upper limit"
+          ],
+          "assumption_if_unanswered": "Bookings may be made from the current time up to 14 days ahead; past start times are rejected."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q8",
+        "fields": {
+          "name": "What happens to existing bookings when staff delete a room?",
+          "question": "What happens to existing bookings when staff delete a room?",
+          "answer": "Rooms are never deleted: staff deactivate and reactivate them. An inactive room cannot be booked and is not listed for students; its existing bookings stay.",
+          "options": [
+            "Deleting a room is refused while it has future bookings",
+            "Deleting a room also cancels all its future bookings",
+            "Rooms are only deactivated (hidden from students), never deleted"
+          ],
+          "assumption_if_unanswered": "Deleting a room is refused while it still has future bookings; staff must cancel them first."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q9",
+        "fields": {
+          "name": "Which pages should the web app show?",
+          "question": "Which pages should the web app show?",
+          "answer": "Login (no register); availability: pick a date and a start time and see the active rooms alphabetically, each Free or Busy for that slot, with a Book button on free rooms (no names of other students); booking form with the duration choice; 'My bookings' (all of the student's bookings earliest first, with status, cancel button where still allowed); staff room management (list, add, edit, activate/deactivate); a staff page listing current and future active bookings earliest first with cancel.",
+          "options": [
+            "Student: login, room availability search for a time, booking form, my bookings (with cancel). Staff: login, room list with add/edit/delete",
+            "Single page listing all rooms with their free slots for a chosen time, plus a separate staff page",
+            "Student: login, search, book, my bookings. Staff: login, room management, all bookings list"
+          ],
+          "assumption_if_unanswered": "Pages: login; student search of free rooms for a chosen date/time; booking form; 'my bookings' with cancel buttons; staff room list with add/edit/delete forms."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q10",
+        "fields": {
+          "name": "How should validation errors be shown to the user?",
+          "question": "How should validation errors be shown to the user?",
+          "answer": "The same page is shown again with a specific message above the form and the entered values kept, status 400; no data is changed.",
+          "options": [
+            "Re-render the same page with a short error message next to the form",
+            "Redirect back with a flash-style message at the top of the page",
+            "Plain error page with the message and a link back"
+          ],
+          "assumption_if_unanswered": "The same page is re-rendered with a short human-readable error message shown above the form, and the submitted values are kept."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q12",
+        "fields": {
+          "name": "Should the app start with some sample rooms already in the system, or with an em",
+          "question": "Should the app start with some sample rooms already in the system, or with an empty room list that staff must fill first?",
+          "answer": "Pre-seed three active rooms (Alpha, capacity 4; Beta, capacity 6; Gamma, capacity 8).",
+          "options": [
+            "Empty room list; staff add rooms",
+            "A few pre-seeded sample rooms (e.g. 3 active rooms with name, capacity, location)"
+          ],
+          "assumption_if_unanswered": "A few pre-seeded active sample rooms so students can book immediately."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q13",
+        "fields": {
+          "name": "Rooms and bookings must survive a server restart (sessions do not). Should I kee",
+          "question": "Rooms and bookings must survive a server restart (sessions do not). Should I keep them in a SQLite file on the server?",
+          "answer": "Yes: SQLite file app/data.db, created and seeded on first start; sessions stay in memory.",
+          "options": [
+            "SQLite file on the server",
+            "JSON file on the server"
+          ],
+          "assumption_if_unanswered": "SQLite database file on the server; rooms and bookings persist across restarts, sessions stay in memory only."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q14",
+        "fields": {
+          "name": "What should happen when someone opens a page without being logged in, or opens a",
+          "question": "What should happen when someone opens a page without being logged in, or opens a page their role may not use (student opening staff room management, staff opening booking pages)?",
+          "answer": "Not logged in: 303 redirect to /login. Wrong role: 403 page with 'Not allowed' and a link back to the user's own start page.",
+          "options": [
+            "Not logged in → redirect to the login page with a message; wrong role → 403 page with a message and a link back",
+            "Both cases → redirect to the login page with a message",
+            "Both cases → 403 error page with a message"
+          ],
+          "assumption_if_unanswered": "Not logged in: redirect (303) to the login page with the message 'Please log in.'; logged in with the wrong role: 403 page with the message 'You are not allowed to view this page.' and a link back to the user's own start page."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q15",
+        "fields": {
+          "name": "What exactly does the user see when the login fails (unknown username or wrong p",
+          "question": "What exactly does the user see when the login fails (unknown username or wrong password)?",
+          "answer": "Login page again with status 400, 'Invalid username or password', username kept, password empty.",
+          "options": [
+            "Login page again, status 400, message 'Invalid username or password', username kept",
+            "Login page again, status 401, same message",
+            "Redirect back to login page with a flash message"
+          ],
+          "assumption_if_unanswered": "The login page is shown again with status 400, the message 'Invalid username or password.' above the form, and the entered username kept (password field empty)."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q16",
+        "fields": {
+          "name": "Where does the user land after a successful booking, and after a successful canc",
+          "question": "Where does the user land after a successful booking, and after a successful cancellation (student or staff)?",
+          "answer": "Booking -> 303 to 'My bookings'; student cancellation -> 303 to 'My bookings'; staff cancellation -> 303 to the staff bookings page. No extra success message needed.",
+          "options": [
+            "Booking → 'My bookings' with a success message; student cancel → 'My bookings' with a message; staff cancel → staff bookings page with a message",
+            "Stay on the same page and show a success message",
+            "Booking → 'My bookings'; cancellations → no message, just the updated list"
+          ],
+          "assumption_if_unanswered": "After booking: redirect (303) to 'My bookings' with the message 'Booking confirmed.'; after a student cancellation: redirect to 'My bookings' with 'Booking cancelled.'; after a staff cancellation: redirect to the staff bookings page with 'Booking cancelled.'"
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q17",
+        "fields": {
+          "name": "The staff page lists 'current and future active bookings' — does 'current' inclu",
+          "question": "The staff page lists 'current and future active bookings' — does 'current' include bookings that have already started but not yet ended?",
+          "answer": "Yes: every non-cancelled booking whose end is after now, earliest start first, ties by room name.",
+          "options": [
+            "Yes: all bookings whose end time is after now (ongoing included), earliest first",
+            "No: only bookings whose start time is after now",
+            "Yes, and ongoing bookings are listed first, then future ones"
+          ],
+          "assumption_if_unanswered": "All non-cancelled bookings whose end time is after the current time are listed, earliest start first (so ongoing bookings appear at the top)."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q18",
+        "fields": {
+          "name": "When the availability page is first opened (no date/time chosen yet), which date",
+          "question": "When the availability page is first opened (no date/time chosen yet), which date and start time are pre-selected?",
+          "answer": "Nothing is pre-selected: without parameters the page shows only the empty date and time form, no room list.",
+          "options": [
+            "Today's date and the next 30-minute slot boundary at or after now (08:00 if before opening, none/closed if after 20:00)",
+            "Today's date and 08:00",
+            "No default: the user must pick date and time before any rooms are shown"
+          ],
+          "assumption_if_unanswered": "Today's date and the next 30-minute slot boundary at or after the current time; if that would be after 19:30, the next day at 08:00 is pre-selected."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r0",
+        "fields": {
+          "name": "Show login page",
+          "description": "The login page offers a username and password form and no way to register a new account.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q9",
+            "$q14"
+          ],
+          "acceptance": [
+            {
+              "id": "$a0_0",
+              "given": "a browser with no session cookie",
+              "when": "GET /login is requested",
+              "then": "status 200 and the page contains a 'Username' input, a 'Password' input and a 'Login' button, and contains no 'Register' link"
+            },
+            {
+              "id": "$a0_1",
+              "given": "a browser with no session cookie",
+              "when": "GET /availability is requested",
+              "then": "status 303 with Location /login"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r1",
+        "fields": {
+          "name": "Log in with a seeded account",
+          "description": "Only the pre-seeded accounts can log in; a successful login starts a server-side session, a failed login shows an error on the login page.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q0",
+            "$q15"
+          ],
+          "acceptance": [
+            {
+              "id": "$a1_0",
+              "given": "no session",
+              "when": "POST /login with username=student1 and password=student",
+              "then": "status 303 with Location /availability and a following GET /availability returns 200"
+            },
+            {
+              "id": "$a1_1",
+              "given": "no session",
+              "when": "POST /login with username=student1 and password=wrong",
+              "then": "status 400, the page shows 'Invalid username or password', the username field still holds 'student1' and the password field is empty"
+            },
+            {
+              "id": "$a1_2",
+              "given": "no session",
+              "when": "POST /login with username=ghost and password=student",
+              "then": "status 400 and the page shows 'Invalid username or password'"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r2",
+        "fields": {
+          "name": "Restrict pages by role",
+          "description": "A logged-in user who opens a page of the other role gets a 403 page with 'Not allowed' and a link back to their own start page.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q0",
+            "$q14"
+          ],
+          "acceptance": [
+            {
+              "id": "$a2_0",
+              "given": "logged in as student1",
+              "when": "GET /staff/rooms is requested",
+              "then": "status 403 and the page contains 'Not allowed' and a link to /availability"
+            },
+            {
+              "id": "$a2_1",
+              "given": "logged in as staff1",
+              "when": "GET /bookings is requested",
+              "then": "status 403 and the page contains 'Not allowed' and a link to /staff/bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r3",
+        "fields": {
+          "name": "Show availability for a chosen slot",
+          "description": "The availability page shows a date and start-time form; once both are given it lists the active rooms alphabetically with Free or Busy for that 30-minute slot and a Book button on free rooms, without revealing other students.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q2",
+            "$q8",
+            "$q9",
+            "$q18"
+          ],
+          "acceptance": [
+            {
+              "id": "$a3_0",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "GET /availability is requested without parameters",
+              "then": "status 200, the page shows a date input and a start-time input and lists no room (the text 'Alpha' does not appear)"
+            },
+            {
+              "id": "$a3_1",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "GET /availability?date=2025-06-02&start=10:00 is requested",
+              "then": "status 200 and the rooms appear in the order Alpha, Beta, Gamma, each marked 'Free' with a 'Book' button and no student name shown"
+            },
+            {
+              "id": "$a3_2",
+              "given": "the clock is 2025-06-02T08:00 and a confirmed booking for Beta on 2025-06-02 from 10:00 to 11:00 exists",
+              "when": "GET /availability?date=2025-06-02&start=10:00 is requested",
+              "then": "Beta is marked 'Busy' and has no 'Book' button, while Alpha and Gamma are marked 'Free'"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r4",
+        "fields": {
+          "name": "Show booking form with duration choice",
+          "description": "The booking form shows the chosen room, date and start time and lets the student pick a duration of 30, 60, 90 or 120 minutes.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q1",
+            "$q9"
+          ],
+          "acceptance": [
+            {
+              "id": "$a4_0",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "GET /availability/1/book?date=2025-06-02&start=10:00 is requested",
+              "then": "status 200 and the page shows 'Alpha', '2025-06-02', '10:00' and duration options 30, 60, 90 and 120"
+            },
+            {
+              "id": "$a4_1",
+              "given": "logged in as student1, the clock is 2025-06-02T08:00 and Beta is already booked on 2025-06-02 from 10:00 to 11:00",
+              "when": "GET /availability/2/book?date=2025-06-02&start=10:00 is requested",
+              "then": "status 400, the page shows 'Room is not available' and no booking is created"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r5",
+        "fields": {
+          "name": "Create a booking",
+          "description": "A student books a free room for a chosen slot and duration; on success the app redirects to 'My bookings'.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q1",
+            "$q10",
+            "$q16"
+          ],
+          "acceptance": [
+            {
+              "id": "$a5_0",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=10:00, duration=60",
+              "then": "status 303 with Location /bookings and GET /bookings lists 'Alpha' with '2025-06-02 10:00-11:00' and status 'confirmed'"
+            },
+            {
+              "id": "$a5_1",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=10:00, duration=45",
+              "then": "status 400, the page shows 'Duration must be 30, 60, 90 or 120 minutes', the entered room, date and start are kept and no booking is created"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r6",
+        "fields": {
+          "name": "Reject a booking in the past",
+          "description": "A booking whose start is before the current time is rejected; a start exactly at the current time is accepted.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q7"
+          ],
+          "acceptance": [
+            {
+              "id": "$a6_0",
+              "given": "logged in as student1 and the clock is 2025-06-02T10:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=09:00, duration=60",
+              "then": "status 400, the page shows 'Booking cannot be in the past' and no booking is created"
+            },
+            {
+              "id": "$a6_1",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=08:00, duration=60",
+              "then": "status 303 with Location /bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r7",
+        "fields": {
+          "name": "Reject a booking more than 14 days ahead",
+          "description": "A booking may start at most 14 days after the current time.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q7"
+          ],
+          "acceptance": [
+            {
+              "id": "$a7_0",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-16, start=08:00, duration=60",
+              "then": "status 303 with Location /bookings"
+            },
+            {
+              "id": "$a7_1",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-16, start=08:30, duration=60",
+              "then": "status 400, the page shows 'Bookings can be made at most 14 days ahead' and no booking is created"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r8",
+        "fields": {
+          "name": "Keep bookings inside opening hours and on slot boundaries",
+          "description": "A booking starts and ends on a 30-minute slot boundary, starts no earlier than 08:00 and ends no later than 20:00.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q1",
+            "$q2"
+          ],
+          "acceptance": [
+            {
+              "id": "$a8_0",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=19:00, duration=120",
+              "then": "status 400, the page shows 'Booking must end by 20:00' and no booking is created"
+            },
+            {
+              "id": "$a8_1",
+              "given": "logged in as student1 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=10:15, duration=60",
+              "then": "status 400, the page shows 'Start time must be on a 30-minute slot' and no booking is created"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r9",
+        "fields": {
+          "name": "Reject booking an inactive room",
+          "description": "An inactive room is not listed for students and cannot be booked.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q8"
+          ],
+          "acceptance": [
+            {
+              "id": "$a9_0",
+              "given": "the clock is 2025-06-02T08:00, staff1 has deactivated Gamma and student1 is logged in",
+              "when": "GET /availability?date=2025-06-02&start=10:00 is requested",
+              "then": "status 200 and Gamma is not listed"
+            },
+            {
+              "id": "$a9_1",
+              "given": "the clock is 2025-06-02T08:00, Gamma is inactive and student1 is logged in",
+              "when": "POST /bookings with room=Gamma, date=2025-06-02, start=10:00, duration=60",
+              "then": "status 400, the page shows 'Room is not available' and no booking is created"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r10",
+        "fields": {
+          "name": "Prevent double booking of a room",
+          "description": "Two bookings of the same room may not overlap; back-to-back bookings are allowed.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q6"
+          ],
+          "acceptance": [
+            {
+              "id": "$a10_0",
+              "given": "the clock is 2025-06-02T08:00, Alpha is booked on 2025-06-02 from 10:00 to 11:00 by student1 and student2 is logged in",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=10:30, duration=60",
+              "then": "status 400, the page shows 'Room is already booked for this time' and no booking is created"
+            },
+            {
+              "id": "$a10_1",
+              "given": "the clock is 2025-06-02T08:00, Alpha is booked on 2025-06-02 from 10:00 to 11:00 by student1 and student2 is logged in",
+              "when": "POST /bookings with room=Alpha, date=2025-06-02, start=11:00, duration=60",
+              "then": "status 303 with Location /bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r11",
+        "fields": {
+          "name": "Prevent overlapping bookings by one student",
+          "description": "A student may not hold two bookings that overlap in time, in any rooms; back-to-back bookings are allowed.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q6"
+          ],
+          "acceptance": [
+            {
+              "id": "$a11_0",
+              "given": "the clock is 2025-06-02T08:00 and student1 holds Alpha on 2025-06-02 from 10:00 to 11:00",
+              "when": "student1 POSTs /bookings with room=Beta, date=2025-06-02, start=10:30, duration=60",
+              "then": "status 400, the page shows 'You already have a booking at this time' and no booking is created"
+            },
+            {
+              "id": "$a11_1",
+              "given": "the clock is 2025-06-02T08:00 and student1 holds Alpha on 2025-06-02 from 10:00 to 11:00",
+              "when": "student1 POSTs /bookings with room=Beta, date=2025-06-02, start=11:00, duration=60",
+              "then": "status 303 with Location /bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r12",
+        "fields": {
+          "name": "Show my bookings",
+          "description": "The student's own bookings are listed earliest start first with room, date, time and status; a Cancel button appears only where cancellation is still allowed and there is no edit control.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q5",
+            "$q9"
+          ],
+          "acceptance": [
+            {
+              "id": "$a12_0",
+              "given": "the clock is 2025-06-02T08:00 and student1 holds confirmed bookings Beta on 2025-06-03 10:00-11:00 and Alpha on 2025-06-02 10:00-11:00",
+              "when": "GET /bookings is requested",
+              "then": "status 200 and the Alpha row appears before the Beta row, each showing room name, date, '10:00-11:00' and status 'confirmed'"
+            },
+            {
+              "id": "$a12_1",
+              "given": "student1 holds a confirmed booking starting 2025-06-02 12:00 and the clock is 2025-06-02T08:00",
+              "when": "GET /bookings is requested",
+              "then": "that row shows a 'Cancel' button and no 'Edit' control"
+            },
+            {
+              "id": "$a12_2",
+              "given": "student1 holds a cancelled booking",
+              "when": "GET /bookings is requested",
+              "then": "that row shows status 'cancelled' and no 'Cancel' button"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r13",
+        "fields": {
+          "name": "Cancel own booking in time",
+          "description": "A student cancels their own booking up to 2 hours before its start; the booking keeps status 'cancelled' and its slot becomes free.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q3",
+            "$q16"
+          ],
+          "acceptance": [
+            {
+              "id": "$a13_0",
+              "given": "student1 holds Alpha on 2025-06-02 from 10:00 to 11:00 and the clock is 2025-06-02T08:00",
+              "when": "POST /bookings/{id}/cancel is requested",
+              "then": "status 303 with Location /bookings, GET /bookings shows the booking with status 'cancelled' and GET /availability?date=2025-06-02&start=10:00 shows Alpha as 'Free'"
+            },
+            {
+              "id": "$a13_1",
+              "given": "student1 holds a booking starting 2025-06-02 10:00 and the clock is exactly 2025-06-02T08:00",
+              "when": "POST /bookings/{id}/cancel is requested",
+              "then": "status 303 with Location /bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r14",
+        "fields": {
+          "name": "Reject late or foreign cancellation",
+          "description": "A student cannot cancel less than 2 hours before the start, and cannot cancel a booking that belongs to another student.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q3"
+          ],
+          "acceptance": [
+            {
+              "id": "$a14_0",
+              "given": "student1 holds Alpha on 2025-06-02 from 10:00 to 11:00 and the clock is 2025-06-02T08:30",
+              "when": "POST /bookings/{id}/cancel is requested",
+              "then": "status 400, the page shows 'Cancellation is only possible up to 2 hours before the start' and the booking still has status 'confirmed'"
+            },
+            {
+              "id": "$a14_1",
+              "given": "the booking belongs to student1 and student2 is logged in",
+              "when": "student2 POSTs /bookings/{id}/cancel",
+              "then": "status 403 and the page contains 'Not allowed'"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r15",
+        "fields": {
+          "name": "Show staff room management",
+          "description": "The staff room page lists all rooms with their details and state, offers an add-room form and per-room edit and activate/deactivate controls.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q4",
+            "$q9"
+          ],
+          "acceptance": [
+            {
+              "id": "$a15_0",
+              "given": "logged in as staff1 and the seeded rooms exist",
+              "when": "GET /staff/rooms is requested",
+              "then": "status 200 and the page lists Alpha with capacity 4, Beta with capacity 6 and Gamma with capacity 8, each marked 'active' with an 'Edit' link and a 'Deactivate' button, plus an add-room form"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r16",
+        "fields": {
+          "name": "Add a room",
+          "description": "Staff add a room with a required unique name (1-50 characters, trimmed, case-insensitive), a required integer capacity 1-100 and an optional location of at most 100 characters.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q4",
+            "$q10"
+          ],
+          "acceptance": [
+            {
+              "id": "$a16_0",
+              "given": "logged in as staff1",
+              "when": "POST /staff/rooms with name=Delta, capacity=10, location=Level 2",
+              "then": "status 303 with Location /staff/rooms and the list shows Delta with capacity 10, location 'Level 2' and state 'active'"
+            },
+            {
+              "id": "$a16_1",
+              "given": "logged in as staff1 and the room 'Alpha' exists",
+              "when": "POST /staff/rooms with name='  ALPHA  ', capacity=5",
+              "then": "status 400, the page shows 'Room name already exists' and no room is added"
+            },
+            {
+              "id": "$a16_2",
+              "given": "logged in as staff1",
+              "when": "POST /staff/rooms with name='' and capacity=0",
+              "then": "status 400, the page shows 'Name is required' and 'Capacity must be between 1 and 100' and no room is added"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r17",
+        "fields": {
+          "name": "Edit a room",
+          "description": "Staff change the name, capacity, location or active flag of an existing room under the same validation rules as adding.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q4",
+            "$q10"
+          ],
+          "acceptance": [
+            {
+              "id": "$a17_0",
+              "given": "logged in as staff1 and Alpha has capacity 4",
+              "when": "POST /staff/rooms/1/edit with name=Alpha, capacity=5, location=Level 1",
+              "then": "status 303 with Location /staff/rooms and the list shows Alpha with capacity 5 and location 'Level 1'"
+            },
+            {
+              "id": "$a17_1",
+              "given": "logged in as staff1 and Beta exists",
+              "when": "POST /staff/rooms/1/edit with name=Beta, capacity=5",
+              "then": "status 400, the page shows 'Room name already exists' and Alpha keeps its previous name and capacity"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r18",
+        "fields": {
+          "name": "Deactivate and reactivate a room",
+          "description": "Staff deactivate and reactivate rooms instead of deleting them; an inactive room is hidden from students and cannot be booked, but its existing bookings stay.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q8",
+            "$q9"
+          ],
+          "acceptance": [
+            {
+              "id": "$a18_0",
+              "given": "logged in as staff1 and the clock is 2025-06-02T08:00",
+              "when": "POST /staff/rooms/3/deactivate is requested",
+              "then": "status 303 with Location /staff/rooms, Gamma is shown as 'inactive' with an 'Activate' button, and GET /availability?date=2025-06-02&start=10:00 as student1 does not list Gamma"
+            },
+            {
+              "id": "$a18_1",
+              "given": "the clock is 2025-06-02T08:00, Gamma is inactive and holds a confirmed booking on 2025-06-02 from 10:00 to 11:00",
+              "when": "staff1 POSTs /staff/rooms/3/activate",
+              "then": "status 303, Gamma is shown as 'active' and listed for students again, and the existing booking is still listed in student1's /bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r19",
+        "fields": {
+          "name": "Show staff bookings list",
+          "description": "The staff bookings page lists every non-cancelled booking whose end is after the current time, earliest start first and ties by room name, each with a cancel control.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q9",
+            "$q17"
+          ],
+          "acceptance": [
+            {
+              "id": "$a19_0",
+              "given": "the clock is 2025-06-02T08:00 and there are bookings Alpha 2025-06-02 09:00-10:00, Beta 2025-06-02 09:00-10:00, Gamma 2025-06-01 09:00-10:00 and a cancelled Alpha booking on 2025-06-02 12:00-13:00",
+              "when": "staff1 requests GET /staff/bookings",
+              "then": "status 200 and the rows appear in the order Alpha 09:00-10:00, Beta 09:00-10:00; the ended Gamma booking and the cancelled booking are not listed"
+            },
+            {
+              "id": "$a19_1",
+              "given": "the clock is 2025-06-02T08:00 and a booking Alpha 2025-06-02 07:00-09:00 exists",
+              "when": "staff1 requests GET /staff/bookings",
+              "then": "status 200 and the Alpha booking is listed with a 'Cancel' button"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r20",
+        "fields": {
+          "name": "Staff cancel any booking",
+          "description": "Staff cancel any booking at any time, without the 2-hour rule; the booking keeps status 'cancelled' and the staff is redirected to the staff bookings page.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q3",
+            "$q16"
+          ],
+          "acceptance": [
+            {
+              "id": "$a20_0",
+              "given": "logged in as staff1, the clock is 2025-06-02T08:00 and student1 holds Alpha on 2025-06-02 from 09:00 to 10:00",
+              "when": "POST /staff/bookings/{id}/cancel is requested",
+              "then": "status 303 with Location /staff/bookings, the booking is no longer listed there and student1's /bookings shows it with status 'cancelled'"
+            },
+            {
+              "id": "$a20_1",
+              "given": "logged in as staff1, the clock is 2025-06-02T08:59 and a booking starts at 2025-06-02 09:00",
+              "when": "POST /staff/bookings/{id}/cancel is requested",
+              "then": "status 303 with Location /staff/bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r21",
+        "fields": {
+          "name": "Persist rooms and bookings in SQLite",
+          "description": "Rooms and bookings are stored in the SQLite file app/data.db, which is created and seeded with three active rooms on first start and survives a server restart; sessions are not persisted.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q12",
+            "$q13"
+          ],
+          "acceptance": [
+            {
+              "id": "$a21_0",
+              "given": "no app/data.db exists",
+              "when": "the app starts",
+              "then": "app/data.db is created and contains the active rooms Alpha (capacity 4), Beta (capacity 6) and Gamma (capacity 8)"
+            },
+            {
+              "id": "$a21_1",
+              "given": "the clock is 2025-06-02T08:00 and student1 created a booking for Alpha on 2025-06-02 from 10:00 to 11:00",
+              "when": "the server is restarted and student1 logs in again",
+              "then": "GET /bookings still lists that booking with status 'confirmed'"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r22",
+        "fields": {
+          "name": "Read the current time from one injectable clock",
+          "description": "All rules about 'now' (past bookings, 14-day window, cancellation deadline, staff list) use a single injectable clock so they can be tested with a fixed time.",
+          "kind": "non_functional",
+          "priority": "must",
+          "nfr_category": "constraint",
+          "flags": [],
+          "source_clarifications": [
+            "$q2"
+          ],
+          "acceptance": [
+            {
+              "id": "$a22_0",
+              "given": "the clock is fixed at 2025-06-02T10:00",
+              "when": "student1 POSTs /bookings with room=Alpha, date=2025-06-02, start=09:00, duration=60",
+              "then": "status 400 and the page shows 'Booking cannot be in the past'"
+            },
+            {
+              "id": "$a22_1",
+              "given": "the clock is fixed at 2025-06-02T08:00",
+              "when": "student1 POSTs /bookings with room=Alpha, date=2025-06-02, start=08:00, duration=60",
+              "then": "status 303 with Location /bookings"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b0",
+        "fields": {
+          "name": "Maximum booking length",
+          "condition": "A booking lasts 30, 60, 90 or 120 minutes, never more than 2 hours."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b0",
+        "fields": {
+          "target": "$r5",
+          "type": "derives"
+        },
+        "reason": "rule comes from R6"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b0",
+        "fields": {
+          "target": "$r8",
+          "type": "derives"
+        },
+        "reason": "rule comes from R9"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b1",
+        "fields": {
+          "name": "Slot grid and opening hours",
+          "condition": "Bookings use 30-minute slots between 08:00 and 20:00 local Europe/Zurich time; a booking starts and ends on a slot boundary and ends by 20:00."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b1",
+        "fields": {
+          "target": "$r8",
+          "type": "derives"
+        },
+        "reason": "rule comes from R9"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b2",
+        "fields": {
+          "name": "Student cancellation deadline",
+          "condition": "A student may cancel their own booking only up to 2 hours before its start; exactly 2 hours before is still allowed."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b2",
+        "fields": {
+          "target": "$r13",
+          "type": "derives"
+        },
+        "reason": "rule comes from R14"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b2",
+        "fields": {
+          "target": "$r14",
+          "type": "derives"
+        },
+        "reason": "rule comes from R15"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b3",
+        "fields": {
+          "name": "Booking window",
+          "condition": "A booking starts no earlier than now and no later than 14 days after now."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b3",
+        "fields": {
+          "target": "$r6",
+          "type": "derives"
+        },
+        "reason": "rule comes from R7"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b3",
+        "fields": {
+          "target": "$r7",
+          "type": "derives"
+        },
+        "reason": "rule comes from R8"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b4",
+        "fields": {
+          "name": "No room double booking",
+          "condition": "Two non-cancelled bookings of the same room may not overlap in time; back-to-back bookings are allowed."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b4",
+        "fields": {
+          "target": "$r10",
+          "type": "derives"
+        },
+        "reason": "rule comes from R11"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b5",
+        "fields": {
+          "name": "No overlapping bookings per student",
+          "condition": "A student may not hold two non-cancelled bookings that overlap in time, in any rooms; back-to-back bookings are allowed."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b5",
+        "fields": {
+          "target": "$r11",
+          "type": "derives"
+        },
+        "reason": "rule comes from R12"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b6",
+        "fields": {
+          "name": "Inactive rooms are unavailable",
+          "condition": "An inactive room is not listed for students and cannot be booked; its existing bookings stay."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b6",
+        "fields": {
+          "target": "$r9",
+          "type": "derives"
+        },
+        "reason": "rule comes from R10"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b6",
+        "fields": {
+          "target": "$r18",
+          "type": "derives"
+        },
+        "reason": "rule comes from R19"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b7",
+        "fields": {
+          "name": "Rooms are never deleted",
+          "condition": "Staff only deactivate and reactivate rooms; no delete operation exists."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b7",
+        "fields": {
+          "target": "$r18",
+          "type": "derives"
+        },
+        "reason": "rule comes from R19"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b8",
+        "fields": {
+          "name": "Staff cancellation is unrestricted",
+          "condition": "Staff can cancel any booking at any time, without the 2-hour deadline."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b8",
+        "fields": {
+          "target": "$r20",
+          "type": "derives"
+        },
+        "reason": "rule comes from R21"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b9",
+        "fields": {
+          "name": "Role separation",
+          "condition": "Staff cannot book rooms and students cannot manage rooms or see the staff bookings page."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b9",
+        "fields": {
+          "target": "$r2",
+          "type": "derives"
+        },
+        "reason": "rule comes from R3"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t0",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room with a name, a capacity, an optional location and an active/inactive flag.",
+          "synonyms": [
+            "study room"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t1",
+        "fields": {
+          "name": "Active room",
+          "description": "A room that is listed for students and can be booked; inactive rooms are hidden from students and cannot be booked.",
+          "synonyms": [
+            "inactive room"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t2",
+        "fields": {
+          "name": "Slot",
+          "description": "A 30-minute interval on the grid from 08:00 to 20:00 local Europe/Zurich time; bookings start and end on slot boundaries.",
+          "synonyms": [
+            "time slot"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t3",
+        "fields": {
+          "name": "Booking",
+          "description": "A reservation of one room by one student for a start time and a duration of 30, 60, 90 or 120 minutes, with status 'confirmed' or 'cancelled'.",
+          "synonyms": [
+            "reservation"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t4",
+        "fields": {
+          "name": "Availability",
+          "description": "The Free/Busy state of each active room for a chosen date and start slot, shown to students without revealing other students.",
+          "synonyms": []
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t5",
+        "fields": {
+          "name": "Student",
+          "description": "A user with the student role (seeded accounts student1, student2, student3, password 'student') who can book and cancel rooms.",
+          "synonyms": []
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t6",
+        "fields": {
+          "name": "Staff",
+          "description": "A user with the staff role (seeded account staff1, password 'staff') who manages rooms and can cancel any booking.",
+          "synonyms": [
+            "staff member"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t7",
+        "fields": {
+          "name": "My bookings",
+          "description": "The student page listing all of that student's bookings, earliest start first, with status and a cancel control where allowed.",
+          "synonyms": []
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t8",
+        "fields": {
+          "name": "Staff bookings page",
+          "description": "The staff page listing every non-cancelled booking whose end is after now, earliest start first, ties by room name, with a cancel control.",
+          "synonyms": []
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t9",
+        "fields": {
+          "name": "Clock",
+          "description": "The single injectable source of the current local Europe/Zurich time used by all rules about 'now'.",
+          "synonyms": [
+            "current time"
+          ]
+        },
+        "reason": "domain term"
+      }
+    ],
+    "summary": "23 requirement(s), 10 business rule(s), 10 glossary term(s), 18 clarification(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$q0": "CLR-001",
+    "$q1": "CLR-002",
+    "$q2": "CLR-003",
+    "$q3": "CLR-004",
+    "$q4": "CLR-005",
+    "$q5": "CLR-006",
+    "$q6": "CLR-007",
+    "$q7": "CLR-008",
+    "$q8": "CLR-009",
+    "$q9": "CLR-010",
+    "$q10": "CLR-011",
+    "$q12": "CLR-012",
+    "$q13": "CLR-013",
+    "$q14": "CLR-014",
+    "$q15": "CLR-015",
+    "$q16": "CLR-016",
+    "$q17": "CLR-017",
+    "$q18": "CLR-018",
+    "$r0": "REQ-001",
+    "$a0_0": "AC-001",
+    "$a0_1": "AC-002",
+    "$r1": "REQ-002",
+    "$a1_0": "AC-003",
+    "$a1_1": "AC-004",
+    "$a1_2": "AC-005",
+    "$r2": "REQ-003",
+    "$a2_0": "AC-006",
+    "$a2_1": "AC-007",
+    "$r3": "REQ-004",
+    "$a3_0": "AC-008",
+    "$a3_1": "AC-009",
+    "$a3_2": "AC-010",
+    "$r4": "REQ-005",
+    "$a4_0": "AC-011",
+    "$a4_1": "AC-012",
+    "$r5": "REQ-006",
+    "$a5_0": "AC-013",
+    "$a5_1": "AC-014",
+    "$r6": "REQ-007",
+    "$a6_0": "AC-015",
+    "$a6_1": "AC-016",
+    "$r7": "REQ-008",
+    "$a7_0": "AC-017",
+    "$a7_1": "AC-018",
+    "$r8": "REQ-009",
+    "$a8_0": "AC-019",
+    "$a8_1": "AC-020",
+    "$r9": "REQ-010",
+    "$a9_0": "AC-021",
+    "$a9_1": "AC-022",
+    "$r10": "REQ-011",
+    "$a10_0": "AC-023",
+    "$a10_1": "AC-024",
+    "$r11": "REQ-012",
+    "$a11_0": "AC-025",
+    "$a11_1": "AC-026",
+    "$r12": "REQ-013",
+    "$a12_0": "AC-027",
+    "$a12_1": "AC-028",
+    "$a12_2": "AC-029",
+    "$r13": "REQ-014",
+    "$a13_0": "AC-030",
+    "$a13_1": "AC-031",
+    "$r14": "REQ-015",
+    "$a14_0": "AC-032",
+    "$a14_1": "AC-033",
+    "$r15": "REQ-016",
+    "$a15_0": "AC-034",
+    "$r16": "REQ-017",
+    "$a16_0": "AC-035",
+    "$a16_1": "AC-036",
+    "$a16_2": "AC-037",
+    "$r17": "REQ-018",
+    "$a17_0": "AC-038",
+    "$a17_1": "AC-039",
+    "$r18": "REQ-019",
+    "$a18_0": "AC-040",
+    "$a18_1": "AC-041",
+    "$r19": "REQ-020",
+    "$a19_0": "AC-042",
+    "$a19_1": "AC-043",
+    "$r20": "REQ-021",
+    "$a20_0": "AC-044",
+    "$a20_1": "AC-045",
+    "$r21": "REQ-022",
+    "$a21_0": "AC-046",
+    "$a21_1": "AC-047",
+    "$r22": "REQ-023",
+    "$a22_0": "AC-048",
+    "$a22_1": "AC-049",
+    "$b0": "BR-001",
+    "$b1": "BR-002",
+    "$b2": "BR-003",
+    "$b3": "BR-004",
+    "$b4": "BR-005",
+    "$b5": "BR-006",
+    "$b6": "BR-007",
+    "$b7": "BR-008",
+    "$b8": "BR-009",
+    "$b9": "BR-010",
+    "$t0": "TRM-001",
+    "$t1": "TRM-002",
+    "$t2": "TRM-003",
+    "$t3": "TRM-004",
+    "$t4": "TRM-005",
+    "$t5": "TRM-006",
+    "$t6": "TRM-007",
+    "$t7": "TRM-008",
+    "$t8": "TRM-009",
+    "$t9": "TRM-010"
+  }
+}

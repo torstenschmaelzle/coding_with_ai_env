@@ -1,0 +1,28 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-112",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "did not reproduce the bug"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-112",
+        "fields": {},
+        "reason": "did not reproduce the bug"
+      }
+    ],
+    "summary": "drop TST-112",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

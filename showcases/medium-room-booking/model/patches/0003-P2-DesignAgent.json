@@ -1,0 +1,180 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_M1",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room that students can book and staff manage.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "active"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M1",
+        "fields": {
+          "target": "REQ-016",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M1",
+        "fields": {
+          "target": "REQ-019",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-019"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_M2",
+        "fields": {
+          "name": "Booking",
+          "description": "A student's reservation of one room for one time slot.",
+          "attributes": [
+            "date",
+            "start time",
+            "duration in minutes",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M2",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M2",
+        "fields": {
+          "target": "REQ-013",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M2",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_M3",
+        "fields": {
+          "name": "User",
+          "description": "A seeded person who logs in, either a student or a staff member.",
+          "attributes": [
+            "username",
+            "password",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M3",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "User is needed by REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M3",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "User is needed by REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_0",
+        "fields": {
+          "name": "makes",
+          "source": "$dom_M3",
+          "target": "$dom_M2",
+          "label": "makes",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_1",
+        "fields": {
+          "name": "hosts",
+          "source": "$dom_M1",
+          "target": "$dom_M2",
+          "label": "hosts",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
+      }
+    ],
+    "summary": "Domain model: 5 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_M1": "DOM-001",
+    "$dom_M2": "DOM-002",
+    "$dom_M3": "DOM-003",
+    "$das_0": "DAS-001",
+    "$das_1": "DAS-002"
+  }
+}

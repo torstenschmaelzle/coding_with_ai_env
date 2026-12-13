@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-008",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-13T12:20:52+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T12:21:09+00:00",
+              "state": "reproduced",
+              "note": "TST-113 fails: assert (200 == 404)\n +  where 200 = <Response [200 OK]>.status_code\nclient = <starlette.testclient.TestClient object at 0x108c61400>\n\n    @pytest.mark.trace(\"TST-113\")\n    def test_tst113_unknown_stop"
+            }
+          ],
+          "regression_test": "TST-113",
+          "evidence": "assert (200 == 404)\n +  where 200 = <Response [200 OK]>.status_code\nclient = <starlette.testclient.TestClient object at 0x108c61400>\n\n    @pytest.mark.trace(\"TST-113\")\n    def test_tst113_unknown_stop_returns_404_json(client):\n        \"\"\"TST-113: reproduces CR-008.\"\"\"\n        r = client.get(\"/api/board\", params={\"stop\": \"Qwertzuiop\"})\n>       assert r.status_code == 404 and r.json() == {\"error\": \"Unknown stop\"}  # bug check\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert (200 == 404)\nE        +  where 200 = <Response [200 OK]>.status_code\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-final/.env-testbeds/final-departure-board/projects/st-gallen-departure-board-8e985d/04-tests/regression/test_cr_008.py:10: AssertionError"
+        },
+        "reason": "TST-113 fails: assert (200 == 404)\n +  where 200 = <Response [200 OK]>.status_code\nclient = <starlette.testclient.TestClient object at 0x108c61400>\n\n    @pytest.mark.trace(\"TST-113\")\n    def test_tst113_unknown_stop"
+      }
+    ],
+    "summary": "CR-008 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_last_updated_is_zurich_time",
+          "verifies": [
+            "REQ-016"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "BR-011"
+        },
+        "reason": "catches the seeded fault app/board.py:51 (OP-019): self.last_updated is not None → self.last_updated is None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-016"
+      }
+    ],
+    "summary": "strength test for REQ-016",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-111"
+  }
+}

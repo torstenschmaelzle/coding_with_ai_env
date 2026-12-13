@@ -1,0 +1,47 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-001",
+        "fields": {
+          "marks": {
+            "ACT-003": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed",
+            "UC-006": "changed",
+            "ENM-003": "new",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-006": "changed",
+            "CLS-008": "changed",
+            "CLS-009": "changed",
+            "ASC-011": "new",
+            "SEQ-001": "changed",
+            "CMP-001": "changed",
+            "CMP-002": "changed",
+            "CMP-003": "changed",
+            "NOD-002": "changed",
+            "NOD-003": "changed",
+            "CPA-001": "changed",
+            "CPA-002": "changed",
+            "CPA-003": "removed",
+            "CPA-004": "removed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-001: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

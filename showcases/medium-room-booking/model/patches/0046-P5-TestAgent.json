@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_back_to_back_student_booking_new_before_existing",
+          "verifies": [
+            "REQ-012"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-026"
+        },
+        "reason": "catches the seeded fault app/booking.py:32 (OP-002): self.start < other_end → self.start <= other_end"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-012"
+      }
+    ],
+    "summary": "strength test for REQ-012",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-061"
+  }
+}

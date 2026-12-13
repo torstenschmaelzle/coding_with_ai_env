@@ -1,0 +1,42 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-011",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T15:25:06+00:00",
+              "state": "open",
+              "note": "opened by drift"
+            },
+            {
+              "ts": "2026-12-13T15:25:06+00:00",
+              "state": "fixing",
+              "note": "design change set over the whole design"
+            },
+            {
+              "ts": "2026-12-13T15:31:05+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F2, F5"
+            },
+            {
+              "ts": "2026-12-13T15:40:47+00:00",
+              "state": "fixing",
+              "note": "P3 round 2: findings F1, F2, F4"
+            }
+          ]
+        },
+        "reason": "P3 round 2: findings F1, F2, F4"
+      }
+    ],
+    "summary": "CR-011 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

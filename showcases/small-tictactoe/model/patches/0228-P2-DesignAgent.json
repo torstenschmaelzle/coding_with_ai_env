@@ -1,0 +1,107 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "HTTP layer: serves the page and handles the move and new-game actions.",
+          "provides": [
+            "HTTP API: GET /, POST /move, POST /new"
+          ],
+          "requires": [
+            "GameService",
+            "Game",
+            "Score"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-006",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-006 belongs to Web"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game logic",
+          "description": "Rules of tic-tac-toe: turns, taken cells, win, draw, score.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score"
+          ],
+          "requires": [
+            "GameStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-006",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PORT": "8000"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "CMP-001-CMP-002",
+          "a": "CMP-001",
+          "b": "CMP-002",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cpa_1": "CPA-008",
+    "$cpa_2": "CPA-009"
+  }
+}

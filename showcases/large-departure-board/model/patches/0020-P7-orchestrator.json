@@ -1,0 +1,32 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-002",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T08:36:23+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T08:36:23+00:00",
+              "state": "fixing",
+              "note": "P3 round 2: findings F1, F2, F3"
+            }
+          ]
+        },
+        "reason": "P3 round 2: findings F1, F2, F3"
+      }
+    ],
+    "summary": "CR-002 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

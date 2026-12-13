@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}All bookings{% endblock %}
+{% block content %}
+<h2>All bookings</h2>
+{% if error %}<p class="error">{{ error }}</p>{% endif %}
+{% if rows %}
+<table>
+  <thead><tr><th>Room</th><th>Date and time</th><th>Student</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.room_name }}</td>
+      <td>{{ row.date }} {{ row.time }}</td>
+      <td>{{ row.username }}</td>
+      <td><form method="post" action="/staff/bookings/{{ row.booking.id }}/cancel"><button type="submit">Cancel</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% else %}
+<p>No upcoming bookings.</p>
+{% endif %}
+{% endblock %}

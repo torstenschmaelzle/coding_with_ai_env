@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Shorter opening hours at the weekend: on Saturdays and Sundays rooms can only be",
+          "kind": "requirement",
+          "text": "Shorter opening hours at the weekend: on Saturdays and Sundays rooms can only be booked between 10:00 and 16:00 (start and end on 30-minute slots as before); Monday to Friday stays 08:00-20:00. A weekend booking outside those hours is rejected with 'At the weekend rooms can only be booked between 10:00 and 16:00' and the form is shown again with the entered values; the availability page answers a weekend start outside those hours the same way. This replaces the rule that the hours are the same on every day of the week (BR-002).",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "REQ-009"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T11:48:23+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Shorter opening hours at the weekend: on Saturdays and Sunda",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-005"
+  }
+}

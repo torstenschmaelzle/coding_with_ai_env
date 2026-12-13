@@ -1,0 +1,1259 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "name": "test_req001_ac001_board_page_shows_departures",
+          "verifies": [
+            "REQ-001",
+            "AC-001"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-001",
+          "oracle_quote": "Given the fake data source returns two departures for stop 'St. Gallen, Bahnhof' with line 'B 1', destination 'Zürich', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false and line 'B 2', destination 'Rorschach', scheduled date-time 2025-06-02 12:36 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 HTML containing 'B 1', 'Zürich', '12:34', '5', 'B 2', 'Rorschach', '12:36' and '7'"
+        },
+        "reason": "verifies AC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "name": "test_req001_ac002_board_page_shows_no_departures",
+          "verifies": [
+            "REQ-001",
+            "AC-002"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-002",
+          "oracle_quote": "Given the fake data source returns an empty departure list for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 HTML containing 'No departures'"
+        },
+        "reason": "verifies AC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "name": "test_req001_ac003_board_page_shows_unavailable_on_api_error",
+          "verifies": [
+            "REQ-001",
+            "AC-003"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-003",
+          "oracle_quote": "Given the fake data source raises an API error, no departure data was ever fetched for stop 'St. Gallen, Bahnhof', and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 HTML containing 'Departure data currently unavailable'"
+        },
+        "reason": "verifies AC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_3",
+        "fields": {
+          "name": "test_req001_uc001_view_departure_board_main_flow",
+          "verifies": [
+            "REQ-001",
+            "UC-001"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-001",
+          "oracle_quote": "UC-001 View departure board, main flow: Viewer requests GET /board?stop=<stop name>. / BoardController reads the current time from Clock and asks BoardService for the board of the stop. / BoardService trims and validates the stop name. / BoardService returns a fresh cached board or fetches the departures through TransportDataSource and caches them for 30 seconds. / BoardService keeps only current and future departures, sorts them, limits them to 10 and computes the countdowns. / BoardController renders the HTML page with departures, countdowns, cancelled markers and notices. / Viewer sees the board for the stop.. Post-condition: The HTML board page for the stop shows at most 10 upcoming departures sorted by time, or a notice when no data is available.."
+        },
+        "reason": "verifies UC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_3",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "name": "test_req002_ac004_api_board_returns_exact_json",
+          "verifies": [
+            "REQ-002",
+            "AC-004"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-004",
+          "oracle_quote": "Given the fake data source returns one departure for stop 'St. Gallen, Bahnhof' with line 'B 1', destination 'Zürich', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 JSON {\"stop\":\"St. Gallen, Bahnhof\",\"departures\":[{\"line\":\"B 1\",\"destination\":\"Zürich\",\"time\":\"12:34\",\"countdown\":5,\"cancelled\":false}],\"last_updated\":\"12:29\",\"stale\":false}"
+        },
+        "reason": "verifies AC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "name": "test_req002_ac005_api_board_empty_departures",
+          "verifies": [
+            "REQ-002",
+            "AC-005"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-005",
+          "oracle_quote": "Given the fake data source returns an empty departure list for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 JSON {\"stop\":\"St. Gallen, Bahnhof\",\"departures\":[],\"last_updated\":\"12:29\",\"stale\":false}"
+        },
+        "reason": "verifies AC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "name": "test_req002_ac006_api_board_stale_on_api_error",
+          "verifies": [
+            "REQ-002",
+            "AC-006"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-006",
+          "oracle_quote": "Given the fake data source raises an API error and no departure data was ever fetched for stop 'St. Gallen, Bahnhof', when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 JSON {\"stop\":\"St. Gallen, Bahnhof\",\"departures\":[],\"last_updated\":null,\"stale\":true}"
+        },
+        "reason": "verifies AC-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_3",
+        "fields": {
+          "name": "test_req002_uc002_view_board_json_main_flow",
+          "verifies": [
+            "REQ-002",
+            "UC-002"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-002",
+          "oracle_quote": "UC-002 View board data as JSON, main flow: Viewer requests GET /api/board?stop=<stop name>. / BoardController reads the current time from Clock and asks BoardService for the board of the stop. / BoardService trims and validates the stop name. / BoardService returns a fresh cached board or fetches and caches the departures. / BoardService filters, sorts, limits and counts down the departures. / BoardController serialises the board with Board.to_dict and returns it as JSON.. Post-condition: A JSON document with the stop, the next departures, last_updated and stale is returned, or a JSON error with 400/404.."
+        },
+        "reason": "verifies UC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_3",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "name": "test_req003_ac007_board_page_rejects_empty_stop",
+          "verifies": [
+            "REQ-003",
+            "AC-007"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-007",
+          "oracle_quote": "Given the stop parameter is '   ', when GET /board?stop=%20%20%20, then the response is 400 and the page shows 'Please enter a stop'"
+        },
+        "reason": "verifies AC-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "name": "test_req003_ac008_api_board_rejects_missing_stop",
+          "verifies": [
+            "REQ-003",
+            "AC-008"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-008",
+          "oracle_quote": "Given the stop parameter is missing, when GET /api/board, then the response is 400 JSON {\"error\":\"Please enter a stop\"}"
+        },
+        "reason": "verifies AC-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_2",
+        "fields": {
+          "name": "test_req003_ac009_api_board_trims_stop_name",
+          "verifies": [
+            "REQ-003",
+            "AC-009"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-009",
+          "oracle_quote": "Given the stop parameter is ' St. Gallen, Bahnhof ' with surrounding spaces, the fake data source returns an empty departure list, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=%20St.%20Gallen%2C%20Bahnhof%20, then the response is 200 and the JSON stop field is 'St. Gallen, Bahnhof'"
+        },
+        "reason": "verifies AC-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_2",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_3",
+        "fields": {
+          "name": "test_req003_uc004_reject_invalid_stop_name_main_flow",
+          "verifies": [
+            "REQ-003",
+            "UC-004"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-004",
+          "oracle_quote": "UC-004 Reject invalid stop name, main flow: BoardService trims the raw stop name. / BoardService finds the trimmed name empty or longer than 100 characters. / BoardService raises BoardError with status 400 and the matching message. / BoardController answers 400 with the message on the page or as JSON.. Post-condition: The request is answered with 400 and the message 'Please enter a stop' or 'Stop name too long'; no data source call is made.."
+        },
+        "reason": "verifies UC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_3",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_req004_ac010_board_page_rejects_too_long_stop",
+          "verifies": [
+            "REQ-004",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given the stop parameter is 101 'a' characters, when GET /board?stop=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, then the response is 400 and the page shows 'Stop name too long'"
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "name": "test_req004_ac011_api_board_accepts_100_char_stop",
+          "verifies": [
+            "REQ-004",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given the stop parameter is 100 'a' characters, the fake data source returns an empty departure list, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa, then the response is 200 and the JSON stop field is the 100-character stop name"
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "name": "test_req005_ac012_board_page_unknown_stop",
+          "verifies": [
+            "REQ-005",
+            "AC-012"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-012",
+          "oracle_quote": "Given the fake data source reports stop 'Nowhere' as unknown, when GET /board?stop=Nowhere, then the response is 404 and the page shows 'Unknown stop'"
+        },
+        "reason": "verifies AC-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "name": "test_req005_ac013_api_board_unknown_stop",
+          "verifies": [
+            "REQ-005",
+            "AC-013"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-013",
+          "oracle_quote": "Given the fake data source reports stop 'Nowhere' as unknown, when GET /api/board?stop=Nowhere, then the response is 404 JSON {\"error\":\"Unknown stop\"}"
+        },
+        "reason": "verifies AC-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_2",
+        "fields": {
+          "name": "test_req005_uc007_reject_unknown_stop_main_flow",
+          "verifies": [
+            "REQ-005",
+            "UC-007"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-007",
+          "oracle_quote": "UC-007 Reject unknown stop, main flow: TransportDataSource reports the stop as unknown and raises UnknownStopError. / BoardService lets UnknownStopError pass through instead of serving stale data. / BoardController answers 404 with 'Unknown stop' on the page or as JSON.. Post-condition: The request is answered with 404 and the message 'Unknown stop'; nothing is cached.."
+        },
+        "reason": "verifies UC-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_2",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "name": "test_req006_ac014_fake_data_source_receives_stop_name",
+          "verifies": [
+            "REQ-006",
+            "AC-014"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-014",
+          "oracle_quote": "Given the test app is configured with a fake data source for stop 'St. Gallen, Bahnhof', when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the fake data source receives the stop name 'St. Gallen, Bahnhof' and no HTTP request to transport.opendata.ch is made"
+        },
+        "reason": "verifies AC-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "name": "test_req006_ac015_api_board_contains_fake_departure",
+          "verifies": [
+            "REQ-006",
+            "AC-015"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-015",
+          "oracle_quote": "Given the fake data source returns one departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response JSON departures list contains line 'B 1'"
+        },
+        "reason": "verifies AC-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_2",
+        "fields": {
+          "name": "test_req006_uc006_fetch_departures_main_flow",
+          "verifies": [
+            "REQ-006",
+            "UC-006"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-006",
+          "oracle_quote": "UC-006 Fetch departures from data source, main flow: BoardService calls TransportDataSource.fetch_departures with the trimmed stop name and a 5 second timeout. / TransportDataSource calls transport.opendata.ch /v1/stationboard. / TransportDataSource maps the answer to Departure objects and returns them. / BoardService caches the raw board under the stop name for 30 seconds.. Post-condition: The departures are returned to BoardService and the raw board is stored in the in-memory cache under the stop name.."
+        },
+        "reason": "verifies UC-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_2",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "name": "test_req007_ac016_cache_reused_within_30_seconds",
+          "verifies": [
+            "REQ-007",
+            "AC-016"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-016",
+          "oracle_quote": "Given the fake data source returns data for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A at 2025-06-02 12:00:00 and again at 2025-06-02 12:00:29, then the fake data source is called once and both responses contain the same departures"
+        },
+        "reason": "verifies AC-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "name": "test_req007_ac017_cache_expires_after_30_seconds",
+          "verifies": [
+            "REQ-007",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given the fake data source returns data for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A at 2025-06-02 12:00:00 and again at 2025-06-02 12:00:30, then the fake data source is called twice"
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "name": "test_req007_ac018_cache_per_stop",
+          "verifies": [
+            "REQ-007",
+            "AC-018"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-018",
+          "oracle_quote": "Given the fake data source returns data for stops 'A' and 'B' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A and then GET /api/board?stop=B at 2025-06-02 12:00:01, then the fake data source is called twice, once for 'A' and once for 'B'"
+        },
+        "reason": "verifies AC-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "name": "test_req008_ac019_stale_departures_on_api_error",
+          "verifies": [
+            "REQ-008",
+            "AC-019"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-019",
+          "oracle_quote": "Given a successful fetch for stop 'A' at 2025-06-02 12:00 Europe/Zurich returned one departure scheduled at 2025-06-02 12:05 Europe/Zurich, and the fake data source raises an API error at 2025-06-02 12:00:30 Europe/Zurich, when GET /api/board?stop=A, then the response is 200 JSON with the cached departure (time '12:05', countdown 4), \"last_updated\":\"12:00\" and \"stale\":true"
+        },
+        "reason": "verifies AC-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "name": "test_req008_ac020_board_page_shows_last_updated_on_stale",
+          "verifies": [
+            "REQ-008",
+            "AC-020"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-020",
+          "oracle_quote": "Given a successful fetch for stop 'A' at 2025-06-02 12:00 Europe/Zurich returned one departure scheduled at 2025-06-02 12:05 Europe/Zurich, and the fake data source raises an API error at 2025-06-02 12:00:30 Europe/Zurich, when GET /board?stop=A, then the response is 200 HTML containing 'Last updated at 12:00'"
+        },
+        "reason": "verifies AC-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_2",
+        "fields": {
+          "name": "test_req008_ac021_board_page_unavailable_no_cache",
+          "verifies": [
+            "REQ-008",
+            "AC-021"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-021",
+          "oracle_quote": "Given the fake data source raises an API error and no departure data was ever fetched for stop 'A', when GET /board?stop=A, then the response is 200 HTML containing 'Departure data currently unavailable'"
+        },
+        "reason": "verifies AC-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_2",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_3",
+        "fields": {
+          "name": "test_req008_uc005_serve_stale_departures_main_flow",
+          "verifies": [
+            "REQ-008",
+            "UC-005"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-005",
+          "oracle_quote": "UC-005 Serve stale departures, main flow: BoardService calls TransportDataSource.fetch_departures and receives DataSourceError. / BoardService reads the cached board for the stop from DepartureCache. / BoardService filters the cached departures and recomputes their countdowns against the current clock. / BoardService builds a board with stale=true and the last_updated of the cached data. / BoardController renders 'Last updated at HH:MM' or 'Departure data currently unavailable'.. Post-condition: The board shows the cached departures filtered and recounted against the current clock with stale=true, or an empty board with stale=true.."
+        },
+        "reason": "verifies UC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_3",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_req009_ac022_filter_stale_departures",
+          "verifies": [
+            "REQ-009",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given the cache for stop 'A' contains departures scheduled at 2025-06-02 12:05 and 2025-06-02 12:15 Europe/Zurich, the injectable clock is fixed at 2025-06-02 12:10 Europe/Zurich, and the fake data source raises an API error after the cache expired, when GET /api/board?stop=A, then the response JSON contains only the 12:15 departure with countdown 5 and \"stale\":true"
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "name": "test_req009_ac023_stale_departure_at_current_minute",
+          "verifies": [
+            "REQ-009",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given the cache for stop 'A' contains a departure scheduled at 2025-06-02 12:10 Europe/Zurich, the injectable clock is fixed at 2025-06-02 12:10:00 Europe/Zurich, and the fake data source raises an API error after the cache expired, when GET /api/board?stop=A, then the response JSON contains the 12:10 departure with countdown 0 and \"stale\":true"
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "name": "test_req010_ac024_limit_to_10_sorted_departures",
+          "verifies": [
+            "REQ-010",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given the fake data source returns 12 departures for stop 'A' scheduled at 2025-06-02 12:01 through 2025-06-02 12:12 Europe/Zurich in unsorted order and the injectable clock is fixed at 2025-06-02 12:00 Europe/Zurich, when GET /api/board?stop=A, then the response JSON departures list has 10 entries with times 12:01, 12:02, 12:03, 12:04, 12:05, 12:06, 12:07, 12:08, 12:09, 12:10 in that order"
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "name": "test_req010_ac025_filter_past_departures",
+          "verifies": [
+            "REQ-010",
+            "AC-025"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-025",
+          "oracle_quote": "Given the fake data source returns departures scheduled at 2025-06-02 11:59 and 2025-06-02 12:01 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00 Europe/Zurich, when GET /api/board?stop=A, then the response JSON departures list contains only the 12:01 departure"
+        },
+        "reason": "verifies AC-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "name": "test_req011_ac026_countdown_whole_minutes",
+          "verifies": [
+            "REQ-011",
+            "AC-026"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-026",
+          "oracle_quote": "Given the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich, when GET /api/board?stop=A, then the departure countdown is 5"
+        },
+        "reason": "verifies AC-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "name": "test_req011_ac027_countdown_rounds_down",
+          "verifies": [
+            "REQ-011",
+            "AC-027"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-027",
+          "oracle_quote": "Given the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:04:30 Europe/Zurich, when GET /api/board?stop=A, then the departure countdown is 0"
+        },
+        "reason": "verifies AC-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_2",
+        "fields": {
+          "name": "test_req011_ac028_departure_in_past_not_shown",
+          "verifies": [
+            "REQ-011",
+            "AC-028"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-028",
+          "oracle_quote": "Given the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:05:01 Europe/Zurich, when GET /api/board?stop=A, then the departure is not in the response JSON departures list"
+        },
+        "reason": "verifies AC-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_2",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_req012_ac029_cancelled_departure_marked",
+          "verifies": [
+            "REQ-012",
+            "AC-029"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-029",
+          "oracle_quote": "Given the fake data source returns a cancelled departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the departure row for line 'B 1' contains 'cancelled'"
+        },
+        "reason": "verifies AC-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_req012_ac030_non_cancelled_departure_no_marker",
+          "verifies": [
+            "REQ-012",
+            "AC-030"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-030",
+          "oracle_quote": "Given the fake data source returns a non-cancelled departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the departure row for line 'B 1' shows no 'cancelled' marker"
+        },
+        "reason": "verifies AC-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "name": "test_req013_ac031_page_contains_polling_script",
+          "verifies": [
+            "REQ-013",
+            "AC-031"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-031",
+          "oracle_quote": "Given the board page is requested for stop 'St. Gallen, Bahnhof', when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the HTML contains a script element that calls '/api/board?stop=St.%20Gallen%2C%20Bahnhof' and uses the interval 30000 ms"
+        },
+        "reason": "verifies AC-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "name": "test_req013_uc003_poll_board_main_flow",
+          "verifies": [
+            "REQ-013",
+            "UC-003"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-003",
+          "oracle_quote": "UC-003 Poll board for updates, main flow: Timer fires every 30000 ms in the browser. / The page script requests GET /api/board?stop=<stop name>. / The server answers with the current board JSON. / The script replaces the departure rows and notices in the page without reloading.. Post-condition: The displayed departures and notices match the latest server-side board data.."
+        },
+        "reason": "verifies UC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "name": "test_req014_ac032_board_page_no_login_form",
+          "verifies": [
+            "REQ-014",
+            "AC-032"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-032",
+          "oracle_quote": "Given no credentials are supplied, when GET /board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 and the page shows no login form or user menu"
+        },
+        "reason": "verifies AC-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "name": "test_req014_ac033_api_board_public_access",
+          "verifies": [
+            "REQ-014",
+            "AC-033"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-033",
+          "oracle_quote": "Given no credentials are supplied, when GET /api/board?stop=St.%20Gallen%2C%20Bahnhof, then the response is 200 and not 401 or 403"
+        },
+        "reason": "verifies AC-033"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "name": "test_req015_ac034_no_persistence_across_restart",
+          "verifies": [
+            "REQ-015",
+            "AC-034"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-034",
+          "oracle_quote": "Given an app instance has fetched and cached departures for stop 'A', when a new app instance is created and GET /api/board?stop=A is called, then the new instance has an empty cache and calls the fake data source again"
+        },
+        "reason": "verifies AC-034"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "name": "test_req016_ac035_europe_zurich_display_time",
+          "verifies": [
+            "REQ-016",
+            "AC-035"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-035",
+          "oracle_quote": "Given the injectable clock is fixed at 2025-06-02 10:34 UTC and the fake data source returns a departure scheduled at 2025-06-02 10:34 UTC for stop 'A', when GET /api/board?stop=A, then the departure time is '12:34' and the countdown is 0"
+        },
+        "reason": "verifies AC-035"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "name": "test_req017_ac036_timeout_serves_stale",
+          "verifies": [
+            "REQ-017",
+            "AC-036"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-036",
+          "oracle_quote": "Given the fake data source raises a timeout for stop 'A' and cached departures exist, when GET /api/board?stop=A, then the response is 200 JSON with the cached departures and \"stale\":true"
+        },
+        "reason": "verifies AC-036"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      }
+    ],
+    "summary": "43 test(s) for 17 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_001_0": "TST-001",
+    "$tst_req_001_1": "TST-002",
+    "$tst_req_001_2": "TST-003",
+    "$tst_req_001_3": "TST-004",
+    "$tst_req_002_0": "TST-005",
+    "$tst_req_002_1": "TST-006",
+    "$tst_req_002_2": "TST-007",
+    "$tst_req_002_3": "TST-008",
+    "$tst_req_003_0": "TST-009",
+    "$tst_req_003_1": "TST-010",
+    "$tst_req_003_2": "TST-011",
+    "$tst_req_003_3": "TST-012",
+    "$tst_req_004_0": "TST-013",
+    "$tst_req_004_1": "TST-014",
+    "$tst_req_005_0": "TST-015",
+    "$tst_req_005_1": "TST-016",
+    "$tst_req_005_2": "TST-017",
+    "$tst_req_006_0": "TST-018",
+    "$tst_req_006_1": "TST-019",
+    "$tst_req_006_2": "TST-020",
+    "$tst_req_007_0": "TST-021",
+    "$tst_req_007_1": "TST-022",
+    "$tst_req_007_2": "TST-023",
+    "$tst_req_008_0": "TST-024",
+    "$tst_req_008_1": "TST-025",
+    "$tst_req_008_2": "TST-026",
+    "$tst_req_008_3": "TST-027",
+    "$tst_req_009_0": "TST-028",
+    "$tst_req_009_1": "TST-029",
+    "$tst_req_010_0": "TST-030",
+    "$tst_req_010_1": "TST-031",
+    "$tst_req_011_0": "TST-032",
+    "$tst_req_011_1": "TST-033",
+    "$tst_req_011_2": "TST-034",
+    "$tst_req_012_0": "TST-035",
+    "$tst_req_012_1": "TST-036",
+    "$tst_req_013_0": "TST-037",
+    "$tst_req_013_1": "TST-038",
+    "$tst_req_014_0": "TST-039",
+    "$tst_req_014_1": "TST-040",
+    "$tst_req_015_0": "TST-041",
+    "$tst_req_016_0": "TST-042",
+    "$tst_req_017_0": "TST-043"
+  }
+}

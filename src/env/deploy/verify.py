@@ -161,6 +161,43 @@ def start_app(project_root: Path | str, entry: Entry) -> RunningApp:
     return RunningApp(p, port, log)
 
 
+PAGE_MARKS = re.compile(r"<!doctype html|<html|HTMLResponse|TemplateResponse", re.I)
+
+
+def makes_pages(code: Path) -> bool:
+    """Does the app show pages to people (HTML in its code or templates)? A pure JSON API does not, and may answer
+    its home page with JSON."""
+    for f in Path(code).rglob("*"):
+        if "__pycache__" in f.parts or not f.is_file():
+            continue
+        if f.suffix in (".html", ".htm", ".jinja", ".j2"):
+            return True
+        if f.suffix == ".py" and PAGE_MARKS.search(f.read_text(encoding="utf-8", errors="replace")):
+            return True
+    return False
+
+
+def page_check(url: str, timeout: float = 5) -> Check:
+    """What a person gets who opens the home page in a browser: an HTML page, not JSON with HTML inside it (live run
+    2026-12-05: every page of the crossword app answered {"html": "<!DOCTYPE html>…"} — 151 green tests, unusable)."""
+    name = "home page is a web page (HTML) in the browser"
+    try:
+        req = urllib.request.Request(url, headers={"Accept": "text/html,application/xhtml+xml"})
+        with urllib.request.urlopen(req, timeout=timeout) as r:
+            kind, body = r.headers.get("Content-Type", ""), r.read(4000).decode(errors="replace")
+    except urllib.error.HTTPError as e:
+        return Check(name, False, f"HTTP {e.code}")
+    except Exception as e:  # noqa: BLE001
+        return Check(name, False, f"{type(e).__name__}: {e}")
+    if not kind.startswith("text/html"):
+        return Check(name, False, f"the browser gets {kind or 'no content type'}, not a page: {body[:120]!r} — "
+                                  "pages people open must answer text/html; data for tests and scripts can be JSON "
+                                  "(e.g. under /api/, or when the request asks for application/json)")
+    if not re.search(r"<(html|body|main|div|h1|form|table|p)\b", body, re.I):
+        return Check(name, False, f"text/html, but no HTML in it: {body[:120]!r}")
+    return Check(name, True, kind)
+
+
 def _get(url: str, timeout: float = 5) -> tuple[int | None, str]:
     """One GET: (status, body or error). A 4xx/5xx is an answer, not an exception."""
     try:
@@ -175,14 +212,29 @@ def _get(url: str, timeout: float = 5) -> tuple[int | None, str]:
 ROUTES = """import importlib, json, sys
 mod, _, attr = sys.argv[1].partition(":")
 app = getattr(importlib.import_module(mod), attr or "app")
-paths = {r.path for r in getattr(app, "routes", []) if "GET" in (getattr(r, "methods", None) or set())}
-print(json.dumps(sorted(p for p in paths if "{" not in p and p not in ("/docs", "/redoc", "/openapi.json",
-                                                                    "/docs/oauth2-redirect"))))
+import inspect
+def page(r):
+    rc = getattr(r, "response_class", None)
+    rc = getattr(rc, "value", rc)
+    if getattr(rc, "media_type", "") == "text/html":
+        return True
+    try:
+        src = inspect.getsource(r.endpoint)
+    except (OSError, TypeError):
+        return True
+    return any(k in src for k in ("HTMLResponse", "RedirectResponse", "TemplateResponse"))
+out = []
+for r in getattr(app, "routes", []):
+    dep = getattr(r, "dependant", None)
+    if getattr(r, "methods", None) and r.path not in ("/docs", "/redoc", "/openapi.json", "/docs/oauth2-redirect"):
+        out.append({"methods": sorted(r.methods - {"HEAD", "OPTIONS"}), "path": r.path,
+                    "query": [q.name for q in getattr(dep, "query_params", [])], "page": page(r)})
+print(json.dumps(out))
 """
 
 
-def _routes(root: Path, entry: Entry) -> list[str]:
-    """The GET pages of a web app that need no parameters — every one of them must load (ADR 0015)."""
+def _route_info(root: Path, entry: Entry) -> list[dict]:
+    """Every route of a web app: {"methods", "path", "query" (names of its query parameters)}."""
     target = next((a for a in shlex.split(entry.run) if re.match(r"^app(\.\w+)*:\w+$", a)), "app.main:app")
     try:
         r = subprocess.run([sys.executable, "-c", ROUTES, target], cwd=root / "03-code", env=_app_env(root),
@@ -190,6 +242,48 @@ def _routes(root: Path, entry: Entry) -> list[str]:
         return json.loads(r.stdout.strip().splitlines()[-1]) if r.returncode == 0 and r.stdout.strip() else []
     except (subprocess.TimeoutExpired, ValueError, IndexError):
         return []
+
+
+def _routes(root: Path, entry: Entry, info: list[dict] | None = None) -> list[str]:
+    """The GET pages of a web app that need no parameters — every one of them must load (ADR 0015)."""
+    info = _route_info(root, entry) if info is None else info
+    return sorted({r["path"] for r in info if "GET" in r["methods"] and "{" not in r["path"]})
+
+
+# where a page sends a user: a form's action or an htmx attribute (f-string / Jinja placeholders allowed)
+_TARGET = re.compile(r"""\b(action|href|hx-get|hx-post|hx-put|hx-patch|hx-delete)\s*=\s*\\?["']([^"'?#\s]*)""", re.I)
+_SLOT = re.compile(r"\{\{?[^{}]*\}?\}")
+
+
+def form_check(code: Path, routes: list[dict]) -> Check:
+    """Can a user reach every action from a page? Each POST/PUT/PATCH/DELETE route, and each GET page that takes
+    query parameters, needs a form or htmx attribute on some page aimed at it. A plain form sends only GET and POST,
+    so a PUT/DELETE route needs htmx (room booking 2026-12-05: 137 green tests, pages that loaded, and no form to
+    pick a time or book a room — a user could not book anything). Only page routes count (`"page": False` marks a
+    JSON API route: room booking 2026-12-06 had the API AND page routes with forms, and the check asked for both)."""
+    seen: set[tuple[str, str]] = set()  # (attribute, target with every placeholder as "X")
+    for f in Path(code).rglob("*"):
+        if f.is_file() and "__pycache__" not in f.parts and f.suffix in (".py", ".html", ".htm", ".jinja", ".j2"):
+            text = _SLOT.sub("X", f.read_text(encoding="utf-8", errors="replace"))  # "{{ b.id }}" has spaces
+            seen |= {(attr.lower(), target.rstrip("/") or "/") for attr, target in _TARGET.findall(text)}
+    missing = []
+    # a JSON API route is for programs (the design's API, which the tests use); people use the page routes
+    for r in [r for r in routes if r.get("page", True)]:
+        path = re.compile("^" + re.sub(r"\\\{[^}]*\\\}", "[^/]+", re.escape(r["path"].rstrip("/") or "/")) + "$")
+        for m in r["methods"]:
+            if m == "GET" and not r.get("query"):
+                continue  # a page: a link reaches it
+            # a GET page is reached by a form or a link (room booking 2026-12-06: <a href="/book?room_id=…">Book</a>)
+            attrs = {"GET": ("action", "hx-get", "href"), "POST": ("action", "hx-post")}.get(m, (f"hx-{m.lower()}",))
+            if not any(a in attrs and path.match(t) for a, t in seen):
+                missing.append(f"{m} {r['path']}")
+    if not missing:
+        return Check("every action has a form on a page", True, f"{len(routes)} route(s)")
+    put = [x for x in missing if x.split()[0] in ("PUT", "PATCH", "DELETE")]
+    return Check("every action has a form on a page", False,
+                 "no page has a form for: " + ", ".join(missing) + " — a user cannot do these in the browser"
+                 + (" (a plain HTML form sends only GET and POST: use a POST route such as …/delete, or htmx)"
+                    if put else ""))
 
 
 def _crashed(output: str) -> str | None:
@@ -223,6 +317,114 @@ def _session(cmd: list[str], code: Path, env: dict, stdin: str, name: str, res: 
     return Check(name, crash is None, crash or f"ended with exit code {r.returncode}")
 
 
+def _fill(field: dict) -> str:
+    """What a person would type into an empty field (spec D7); a preset value is kept."""
+    import datetime as _dt
+    if field["value"]:
+        return field["value"]
+    tomorrow = (_dt.date.today() + _dt.timedelta(days=1)).isoformat()
+    kind = field["type"]
+    if kind == "select":
+        return field["options"][0] if field["options"] else ""
+    return {"checkbox": "on", "date": tomorrow, "time": "10:00", "datetime-local": f"{tomorrow}T10:00",
+            "number": "1", "email": "test@example.com", "password": "secret123"}.get(kind, "test")
+
+
+def form_submit_check(base: str, pages: list[str], timeout: float = 5, accounts: list[dict] = ()) -> Check:
+    """Submit every form on `pages` like a browser, with one cookie jar (spec D7). A login form gets the first
+    seeded account, and the pages are walked again logged in. Fails on a 5xx or a traceback in the answer, and on
+    405/422 (the form and its route disagree); a 404 after an earlier delete form is an answer, not a crash."""
+    import httpx
+    from env.testing.pagemap import parse_page
+    name, sent, bad = "every form submits without a server error", [], []
+    acc = accounts[0] if accounts else None
+    with httpx.Client(base_url=base, follow_redirects=True, timeout=timeout) as c:
+        for logged_in in (False, True):
+            for path in pages:
+                try:
+                    forms = parse_page(c.get(path).text)["forms"]
+                except httpx.HTTPError as e:
+                    bad.append(f"GET {path} → {type(e).__name__}")
+                    continue
+                for f in forms:
+                    is_login = any(x["type"] == "password" for x in f["fields"])
+                    if is_login and logged_in:
+                        continue
+                    data = {x["name"]: _fill(x) for x in f["fields"]}
+                    if is_login and acc:
+                        for x in f["fields"]:
+                            if x["type"] == "password":
+                                data[x["name"]] = acc["password"]
+                            elif any(k in x["name"].lower() for k in ("username", "user", "name", "login", "email")):
+                                data[x["name"]] = acc["username"]
+                    method, action = f["method"].upper(), f["action"] or path
+                    try:
+                        r = c.request(method, action, **({"params": data} if method == "GET" else {"data": data}))
+                    except httpx.HTTPError as e:
+                        bad.append(f"{method} {action} → {type(e).__name__}")
+                        continue
+                    sent.append(f"{method} {action} → {r.status_code}")
+                    if r.status_code >= 500 or "Traceback (most recent call last)" in r.text:
+                        bad.append(f"{method} {action} → {r.status_code}")
+                    elif r.status_code in (405, 422):  # the form does not send what its route takes: broken in
+                        bad.append(f"{method} {action} → {r.status_code} (the form does not send what the route "
+                                   "expects)")  # any browser (tic-tac-toe 2026-12-11: 422 passed as "no crash")
+            if not acc:
+                break
+    if bad:
+        return Check(name, False, "; ".join(bad)[:500])
+    return Check(name, True, "; ".join(sent)[:500] or "no forms")
+
+
+_SCRIPT = re.compile(r"<script(?![^>]*\bsrc=)([^>]*)>(.*?)</script>", re.S | re.I)
+_JS_TYPE = re.compile(r"""\btype\s*=\s*["']?([^"'\s>]+)""", re.I)
+_JINJA_BLOCK = re.compile(r"\{%.*?%\}|\{#.*?#\}", re.S)  # tags and comments render to nothing here
+_JINJA_VALUE = re.compile(r"\{\{.*?\}\}", re.S)
+
+
+def js_syntax_check(code: Path) -> Check:
+    """Every inline page script parses (`node --check`). Jinja placeholders become `0` first."""
+    import shutil as _sh
+    import tempfile
+    name = "page scripts parse"
+    node = _sh.which("node")
+    if not node:
+        return Check(name, True, "skipped: Node.js is not installed")
+    bad, n = [], 0
+    with tempfile.TemporaryDirectory(prefix="env-js-") as tmp:
+        for f in sorted(Path(code).rglob("*.html")):
+            for i, (attrs, script) in enumerate(_SCRIPT.findall(f.read_text(encoding="utf-8", errors="replace"))):
+                kind = (_JS_TYPE.search(attrs).group(1).lower() if _JS_TYPE.search(attrs) else "text/javascript")
+                if not script.strip() or kind not in ("text/javascript", "application/javascript", "module"):
+                    continue
+                n += 1
+                js = Path(tmp) / f"s{n}.js"
+                js.write_text(_JINJA_VALUE.sub("0", _JINJA_BLOCK.sub("", script)), encoding="utf-8")
+                r = subprocess.run([node, "--check", str(js)], capture_output=True, text=True, timeout=30, env=_env())
+                if r.returncode:
+                    err = next((x for x in r.stderr.splitlines() if "Error" in x), r.stderr.strip()[:200])
+                    bad.append(f"{f.relative_to(code)} script {i + 1}: {err}")
+    return Check(name, not bad, "; ".join(bad)[:500] if bad else f"{n} script(s) parse")
+
+
+def _data_files(code: Path) -> dict[Path, bytes]:
+    """Every file of the app that is not Python source: its data (JSON, SQLite, uploads), as it was."""
+    return {f: f.read_bytes() for f in Path(code).rglob("*")
+            if f.is_file() and f.suffix not in (".py", ".pyc") and "__pycache__" not in f.parts}
+
+
+def _restore_data(code: Path, before: dict[Path, bytes]) -> None:
+    """Put the app's data back as it was before the smoke check: what the check created goes, what it changed or
+    deleted comes back. P6 commits and ships 03-code, so a check must leave no rows behind."""
+    for f in _data_files(code):
+        if f not in before:
+            f.unlink()
+    for f, content in before.items():
+        if not f.is_file() or f.read_bytes() != content:
+            f.parent.mkdir(parents=True, exist_ok=True)
+            f.write_bytes(content)
+
+
 def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
     res = SmokeResult("local")
     code = root / "03-code"
@@ -237,6 +439,7 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
         elif not _port_free(port):
             res.checks.append(Check("app port is free", False, IN_USE.format(port=port)))
             return res
+        data = _data_files(code)  # the checks submit forms: the app's data is put back afterwards (review 2026-12-11)
         p = subprocess.Popen(cmd, cwd=code, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         try:
             ok, detail = _probe_http(f"http://127.0.0.1:{port}{entry.health or '/'}", timeout)
@@ -246,7 +449,17 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             if ok:
                 ok2, detail2 = _probe_http(f"http://127.0.0.1:{port}/", 5)
                 res.checks.append(Check("home page loads", ok2, detail2))
-                for path in [r for r in _routes(root, entry) if r not in ("/", entry.health)][:20]:
+                if ok2 and makes_pages(code):
+                    res.checks.append(page_check(f"http://127.0.0.1:{port}/"))
+                info = _route_info(root, entry)
+                if makes_pages(code):
+                    res.checks.append(form_check(code, [r for r in info if r["path"] != entry.health]))
+                    from env.testing.pagemap import login_candidates
+                    res.checks.append(form_submit_check(f"http://127.0.0.1:{port}",
+                                                        _routes(root, entry, info)[:20] or ["/"],
+                                                        accounts=login_candidates(code)))
+                    res.checks.append(js_syntax_check(code))
+                for path in [r for r in _routes(root, entry, info) if r not in ("/", entry.health)][:20]:
                     status, body = _get(f"http://127.0.0.1:{port}{path}")
                     res.checks.append(Check(f"GET {path}", status is not None and status < 500,
                                             f"HTTP {status}" if status else body[:200]))
@@ -259,6 +472,7 @@ def _local(root: Path, entry: Entry, timeout: float) -> SmokeResult:
             except subprocess.TimeoutExpired:
                 p.kill()
                 full = ""
+            _restore_data(code, data)
         res.log = full[-3000:]
         crash = _crashed(full)
         if crash:  # a page that failed with 500 leaves its traceback in the server output
@@ -300,6 +514,8 @@ def _docker(root: Path, entry: Entry, timeout: float) -> SmokeResult:
         if up.returncode == 0:
             ok, detail = _probe_http(f"http://127.0.0.1:{host_port}{entry.health or '/'}", timeout)
             res.checks.append(Check("app answers its health check", ok, detail))
+            if ok and makes_pages(root / "03-code"):
+                res.checks.append(page_check(f"http://127.0.0.1:{host_port}/"))
             res.log += subprocess.run(["docker", "logs", name], capture_output=True, text=True).stdout[-2000:]
         subprocess.run(["docker", "rm", "-f", name], capture_output=True)
     else:

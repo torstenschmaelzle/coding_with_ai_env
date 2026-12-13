@@ -1,9 +1,34 @@
 {# One P7 ticket with its state, cost and history; at the P7 gate an open ticket can be worked on or rejected, a closed one undone (ADR 0023). #}
+<details class="fold ticket-fold"{% if t.open %} open{% endif %}><summary><span class="id">{{ t.id }}</span> {{ t.text|truncate(90) }}
+  <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|ticket_state }}</span></summary>
 <article class="ticket {{ 'open' if t.open else 'done' }}">
   <header><span class="id">{{ t.id }}</span> <span class="chip">{{ t.kind }}</span> <span class="chip st-{{ 'approved' if t.state == 'closed' else ('conflict' if t.state in ('cannot_reproduce', 'rejected') else 'pending') }}">{{ t.state|ticket_state }}</span>
     <span class="muted">from {{ t.source|replace("_", " ") }}{% if t.target %} · about <code>{{ t.target }}</code>{% endif %}{% if t.regression_test %} · regression test <span class="id">{{ t.regression_test }}</span>{% endif %}{% if t.commit %} · <span class="id">{{ t.commit[:7] }}</span>{% endif %}{% set c = cost.tickets.get(t.id) %}{% if c %} · <span class="cost" title="{{ c.title }}">{{ c.label }}</span>{% endif %}</span></header>
-  <p>{{ t.text }}</p>
+  {% if t.text|length > 400 %}<details class="ticket-text"><summary>{{ t.text|truncate(260) }} <span class="muted">(more)</span></summary><p>{{ t.text }}</p></details>
+  {% else %}<p>{{ t.text }}</p>{% endif %}
   {% if t.impact_summary %}<div class="muted">Impact: {{ t.impact_summary }}{% if t.fundamental %} · fundamental change{% endif %} · {{ t.marks|length }} item(s) marked</div>{% endif %}
+  {% set story = ticket_story(rid, t) %}
+  {% if story %}<h4>What happened</h4>
+  <ol class="story">{% for s in story %}
+    <li><details{% if loop.last and t.open %} open{% endif %}><summary><span class="id">{{ s.phase }}</span> <strong>{{ s.label }}</strong>
+      <span class="muted">· {{ s.agents|join(", ") }} · {{ s.events|length }} step(s)</span></summary>
+      <ul class="ac">{% for e in s.events %}<li class="{{ 'info' if e.kind == 'impact' else e.level }}"><span class="muted">{{ e.ts[11:19] }}</span> <strong>{{ e.agent }}</strong>: {{ e.msg|truncate(300) }}</li>{% endfor %}</ul></details></li>
+  {% endfor %}</ol>{% endif %}
+  {% if t.marks %}{% set ns = namespace(req=[], des=[], files=[]) %}
+  {% for k, v in t.marks|dictsort %}{% if "/" in k or k.endswith(".py") %}{% set ns.files = ns.files + [(k, v)] %}{% elif k.startswith("REQ-") or k.startswith("AC-") %}{% set ns.req = ns.req + [(k, v)] %}{% else %}{% set ns.des = ns.des + [(k, v)] %}{% endif %}{% endfor %}
+  <h4>What changed <span class="muted">— click an ID for its traces</span></h4>
+  <div class="ticket-changes">
+    {% for title, group in (("Requirements", ns.req), ("Design", ns.des), ("Code and tests", ns.files)) if group %}
+    <div><div class="muted">{{ title }}</div><ul class="trace">{% for k, v in group %}<li><span class="chip mark mark-{{ v }}">{{ v }}</span>
+      {% if "/" in k or k.endswith(".py") %}<code>{{ k }}</code>{% else %}<a href="#{{ k }}" class="id" data-el="{{ k }}">{{ k }}</a>{% endif %}</li>{% endfor %}</ul></div>
+    {% endfor %}
+  </div>{% endif %}
+  {% if t.blocked_by and t.open %}<div class="notice">Waits for <span class="id">{{ t.blocked_by }}</span>: its fix needs that change first. It comes back on its own when {{ t.blocked_by }} is deployed.</div>{% endif %}
+  {% if t.suggested_kind and t.open and not readonly %}
+  <form class="notice" hx-post="/runs/{{ rid }}/resume?checkpoint={{ view.checkpoint or '' }}" hx-target="#panel"><input type="hidden" name="item" value="{{ t.id }}"><input type="hidden" name="kind" value="{{ t.suggested_kind }}">
+    Filed as <strong>{{ t.kind }}</strong>, but it looks like a <strong>{{ t.suggested_kind }}</strong> change: {{ t.suggestion }}
+    <div class="actions"><button name="action" value="retriage">Treat it as {{ t.suggested_kind }}</button>
+      <button name="action" value="keep_kind" class="quiet">Keep it as {{ t.kind }}</button></div></form>{% endif %}
   {% if t.evidence %}<details><summary>Evidence</summary><pre>{{ t.evidence }}</pre></details>{% endif %}
   <details><summary>History</summary><ul class="ac">{% for h in t.history %}<li>{{ h.ts }} · <strong>{{ h.state|replace("_", " ") }}</strong>{% if h.note %} — {{ h.note }}{% endif %}</li>{% endfor %}</ul></details>
   {% if t.open and not readonly %}
@@ -15,4 +40,4 @@
         hx-confirm="Undo {{ t.id }}? The project goes back to where it was before this change set (a new commit; the history is kept), then the deployment is checked again."><input type="hidden" name="item" value="{{ t.id }}">
     <div class="actions"><button name="action" value="undo_ticket" class="quiet">Undo {{ t.id }}</button></div></form>
   {% endif %}
-</article>
+</article></details>

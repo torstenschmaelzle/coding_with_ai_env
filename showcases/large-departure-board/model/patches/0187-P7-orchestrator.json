@@ -1,0 +1,43 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-007",
+        "fields": {
+          "state": "closed",
+          "history": [
+            {
+              "ts": "2026-12-13T10:16:31+00:00",
+              "state": "open",
+              "note": "opened by repair_agent"
+            },
+            {
+              "ts": "2026-12-13T11:11:16+00:00",
+              "state": "fixing",
+              "note": "design change set over the whole design"
+            },
+            {
+              "ts": "2026-12-13T11:22:47+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F2, F3"
+            },
+            {
+              "ts": "2026-12-13T11:57:37+00:00",
+              "state": "closed",
+              "note": "deployed and passing (3b60caf)"
+            }
+          ],
+          "commit": "3b60caf0bd7e6d8efe6ff4066341f3753def9304"
+        },
+        "reason": "deployed and passing (3b60caf)"
+      }
+    ],
+    "summary": "CR-007 → closed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,342 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Board Web",
+          "description": "HTTP layer: the HTML board page and the JSON board endpoint, reading the clock once per request.",
+          "provides": [
+            "GET /board",
+            "GET /api/board"
+          ],
+          "requires": [
+            "BoardService.get_board",
+            "Clock.now",
+            "Board.to_dict"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "The service that owns all board rules: validation, cache use, stale fallback, filtering, sorting, limiting and countdowns.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_departures",
+            "BoardService.build_board"
+          ],
+          "requires": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "TransportDataSource.fetch_departures",
+            "Clock.now",
+            "Board.is_fresh"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Departure Cache",
+          "description": "In-memory per-stop cache of the last successfully fetched board; empty after a restart.",
+          "provides": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
+          ],
+          "requires": [
+            "Board"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Calls transport.opendata.ch /v1/stationboard with a 5 second timeout and maps the answer to departures.",
+          "provides": [
+            "TransportDataSource.fetch_departures"
+          ],
+          "requires": [
+            "Departure",
+            "DataSourceError"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-011",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-011 belongs to Transport Client"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "The public Swiss transport API used for the departures.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_006",
+        "fields": {
+          "name": "Board Domain",
+          "description": "Shared domain types and the clock: stop, departure, board, the display zone and the error types.",
+          "provides": [
+            "Stop",
+            "Departure",
+            "Board",
+            "Clock.now",
+            "Clock.format_time",
+            "BoardError",
+            "UnknownStopError"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "component": "$cmp_CMP_006"
+        },
+        "reason": "CLS-001 belongs to Board Domain"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "component": "$cmp_CMP_006"
+        },
+        "reason": "CLS-002 belongs to Board Domain"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "component": "$cmp_CMP_006"
+        },
+        "reason": "CLS-003 belongs to Board Domain"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "component": "$cmp_CMP_006"
+        },
+        "reason": "CLS-008 belongs to Board Domain"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "$cmp_CMP_006"
+        },
+        "reason": "CLS-009 belongs to Board Domain"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "$cmp_CMP_006"
+        },
+        "reason": "CLS-010 belongs to Board Domain"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PORT": "8000",
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "transport.opendata.ch",
+          "kind": "external",
+          "parent": null,
+          "image": null,
+          "ports": [
+            "443"
+          ],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "board-app-image",
+          "node": "NOD-003",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003",
+            "CMP-004",
+            "$cmp_CMP_006"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "$cmp_CMP_006",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "board-app-image deploys CMP-006"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-001-CMP-002",
+          "a": "CMP-001",
+          "b": "CMP-002",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_3",
+        "fields": {
+          "name": "CMP-001-CMP-006",
+          "a": "CMP-001",
+          "b": "$cmp_CMP_006",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_4",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_5",
+        "fields": {
+          "name": "CMP-002-CMP-004",
+          "a": "CMP-002",
+          "b": "CMP-004",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_6",
+        "fields": {
+          "name": "CMP-002-CMP-006",
+          "a": "CMP-002",
+          "b": "$cmp_CMP_006",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_7",
+        "fields": {
+          "name": "CMP-004-CMP-005",
+          "a": "CMP-004",
+          "b": "CMP-005",
+          "protocol": "HTTPS",
+          "port": 443
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 22 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cmp_CMP_006": "CMP-006",
+    "$cpa_2": "CPA-003",
+    "$cpa_3": "CPA-004",
+    "$cpa_4": "CPA-005",
+    "$cpa_5": "CPA-006",
+    "$cpa_6": "CPA-007",
+    "$cpa_7": "CPA-008"
+  }
+}

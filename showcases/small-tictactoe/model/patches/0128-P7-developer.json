@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Rename the class GameRepository to GameStore: it only holds the one shared game ",
+          "kind": "design",
+          "text": "Rename the class GameRepository to GameStore: it only holds the one shared game and the score in memory for the lifetime of the server, and the name 'Repository' wrongly suggests persistent storage (REQ-015 says nothing survives a restart). Keep its operations, attributes and behaviour unchanged; GameService keeps using it the same way.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "CLS-004"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T09:55:57+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Rename the class GameRepository to GameStore: it only holds ",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-006"
+  }
+}

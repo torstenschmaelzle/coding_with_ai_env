@@ -6,6 +6,8 @@
     <span class="chip">{{ f.kind|replace("_", " ") }}</span>
     {% if f.view %}<span class="chip">{{ f.view|replace("_", " ") }}</span>{% endif %}
     <span class="chip">{{ "rule" if f.source == "rules" else "critic" }}</span>
+    {% if f.source != "rules" and f.affects_app is false %}<span class="chip">diagram only</span>{% endif %}
+    {% if not selectable %}{% if f.applied %}<span class="chip ok">✓ applied in {{ f.applied }}</span>{% else %}<span class="chip">left as it is</span>{% endif %}{% endif %}
   </label>
   <p>{{ f.why }}</p>
   {% if f.suggestion %}<p class="muted">Suggestion: {{ f.suggestion }}</p>{% endif %}

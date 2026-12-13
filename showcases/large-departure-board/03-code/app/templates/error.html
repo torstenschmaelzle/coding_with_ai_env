@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abfahrtstafel</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="topbar">
+    <h1>Abfahrtstafel</h1>
+  </header>
+  <main class="error">
+    <p class="message">{{ message }}</p>
+    <form class="stop-form" method="get" action="/board">
+      <label for="stop">Haltestelle</label>
+      <input id="stop" name="stop" type="text" placeholder="St. Gallen, Bahnhof">
+      <button type="submit">Tafel anzeigen</button>
+    </form>
+  </main>
+</body>
+</html>

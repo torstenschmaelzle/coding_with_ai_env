@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_staff_cannot_open_student_booking_form",
+          "verifies": [
+            "REQ-003"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/web_controller.py:96 (OP-029): error.status_code == 303 → error.status_code != 303"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-003"
+      }
+    ],
+    "summary": "strength test for REQ-003",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-133"
+  }
+}

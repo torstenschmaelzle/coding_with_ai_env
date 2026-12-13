@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "DepartureCache is misnamed: it does not hold departures but the last good Board ",
+          "kind": "design",
+          "text": "DepartureCache is misnamed: it does not hold departures but the last good Board of each stop (get/put take and return a Board), and BoardService uses it to show the last good board marked stale when the API fails. Rename the class to BoardCache (module app/board_cache.py) and its attribute in BoardService from 'cache' to 'board_cache', so the design says what is kept. Only the name changes; get, put, clear and the behaviour of the board, the stale marker and the API stay exactly the same.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "CLS-005",
+            "CMP-003"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T12:55:23+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: DepartureCache is misnamed: it does not hold departures but ",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-009"
+  }
+}

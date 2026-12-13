@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "A cell value that is not one of the indices 0-8 is still accepted as a move when",
+          "kind": "bug",
+          "text": "A cell value that is not one of the indices 0-8 is still accepted as a move when Python's int() can read it. Reproduce on a fresh game: POST /move with cell=+4, with cell=' 4' (a leading space) or with cell=٤ (the Arabic-Indic digit four) each places X on cell 4 and gives 'Turn: O', while cell=4.0 is rejected with 'Invalid cell'. REQ-009 / BR-009 say a move naming a cell outside 0-8 or a non-numeric cell is rejected with 'Invalid cell' and changes nothing: the cell must be exactly one of the strings '0' to '8'; anything else (signs, spaces, other digit characters, decimals) is answered with 'Invalid cell', the board and the turn stay unchanged. Once the game is over every move is still answered with 'The game is over'.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "REQ-009"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T09:06:33+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: A cell value that is not one of the indices 0-8 is still acc",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-004"
+  }
+}

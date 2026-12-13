@@ -1,0 +1,62 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "state_machine",
+        "id": "$sm_0",
+        "fields": {
+          "name": "Booking lifecycle",
+          "context_class": "CLS-002",
+          "status_enum": "ENM-001",
+          "states": [
+            {
+              "id": "$sta_0_confirmed",
+              "name": "confirmed",
+              "literal": "confirmed"
+            },
+            {
+              "id": "$sta_0_cancelled",
+              "name": "cancelled",
+              "literal": "cancelled"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "$trn_0_0",
+              "source": "$sta_0_confirmed",
+              "target": "$sta_0_cancelled",
+              "trigger": "cancel_own_booking",
+              "guard_rule": "BR-003",
+              "effect_op": null
+            },
+            {
+              "id": "$trn_0_1",
+              "source": "$sta_0_confirmed",
+              "target": "$sta_0_cancelled",
+              "trigger": "staff_cancel_booking",
+              "guard_rule": "BR-009",
+              "effect_op": null
+            }
+          ],
+          "initial": "$sta_0_confirmed",
+          "finals": [
+            "$sta_0_cancelled"
+          ]
+        },
+        "reason": "lifecycle of CLS-002"
+      }
+    ],
+    "summary": "State machines: 1 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$sm_0": "SM-001",
+    "$sta_0_confirmed": "STA-001",
+    "$sta_0_cancelled": "STA-002",
+    "$trn_0_0": "TRN-001",
+    "$trn_0_1": "TRN-002"
+  }
+}

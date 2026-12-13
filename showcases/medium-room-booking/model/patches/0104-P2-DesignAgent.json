@@ -1,0 +1,482 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "Log in",
+          "description": "A student or staff member signs in with a seeded account and starts a server-side session.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "No session cookie.",
+          "post": "A session cookie is set and the user is redirected to their role start page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "User opens GET /login."
+            },
+            {
+              "n": "2",
+              "text": "System shows the username and password form without a register link."
+            },
+            {
+              "n": "3",
+              "text": "User submits username and password."
+            },
+            {
+              "n": "4",
+              "text": "System verifies the credentials against the seeded accounts."
+            },
+            {
+              "n": "5",
+              "text": "System creates a session and redirects to the role start page."
+            }
+          ],
+          "alt_flows": {
+            "invalid credentials": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Invalid username or password'."
+              },
+              {
+                "n": "3",
+                "text": "Username field keeps the entered value and password field is empty."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Log in realises REQ-003"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "View room availability",
+          "description": "A student chooses a date and start time and sees which active rooms are free or busy for the 30-minute slot.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as a student.",
+          "post": "The active rooms are listed alphabetically with Free or Busy for the chosen slot.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student opens GET /availability."
+            },
+            {
+              "n": "2",
+              "text": "System shows the date and start-time form."
+            },
+            {
+              "n": "3",
+              "text": "Student submits a date and start time."
+            },
+            {
+              "n": "4",
+              "text": "System validates the weekend opening hours."
+            },
+            {
+              "n": "5",
+              "text": "System lists the active rooms alphabetically with Free or Busy and a Book button on free rooms."
+            }
+          ],
+          "alt_flows": {
+            "weekend outside 10:00-16:00": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'At the weekend rooms can only be booked between 10:00 and 16:00'."
+              },
+              {
+                "n": "3",
+                "text": "The date and start-time inputs keep the entered values and no room is listed."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View room availability realises REQ-009"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Book a room",
+          "description": "A student books a free room for a chosen slot and duration.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as a student and the room is free for the chosen slot.",
+          "post": "A confirmed booking is stored and the student is redirected to My bookings.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student clicks Book on a free room."
+            },
+            {
+              "n": "2",
+              "text": "System shows the booking form with room, date, start time and duration options 30, 60, 90 and 120 minutes."
+            },
+            {
+              "n": "3",
+              "text": "Student chooses a duration and submits the form."
+            },
+            {
+              "n": "4",
+              "text": "System validates duration, past, 14-day window, slot grid, opening hours, room active, room overlap and student overlap."
+            },
+            {
+              "n": "5",
+              "text": "System saves the booking with status confirmed and redirects to /bookings."
+            }
+          ],
+          "alt_flows": {
+            "invalid duration": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Duration must be 30, 60, 90 or 120 minutes' and keeps the entered room, date and start."
+              }
+            ],
+            "booking in the past": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Booking cannot be in the past'."
+              }
+            ],
+            "more than 14 days ahead": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Bookings can be made at most 14 days ahead'."
+              }
+            ],
+            "weekend outside 10:00-16:00": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'At the weekend rooms can only be booked between 10:00 and 16:00' and keeps the entered room, date and start."
+              }
+            ],
+            "inactive room": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Room is not available'."
+              }
+            ],
+            "room already booked": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Room is already booked for this time'."
+              }
+            ],
+            "student already has an overlapping booking": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'You already have a booking at this time'."
+              }
+            ]
+          },
+          "includes": [
+            "UC-002"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-022"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "View and cancel own bookings",
+          "description": "A student sees their own bookings earliest start first and can cancel a booking up to 2 hours before its start.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as a student.",
+          "post": "The booking list is shown and a cancelled booking keeps status cancelled.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student opens GET /bookings."
+            },
+            {
+              "n": "2",
+              "text": "System lists the student's own bookings earliest start first with room, date, time and status."
+            },
+            {
+              "n": "3",
+              "text": "Student clicks Cancel on a booking that is still cancellable."
+            },
+            {
+              "n": "4",
+              "text": "System checks ownership and the 2-hour deadline."
+            },
+            {
+              "n": "5",
+              "text": "System sets the booking status to cancelled and redirects to /bookings."
+            }
+          ],
+          "alt_flows": {
+            "less than 2 hours before start": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Cancellation is only possible up to 2 hours before the start' and the booking stays confirmed."
+              }
+            ],
+            "booking belongs to another student": [
+              {
+                "n": "1",
+                "text": "System returns status 403."
+              },
+              {
+                "n": "2",
+                "text": "Page contains 'Not allowed'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View and cancel own bookings realises REQ-003"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff list all rooms, add a room, edit a room and deactivate or reactivate a room.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "Logged in as staff.",
+          "post": "The room list reflects the added, edited or toggled room.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Staff opens GET /staff/rooms."
+            },
+            {
+              "n": "2",
+              "text": "System lists all rooms with details and state, an add-room form and per-room edit and activate/deactivate controls."
+            },
+            {
+              "n": "3",
+              "text": "Staff submits an add, edit or activate/deactivate action."
+            },
+            {
+              "n": "4",
+              "text": "System validates the room name, capacity and location."
+            },
+            {
+              "n": "5",
+              "text": "System saves the room and redirects to /staff/rooms."
+            }
+          ],
+          "alt_flows": {
+            "duplicate room name": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Room name already exists' and no room is changed."
+              }
+            ],
+            "invalid name or capacity": [
+              {
+                "n": "1",
+                "text": "System returns status 400."
+              },
+              {
+                "n": "2",
+                "text": "Page shows 'Name is required' and/or 'Capacity must be between 1 and 100' and no room is changed."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage rooms realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage rooms realises REQ-022"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-006",
+        "fields": {
+          "name": "Manage all bookings",
+          "description": "Staff see every non-cancelled booking whose end is after now and can cancel any booking at any time.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "Logged in as staff.",
+          "post": "The booking is cancelled and no longer listed on the staff bookings page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Staff opens GET /staff/bookings."
+            },
+            {
+              "n": "2",
+              "text": "System lists every non-cancelled booking whose end is after the current time, earliest start first and ties by room name, each with a cancel control."
+            },
+            {
+              "n": "3",
+              "text": "Staff clicks Cancel on a booking."
+            },
+            {
+              "n": "4",
+              "text": "System sets the booking status to cancelled without the 2-hour rule."
+            },
+            {
+              "n": "5",
+              "text": "System redirects to /staff/bookings."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-006",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage all bookings realises REQ-003"
+      }
+    ],
+    "summary": "Use cases: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

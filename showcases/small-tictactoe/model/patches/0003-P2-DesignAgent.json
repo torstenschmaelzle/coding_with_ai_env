@@ -1,0 +1,135 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D1",
+        "fields": {
+          "name": "Game",
+          "description": "The single tic-tac-toe game shared by all visitors while the server runs.",
+          "attributes": [
+            "nine cells",
+            "whose turn it is",
+            "the result (none, X wins, O wins, draw)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-015",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_D2",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the 3x3 board.",
+          "attributes": [
+            "position 0 to 8",
+            "mark X, O or empty"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-011",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_0",
+        "fields": {
+          "name": "contains",
+          "source": "$dom_D1",
+          "target": "$dom_D2",
+          "label": "contains",
+          "mult_source": "1",
+          "mult_target": "9"
+        },
+        "reason": "relationship between concepts"
+      }
+    ],
+    "summary": "Domain model: 3 element(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dom_D1": "DOM-001",
+    "$dom_D2": "DOM-002",
+    "$das_0": "DAS-001"
+  }
+}

@@ -23,9 +23,12 @@
     <section class="artefact"><p class="muted">Every diagram of the current model. Click an element to see what it is traced to.</p>{% include "_design.html" %}</section>
   {% elif code == "P3" %}
     <section class="artefact design" data-rid="{{ rid }}">
-      <p class="muted">The DesignCritic's findings of the last round{% if round %} (round {{ round }}){% endif %}. Ticked findings were applied as a design change set; the rest were left as they are.</p>
-      {% if findings %}<ul class="findings">{% for f in findings %}{% include "_finding.html" %}{% endfor %}</ul>
-      {% else %}<p class="notice">No findings recorded{% if round %} — the critic considered the design sound{% endif %}.</p>{% endif %}
+      <p class="muted">Every round of the DesignCritic's review. Each finding shows whether it was applied (and by which design ticket) or left as it is.</p>
+      {% for rnd, findings in p3_rounds or [] %}
+        <h3>Round {{ rnd }}{% if findings %} · {{ findings|selectattr("applied")|list|length }} of {{ findings|length }} applied{% endif %}</h3>
+        {% if findings %}<ul class="findings">{% for f in findings %}{% include "_finding.html" %}{% endfor %}</ul>
+        {% else %}<p class="notice">No findings — the critic considered the design sound.</p>{% endif %}
+      {% else %}<p class="notice">No review recorded.</p>{% endfor %}
       <aside id="element" class="element"></aside>
     </section>
   {% elif code == "P4" %}
@@ -43,8 +46,9 @@
       <section class="artefact"><h3>Deployment files</h3>{% include "_deploy.html" %}</section>
     {% else %}<p class="muted">No deployment yet.</p>{% endif %}
   {% elif code == "P7" %}
-    <section class="artefact"><h3>Tickets</h3>
-      {% for t in tickets or [] %}{% include "_ticket.html" %}{% else %}<p class="muted">No tickets yet.</p>{% endfor %}</section>
+    <section class="artefact design" data-rid="{{ rid }}"><h3>Tickets</h3>
+      <div class="split"><div>{% for t in tickets or [] %}{% include "_ticket.html" %}{% else %}<p class="muted">No tickets yet.</p>{% endfor %}</div>
+        <aside id="element" class="element"><p class="muted">Click an ID in a ticket to see what it is traced to.</p></aside></div></section>
   {% endif %}
   </div>
   <footer class="actionbar">

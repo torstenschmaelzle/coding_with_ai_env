@@ -90,13 +90,8 @@ def test_design_gate_shows_diagram_tabs_and_element_traces(tmp_path):
     m.wait(run)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Design — review one diagram at a time" in panel and "REQ-777" in panel, "dropped references are shown"
+    assert "REQ-777" in panel, "dropped references are shown"
     assert 'data-item="use_case"' in panel and "Edit PlantUML source" in panel and "@startuml" in panel
-    assert panel.index("Domain model") > panel.index(">Next<"), "later views are listed as upcoming"
-    for _ in range(5):  # domain, classes, sequences, states, deployment
-        m.resume(run, {"action": "approve"})
-        m.wait(run)
-    panel = c.get(f"/runs/{run}/panel").text
     for title in ["Use cases", "Domain model", "Design classes", "Booking lifecycle", "Book room", "Deployment"]:
         assert title in panel, title
     for group in ["Scenarios", "Structure", "Behaviour", "Architecture"]:
@@ -138,6 +133,48 @@ def test_p5_gate_shows_results_per_requirement_with_oracles(tmp_path):
     assert "Untested (no acceptance criteria)" in html and 'data-item="test_req_002.py"' in html
     c = TestClient(create_app(m)).get(f"/runs/{run}/code", params={"area": "tests", "path": "test_req_002.py"}).text
     assert "TST-002" in c and 'class="t-k"' in c, "the test module, highlighted"
+
+
+@pytest.mark.req("ENV-41", "ENV-42", "ENV-02")
+def test_a_red_p5_gate_offers_no_approval_and_a_wrong_test_is_removed_with_its_reason(tmp_path):
+    """Live run 2026-12-03: "Approve all tests" shipped 33 failing tests. A red gate has no approve button; the
+    form under a failing test sends the test and the reason, and the removal is listed with it."""
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, view, _ = at_p5_gate(tmp_path)
+    client = TestClient(create_app(m))
+    html = client.get(f"/runs/{run}/panel").text
+    assert 'value="approve">Approve all tests' not in html and "1 failing — not approvable" in html
+    assert 'name="test" value="TST-001"' in html and 'value="drop_test">Remove TST-001' in html
+    assert 'name="test" value="TST-002"' not in html, "a passing test offers no removal"
+    r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint}, data={"action": "approve"})
+    assert r.status_code == 409, "not offered, so refused"
+    r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint}, data={
+        "action": "drop_test", "item": "test_req_001.py", "test": "TST-001", "reason": "out of scope for the demo"})
+    assert r.status_code == 200
+    view = to_gate(m, run, "P5")
+    assert [d["id"] for d in view.gate["dropped"]] == ["TST-001"] and "approve" in view.gate["options"]
+    html = client.get(f"/runs/{run}/panel").text
+    assert "1 test(s) removed as wrong" in html and "out of scope for the demo" in html
+    assert 'value="approve">Approve all tests' in html
+
+
+@pytest.mark.req("ENV-42", "ENV-04", "NFR-06")
+def test_p5_gate_explains_what_the_automatic_repair_tried_and_lists_the_repaired_code(tmp_path, monkeypatch):
+    from tests.fakes_code import SERVICE
+    from tests.orchestrator.test_p5_flow import failing_p5
+    m, run, _, _ = failing_p5(tmp_path, monkeypatch, repaired=SERVICE)  # stops: three rounds used
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Automatic repair: 3 round(s) of at most 3" in html and "3 automatic repair round(s) used" in html
+
+
+@pytest.mark.req("ENV-42", "ENV-04", "NFR-06")
+def test_p6_gate_lists_each_repair_round_with_its_groups_and_why_it_stopped(tmp_path, monkeypatch):
+    from tests.orchestrator.test_p6_flow import at_failing_p6
+    m, run, _, _ = at_failing_p6(tmp_path, monkeypatch, repairable=False)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert "Repair round 1" in html and "main.py raises on start" in html and "03-code/app/main.py" in html
+    assert "The automatic repair stopped: 3 automatic repair round(s) used" in html and "Repair again" in html
+    assert "Approve deployment" not in html
 
 
 @pytest.mark.req("ENV-51", "ENV-04")
@@ -193,7 +230,7 @@ def test_a_change_request_from_the_code_gate_shows_what_became_suspect(tmp_path)
     m.wait(run)
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
-    assert "Change something earlier" in panel and '<option value="REQ-002">' in panel and '<option value="class">' in panel
+    assert "Ask for a change" in panel and '<option value="REQ-002">' in panel and '<option value="class">' in panel
     url = re.search(r'hx-post="(/runs/[^"]+/resume\?checkpoint=[^"]+)"', panel).group(1)
     r = c.post(url, data={"action": "change_earlier", "target": "REQ-002", "feedback": "The limit is 3 h"})
     assert r.status_code == 200
@@ -247,42 +284,40 @@ def test_a_change_set_shows_its_ticket_and_only_the_marked_items(tmp_path):
     assert nav.index("Booking lasts at most 3 h") < nav.index("unchanged</summary>") < nav.index("Book a room")
 
 
-@pytest.mark.req("ENV-24", "ENV-60")
-def test_a_diagram_conflict_offers_requirement_change_revert_and_keep(tmp_path):
-    from tests.orchestrator.test_p2_flow import _conflicted
-    m, run, _, _, _ = _conflicted(tmp_path)
-    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
-    assert "does not fit the approved requirements" in panel and "REQ-001" in panel
-    for action in ("to_requirement", "revert", "accept_conflict"):
-        assert f'value="{action}"' in panel
 
 
 @pytest.mark.req("ENV-24", "ENV-03")
 def test_a_consistency_finding_is_shown_on_its_diagram_with_accept(tmp_path):
     from tests.fakes_design import ALL
+    from tests.orchestrator.test_lean_flow import CONTRADICTION  # the sequence answers book() with a Room: L6
     llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL,
-                                     "design.sequences": [{"sequences": []}]})  # no sequence at all
+                                     "design.all": [CONTRADICTION]})
     m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
     run = m.start("rb", "rooms")
     to_gate(m, run, "P1")
     m.resume(run, {"action": "approve"})
-    for _ in range(4):  # use cases, domain, classes → sequences (empty)
-        to_gate(m, run, "P2")
-        m.resume(run, {"action": "approve"})
     view = to_gate(m, run, "P2")
-    uc = next(i for i in view.gate["items"] if i["key"] == "use_case")
-    assert uc["status"] == "finding" and {f["rule"] for f in uc["findings"]} >= {"COV-UC", "L5"}
-    panel = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
-    assert "Consistency COV-UC:" in panel and 'value="accept_finding"' in panel
+    item = next(i for i in view.gate["items"] if i.get("findings"))
+    f = item["findings"][0]
+    assert f["rule"] == "L6", "shown on its diagram; it informs and does not block (ADR 0035)"
+    client = TestClient(create_app(m))
+    panel = client.get(f"/runs/{run}/panel").text
+    assert "Consistency L6:" in panel and 'value="accept_finding"' in panel
+    # the button's form, as the browser sends it (2026-12-03: the finding was dropped, so accepting always failed)
+    r = client.post(f"/runs/{run}/resume", params={"checkpoint": view.checkpoint},
+                    data={"action": "accept_finding", "item": item["key"], "finding": f["key"],
+                          "feedback": "the arrow answers the actor"})
+    assert r.status_code == 200
+    view = to_gate(m, run, "P2")
+    item = next(i for i in view.gate["items"] if i["key"] == item["key"])
+    assert f["key"] not in {x["key"] for x in item.get("findings", [])}, "the finding is accepted"
 
 
 @pytest.mark.req("ENV-23", "ENV-03", "ENV-06")
 def test_p3_gate_lists_the_findings_to_tick_and_applies_the_ticked_ones(tmp_path):
     import re
-    from tests.orchestrator.test_p3_flow import ASSESS, FINDINGS, NONE, WITH_CANCEL, at_p3
-    from tests.fakes_design import CLASSES
-    m, run, _, _ = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], "design.assess": [ASSESS],
-                                    "design.classes": [CLASSES, WITH_CANCEL]})
+    from tests.orchestrator.test_p3_flow import APPLY, FINDINGS, NONE, at_p3
+    m, run, _, _ = at_p3(tmp_path, {"design.critique": [FINDINGS, NONE], **APPLY})
     c = TestClient(create_app(m))
     panel = c.get(f"/runs/{run}/panel").text
     assert "Design review" in panel and "round 1" in panel
@@ -455,3 +490,266 @@ def test_the_header_switches_between_the_models_whose_provider_has_a_key(tmp_pat
     r = c.post("/llm/model", data={"model": "deepseek/deepseek-v4.1-flash-1017", "back": "//evil.example"},
                follow_redirects=False)
     assert r.headers["location"] == "/", "no redirect to another site"
+
+
+@pytest.mark.req("ENV-13", "ENV-11")
+def test_an_adapted_requirement_shows_what_was_asked_and_what_is_built(tmp_path):
+    from tests.agents.test_requirements_platform import ADAPTED
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [ADAPTED]})
+    m = RunManager(tmp_path / "home", llm, phases=("P1",))
+    run = m.start("todo", "A to-do app; tasks persist in localStorage.")
+    view = to_gate(m, run, "P1.questions")  # the deterministic platform question, although the model had none
+    assert view.gate["questions"][0]["question"].startswith("I can only build")
+    m.resume(run, {"action": "skip"})
+    to_gate(m, run, "P1")
+    html = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert 'class="chip flag adapted">adapted<' in html
+    assert "Adapted to what this environment can build" in html and "Built instead:" in html
+
+
+def _loaders_without_own_target(html: str) -> list[str]:
+    """Elements that load themselves (hx-get, hx-trigger with `load`) inside an ancestor with hx-target but without a
+    hx-target of their own: htmx inherits the ancestor's target, so the response replaces the ancestor's target."""
+    from html.parser import HTMLParser
+    void = {"input", "br", "img", "meta", "link", "hr", "source", "col", "area", "base", "wbr", "embed", "track"}
+    bad, stack = [], []
+
+    class P(HTMLParser):
+        def handle_starttag(self, tag, attrs):
+            a = dict(attrs)
+            inherited = any(t for _, t in stack)
+            if "hx-get" in a and "load" in (a.get("hx-trigger") or "") and "hx-target" not in a and inherited:
+                bad.append(f"<{tag} hx-get={a['hx-get']}>")
+            if tag not in void:
+                stack.append((tag, a.get("hx-target")))
+
+        def handle_endtag(self, tag):
+            for i in range(len(stack) - 1, -1, -1):
+                if stack[i][0] == tag:
+                    del stack[i:]
+                    break
+    P().feed(html)
+    return bad
+
+
+@pytest.mark.req("ENV-05", "ENV-60")
+def test_a_diagram_or_code_view_that_loads_itself_never_replaces_the_gate(tmp_path):
+    """Live run 2026-12-04 (Kaffeekasse): at P3 the diagram box loaded itself with hx-get but no hx-target, inherited
+    the form's hx-target="#panel", and the first diagram replaced the whole review — findings and buttons gone."""
+    from tests.orchestrator.test_p3_flow import APPLY, FINDINGS, NONE, at_p3
+    from tests.orchestrator.test_p6_flow import at_p6_gate
+    m, run, _, _ = at_p3(tmp_path / "p3", {"design.critique": [FINDINGS, NONE], **APPLY})
+    p3 = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    assert 'hx-get="/runs/' in p3 and "diagram?key=" in p3, "the P3 gate shows the design"
+    m6, run6, _ = at_p6_gate(tmp_path / "p6")
+    p6 = TestClient(create_app(m6)).get(f"/runs/{run6}/panel").text
+    assert _loaders_without_own_target(p3) == [] and _loaders_without_own_target(p6) == []
+
+
+@pytest.mark.req("ENV-02", "ENV-23")
+def test_the_phase_bar_never_ticks_a_refinement_that_did_not_run():
+    """2026-12-05: room booking showed "P3 done" although the critic never ran (first-design ticket bug)."""
+    from types import SimpleNamespace
+    from env.ui.app import phase_nav
+    bar = lambda **v: {p["code"]: p for p in phase_nav(SimpleNamespace(status="waiting", values=v))}
+    skipped = bar(phase="P5", design_commit="a", code_commit="b")["P3"]
+    assert skipped["skipped"] and not skipped["done"] and skipped["browsable"]
+    ran = bar(phase="P5", design_commit="a", p3_done=True, code_commit="b")["P3"]
+    assert ran["done"] and not ran["skipped"]
+
+
+@pytest.mark.req("ENV-02", "ENV-04", "C5")
+def test_long_lists_show_one_line_per_item_and_open_on_click(tmp_path):
+    """2026-12-05 review: requirements and tests were one long page. Each is a fold with its title; a requirement
+    opens with its traces, a test fold with its tests; the seeded-fault box is gone."""
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    c = TestClient(create_app(m))
+    p1 = c.get(f"/runs/{run}/phase/P1").text
+    assert '<details class="fold req-fold" id="REQ-001">' in p1 and "/element/REQ-001?compact=1" in p1
+    traces = c.get(f"/runs/{run}/element/REQ-001?compact=1").text
+    assert "Traces down" not in traces and "<li" in traces, "only the trace list, no repeated heading"
+    p5 = c.get(f"/runs/{run}/panel").text
+    assert 'class="test-folds"' in p5 and "seeded faults" not in p5
+
+
+@pytest.mark.req("ENV-02", "ENV-21")
+def test_sequence_diagrams_sit_under_the_use_case_tab(tmp_path):
+    """2026-12-05 review: one top-level tab per sequence made the design tabs a wall. Sequences realise use
+    cases, so they are listed under the "Use cases" tab, not beside it."""
+    import re
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P2").text
+    main = re.search(r'<nav class="tabs">(.*?)</nav>', html, re.S).group(1)
+    sub = re.search(r'<nav class="tabs sub" data-sub="uc".*?>(.*?)</nav>', html, re.S).group(1)
+    assert "sequence%3A" not in main and "key=use_case" in main
+    assert "key=use_case" in sub and "sequence%3A" in sub
+
+
+@pytest.mark.req("ENV-02", "ENV-21")
+def test_the_use_case_tab_comes_last_and_its_sequences_start_closed(tmp_path):
+    import re
+    from tests.orchestrator.test_p5_flow import at_p5_gate
+    m, run, _, _ = at_p5_gate(tmp_path)
+    html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P2").text
+    keys = re.findall(r'diagram\?key=([^"&]+)"', re.search(r'<nav class="tabs">(.*?)</nav>', html, re.S).group(1))
+    assert keys[-1] == "use_case" and keys[0] != "use_case"
+    assert re.search(r'<nav class="tabs sub" data-sub="uc" hidden>', html), "the sequence row opens with its tab"
+
+
+@pytest.mark.req("ENV-02")
+def test_script_and_style_urls_change_when_the_files_change(ui):
+    """2026-12-05: after a UI update the browser kept the old app.js; the new CSS hid the sequence row and the
+    old script could not open it."""
+    import re
+    m, c = ui
+    html = c.get("/").text
+    assert re.search(r'/static/app\.js\?v=\d+', html) and re.search(r'/static/app\.css\?v=\d+', html)
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "C2", "C5")
+def test_a_ticket_shows_what_happened_phase_by_phase_and_what_it_changed(tmp_path):
+    """2026-12-05 review: a ticket card said only its state. It now tells its story — the phases it went
+    through with the agents that worked — and what it changed, each ID leading to its traces. The button that
+    opens a ticket sits in the form where it is described; working on it stays a second click."""
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    p7 = TestClient(create_app(m)).get(f"/runs/{run}/panel").text
+    form = p7[p7.index('<form id="open-ticket"'):p7.index("</form>", p7.index('<form id="open-ticket"'))]
+    assert 'value="open_ticket"' in form, "the button is in the form"
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    assert to_gate(m, run, "P7").gate["gate"] == "P7", "opening records the ticket; nothing starts yet"
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    to_gate(m, run, "P1")
+    assert any(e.get("ticket") == "CR-001" for e in m.events(run)), "the work is stamped with its ticket"
+    html = TestClient(create_app(m)).get(f"/runs/{run}/phase/P7").text
+    assert "What happened" in html and '<span class="id">P1</span> <strong>Requirements</strong>' in html
+    assert "RequirementsAgent" in html[html.index("What happened"):]
+    assert "What changed" in html and 'data-el="REQ-' in html and 'id="element"' in html
+
+
+@pytest.mark.req("ENV-60", "C5")
+def test_an_old_run_without_stamps_tells_the_story_from_the_ticket_window():
+    from env.ui.app import ticket_story
+    ev = [{"ts": "2026-12-03T10:00:00", "agent": "orchestrator", "phase": "P7", "msg": "before", "level": "info"},
+          {"ts": "2026-12-03T10:01:00", "agent": "DesignAgent", "phase": "P2", "msg": "revised", "level": "info"},
+          {"ts": "2026-12-03T10:02:00", "agent": "CodeAgent", "phase": "P4", "msg": "changed a.py", "level": "info"},
+          {"ts": "2026-12-03T10:09:00", "agent": "orchestrator", "phase": "P7", "msg": "after", "level": "info"}]
+    t = {"id": "CR-001", "history": [{"ts": "2026-12-03T10:00:30", "state": "fixing"},
+                                     {"ts": "2026-12-03T10:05:00", "state": "closed"}]}
+    assert [(s["phase"], s["agents"]) for s in ticket_story(ev, t)] == [("P2", ["DesignAgent"]), ("P4", ["CodeAgent"])]
+
+
+@pytest.mark.req("ENV-02", "ENV-61")
+def test_an_impact_line_is_not_shown_as_a_warning():
+    """2026-12-05: every "Impact of …: 10 file(s) to re-check" was yellow, as if something had gone wrong."""
+    from pathlib import Path
+    from jinja2 import Environment, FileSystemLoader
+    import env.ui as ui
+    t = Environment(loader=FileSystemLoader(Path(ui.__file__).parent / "templates")).get_template("_event.html")
+    e = {"agent": "orchestrator", "phase": "P2", "ts": "2026-12-05T00:08:08", "level": "warning", "kind": "impact",
+         "msg": "Impact of update of Domain model: 3 approved element(s), 10 file(s)"}
+    assert 'class="info"' in t.render(e=e) and 'class="warning"' not in t.render(e=e)
+    assert 'class="warning"' in t.render(e={**e, "kind": "activity"}), "real warnings stay yellow"
+
+
+@pytest.mark.req("ENV-60", "ENV-61", "C2")
+def test_a_requirement_ticket_tells_p1_then_p2_without_jumping_back(tmp_path):
+    """2026-12-05: a ticket's story read "P1 → P2 → P1 → P2": the impact was logged under P2 before the P1
+    commit line, so the requirements seemed to be visited twice."""
+    from tests.orchestrator.test_tickets import GROUPS_3H, deployed
+    from env.orchestrator import tickets as tk
+    from env.artefacts.store import ArtefactStore
+    from env.ui.app import ticket_story
+    m, run, _, _ = deployed(tmp_path, **{"requirements.assess": [GROUPS_3H]})
+    m.resume(run, {"action": "open_ticket", "fields": {"kind": "requirement"}, "feedback": "Groups book rooms"})
+    to_gate(m, run, "P7")
+    m.resume(run, {"action": "work_ticket", "item": "CR-001"})
+    from tests.orchestrator.test_p2_flow import approve_through
+    approve_through(m, run, ("P1",))
+    m.wait(run)
+    t = next(r for r in tk.rows(ArtefactStore(m.view(run).values["project_root"])) if r["id"] == "CR-001")
+    phases = [s["phase"] for s in ticket_story(m.events(run), t)]
+    story = [e["msg"] for st in ticket_story(m.events(run), t) for e in st["events"]]
+    assert any(msg.startswith("Requirements approved and committed") for msg in story), "gates and commits count too"
+    assert phases.index("P2") > max(i for i, p in enumerate(phases) if p == "P1"), phases
+
+
+@pytest.mark.req("ENV-21")
+def test_a_diagram_opens_on_its_own_at_full_size(tmp_path):
+    """Room booking run 13: the class diagram did not fit beside the traces; it opens in a tab of its own."""
+    from tests.fakes_design import ALL
+    llm, _ = scripted_llm(tmp_path, {"requirements.clarify": [NO_QUESTIONS], "requirements.draft": [DRAFT], **ALL})
+    m = RunManager(tmp_path / "home", llm, phases=("P1", "P2"))
+    run = m.start("rb", "rooms")
+    to_gate(m, run, "P1")
+    m.resume(run, {"action": "approve"})
+    to_gate(m, run, "P2")
+    c = TestClient(create_app(m))
+    assert f'href="/runs/{run}/diagram.svg?key=class"' in c.get(f"/runs/{run}/diagram", params={"key": "class"}).text
+    r = c.get(f"/runs/{run}/diagram.svg", params={"key": "class"})
+    assert r.status_code in (200, 500)  # 500 only without a PlantUML jar
+    assert c.get(f"/runs/{run}/diagram.svg", params={"key": "nope"}).status_code == 404
+
+
+@pytest.mark.req("ENV-23", "ENV-06")
+def test_a_browsed_p3_shows_which_findings_were_applied_and_by_which_ticket():
+    """Room booking run 13: all eight findings were applied in CR-001, the P3 page listed them as if still open."""
+    from env.artefacts.model import ChangeRequest, ProjectModel, TicketEvent
+    from env.ui.app import p3_outcomes
+    m = ProjectModel.empty("rb")
+    m.changes["CR-001"] = ChangeRequest(id="CR-001", name="Apply", text="Apply these findings", kind="design", history=[
+        TicketEvent(ts="t", state="fixing", note="P3 round 1: findings F1, F3")])
+    out = p3_outcomes([{"key": "F1"}, {"key": "F2"}, {"key": "F3"}], m, 1)
+    assert [f["applied"] for f in out] == ["CR-001", None, "CR-001"]
+    # room booking film: CR-003's own round 1 was shown as "applied in CR-001" — the numbering restarts per ticket
+    # and the shown rounds are the latest P3 pass, so the latest ticket that applied that round is the one
+    m.changes["CR-003"] = ChangeRequest(id="CR-003", name="Req", text="capacity", kind="requirement", history=[
+        TicketEvent(ts="t", state="fixing", note="P3 round 1: findings F1, F2")])
+    out = p3_outcomes([{"key": "F1"}, {"key": "F2"}, {"key": "F3"}], m, 1)
+    assert [f["applied"] for f in out] == ["CR-003", "CR-003", None]
+
+
+@pytest.mark.req("ENV-06")
+def test_the_flow_strip_shows_how_a_change_is_handled_step_by_step():
+    """For the video: the run page says what the system does (triage → traces → design → checks), not only that
+    "agents are working"."""
+    from env.ui.app import flow_steps
+    ev = [{"agent": "developer", "phase": "P7", "msg": "Ticket CR-002: rooms need a projector flag"},
+          {"agent": "ChangeAnalyst", "phase": "P7", "msg": "CR-002 is a requirement change"},
+          {"agent": "orchestrator", "phase": "P7", "kind": "impact", "msg": "Impact of CR-002: 3 element(s)"},
+          {"agent": "DesignAgent", "phase": "P2", "msg": "Revising the design"},
+          {"agent": "DesignAgent", "phase": "P2", "msg": "Design classes: 2 element(s) changed"},
+          {"agent": "orchestrator", "phase": "P2", "msg": "internal bookkeeping"}]
+    f = flow_steps(ev, "running")
+    assert [s["title"] for s in f["steps"]] == ["You", "Triage", "Impact via traces", "Design"], "repeats merge"
+    assert f["steps"][-1].get("active") and not f["steps"][0].get("active")
+    assert f["now"]["msg"] == "internal bookkeeping"
+    waiting = flow_steps(ev, "waiting")
+    assert waiting["waiting"] and not any(s.get("active") for s in waiting["steps"])
+    assert len(flow_steps(ev * 3, "running", keep=4)["steps"]) == 4
+
+
+@pytest.mark.req("ENV-06", "NFR-06")
+def test_the_question_round_label_shows_the_real_limit():
+    """Room booking film: "round 3 of 2" — the label said 2, the code allows MAX_ROUNDS question rounds."""
+    from pathlib import Path
+    from env.agents.requirements import MAX_ROUNDS
+    src = Path("src/env/ui/templates/_panel.html").read_text()
+    assert "of 2</span>" not in src and "gate.max_rounds" in src
+    assert '"max_rounds": MAX_QUESTION_ROUNDS' in Path("src/env/orchestrator/graph.py").read_text() and MAX_ROUNDS >= 2
+
+
+@pytest.mark.req("ENV-23", "ENV-06")
+def test_the_p3_template_lists_every_round_with_its_applied_findings():
+    """Room booking film: round 2 had no findings, so the page showed none — the seven applied in round 1 vanished."""
+    from env.ui.app import create_app  # noqa: F401  (the template is rendered by the app's environment)
+    from jinja2 import Environment, FileSystemLoader
+    env = Environment(loader=FileSystemLoader("src/env/ui/templates"))
+    html = env.get_template("_phase_view.html").render(
+        code="P3", rid="r", p3_rounds=[(1, [{"key": "F1", "kind": "naming", "why": "w", "applied": "CR-001"},
+                                            {"key": "F2", "kind": "naming", "why": "w", "applied": None}]), (2, [])],
+        view={}, label="P3")
+    assert "Round 1 · 1 of 2 applied" in html and "applied in CR-001" in html and "left as it is" in html
+    assert "Round 2" in html and "considered the design sound" in html

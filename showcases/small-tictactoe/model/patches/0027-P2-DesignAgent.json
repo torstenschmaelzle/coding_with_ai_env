@@ -1,0 +1,25 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "accepted_deviation",
+        "id": "$dev",
+        "fields": {
+          "name": "UC-001 and UC-003 have no sequence diagram.",
+          "finding": "UC-001 and UC-003 have no sequence diagram.",
+          "refs": [],
+          "description": "disputed by the DesignAgent: The design standard for this project allows exactly one sequence diagram, for the main flow of the most important use case (UC-002). The view and reset flows are fully specified by GameController.show_board()/new_game(), GameService.get_game()/new_game(), GameRepository.load()/save() and Game.reset(), and by the state machine's reset() transitions."
+        },
+        "reason": "The design standard for this project allows exactly one sequence diagram, for the main flow of the most important use case (UC-002). The view and reset flows are fully specified by GameController.show_board()/new_game(), GameService.get_game()/new_game(), GameRepository.load()/save() and Game.reset(), and by the state machine's reset() transitions."
+      }
+    ],
+    "summary": "finding disputed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dev": "DEV-001"
+  }
+}
