@@ -53,3 +53,4 @@ what C4 graders look for.
 | [0035](0035-one-pipeline.md) | One pipeline: one call per agent, checks run by the system, tickets triaged and sent upstream (supersedes 0033, 0034) | Proposed | 2026-12-06 |
 | [0036](0036-verified-repair-and-tickets.md) | Verified repair, a seeded-fault loop and tickets that run without a rewind (amends 0022, 0026, 0035) | Proposed | 2026-12-11 |
 | [0037](0037-three-rounds-and-one-test-per-criterion.md) | Every loop runs three rounds; one test per acceptance criterion (amends 0025, 0026, 0035, 0036) | Proposed | 2026-12-12 |
+| [0038](0038-relaxed-commit-lint.md) | Relaxed commit lint: format and AI-tool record are errors, style rules are warnings (amends 0012) | Proposed | 2026-12-13 |

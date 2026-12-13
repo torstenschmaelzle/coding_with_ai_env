@@ -1,4 +1,4 @@
-from check_commits import validate_message
+from check_commits import check_message, validate_message
 
 GOOD = """feat(llm): add replay cache to LLMClient
 
@@ -34,19 +34,28 @@ def test_scope_is_required():
     assert any("scope" in p for p in validate_message(msg))
 
 
-def test_header_too_long():
+def test_several_scopes_are_allowed():
+    assert validate_message(GOOD.replace("feat(llm):", "fix(p5,p7):")) == []
+    assert validate_message(GOOD.replace("feat(llm):", "fix(p5, p7):")) == []
+
+
+# relaxed on 2026-12-13 (ADR 0038): these are warnings, shown but not failing
+def test_header_too_long_is_a_warning():
     msg = GOOD.replace("add replay cache to LLMClient", "x" * 80)
-    assert any("72" in p for p in validate_message(msg))
+    errors, warnings = check_message(msg)
+    assert errors == [] and any("72" in w for w in warnings)
 
 
-def test_missing_why_body():
+def test_missing_why_body_is_a_warning():
     msg = "feat(llm): add cache\n\nRefs: ENV-05\nAI-Tool: none\n"
-    assert any("why" in p.lower() for p in validate_message(msg))
+    errors, warnings = check_message(msg)
+    assert errors == [] and any("why" in w.lower() for w in warnings)
 
 
-def test_missing_refs_trailer():
+def test_missing_refs_trailer_is_a_warning():
     msg = GOOD.replace("Refs: ENV-05, NFR-04, ADR-0009\n", "")
-    assert any("Refs" in p for p in validate_message(msg))
+    errors, warnings = check_message(msg)
+    assert errors == [] and any("Refs" in w for w in warnings)
 
 
 def test_bad_ref_token():
@@ -60,8 +69,24 @@ def test_issue_and_question_refs_ok():
 
 
 def test_missing_ai_tool_trailer():
-    msg = GOOD.replace("AI-Tool: Claude Code (agentic)\n", "")
+    msg = GOOD.replace("AI-Tool: Claude Code (agentic)\n", "").replace(
+        "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>\n", "")
     assert any("AI-Tool" in p for p in validate_message(msg))
+
+
+def test_an_ai_co_author_records_the_ai_tool():
+    msg = GOOD.replace("AI-Tool: Claude Code (agentic)\n", "")
+    assert validate_message(msg) == []
+
+
+def test_a_human_co_author_does_not_record_an_ai_tool():
+    msg = GOOD.replace("AI-Tool: Claude Code (agentic)\n", "").replace(
+        "Claude Opus 5.5 <noreply@anthropic.com>", "Torsten <t@example.invalid>")
+    assert any("AI-Tool" in p for p in validate_message(msg))
+
+
+def test_a_good_message_has_no_warnings():
+    assert check_message(GOOD) == ([], [])
 
 
 def test_ai_tool_needs_known_mode():
