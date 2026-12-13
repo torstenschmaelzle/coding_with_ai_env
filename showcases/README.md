@@ -18,23 +18,21 @@ generated project: `model/model.json` (requirements, design, tests, traces, tick
 `05-deploy/`, the project's `history/events.jsonl`, the full run log `history/run-events.jsonl` and the driver's
 `RUN-REPORT.md`.
 
-## State of the run of 2026-12-12/13
+## State of the final rerun of 2026-12-13
 
-Each project was built once and then took four developer tickets, one of each kind, chosen by probing the running
-app, plus the drift showcase (a planned hand edit of the code, after which the design follows the code). Every
-step closed and deployed. The developer answered the questions and decided at the gates; nobody edited a generated
-artefact by hand, except the planned hand edit of the drift step.
-
-The project was saved before each ticket. When a ticket stopped, the cause was fixed in the environment (with a
-regression test, never in the project) and the ticket ran again from the saved state, so each folder holds only the
-passes that closed. The environment changed between tickets, never while one ran. `RUN-REPORT.md` lists every
-pass, including the ones that stopped.
+All three projects were built from P1 on one frozen version of the environment (`2d25f31`) and then took tickets
+chosen by probing the running app, one at a time. Nothing in the environment changed during the rerun, no generated
+artefact was edited by hand, and no ticket was run again from a saved state; what stopped is shown as it stopped.
+The developer answered the questions and decided at the gates. Each folder holds the project at the commit that
+closed its last closed ticket; `RUN-REPORT.md` lists every driver pass and every decision outside the driver, and
+`00-input/tickets/` holds every ticket with how it ended.
 
 | Project | Build | Bug | Requirement | Design | Code | Drift |
 |---|---|---|---|---|---|---|
-| tic-tac-toe | 21 tests | a move without a valid cell after the game ended was not refused (CR-004) | a score line that survives New game (CR-005) | rename GameRepository → GameStore (CR-006, second pass) | one import per name (CR-007, second pass) | CR-008 |
-| room booking | 72 tests, 24 requirements | an empty staff form field answered raw 422 JSON (CR-004) | shorter weekend hours 10:00-16:00 (CR-005) | controllers return a result type instead of encoded strings (CR-006) | one helper for a booking's end, no duplicate 2-hour check (CR-008; CR-007 rejected as a design change) | CR-009 |
-| departure board | 30 tests | an unknown stop crashed with 500 instead of the 404 page (CR-004) | each departure shows its platform (CR-005) | the classes require their parts, one composition root builds them (CR-006, third pass) | shared helpers in BoardPresenter (CR-007) | CR-008 |
+| tic-tac-toe | first build | cells like `+4` or `٤` were accepted (CR-004) | score line (CR-005) | rename GameRepository → GameStore (CR-006) | clean-up of the rename: closed, change not made (CR-007) | CR-008 |
+| room booking | third build (two stopped at P4/P5) | unbookable starts offered as Free (CR-004) | weekend hours 10:00–16:00 (CR-005) | logins into an AuthService: stopped at P6 (CR-006) | not reached | not reached |
+| departure board | first build | board empty after CR-004 (CR-006, fixed through the design change CR-007); unknown stop shown as empty board (CR-008) | line shown as category and number (CR-004, filed as a bug) | rename DepartureCache → BoardCache (CR-009) | remove the alias: closed by working around its test (CR-010); readability: stopped at P5 (CR-012) | CR-011 |
 
-At the end every generated test passes at deployment: tic-tac-toe 37 of 37, room booking 101 of 101, departure
-board 44 of 44. What stopped and why is in `docs/report-notes/showcase-findings-2026-12-13.md`.
+Every closed ticket was checked by hand in the deployed app. What the rerun showed, and why the stops happened, is
+in `docs/report-notes/final-rerun-findings-2026-12-13.md`. The overnight runs that led to the frozen version (with
+environment fixes between tickets) are described in `docs/report-notes/showcase-findings-2026-12-13.md`.
