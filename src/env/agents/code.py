@@ -503,17 +503,43 @@ def _without_stale_imports(source: str, written: list[str]) -> str:
         return source
     keep = set(written)
     drop: set[int] = set()
-    for n in tree.body:  # module level only: an import under `if TYPE_CHECKING:` never runs
-        if not (isinstance(n, ast.ImportFrom) and (n.module or "").split(".")[0] == "app"):
-            continue
-        seg = (ast.get_source_segment(source, n) or "").strip()
-        if seg in keep:
-            continue
-        rest = "\n".join(line for k, line in enumerate(lines) if not (n.lineno - 1 <= k < n.end_lineno)
-                         and not line.lstrip().startswith(("import ", "from ")))
-        if not any(re.search(rf"\b{re.escape(a.asname or a.name)}\b", rest) for a in n.names):
+    rest = "\n".join(line for line in lines if not line.lstrip().startswith(("import ", "from ")))
+
+    def used(n) -> bool:
+        return any(re.search(rf"\b{re.escape(a.asname or a.name)}\b", rest) for a in n.names)
+
+    def stale(n) -> bool:  # an `app.` import the agent did not write and nothing in the file uses
+        return ((n.module or "").split(".")[0] == "app"
+                and (ast.get_source_segment(source, n) or "").strip() not in keep and not used(n))
+
+    runtime: set[str] = set()
+    for n in tree.body:  # module level: these run
+        if isinstance(n, ast.ImportFrom) and stale(n):
             drop.update(range(n.lineno - 1, n.end_lineno))
-    return "\n".join(line for k, line in enumerate(lines) if k not in drop) + "\n" if drop else source
+        elif isinstance(n, (ast.Import, ast.ImportFrom)):
+            runtime |= {a.asname or a.name.split(".")[0] for a in n.names}
+    # each name is imported once: a type-only import repeats nothing imported already and is used somewhere, and a
+    # block left without one goes (tic-tac-toe rerun 2026-12-13, CR-007: the merge kept the current file's header,
+    # so an import clean-up the agent wrote never reached the code)
+    seen = set(runtime)
+    for n in tree.body:
+        if not (isinstance(n, ast.If) and getattr(n.test, "id", getattr(n.test, "attr", None)) == "TYPE_CHECKING"
+                and not n.orelse and all(isinstance(b, (ast.Import, ast.ImportFrom, ast.Pass)) for b in n.body)):
+            continue
+        left = 0
+        for b in n.body:
+            names = {a.asname or a.name.split(".")[0] for a in getattr(b, "names", [])}
+            if isinstance(b, ast.Pass) or names <= seen or (isinstance(b, ast.ImportFrom) and stale(b)):
+                drop.update(range(b.lineno - 1, b.end_lineno))
+            else:
+                seen |= names
+                left += 1
+        if not left:
+            drop.update(range(n.lineno - 1, n.end_lineno))
+    if not drop:
+        return source
+    out = "\n".join(line for k, line in enumerate(lines) if k not in drop)
+    return re.sub(r"\n{4,}", "\n\n\n", out) + "\n"
 
 
 def _defined(nodes) -> set[str]:

@@ -310,3 +310,24 @@ def test_a_merged_file_that_does_not_parse_is_left_to_the_syntax_check():
     from env.agents.code import _without_stale_imports
     broken = "from app.x import X\ndef f(:\n    pass\n"
     assert _without_stale_imports(broken, []) == broken
+
+
+@pytest.mark.req("ENV-31", "ENV-41")
+def test_a_merged_file_imports_each_name_once():
+    """Tic-tac-toe rerun 2026-12-13 (CR-007, an import clean-up): the agent wrote the three modules clean, the merge
+    started from the current files and kept their old header, so the duplicates, the empty `if TYPE_CHECKING: pass`
+    and the import of the renamed-away app.game_repository came back after every repair call."""
+    from env.agents.code import _without_stale_imports
+    current = (
+        "from __future__ import annotations\n\nfrom typing import TYPE_CHECKING\n"
+        "from app.score import Score\nfrom app.game_store import GameStore\n\n"
+        "if TYPE_CHECKING:\n    from app.game import Game\n    from app.score import Score\n\n"
+        "if TYPE_CHECKING:\n    from app.game import Game\n    from app.game_repository import GameRepository\n\n"
+        "if TYPE_CHECKING:\n    pass\n\n\n"
+        "class GameService:\n    def __init__(self, score: Score, store: GameStore) -> None:\n        self.game: Game | None = None\n")
+    out = _without_stale_imports(current, ["from app.score import Score", "from app.game_store import GameStore"])
+    assert out.count("import Score") == 1 and out.count("import GameStore") == 1, out
+    assert out.count("from app.game import Game") == 1, out          # one TYPE_CHECKING import, used in an annotation
+    assert "game_repository" not in out and "pass" not in out, out   # unused, and the block left empty
+    assert out.count("if TYPE_CHECKING:") == 1, out
+    compile(out, "game_service.py", "exec")
