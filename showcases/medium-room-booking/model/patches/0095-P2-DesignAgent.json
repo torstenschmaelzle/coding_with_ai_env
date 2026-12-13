@@ -6,15 +6,15 @@
       {
         "op": "update",
         "kind": "domain_concept",
-        "id": "DOM-002",
+        "id": "DOM-001",
         "fields": {
-          "name": "Booking",
-          "description": "A reservation of one room by one student for one time slot on one day.",
+          "name": "Room",
+          "description": "A group study room that students can book.",
           "attributes": [
-            "date",
-            "startTime",
-            "endTime",
-            "status"
+            "name",
+            "capacity",
+            "location",
+            "active"
           ]
         },
         "reason": "concept of the domain"
@@ -22,30 +22,51 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "DOM-005",
+        "id": "DOM-001",
         "fields": {
-          "target": "REQ-022",
+          "target": "REQ-004",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Staff is needed by REQ-022"
+        "reason": "Room is needed by REQ-004"
       },
       {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-001",
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
         "fields": {
-          "target": "REQ-018",
-          "type": "refines"
+          "name": "Booking",
+          "description": "A student's reservation of one room for a time slot.",
+          "attributes": [
+            "date",
+            "start time",
+            "duration in minutes",
+            "status"
+          ]
         },
-        "reason": "no longer in the view"
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "User",
+          "description": "A pre-seeded account with a username, password and role.",
+          "attributes": [
+            "username",
+            "password",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "DOM-001",
+        "id": "DOM-002",
         "fields": {
-          "target": "REQ-019",
+          "target": "REQ-020",
           "type": "refines"
         },
         "reason": "no longer in the view"
@@ -59,19 +80,9 @@
           "type": "refines"
         },
         "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-005",
-        "fields": {
-          "target": "REQ-021",
-          "type": "refines"
-        },
-        "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 1 element(s) changed",
+    "summary": "Domain model: 3 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

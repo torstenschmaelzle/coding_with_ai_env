@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_clock_used_for_listing_future_bookings_boundary",
+          "name": "test_is_room_free_true_for_active_free_room",
           "verifies": [
-            "REQ-024"
+            "REQ-011"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
           "oracle_quote": ""
         },
-        "reason": "catches the seeded fault FAULT app/booking_service.py:72 (OP-059): datetime.combine(b.date, b.end_time) > now → datetime.combine(b.date, b.end_time) >= now"
+        "reason": "catches the seeded fault FAULT app/study_room_service.py:87 (OP-005): room is None → room is not None"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-024",
+          "target": "REQ-011",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-024"
+        "reason": "strength test for REQ-011"
       }
     ],
-    "summary": "strength test for REQ-024",
+    "summary": "strength test for REQ-011",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-092"
+    "$k": "TST-134"
   }
 }

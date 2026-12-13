@@ -3,8 +3,8 @@
 from enum import Enum
 
 
-class BookingStatus(str, Enum):  # trace: ENM-003
-    ACTIVE = "active"
+class BookingStatus(str, Enum):  # trace: ENM-001
+    CONFIRMED = "confirmed"
     CANCELLED = "cancelled"
 
     @classmethod

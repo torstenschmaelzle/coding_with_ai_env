@@ -5,1735 +5,448 @@
     "ops": [
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-001",
+        "kind": "actor",
+        "id": "ACT-003",
         "fields": {
-          "name": "Room",
-          "description": "A bookable group study room with its maintenance data.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-001",
-          "attributes": [
-            {
-              "id": "ATT-001",
-              "name": "id",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-002",
-              "name": "name",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-003",
-              "name": "capacity",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-004",
-              "name": "location",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": "optional"
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-005",
-              "name": "active",
-              "type": {
-                "name": "bool",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
+          "name": "Timer",
+          "kind": "time"
         },
-        "reason": "class of the design"
+        "reason": "actor of the system"
       },
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-002",
+        "kind": "use_case",
+        "id": "UC-001",
         "fields": {
-          "name": "Booking",
-          "description": "A reservation of a room by a student for a date and time slot.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-002",
-          "attributes": [
+          "name": "Log in",
+          "description": "A student or staff member signs in with one of the pre-seeded accounts; a server-side session is started and the user lands on the start page of their role.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The browser has no valid session cookie.",
+          "post": "A session exists for the user and the user's start page is shown; on failure the login page is shown again with an error.",
+          "main_flow": [
             {
-              "id": "ATT-006",
-              "name": "id",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "1",
+              "text": "The user requests the login page."
             },
             {
-              "id": "ATT-007",
-              "name": "date",
-              "type": {
-                "name": "date",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "2",
+              "text": "The system shows a username field, a password field and a Login button, and no registration link."
             },
             {
-              "id": "ATT-008",
-              "name": "start_time",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "3",
+              "text": "The user submits username and password."
             },
             {
-              "id": "ATT-009",
-              "name": "end_time",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "4",
+              "text": "The system checks the credentials against the seeded accounts."
             },
             {
-              "id": "ATT-010",
-              "name": "status",
-              "type": {
-                "name": "ENM-001",
-                "ref": "ENM-001",
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "5",
+              "text": "The system creates a session and redirects the user to the start page of their role."
             }
           ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
+          "alt_flows": {
+            "Unknown username or wrong password": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Invalid username or password'."
+              },
+              {
+                "n": "2",
+                "text": "The username field keeps the entered username, the password field is empty."
+              }
+            ],
+            "Page of the other role": [
+              {
+                "n": "1",
+                "text": "A logged-in user opens a page of the other role."
+              },
+              {
+                "n": "2",
+                "text": "The system answers with status 403 and shows 'Not allowed' with a link back to the user's own start page."
+              }
+            ]
+          },
+          "includes": []
         },
-        "reason": "class of the design"
+        "reason": "use case derived from requirements"
       },
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-003",
+        "kind": "use_case",
+        "id": "UC-002",
         "fields": {
-          "name": "User",
-          "description": "A pre-seeded account with a username, a password and a role.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-003",
-          "attributes": [
+          "name": "View room availability",
+          "description": "A student picks a date and a start time and sees which active rooms are free or busy for that 30-minute slot, without seeing other students.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in.",
+          "post": "The active rooms are listed alphabetically with Free or Busy for the chosen slot; free rooms offer a Book button.",
+          "main_flow": [
             {
-              "id": "ATT-011",
-              "name": "id",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "1",
+              "text": "The student opens the availability page."
             },
             {
-              "id": "ATT-012",
-              "name": "username",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "2",
+              "text": "The system shows a date input and a start-time input and lists no room yet."
             },
             {
-              "id": "ATT-013",
-              "name": "password",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "3",
+              "text": "The student submits a date and a start time."
             },
             {
-              "id": "ATT-014",
-              "name": "role",
-              "type": {
-                "name": "ENM-002",
-                "ref": "ENM-002",
-                "collection": null
-              },
-              "visibility": "-"
+              "n": "4",
+              "text": "The system reads the current time from the clock and loads the active rooms alphabetically."
+            },
+            {
+              "n": "5",
+              "text": "The system marks each room Free or Busy for the 30-minute slot and offers a Book button on free rooms."
             }
           ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
+          "alt_flows": {
+            "Room is inactive": [
+              {
+                "n": "1",
+                "text": "A room deactivated by staff is not listed at all."
+              }
+            ],
+            "No parameters given": [
+              {
+                "n": "1",
+                "text": "The page shows the form and no room rows."
+              }
+            ]
+          },
+          "includes": []
         },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-004",
-        "fields": {
-          "name": "BookingService",
-          "description": "Owns every booking and room rule; the only place where the business rules are enforced.",
-          "stereotype": "service",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-015",
-              "name": "clock",
-              "type": {
-                "name": "CLS-008",
-                "ref": "CLS-008",
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-016",
-              "name": "repository",
-              "type": {
-                "name": "CLS-005",
-                "ref": "CLS-005",
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-001",
-              "name": "search_free_rooms",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-002",
-                "BR-009"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "date",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "duration_minutes",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-002",
-              "name": "book_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-004",
-                "BR-005",
-                "BR-009"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "user",
-                  "type": {
-                    "name": "CLS-003",
-                    "ref": "CLS-003",
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "room_name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "date",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "duration_minutes",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-003",
-              "name": "list_my_bookings",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-010",
-                "BR-011"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "user",
-                  "type": {
-                    "name": "CLS-003",
-                    "ref": "CLS-003",
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-004",
-              "name": "cancel_booking",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-006",
-                "BR-010",
-                "BR-011"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "user",
-                  "type": {
-                    "name": "CLS-003",
-                    "ref": "CLS-003",
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "booking_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-005",
-              "name": "list_all_bookings",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-010",
-                "BR-011"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-006",
-              "name": "staff_cancel_booking",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007",
-                "BR-010",
-                "BR-011"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "booking_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-007",
-              "name": "list_rooms",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-008",
-              "name": "add_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-008"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "capacity",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "location",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-009",
-              "name": "update_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-008"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "capacity",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "location",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-010",
-              "name": "set_room_active",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-009"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "active",
-                  "type": {
-                    "name": "bool",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-011",
-              "name": "validate_slot",
-              "visibility": "-",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-011"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "date",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "duration_minutes",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": null
-            },
-            {
-              "id": "OP-012",
-              "name": "check_room_free",
-              "visibility": "-",
-              "static": false,
-              "rule_refs": [
-                "BR-004",
-                "BR-009"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "room",
-                  "type": {
-                    "name": "CLS-001",
-                    "ref": "CLS-001",
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "date",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "end_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": null
-            },
-            {
-              "id": "OP-013",
-              "name": "check_student_limits",
-              "visibility": "-",
-              "static": false,
-              "rule_refs": [
-                "BR-005",
-                "BR-010"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "user",
-                  "type": {
-                    "name": "CLS-003",
-                    "ref": "CLS-003",
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "date",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "end_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": null
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
+        "reason": "use case derived from requirements"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-022",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "BookingService implements behaviour of REQ-022"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-024",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "BookingService implements behaviour of REQ-024"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-005",
-        "fields": {
-          "name": "Repository",
-          "description": "Stores and reads rooms, bookings and users in the SQLite database.",
-          "stereotype": "repository",
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [
-            {
-              "id": "OP-014",
-              "name": "find_user_by_username",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "username",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-003",
-                "ref": "CLS-003",
-                "collection": "optional"
-              }
-            },
-            {
-              "id": "OP-015",
-              "name": "find_room_by_name",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-008"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": "optional"
-              }
-            },
-            {
-              "id": "OP-016",
-              "name": "find_room_by_id",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": "optional"
-              }
-            },
-            {
-              "id": "OP-017",
-              "name": "find_booking_by_id",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "booking_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": "optional"
-              }
-            },
-            {
-              "id": "OP-018",
-              "name": "list_rooms",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-019",
-              "name": "list_active_rooms",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-009"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-020",
-              "name": "save_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "room",
-                  "type": {
-                    "name": "CLS-001",
-                    "ref": "CLS-001",
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-001",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-021",
-              "name": "list_bookings_for_room_on",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-004"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "date",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-022",
-              "name": "list_bookings_for_user",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-005"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "user_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-023",
-              "name": "list_future_bookings",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-010",
-                "BR-011"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "now",
-                  "type": {
-                    "name": "datetime",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": "list"
-              }
-            },
-            {
-              "id": "OP-024",
-              "name": "save_booking",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "booking",
-                  "type": {
-                    "name": "CLS-002",
-                    "ref": "CLS-002",
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-002",
-                "ref": "CLS-002",
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "OP-024",
+        "id": "UC-002",
         "fields": {
           "target": "REQ-023",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Repository.save_booking realises REQ-023"
+        "reason": "View room availability realises REQ-023"
       },
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-006",
+        "kind": "use_case",
+        "id": "UC-003",
         "fields": {
-          "name": "WebController",
-          "description": "Serves every page and form post, resolves the session and delegates to the service.",
-          "stereotype": "controller",
-          "realises_concept": null,
-          "attributes": [
+          "name": "Book a room",
+          "description": "A student books a free room for a chosen date, start time and duration; all booking rules are checked and on success the booking is stored and the student sees My bookings.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in and has chosen a free room, a date and a start time.",
+          "post": "A confirmed booking exists for the student and the room, and My bookings is shown.",
+          "main_flow": [
             {
-              "id": "ATT-017",
-              "name": "service",
-              "type": {
-                "name": "CLS-004",
-                "ref": "CLS-004",
-                "collection": null
+              "n": "1",
+              "text": "The student opens the booking form for a room, date and start time."
+            },
+            {
+              "n": "2",
+              "text": "The system shows the room, the date, the start time and the durations 30, 60, 90 and 120 minutes."
+            },
+            {
+              "n": "3",
+              "text": "The student submits the booking with a duration."
+            },
+            {
+              "n": "4",
+              "text": "The system reads the current time from the clock and checks duration, slot grid, opening hours, booking window, room state and overlaps."
+            },
+            {
+              "n": "5",
+              "text": "The system stores the booking with status confirmed and redirects to My bookings."
+            }
+          ],
+          "alt_flows": {
+            "Duration not offered": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Duration must be 30, 60, 90 or 120 minutes'."
               },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-018",
-              "name": "sessions",
-              "type": {
-                "name": "CLS-007",
-                "ref": "CLS-007",
-                "collection": null
+              {
+                "n": "2",
+                "text": "The entered room, date and start are kept and no booking is created."
+              }
+            ],
+            "Start in the past": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Booking cannot be in the past'."
+              }
+            ],
+            "Start more than 14 days ahead": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Bookings can be made at most 14 days ahead'."
+              }
+            ],
+            "Start not on a slot boundary": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Start time must be on a 30-minute slot'."
+              }
+            ],
+            "End after closing time": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Booking must end by 20:00'."
+              }
+            ],
+            "Room inactive or already booked": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Room is not available' or 'Room is already booked for this time'."
               },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-025",
-              "name": "root",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "GET /",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": "optional"
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
+              {
+                "n": "2",
+                "text": "No booking is created."
               }
-            },
-            {
-              "id": "OP-026",
-              "name": "login_page",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "GET /login",
-              "params": [],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-027",
-              "name": "login",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "POST /login",
-              "params": [
-                {
-                  "name": "username",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "password",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-028",
-              "name": "logout",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "POST /logout",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-029",
-              "name": "search",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-002"
-              ],
-              "route": "GET /search",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "duration",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-030",
-              "name": "book",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-004",
-                "BR-005",
-                "BR-009"
-              ],
-              "route": "POST /book",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "room_name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "date",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "start_time",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "duration",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-031",
-              "name": "my_bookings",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-011"
-              ],
-              "route": "GET /my-bookings",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-032",
-              "name": "cancel",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-006"
-              ],
-              "route": "POST /cancel",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "booking_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-033",
-              "name": "staff_rooms",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "GET /staff/rooms",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-034",
-              "name": "add_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-008"
-              ],
-              "route": "POST /staff/rooms",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "capacity",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "location",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-035",
-              "name": "edit_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-008"
-              ],
-              "route": "POST /staff/rooms/{room_id}",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "name",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "capacity",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "location",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-036",
-              "name": "deactivate_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-009"
-              ],
-              "route": "POST /staff/rooms/{room_id}/deactivate",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-037",
-              "name": "reactivate_room",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-009"
-              ],
-              "route": "POST /staff/rooms/{room_id}/reactivate",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "room_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-038",
-              "name": "staff_bookings",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-010",
-                "BR-011"
-              ],
-              "route": "GET /staff/bookings",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-039",
-              "name": "staff_cancel",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007"
-              ],
-              "route": "POST /staff/bookings/{booking_id}/cancel",
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "booking_id",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-040",
-              "name": "health",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "GET /health",
-              "params": [],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-007",
-        "fields": {
-          "name": "SessionStore",
-          "description": "Maps an opaque session token to the logged-in user; the token travels with each request.",
-          "stereotype": null,
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [
-            {
-              "id": "OP-041",
-              "name": "create_session",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "user",
-                  "type": {
-                    "name": "CLS-003",
-                    "ref": "CLS-003",
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-042",
-              "name": "get_user",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "CLS-003",
-                "ref": "CLS-003",
-                "collection": "optional"
-              }
-            },
-            {
-              "id": "OP-043",
-              "name": "delete_session",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "session_token",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": null
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-008",
-        "fields": {
-          "name": "Clock",
-          "description": "The single source of the current time; tests set it to a fixed value.",
-          "stereotype": null,
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [
-            {
-              "id": "OP-044",
-              "name": "now",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-011"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "datetime",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-009",
-        "fields": {
-          "name": "ValidationError",
-          "description": "Raised when a rule rejects a request; the message is shown on the re-rendered page.",
-          "stereotype": null,
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-019",
-              "name": "message",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
+            ],
+            "Student already booked at that time": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'You already have a booking at this time'."
               },
-              "visibility": "+"
+              {
+                "n": "2",
+                "text": "No booking is created."
+              }
+            ]
+          },
+          "includes": [
+            "UC-002"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "View and cancel own bookings",
+          "description": "A student sees their own bookings earliest start first and cancels one of them up to 2 hours before its start.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in.",
+          "post": "The student's bookings are listed with room, date, time and status; a cancelled booking keeps status cancelled and its slot becomes free.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens My bookings."
+            },
+            {
+              "n": "2",
+              "text": "The system lists the student's own bookings earliest start first with room, date, time and status."
+            },
+            {
+              "n": "3",
+              "text": "The system shows a Cancel button only where cancellation is still allowed and no edit control."
+            },
+            {
+              "n": "4",
+              "text": "The student presses Cancel on a booking."
+            },
+            {
+              "n": "5",
+              "text": "The system checks ownership and the 2-hour deadline, sets the status to cancelled and redirects to My bookings."
             }
           ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
+          "alt_flows": {
+            "Cancellation too late": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Cancellation is only possible up to 2 hours before the start'."
+              },
+              {
+                "n": "2",
+                "text": "The booking keeps status confirmed."
+              }
+            ],
+            "Booking of another student": [
+              {
+                "n": "1",
+                "text": "The system answers with status 403 and shows 'Not allowed'."
+              }
+            ]
+          },
+          "includes": []
         },
-        "reason": "class of the design"
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View and cancel own bookings realises REQ-003"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff see all rooms with their details and state, add rooms, edit them and deactivate or reactivate them; rooms are never deleted.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "The staff member is logged in.",
+          "post": "The room list reflects the added, edited or deactivated rooms; inactive rooms are hidden from students but keep their bookings.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff member opens the staff room page."
+            },
+            {
+              "n": "2",
+              "text": "The system lists all rooms with name, capacity, location and state, plus an add-room form and per-room Edit and Deactivate/Activate controls."
+            },
+            {
+              "n": "3",
+              "text": "The staff member submits a new room or an edited room."
+            },
+            {
+              "n": "4",
+              "text": "The system validates name, capacity and location and stores the room."
+            },
+            {
+              "n": "5",
+              "text": "The system redirects to the staff room page and shows the updated list."
+            }
+          ],
+          "alt_flows": {
+            "Invalid room data": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows all field errors of the submission together, e.g. 'Name is required' and 'Capacity must be between 1 and 100'."
+              },
+              {
+                "n": "2",
+                "text": "No room is added or changed."
+              }
+            ],
+            "Duplicate room name": [
+              {
+                "n": "1",
+                "text": "The system answers with status 400 and shows 'Room name already exists'."
+              },
+              {
+                "n": "2",
+                "text": "The existing room keeps its previous name and capacity."
+              }
+            ],
+            "Deactivate a room with bookings": [
+              {
+                "n": "1",
+                "text": "The room is marked inactive and hidden from students; its existing bookings stay."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-006",
+        "fields": {
+          "name": "Manage all bookings",
+          "description": "Staff see every non-cancelled booking that has not ended yet, earliest start first, and cancel any booking at any time.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The staff member is logged in.",
+          "post": "The staff bookings list shows the current bookings; a cancelled booking keeps status cancelled and disappears from the staff list.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff member opens the staff bookings page."
+            },
+            {
+              "n": "2",
+              "text": "The system reads the current time from the clock and lists every non-cancelled booking whose end is after now, earliest start first and ties by room name."
+            },
+            {
+              "n": "3",
+              "text": "The system shows a Cancel control on each row."
+            },
+            {
+              "n": "4",
+              "text": "The staff member presses Cancel on a booking."
+            },
+            {
+              "n": "5",
+              "text": "The system sets the status to cancelled and redirects to the staff bookings page."
+            }
+          ],
+          "alt_flows": {
+            "Booking already ended or cancelled": [
+              {
+                "n": "1",
+                "text": "The booking is not listed on the staff bookings page."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "CLS-002",
+        "id": "UC-003",
         "fields": {
-          "target": "REQ-015",
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-006",
+        "fields": {
+          "target": "REQ-022",
           "type": "realises"
         },
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Design classes: 9 element(s) changed",
+    "summary": "Use cases: 7 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

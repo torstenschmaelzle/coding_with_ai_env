@@ -1,0 +1,8 @@
+{
+  "id": "CR-006",
+  "kind": "design",
+  "opened_by": "developer",
+  "text": "StudyRoomService mixes three concerns: who a user is (login, get_user), the rooms, and the bookings. Split the logins out: a new class AuthService owns login(username, password) and get_user(user_id) and uses the Repository for users; StudyRoomService keeps only the room and booking rules and no longer has login or get_user. WebController uses AuthService for logging in and for finding the user of a session (require_login / require_role), and StudyRoomService for everything else. The behaviour, the pages, the messages and the status codes stay exactly the same.",
+  "end_state": "fixing",
+  "end_note": "P3 round 3: findings F1, F2, F3, F4, F5, F6, F7"
+}

@@ -6,31 +6,33 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-001",
+        "id": "CR-003",
         "fields": {
-          "state": "closed",
-          "history": [
-            {
-              "ts": "2026-12-12T23:02:25+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T23:02:25+00:00",
-              "state": "fixing",
-              "note": "P3 round 1: findings F1, F2, F3, F4, F5, F6, F7"
-            },
-            {
-              "ts": "2026-12-12T23:06:12+00:00",
-              "state": "closed",
-              "note": "applied in P3 and approved in P2"
-            }
-          ]
+          "marks": {
+            "CMP-002": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed",
+            "UC-006": "changed",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-006": "changed",
+            "CLS-009": "changed",
+            "ENM-003": "removed",
+            "SEQ-001": "changed",
+            "CMP-001": "changed",
+            "CLS-008": "changed",
+            "CMP-004": "new",
+            "NOD-002": "changed",
+            "CPA-005": "new"
+          }
         },
-        "reason": "applied in P3 and approved in P2"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-001 → closed",
+    "summary": "CR-003: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

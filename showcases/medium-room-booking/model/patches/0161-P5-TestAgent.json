@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_inactive_room_not_listed_in_availability",
+          "verifies": [
+            "REQ-004"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/study_room_service.py:82 (OP-004): True → False"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-004"
+      }
+    ],
+    "summary": "strength test for REQ-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-139"
+  }
+}

@@ -6,10 +6,10 @@
       {
         "op": "add",
         "kind": "domain_concept",
-        "id": "$dom_D1",
+        "id": "$dom_M1",
         "fields": {
           "name": "Room",
-          "description": "A group study room that students can book and staff maintain.",
+          "description": "A group study room that students can book and staff manage.",
           "attributes": [
             "name",
             "capacity",
@@ -22,47 +22,47 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D1",
+        "id": "$dom_M1",
         "fields": {
-          "target": "REQ-006",
+          "target": "REQ-004",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Room is needed by REQ-006"
+        "reason": "Room is needed by REQ-004"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D1",
+        "id": "$dom_M1",
         "fields": {
-          "target": "REQ-017",
+          "target": "REQ-016",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Room is needed by REQ-017"
+        "reason": "Room is needed by REQ-016"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D1",
+        "id": "$dom_M1",
         "fields": {
-          "target": "REQ-020",
+          "target": "REQ-019",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Room is needed by REQ-020"
+        "reason": "Room is needed by REQ-019"
       },
       {
         "op": "add",
         "kind": "domain_concept",
-        "id": "$dom_D2",
+        "id": "$dom_M2",
         "fields": {
           "name": "Booking",
-          "description": "A reservation of one room by one student for one time slot on one day.",
+          "description": "A student's reservation of one room for one time slot.",
           "attributes": [
             "date",
             "start time",
-            "end time",
+            "duration in minutes",
             "status"
           ]
         },
@@ -71,18 +71,29 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D2",
+        "id": "$dom_M2",
         "fields": {
-          "target": "REQ-008",
+          "target": "REQ-006",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Booking is needed by REQ-008"
+        "reason": "Booking is needed by REQ-006"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D2",
+        "id": "$dom_M2",
+        "fields": {
+          "target": "REQ-013",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M2",
         "fields": {
           "target": "REQ-014",
           "type": "refines",
@@ -91,23 +102,12 @@
         "reason": "Booking is needed by REQ-014"
       },
       {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D2",
-        "fields": {
-          "target": "REQ-015",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Booking is needed by REQ-015"
-      },
-      {
         "op": "add",
         "kind": "domain_concept",
-        "id": "$dom_D3",
+        "id": "$dom_M3",
         "fields": {
           "name": "User",
-          "description": "A person with an account who signs in as a student or as a staff member.",
+          "description": "A seeded person who logs in, either a student or a staff member.",
           "attributes": [
             "username",
             "password",
@@ -119,7 +119,18 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D3",
+        "id": "$dom_M3",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "User is needed by REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_M3",
         "fields": {
           "target": "REQ-003",
           "type": "refines",
@@ -128,24 +139,13 @@
         "reason": "User is needed by REQ-003"
       },
       {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D3",
-        "fields": {
-          "target": "REQ-005",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "User is needed by REQ-005"
-      },
-      {
         "op": "add",
         "kind": "domain_association",
         "id": "$das_0",
         "fields": {
           "name": "makes",
-          "source": "$dom_D3",
-          "target": "$dom_D2",
+          "source": "$dom_M3",
+          "target": "$dom_M2",
           "label": "makes",
           "mult_source": "1",
           "mult_target": "0..*"
@@ -158,8 +158,8 @@
         "id": "$das_1",
         "fields": {
           "name": "hosts",
-          "source": "$dom_D1",
-          "target": "$dom_D2",
+          "source": "$dom_M1",
+          "target": "$dom_M2",
           "label": "hosts",
           "mult_source": "1",
           "mult_target": "0..*"
@@ -171,9 +171,9 @@
     "provenance": "LIVE"
   },
   "resolved": {
-    "$dom_D1": "DOM-001",
-    "$dom_D2": "DOM-002",
-    "$dom_D3": "DOM-003",
+    "$dom_M1": "DOM-001",
+    "$dom_M2": "DOM-002",
+    "$dom_M3": "DOM-003",
     "$das_0": "DAS-001",
     "$das_1": "DAS-002"
   }

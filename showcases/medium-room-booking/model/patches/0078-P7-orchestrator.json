@@ -11,44 +11,44 @@
           "state": "closed",
           "history": [
             {
-              "ts": "2026-12-12T23:22:00+00:00",
+              "ts": "2026-12-13T11:14:46+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T23:22:16+00:00",
-              "state": "reproduced",
-              "note": "TST-080 fails: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x10d8fc1a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_"
+              "ts": "2026-12-13T11:14:46+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
             },
             {
-              "ts": "2026-12-12T23:22:20+00:00",
+              "ts": "2026-12-13T11:15:46+00:00",
+              "state": "open",
+              "note": "kept as bug by the developer"
+            },
+            {
+              "ts": "2026-12-13T11:16:15+00:00",
+              "state": "reproduced",
+              "note": "TST-071 fails: assert (200 == 400)\n +  where 200 = <Response [200 OK]>.status_code\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a62b820>\nclient = <starlette.testclient.TestClient object at 0x10ac5b4d"
+            },
+            {
+              "ts": "2026-12-13T11:16:18+00:00",
               "state": "fixing",
               "note": "fix attempt 1 of 3"
             },
             {
-              "ts": "2026-12-12T23:23:43+00:00",
-              "state": "reproduced",
-              "note": "regression test corrected (The test logged in with password 'staff123', but the seeded staff account is staff1/staff1pw (AC-007), so the request was never authenticated and the bug check could not be reached. This is a setup error (wrong credentials), not a change to what the test checks: the assertion about the empty capacit): TST-080 now fails with: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x1095b81a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_tst080_empty_capacity_rerenders_staff_rooms_wit(client):\n        \"\"\"TST-080: reproduces CR-004.\"\"\"\n "
-            },
-            {
-              "ts": "2026-12-12T23:23:47+00:00",
-              "state": "fixing",
-              "note": "fix attempt 1 of 3"
-            },
-            {
-              "ts": "2026-12-12T23:24:05+00:00",
+              "ts": "2026-12-13T11:17:18+00:00",
               "state": "verified",
-              "note": "TST-080 passes and no other test broke; changed app/main.py"
+              "note": "TST-071 passes and no other test broke; changed app/web_controller.py"
             },
             {
-              "ts": "2026-12-12T23:24:39+00:00",
+              "ts": "2026-12-13T11:25:40+00:00",
               "state": "closed",
-              "note": "deployed and passing (62f6fc0)"
+              "note": "deployed and passing (c0df87f)"
             }
           ],
-          "commit": "62f6fc0e863f3534df639909656bed18cd3be1f7"
+          "commit": "c0df87fc5fdf502007e75b57e2b7bc7c310fda9d"
         },
-        "reason": "deployed and passing (62f6fc0)"
+        "reason": "deployed and passing (c0df87f)"
       }
     ],
     "summary": "CR-004 → closed",

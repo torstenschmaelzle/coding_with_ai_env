@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-004: availability_rejects_invalid_start_slot",
+          "verifies": [
+            "REQ-004"
+          ],
+          "level": "regression",
+          "technique": "reproduces CR-004",
+          "oracle_quote": "The availability page offers slots that cannot be booked. Logged in as student1, GET /availability with start=10:15 (not on the 30-minute grid), start=06:00 or start=21:00 (outside 08:00-20:00), date=2025-01-01 (in the past) or a date 30 days ahead answers 200 and lists Alpha, Beta and Gamma as 'Fre"
+        },
+        "reason": "reproduces CR-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$reg",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "regression test for REQ-004"
+      }
+    ],
+    "summary": "regression test for CR-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-071"
+  }
+}

@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_add_room_preserves_location",
+          "name": "test_anonymous_booking_form_redirects_to_login",
           "verifies": [
-            "REQ-019"
+            "REQ-003"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": "AC-046"
+          "oracle_quote": ""
         },
-        "reason": "catches the seeded fault app/room_service.py:34 (OP-064): location.strip() or None → location.strip() and None"
+        "reason": "catches the seeded fault app/web_controller.py:93 (OP-029): error.status_code == 303 → error.status_code != 303"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-019",
+          "target": "REQ-003",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-019"
+        "reason": "strength test for REQ-003"
       }
     ],
-    "summary": "strength test for REQ-019",
+    "summary": "strength test for REQ-003",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-078"
+    "$k": "TST-073"
   }
 }

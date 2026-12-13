@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_booking_ending_now_not_listed_in_staff_bookings",
+          "name": "test_anonymous_availability_redirects_to_login",
           "verifies": [
-            "REQ-021"
+            "REQ-003"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
           "oracle_quote": ""
         },
-        "reason": "catches the seeded fault FAULT app/booking_service.py:100 (OP-061): datetime.combine(b.date, b.end_time) > now → datetime.combine(b.date, b.end_time) >= now"
+        "reason": "catches the seeded fault app/web_controller.py:62 (OP-028): error.status_code == 303 → error.status_code != 303"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-021",
+          "target": "REQ-003",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-021"
+        "reason": "strength test for REQ-003"
       }
     ],
-    "summary": "strength test for REQ-021",
+    "summary": "strength test for REQ-003",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-077"
+    "$k": "TST-072"
   }
 }

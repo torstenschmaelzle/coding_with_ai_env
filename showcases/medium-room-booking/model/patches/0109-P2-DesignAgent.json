@@ -6,18 +6,19 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-004",
+        "id": "CMP-001",
         "fields": {
-          "name": "Web Application",
-          "description": "HTTP routes and HTML pages; maps UnauthenticatedError to a 303 redirect to /login and ForbiddenError to HTTP 403.",
+          "name": "Web",
+          "description": "HTTP pages, session lookup, role check and health endpoint.",
           "provides": [
             "HTTP API (16 routes)",
-            "HTML pages"
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check",
+            "GET /health"
           ],
           "requires": [
-            "AuthService",
-            "BookingService",
-            "RoomService"
+            "StudyRoomService"
           ],
           "external": false
         },
@@ -26,12 +27,51 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-008",
+        "id": "CMP-002",
         "fields": {
-          "name": "Database",
-          "description": "The SQLite file that keeps rooms, bookings, users and sessions across restarts.",
+          "name": "Domain",
+          "description": "Service with booking and room rules, domain entities and the injectable clock.",
           "provides": [
-            "Database"
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "Repository backed by SQLite.",
+          "provides": [
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "SQLite library.",
+          "provides": [
+            "SQLite library"
           ],
           "requires": [],
           "external": true
@@ -40,71 +80,8 @@
       },
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-009",
-        "fields": {
-          "name": "Domain Model",
-          "description": "Entities, enums and the error types of the application.",
-          "provides": [
-            "entities",
-            "BookingStatus",
-            "Role",
-            "ValidationError",
-            "NotFoundError",
-            "UnauthenticatedError",
-            "ForbiddenError"
-          ],
-          "requires": [],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-032",
-        "fields": {
-          "component": "CMP-009"
-        },
-        "reason": "CLS-032 belongs to Domain Model"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-033",
-        "fields": {
-          "component": "CMP-009"
-        },
-        "reason": "CLS-033 belongs to Domain Model"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-010",
-        "fields": {
-          "name": "Application Services",
-          "description": "The services that own the business rules and the injectable clock.",
-          "provides": [
-            "AuthService",
-            "BookingService",
-            "RoomService",
-            "Clock",
-            "SystemClock"
-          ],
-          "requires": [
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
         "kind": "node",
-        "id": "NOD-006",
+        "id": "NOD-002",
         "fields": {
           "name": "app",
           "kind": "container",
@@ -113,75 +90,14 @@
           "ports": [
             "8000:8000"
           ],
-          "env": {
-            "DATABASE_PATH": "/data/app.db",
-            "PORT": "8000"
-          },
-          "healthcheck": "curl -f http://localhost:8000/health || exit 1"
-        },
-        "reason": "where it runs"
-      },
-      {
-        "op": "add",
-        "kind": "node",
-        "id": "$nod_NOD_009",
-        "fields": {
-          "name": "app-data",
-          "kind": "container",
-          "parent": null,
-          "image": null,
-          "ports": [],
           "env": {},
-          "healthcheck": null
+          "healthcheck": "GET /health"
         },
         "reason": "where it runs"
-      },
-      {
-        "op": "update",
-        "kind": "deploy_artifact",
-        "id": "ART-006",
-        "fields": {
-          "name": "app.db",
-          "node": "$nod_NOD_009",
-          "manifests": [
-            "CMP-008"
-          ]
-        },
-        "reason": "deployable unit"
-      },
-      {
-        "op": "add",
-        "kind": "comm_path",
-        "id": "$cpa_1",
-        "fields": {
-          "name": "NOD-006-NOD-009",
-          "a": "NOD-006",
-          "b": "$nod_NOD_009",
-          "protocol": "volume mount /data",
-          "port": null
-        },
-        "reason": "communication path"
-      },
-      {
-        "op": "remove",
-        "kind": "node",
-        "id": "NOD-007",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "comm_path",
-        "id": "CPA-005",
-        "fields": {},
-        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Components & deployment: 12 element(s) changed",
+    "summary": "Components & deployment: 5 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {
-    "$nod_NOD_009": "NOD-009",
-    "$cpa_1": "CPA-006"
-  }
+  "resolved": {}
 }

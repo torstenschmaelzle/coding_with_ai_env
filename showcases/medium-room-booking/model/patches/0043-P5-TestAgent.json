@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_free_rooms_show_book_button",
+          "verifies": [
+            "REQ-010"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-009"
+        },
+        "reason": "catches the seeded fault app/study_room_service.py:78 (OP-005): room is None → room is not None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-010"
+      }
+    ],
+    "summary": "strength test for REQ-010",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-058"
+  }
+}

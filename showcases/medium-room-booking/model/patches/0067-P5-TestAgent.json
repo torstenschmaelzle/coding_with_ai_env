@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_staff_cannot_cancel_booking_at_start_time",
+          "name": "test_booking_form_nonexistent_room_returns_400",
           "verifies": [
-            "REQ-022"
+            "REQ-005"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
           "oracle_quote": ""
         },
-        "reason": "catches the seeded fault app/booking_service.py:109 (OP-062): start_dt <= self.clock.now() → start_dt < self.clock.now()"
+        "reason": "catches the seeded fault app/web_controller.py:97 (OP-029): room is None or not room.active → room is None and (not room.active)"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-022",
+          "target": "REQ-005",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-022"
+        "reason": "strength test for REQ-005"
       }
     ],
-    "summary": "strength test for REQ-022",
+    "summary": "strength test for REQ-005",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-079"
+    "$k": "TST-074"
   }
 }

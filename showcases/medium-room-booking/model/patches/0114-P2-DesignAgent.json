@@ -9,40 +9,46 @@
         "id": "UC-001",
         "fields": {
           "name": "Log in",
-          "description": "A student or staff member signs in with username and password and gets a server-side session.",
+          "description": "A student or staff member signs in with a seeded account and gets a server-side session; pages of the other role stay closed.",
           "primary_actor": "ACT-001",
           "secondary_actors": [
             "ACT-002"
           ],
-          "pre": "The visitor is not logged in.",
-          "post": "A session exists and the user is redirected to the home page of their role.",
+          "pre": "The app runs and the seeded accounts student1 and staff1 exist.",
+          "post": "A server-side session exists and the user is redirected to the start page of their role.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The visitor opens GET /login and sees the username and password fields."
+              "text": "The user opens GET /login."
             },
             {
               "n": "2",
-              "text": "The visitor submits username and password with POST /login."
+              "text": "The page shows a username and a password input and a Login button, and no way to register."
             },
             {
               "n": "3",
-              "text": "The system checks the credentials against the seeded accounts."
+              "text": "The user enters username and password and submits POST /login."
             },
             {
               "n": "4",
-              "text": "The system creates a server-side session and redirects to the role's home page."
+              "text": "The app checks the credentials against the seeded accounts."
+            },
+            {
+              "n": "5",
+              "text": "The app creates a session and redirects to /availability (student) or /staff/rooms (staff)."
             }
           ],
           "alt_flows": {
-            "Invalid credentials": [
+            "invalid credentials": [
               {
                 "n": "1",
-                "text": "The system does not find a matching account."
-              },
+                "text": "The app answers 400 and shows 'Invalid username or password', keeps the username and leaves the password field empty."
+              }
+            ],
+            "page of the other role": [
               {
-                "n": "2",
-                "text": "The login page is re-rendered with the error 'Invalid username or password' and the entered username, HTTP 200."
+                "n": "1",
+                "text": "A logged-in user opening a page of the other role gets 403 with 'Not allowed' and a link back to their own start page."
               }
             ]
           },
@@ -55,37 +61,41 @@
         "kind": "use_case",
         "id": "UC-002",
         "fields": {
-          "name": "Log out",
-          "description": "A logged-in user ends the server-side session.",
+          "name": "View room availability",
+          "description": "A student picks a date and a start time and sees which active rooms are free or busy for that 30-minute slot.",
           "primary_actor": "ACT-001",
           "secondary_actors": [
-            "ACT-002"
+            "ACT-003"
           ],
-          "pre": "The user is logged in.",
-          "post": "The session is gone and the user is redirected to the login page.",
+          "pre": "The student is logged in.",
+          "post": "The active rooms are listed alphabetically with Free or Busy for the chosen slot, without any other student's name.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The user sends POST /logout."
+              "text": "The student opens GET /availability."
             },
             {
               "n": "2",
-              "text": "The system deletes the session."
+              "text": "The page shows a date input and a start-time input and lists no room."
             },
             {
               "n": "3",
-              "text": "The system redirects to /login."
+              "text": "The student enters a date and a start time and submits the form."
+            },
+            {
+              "n": "4",
+              "text": "The app checks the slot against the opening hours of that weekday."
+            },
+            {
+              "n": "5",
+              "text": "The app lists the active rooms alphabetically, each marked Free with a Book button or Busy without one."
             }
           ],
           "alt_flows": {
-            "No session": [
+            "weekend outside 10:00-16:00": [
               {
                 "n": "1",
-                "text": "The request carries no valid session token."
-              },
-              {
-                "n": "2",
-                "text": "The system redirects to /login."
+                "text": "The app answers 400 with 'At the weekend rooms can only be booked between 10:00 and 16:00', keeps the entered date and start time and lists no room."
               }
             ]
           },
@@ -98,276 +108,131 @@
         "kind": "use_case",
         "id": "UC-003",
         "fields": {
-          "name": "Search free rooms",
-          "description": "A student asks for the active rooms that are free for a whole slot and gets them sorted by name.",
-          "primary_actor": "ACT-001",
-          "secondary_actors": [
-            "ACT-003"
-          ],
-          "pre": "The student is logged in.",
-          "post": "The page lists the free active rooms with name, capacity and location, each with a Book button.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The student opens GET /search and sees the fields Date, Start time and Duration (minutes)."
-            },
-            {
-              "n": "2",
-              "text": "The student submits date, start time and duration."
-            },
-            {
-              "n": "3",
-              "text": "The system validates the slot against the slot grid and the duration limits."
-            },
-            {
-              "n": "4",
-              "text": "The system reads the current time from the clock and drops rooms with an overlapping active booking."
-            },
-            {
-              "n": "5",
-              "text": "The system renders the remaining active rooms sorted alphabetically by name."
-            }
-          ],
-          "alt_flows": {
-            "Invalid duration": [
-              {
-                "n": "1",
-                "text": "The duration is not a multiple of 30 or not between 30 and 120 minutes."
-              },
-              {
-                "n": "2",
-                "text": "The page is re-rendered with 'Duration must be a multiple of 30 between 30 and 120 minutes' and the entered values, HTTP 200."
-              }
-            ],
-            "Start not on a slot boundary": [
-              {
-                "n": "1",
-                "text": "The start time is not on a 30-minute boundary."
-              },
-              {
-                "n": "2",
-                "text": "The page is re-rendered with 'Start and end must be on 30-minute slot boundaries' and the entered values, HTTP 200."
-              }
-            ]
-          },
-          "includes": []
-        },
-        "reason": "use case derived from requirements"
-      },
-      {
-        "op": "update",
-        "kind": "use_case",
-        "id": "UC-009",
-        "fields": {
           "name": "Book a room",
-          "description": "A student books a free active room for a slot; all booking rules are enforced.",
+          "description": "A student books a free room for a chosen slot and duration; the app enforces duration, opening hours, booking window, room state and overlaps.",
           "primary_actor": "ACT-001",
           "secondary_actors": [
             "ACT-003"
           ],
-          "pre": "The student is logged in and has searched for a free room.",
-          "post": "An active booking exists for the student and the student is redirected to /my-bookings.",
+          "pre": "The student is logged in and the room is listed as free for the chosen slot.",
+          "post": "A confirmed booking exists and the student is redirected to My bookings.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The student presses Book on a room and sends POST /book with room, date, start time and duration."
+              "text": "The student clicks Book on a free room in the availability list."
             },
             {
               "n": "2",
-              "text": "The system checks the role and reads the current time from the clock."
+              "text": "The app shows the booking form with room, date, start time and the durations 30, 60, 90 and 120 minutes."
             },
             {
               "n": "3",
-              "text": "The system validates duration, slot boundaries and opening hours."
+              "text": "The student picks a duration and submits POST /bookings."
             },
             {
               "n": "4",
-              "text": "The system looks up the room and checks that it is active."
+              "text": "The app validates the duration, the slot and opening hours, the booking window, the room state and the overlaps."
             },
             {
               "n": "5",
-              "text": "The system checks that neither the room nor the student has an overlapping active booking and that the student holds fewer than 2 active bookings that day."
-            },
-            {
-              "n": "6",
-              "text": "The system saves the booking and redirects to /my-bookings."
+              "text": "The app stores the booking with status confirmed and redirects to /bookings."
             }
           ],
           "alt_flows": {
-            "Duration too long": [
+            "invalid duration": [
               {
                 "n": "1",
-                "text": "The duration exceeds 120 minutes."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'A booking may last at most 2 hours' and the entered values, HTTP 200, no booking is created."
+                "text": "The app answers 400 with 'Duration must be 30, 60, 90 or 120 minutes', keeps the entered room, date and start and creates no booking."
               }
             ],
-            "Not on the slot grid": [
+            "room not available": [
               {
                 "n": "1",
-                "text": "Start or end is not on a 30-minute boundary."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'Start and end must be on 30-minute slot boundaries' and the entered values, HTTP 200."
+                "text": "The app answers 400 with 'Room is not available' when the room is inactive or already booked for the slot, and creates no booking."
               }
             ],
-            "Outside opening hours": [
+            "outside opening hours": [
               {
                 "n": "1",
-                "text": "The slot leaves the opening hours of the day."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'At the weekend rooms can only be booked between 10:00 and 16:00.' or 'Bookings must lie between 08:00 and 20:00' and the entered values, HTTP 200."
+                "text": "The app answers 400 with 'Start time must be on a 30-minute slot', 'Booking must end by 20:00' or 'At the weekend rooms can only be booked between 10:00 and 16:00', keeps the entered values and creates no booking."
               }
             ],
-            "Past or too far ahead": [
+            "outside the booking window": [
               {
                 "n": "1",
-                "text": "The start is not after the current time or the date is more than 14 days ahead."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'The booking must start in the future' or 'Bookings can be made at most 14 days in advance', HTTP 200."
+                "text": "The app answers 400 with 'Booking cannot be in the past' or 'Bookings can be made at most 14 days ahead' and creates no booking."
               }
             ],
-            "Room unknown or inactive": [
+            "overlap": [
               {
                 "n": "1",
-                "text": "No room matches the name or the room is deactivated."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'Room not found' or 'Room is not available', HTTP 200."
-              }
-            ],
-            "Room already booked": [
-              {
-                "n": "1",
-                "text": "The room has an overlapping active booking."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'This room is already booked for the selected time', HTTP 200."
-              }
-            ],
-            "Student limit reached": [
-              {
-                "n": "1",
-                "text": "The student has an overlapping active booking or already 2 active bookings that day."
-              },
-              {
-                "n": "2",
-                "text": "The booking form is re-rendered with 'You already have a booking that overlaps this time' or 'You already have 2 active bookings on this day', HTTP 200."
+                "text": "The app answers 400 with 'Room is already booked for this time' or 'You already have a booking at this time' and creates no booking."
               }
             ]
           },
           "includes": [
-            "UC-003"
+            "UC-002"
           ]
         },
         "reason": "use case derived from requirements"
       },
       {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-023",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-023"
+      },
+      {
         "op": "update",
         "kind": "use_case",
-        "id": "UC-010",
+        "id": "UC-004",
         "fields": {
-          "name": "View my bookings",
-          "description": "A student sees the own active bookings that are still in the future, sorted by date and start time.",
+          "name": "View and cancel own bookings",
+          "description": "A student sees their own bookings earliest start first and cancels one up to 2 hours before its start.",
           "primary_actor": "ACT-001",
           "secondary_actors": [
             "ACT-003"
           ],
           "pre": "The student is logged in.",
-          "post": "The page lists the future active bookings of the student, each with a Cancel button.",
+          "post": "The booking keeps status cancelled and its slot is free again.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The student opens GET /my-bookings."
+              "text": "The student opens GET /bookings."
             },
             {
               "n": "2",
-              "text": "The system reads the current time from the clock."
+              "text": "The app lists the student's own bookings earliest start first with room, date, time and status."
             },
             {
               "n": "3",
-              "text": "The system selects the student's active bookings whose end is still in the future."
+              "text": "The student clicks Cancel on a booking that is still cancellable."
             },
             {
               "n": "4",
-              "text": "The system renders them sorted by date and start time with a Cancel button per row."
+              "text": "The app checks that the booking belongs to the student and that the start is at least 2 hours away."
+            },
+            {
+              "n": "5",
+              "text": "The app sets the status to cancelled and redirects to /bookings."
             }
           ],
           "alt_flows": {
-            "No bookings": [
+            "too late": [
               {
                 "n": "1",
-                "text": "The student has no future active booking."
-              },
-              {
-                "n": "2",
-                "text": "The page is rendered with an empty list."
-              }
-            ]
-          },
-          "includes": []
-        },
-        "reason": "use case derived from requirements"
-      },
-      {
-        "op": "update",
-        "kind": "use_case",
-        "id": "UC-011",
-        "fields": {
-          "name": "Cancel own booking",
-          "description": "A student cancels an own booking at least 2 hours before its start.",
-          "primary_actor": "ACT-001",
-          "secondary_actors": [
-            "ACT-003"
-          ],
-          "pre": "The student is logged in and holds an active booking.",
-          "post": "The booking has status cancelled, disappears from /my-bookings and frees a daily slot.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The student presses Cancel and sends POST /cancel with the booking id."
-            },
-            {
-              "n": "2",
-              "text": "The system reads the current time from the clock."
-            },
-            {
-              "n": "3",
-              "text": "The system checks that the booking belongs to the student and starts at least 2 hours later."
-            },
-            {
-              "n": "4",
-              "text": "The system sets the status to cancelled and redirects to /my-bookings."
-            }
-          ],
-          "alt_flows": {
-            "Too late": [
-              {
-                "n": "1",
-                "text": "The booking starts in less than 2 hours."
-              },
-              {
-                "n": "2",
-                "text": "The page is re-rendered with 'Cancellation is only possible at least 2 hours before the start', HTTP 200, the booking stays active."
+                "text": "The app answers 400 with 'Cancellation is only possible up to 2 hours before the start' and the booking stays confirmed."
               }
             ],
-            "Booking not found": [
+            "foreign booking": [
               {
                 "n": "1",
-                "text": "No booking with that id belongs to the student."
-              },
-              {
-                "n": "2",
-                "text": "The page is re-rendered with an error message, HTTP 200."
+                "text": "The app answers 403 with 'Not allowed' and the booking stays confirmed."
               }
             ]
           },
@@ -378,51 +243,53 @@
       {
         "op": "update",
         "kind": "use_case",
-        "id": "UC-012",
+        "id": "UC-005",
         "fields": {
           "name": "Manage rooms",
-          "description": "Staff list all rooms, add rooms, edit them and deactivate or reactivate them.",
+          "description": "Staff list all rooms, add a room, edit a room and deactivate or reactivate a room; rooms are never deleted.",
           "primary_actor": "ACT-002",
           "secondary_actors": [],
           "pre": "The staff member is logged in.",
-          "post": "The room list reflects the added, edited or deactivated rooms.",
+          "post": "The room list reflects the added, edited or deactivated room.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The staff member opens GET /staff/rooms and sees all rooms with name, capacity, location and active flag."
+              "text": "The staff member opens GET /staff/rooms."
             },
             {
               "n": "2",
-              "text": "The staff member submits the add form with POST /staff/rooms or an edit form with POST /staff/rooms/{room_id}."
+              "text": "The page lists all rooms with name, capacity, location and state, an add-room form and per-room Edit and Deactivate/Activate controls."
             },
             {
               "n": "3",
-              "text": "The system validates the field rules including case-insensitive uniqueness of the name."
+              "text": "The staff member fills the add form or the edit form and submits it."
             },
             {
               "n": "4",
-              "text": "The system saves the room and redirects to /staff/rooms."
+              "text": "The app validates the name, the capacity and the location."
+            },
+            {
+              "n": "5",
+              "text": "The app stores the room and redirects to /staff/rooms."
             }
           ],
           "alt_flows": {
-            "Invalid fields": [
+            "duplicate name": [
               {
                 "n": "1",
-                "text": "A field rule is violated."
-              },
-              {
-                "n": "2",
-                "text": "The page is re-rendered with the matching error message and the entered values, HTTP 200."
+                "text": "The app answers 400 with 'Room name already exists' and adds or changes nothing."
               }
             ],
-            "Deactivate or reactivate": [
+            "invalid input": [
               {
                 "n": "1",
-                "text": "The staff member sends POST /staff/rooms/{room_id}/deactivate or /reactivate."
-              },
+                "text": "The app answers 400 with 'Name is required' and 'Capacity must be between 1 and 100' and adds or changes nothing."
+              }
+            ],
+            "deactivate": [
               {
-                "n": "2",
-                "text": "The system flips the active flag and redirects to /staff/rooms; existing bookings stay visible."
+                "n": "1",
+                "text": "The app marks the room inactive, keeps its bookings and hides it from the students' availability list."
               }
             ]
           },
@@ -433,16 +300,16 @@
       {
         "op": "update",
         "kind": "use_case",
-        "id": "UC-013",
+        "id": "UC-006",
         "fields": {
-          "name": "View and cancel any booking",
-          "description": "Staff see all future bookings including cancelled ones and may cancel any booking that starts in the future.",
+          "name": "Manage all bookings",
+          "description": "Staff see every non-cancelled booking that has not ended yet and cancel any of them without a deadline.",
           "primary_actor": "ACT-002",
           "secondary_actors": [
             "ACT-003"
           ],
           "pre": "The staff member is logged in.",
-          "post": "The booking list is shown or the chosen booking has status cancelled.",
+          "post": "The cancelled booking keeps status cancelled and disappears from the staff list.",
           "main_flow": [
             {
               "n": "1",
@@ -450,30 +317,22 @@
             },
             {
               "n": "2",
-              "text": "The system reads the current time from the clock and selects all bookings whose end is still in the future."
+              "text": "The app lists every non-cancelled booking whose end is after now, earliest start first and ties by room name."
             },
             {
               "n": "3",
-              "text": "The system renders student username, room, date, start, end and status with a Cancel button per row."
+              "text": "The staff member clicks Cancel on a booking."
             },
             {
               "n": "4",
-              "text": "The staff member sends POST /staff/bookings/{booking_id}/cancel."
-            },
-            {
-              "n": "5",
-              "text": "The system sets the status to cancelled and redirects to /staff/bookings."
+              "text": "The app sets the status to cancelled without the 2-hour rule and redirects to /staff/bookings."
             }
           ],
           "alt_flows": {
-            "Booking already started": [
+            "no bookings": [
               {
                 "n": "1",
-                "text": "The booking start is not in the future."
-              },
-              {
-                "n": "2",
-                "text": "The page is re-rendered with an error message, HTTP 200, the booking stays active."
+                "text": "The page shows an empty list and no cancel control."
               }
             ]
           },
@@ -484,9 +343,9 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "UC-009",
+        "id": "UC-002",
         "fields": {
-          "target": "REQ-005",
+          "target": "REQ-003",
           "type": "realises"
         },
         "reason": "no longer in the view"
@@ -494,9 +353,9 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "UC-009",
+        "id": "UC-002",
         "fields": {
-          "target": "REQ-023",
+          "target": "REQ-009",
           "type": "realises"
         },
         "reason": "no longer in the view"
@@ -504,15 +363,55 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "UC-012",
+        "id": "UC-003",
         "fields": {
-          "target": "REQ-023",
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-006",
+        "fields": {
+          "target": "REQ-003",
           "type": "realises"
         },
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Use cases: 8 element(s) changed",
+    "summary": "Use cases: 6 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

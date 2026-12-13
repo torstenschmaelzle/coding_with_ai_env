@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_student_cannot_access_staff_bookings",
+          "verifies": [
+            "REQ-020"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/web_controller.py:312 (OP-038): error.status_code == 303 → error.status_code != 303"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-020",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-020"
+      }
+    ],
+    "summary": "strength test for REQ-020",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-082"
+  }
+}

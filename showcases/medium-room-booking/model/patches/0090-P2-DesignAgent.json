@@ -6,18 +6,48 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-004",
+        "id": "CMP-001",
         "fields": {
-          "name": "Web Application",
-          "description": "HTTP routes, page rendering and the DTOs shown on the pages.",
+          "name": "Web",
+          "description": "HTTP pages, session handling and role checks.",
           "provides": [
-            "HTTP API (16 routes)",
-            "HTML pages"
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check",
+            "GET /health"
           ],
           "requires": [
-            "AuthService",
-            "BookingService",
-            "RoomService"
+            "StudyRoomService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-008 belongs to Web"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Domain",
+          "description": "Booking and room rules, entities and the injectable clock.",
+          "provides": [
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
           ],
           "external": false
         },
@@ -26,12 +56,30 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-008",
+        "id": "CMP-003",
         "fields": {
-          "name": "Database",
-          "description": "The SQLite file that keeps rooms, bookings and accounts across restarts.",
+          "name": "Persistence",
+          "description": "SQLite storage for rooms, bookings and users.",
           "provides": [
-            "Database"
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "The Python SQLite library.",
+          "provides": [
+            "SQLite library"
           ],
           "requires": [],
           "external": true
@@ -40,52 +88,8 @@
       },
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-010",
-        "fields": {
-          "name": "Application Services",
-          "description": "The services that own the business rules and the injectable clock.",
-          "provides": [
-            "AuthService",
-            "BookingService",
-            "RoomService",
-            "Clock",
-            "SystemClock"
-          ],
-          "requires": [
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-011",
-        "fields": {
-          "name": "Persistence",
-          "description": "Repositories and the session store on top of SQLite.",
-          "provides": [
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "requires": [
-            "Database"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
         "kind": "node",
-        "id": "NOD-006",
+        "id": "NOD-002",
         "fields": {
           "name": "app",
           "kind": "container",
@@ -95,15 +99,21 @@
             "8000:8000"
           ],
           "env": {
-            "DATABASE_PATH": "/data/app.db",
-            "PYTHONUNBUFFERED": "1"
+            "APP_DB_PATH": "app/data.db"
           },
           "healthcheck": "GET /health"
         },
         "reason": "where it runs"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-005",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Components & deployment: 5 element(s) changed",
+    "summary": "Components & deployment: 7 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

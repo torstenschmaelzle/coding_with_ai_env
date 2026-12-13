@@ -6,24 +6,18 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-004",
+        "id": "CMP-001",
         "fields": {
-          "name": "Web Application",
-          "description": "HTTP routes, page rendering and the view models RoomDTO and BookingDTO.",
+          "name": "Web",
+          "description": "HTTP pages and routes, session cookie handling, role check and error rendering.",
           "provides": [
             "HTTP API (16 routes)",
-            "HTML pages",
-            "RoomDTO",
-            "BookingDTO"
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check"
           ],
           "requires": [
-            "AuthService",
-            "BookingService",
-            "RoomService",
-            "entities",
-            "ValidationError",
-            "UnauthenticatedError",
-            "ForbiddenError"
+            "StudyRoomService"
           ],
           "external": false
         },
@@ -32,12 +26,51 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-008",
+        "id": "CMP-002",
         "fields": {
-          "name": "Database",
-          "description": "SQLite file that persists rooms, bookings and their statuses across restarts.",
+          "name": "Domain",
+          "description": "The booking and room rules, the entities and the injectable clock.",
           "provides": [
-            "Database"
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite storage of rooms, bookings and users in app/data.db.",
+          "provides": [
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "The Python standard library SQLite driver.",
+          "provides": [
+            "SQLite library"
           ],
           "requires": [],
           "external": true
@@ -45,81 +78,11 @@
         "reason": "building block"
       },
       {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-009",
-        "fields": {
-          "name": "Domain Model",
-          "description": "Entities, enums and the error types raised by the services and caught by the controllers.",
-          "provides": [
-            "entities",
-            "BookingStatus",
-            "Role",
-            "ValidationError",
-            "NotFoundError",
-            "UnauthenticatedError",
-            "ForbiddenError"
-          ],
-          "requires": [],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-010",
-        "fields": {
-          "name": "Application Services",
-          "description": "Business rules for authentication, booking and room management plus the injectable clock.",
-          "provides": [
-            "AuthService",
-            "BookingService",
-            "RoomService",
-            "Clock",
-            "SystemClock"
-          ],
-          "requires": [
-            "entities",
-            "ValidationError",
-            "UnauthenticatedError",
-            "ForbiddenError",
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-011",
-        "fields": {
-          "name": "Persistence",
-          "description": "Repositories and the session store on top of the SQLite database.",
-          "provides": [
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "requires": [
-            "entities",
-            "Database"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
+        "op": "add",
         "kind": "node",
-        "id": "NOD-006",
+        "id": "$nod_NOD_002",
         "fields": {
-          "name": "app",
+          "name": "app (python:3.12-slim, 8000:8000)",
           "kind": "container",
           "parent": null,
           "image": "python:3.12-slim",
@@ -127,87 +90,81 @@
             "8000:8000"
           ],
           "env": {
-            "APP_DB_PATH": "/data/app.db",
-            "PYTHONUNBUFFERED": "1"
+            "DB_PATH": "app/data.db"
           },
           "healthcheck": "GET /health"
         },
         "reason": "where it runs"
       },
       {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "studyroom-app",
+          "node": "$nod_NOD_002",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
         "op": "add",
         "kind": "comm_path",
-        "id": "$cpa_2",
+        "id": "$cpa_0",
         "fields": {
-          "name": "CMP-004-CMP-010",
-          "a": "CMP-004",
-          "b": "CMP-010",
-          "protocol": "in-process call",
-          "port": null
+          "name": "NOD-001-NOD-002",
+          "a": "NOD-001",
+          "b": "$nod_NOD_002",
+          "protocol": "HTTP",
+          "port": 8000
         },
         "reason": "communication path"
       },
       {
         "op": "add",
         "kind": "comm_path",
-        "id": "$cpa_3",
+        "id": "$cpa_1",
         "fields": {
-          "name": "CMP-004-CMP-009",
-          "a": "CMP-004",
-          "b": "CMP-009",
-          "protocol": "in-process call",
+          "name": "NOD-002-NOD-003",
+          "a": "$nod_NOD_002",
+          "b": "NOD-003",
+          "protocol": "SQLite file access",
           "port": null
         },
         "reason": "communication path"
       },
       {
-        "op": "add",
-        "kind": "comm_path",
-        "id": "$cpa_4",
-        "fields": {
-          "name": "CMP-010-CMP-009",
-          "a": "CMP-010",
-          "b": "CMP-009",
-          "protocol": "in-process call",
-          "port": null
-        },
-        "reason": "communication path"
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {},
+        "reason": "not part of the revised view"
       },
       {
-        "op": "add",
+        "op": "remove",
         "kind": "comm_path",
-        "id": "$cpa_5",
-        "fields": {
-          "name": "CMP-010-CMP-011",
-          "a": "CMP-010",
-          "b": "CMP-011",
-          "protocol": "in-process call",
-          "port": null
-        },
-        "reason": "communication path"
+        "id": "CPA-001",
+        "fields": {},
+        "reason": "not part of the revised view"
       },
       {
-        "op": "add",
+        "op": "remove",
         "kind": "comm_path",
-        "id": "$cpa_6",
-        "fields": {
-          "name": "CMP-011-CMP-008",
-          "a": "CMP-011",
-          "b": "CMP-008",
-          "protocol": "SQLite",
-          "port": null
-        },
-        "reason": "communication path"
+        "id": "CPA-002",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
     "summary": "Components & deployment: 11 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$cpa_2": "CPA-007",
-    "$cpa_3": "CPA-008",
-    "$cpa_4": "CPA-009",
-    "$cpa_5": "CPA-010",
-    "$cpa_6": "CPA-011"
+    "$nod_NOD_002": "NOD-004",
+    "$cpa_0": "CPA-006",
+    "$cpa_1": "CPA-007"
   }
 }

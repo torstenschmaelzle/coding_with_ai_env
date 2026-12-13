@@ -1,6 +1,6 @@
-# Running HSG Room Booking
+# Running HSG room booking
 
-Generated in P6 from the deployment view (ART-005, NOD-011). Kind: **web**.
+Generated in P6 from the deployment view (ART-001, NOD-004). Kind: **web**.
 
 ## With Docker
 

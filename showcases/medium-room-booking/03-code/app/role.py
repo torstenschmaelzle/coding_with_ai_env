@@ -3,7 +3,7 @@
 from enum import Enum
 
 
-class Role(str, Enum):  # trace: ENM-004
+class Role(str, Enum):  # trace: ENM-002
     STUDENT = "student"
     STAFF = "staff"
 

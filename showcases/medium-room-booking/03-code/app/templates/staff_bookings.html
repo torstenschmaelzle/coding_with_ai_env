@@ -1,48 +1,23 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>All bookings</title>
-<link rel="stylesheet" href="/static/style.css">
-</head>
-<body>
-<main>
-<header>
-<h1>All bookings</h1>
-<div>
-<span class="muted">Logged in as {{ user.username }}</span>
-<form method="post" action="/logout" class="inline"><button type="submit" class="secondary">Log out</button></form>
-</div>
-</header>
+{% extends "base.html" %}
+{% block title %}All bookings{% endblock %}
+{% block content %}
+<h2>All bookings</h2>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-<section class="card">
-{% if bookings %}
+{% if rows %}
 <table>
-<thead><tr><th>Student</th><th>Room</th><th>Date</th><th>Start</th><th>End</th><th>Status</th><th></th></tr></thead>
-<tbody>
-{% for b in bookings %}
-<tr>
-<td>{{ b.student_username }}</td>
-<td>{{ b.room_name }}</td>
-<td>{{ b.date.isoformat() }}</td>
-<td>{{ b.start_time.strftime('%H:%M') }}</td>
-<td>{{ b.end_time.strftime('%H:%M') }}</td>
-<td>{{ b.status.value }}</td>
-<td>
-<form method="post" action="/staff/bookings/{{ b.id }}/cancel" class="inline">
-<button type="submit" class="danger">Cancel</button>
-</form>
-</td>
-</tr>
-{% endfor %}
-</tbody>
+  <thead><tr><th>Room</th><th>Date and time</th><th>Student</th><th></th></tr></thead>
+  <tbody>
+  {% for row in rows %}
+    <tr>
+      <td>{{ row.room_name }}</td>
+      <td>{{ row.date }} {{ row.time }}</td>
+      <td>{{ row.username }}</td>
+      <td><form method="post" action="/staff/bookings/{{ row.booking.id }}/cancel"><button type="submit">Cancel</button></form></td>
+    </tr>
+  {% endfor %}
+  </tbody>
 </table>
 {% else %}
-<p>No bookings.</p>
+<p>No upcoming bookings.</p>
 {% endif %}
-</section>
-<p><a href="/staff/rooms">Manage rooms</a></p>
-</main>
-</body>
-</html>
+{% endblock %}

@@ -4,37 +4,47 @@
     "phase": "P2",
     "ops": [
       {
-        "op": "link",
-        "kind": "trace",
+        "op": "update",
+        "kind": "domain_concept",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-018",
-          "type": "refines",
-          "origin": "llm"
+          "name": "Room",
+          "description": "A group study room that can be booked.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "active"
+          ]
         },
-        "reason": "Room is needed by REQ-018"
+        "reason": "concept of the domain"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-019",
+          "target": "REQ-022",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Room is needed by REQ-019"
+        "reason": "Room is needed by REQ-022"
       },
       {
-        "op": "link",
-        "kind": "trace",
+        "op": "update",
+        "kind": "domain_concept",
         "id": "DOM-002",
         "fields": {
-          "target": "REQ-021",
-          "type": "refines",
-          "origin": "llm"
+          "name": "Booking",
+          "description": "A student's reservation of a room for a time slot.",
+          "attributes": [
+            "date",
+            "start time",
+            "duration in minutes",
+            "status"
+          ]
         },
-        "reason": "Booking is needed by REQ-021"
+        "reason": "concept of the domain"
       },
       {
         "op": "link",
@@ -50,45 +60,20 @@
       {
         "op": "update",
         "kind": "domain_concept",
-        "id": "DOM-004",
+        "id": "DOM-003",
         "fields": {
-          "name": "Student",
-          "description": "A person who searches for and books rooms.",
+          "name": "User",
+          "description": "A seeded student or staff account.",
           "attributes": [
             "username",
-            "passwordHash",
+            "password",
             "role"
           ]
         },
         "reason": "concept of the domain"
-      },
-      {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-005",
-        "fields": {
-          "name": "Staff",
-          "description": "A person who manages rooms and bookings.",
-          "attributes": [
-            "username",
-            "passwordHash",
-            "role"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-005",
-        "fields": {
-          "target": "REQ-021",
-          "type": "refines"
-        },
-        "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 2 element(s) changed",
+    "summary": "Domain model: 3 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

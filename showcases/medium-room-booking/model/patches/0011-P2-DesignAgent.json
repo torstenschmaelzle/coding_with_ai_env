@@ -4,250 +4,50 @@
     "phase": "P2",
     "ops": [
       {
-        "op": "update",
-        "kind": "sequence",
-        "id": "SEQ-001",
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
         "fields": {
-          "name": "Book a room",
-          "use_case": "UC-004",
-          "scenario": "main",
-          "participants": [
-            {
-              "id": "PAR-001",
-              "ref": "ACT-001"
-            },
-            {
-              "id": "PAR-002",
-              "ref": "CLS-006"
-            },
-            {
-              "id": "PAR-003",
-              "ref": "CLS-007"
-            },
-            {
-              "id": "PAR-004",
-              "ref": "CLS-004"
-            },
-            {
-              "id": "PAR-005",
-              "ref": "CLS-005"
-            },
-            {
-              "id": "PAR-006",
-              "ref": "CLS-002"
-            }
-          ],
-          "messages": [
-            {
-              "id": "MSG-001",
-              "source": "PAR-001",
-              "target": "PAR-002",
-              "op_ref": "OP-030",
-              "kind": "sync",
-              "args": "session_token, room_name='Alpha', date='2025-06-02', start_time='10:00', duration='60'",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-002",
-              "source": "PAR-002",
-              "target": "PAR-003",
-              "op_ref": "OP-042",
-              "kind": "sync",
-              "args": "session_token",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-003",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "User(student1)",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_3",
-              "source": "PAR-002",
-              "target": "PAR-004",
-              "op_ref": "OP-002",
-              "kind": "sync",
-              "args": "user, room_name, date, start_time, duration_minutes",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-005",
-              "source": "PAR-004",
-              "target": "PAR-005",
-              "op_ref": "OP-015",
-              "kind": "sync",
-              "args": "room_name",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-006",
-              "source": "PAR-005",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Room(Alpha)",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-007",
-              "source": "PAR-004",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Room not found",
-              "rule_ref": null,
-              "alt_group": "room not found",
-              "alt_guard": "room is None"
-            },
-            {
-              "id": "$msg_0_7",
-              "source": "PAR-004",
-              "target": "PAR-004",
-              "op_ref": "OP-011",
-              "kind": "self",
-              "args": "date, start_time, duration_minutes",
-              "rule_ref": "BR-001",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-009",
-              "source": "PAR-004",
-              "target": "PAR-005",
-              "op_ref": "OP-021",
-              "kind": "sync",
-              "args": "room.id, date",
-              "rule_ref": "BR-004",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-012",
-              "source": "PAR-005",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[Booking]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-011",
-              "source": "PAR-004",
-              "target": "PAR-005",
-              "op_ref": "OP-022",
-              "kind": "sync",
-              "args": "user.id",
-              "rule_ref": "BR-005",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_11",
-              "source": "PAR-005",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[Booking]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-013",
-              "source": "PAR-004",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: This room is already booked for the selected time",
-              "rule_ref": "BR-004",
-              "alt_group": "room booking overlaps the slot",
-              "alt_guard": "an active booking of the room overlaps the slot"
-            },
-            {
-              "id": "$msg_0_13",
-              "source": "PAR-004",
-              "target": "PAR-006",
-              "op_ref": null,
-              "kind": "create",
-              "args": "room, user, date, start_time, end_time, status=active",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-015",
-              "source": "PAR-004",
-              "target": "PAR-005",
-              "op_ref": "OP-024",
-              "kind": "sync",
-              "args": "booking",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-016",
-              "source": "PAR-005",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Booking",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-017",
-              "source": "PAR-004",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Booking",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-018",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "303 redirect to /my-bookings",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            }
+          "target": "REQ-017",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Room is needed by REQ-017"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Booking",
+          "description": "A student's reservation of one room for a time slot on a day.",
+          "attributes": [
+            "date",
+            "start time",
+            "duration in minutes",
+            "status"
           ]
         },
-        "reason": "scenario of UC-004"
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "User",
+          "description": "A person with an account, either a student or a staff member.",
+          "attributes": [
+            "username",
+            "password",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
       }
     ],
-    "summary": "Sequence diagrams: 1 element(s) changed",
+    "summary": "Domain model: 2 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {
-    "$msg_0_3": "MSG-019",
-    "$msg_0_7": "MSG-020",
-    "$msg_0_11": "MSG-021",
-    "$msg_0_13": "MSG-022"
-  }
+  "resolved": {}
 }

@@ -9,7 +9,8 @@
         "id": "CR-005",
         "fields": {
           "marks": {
-            "REQ-010": "changed",
+            "REQ-009": "changed",
+            "REQ-004": "changed",
             "BR-002": "changed"
           }
         },

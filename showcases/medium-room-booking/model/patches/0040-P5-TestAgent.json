@@ -1,0 +1,1607 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "name": "test_login_page_shows_form",
+          "verifies": [
+            "REQ-001",
+            "AC-001"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-001",
+          "oracle_quote": "Given a browser with no session cookie, when GET /login is requested, then status 200 and the page contains a 'Username' input, a 'Password' input and a 'Login' button, and contains no 'Register' link"
+        },
+        "reason": "verifies AC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "name": "test_availability_redirects_to_login",
+          "verifies": [
+            "REQ-001",
+            "AC-002"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-002",
+          "oracle_quote": "Given a browser with no session cookie, when GET /availability is requested, then status 303 with Location /login"
+        },
+        "reason": "verifies AC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "name": "test_login_main_flow",
+          "verifies": [
+            "REQ-001",
+            "UC-001"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-001",
+          "oracle_quote": "UC-001 Log in, main flow: The user opens GET /login. / The system shows the username and password form without a register link. / The user submits username and password. / The system checks the seeded accounts. / The system creates a session and redirects to the start page for the user's role.. Post-condition: A server-side session exists for the user; the user is redirected to their start page.."
+        },
+        "reason": "verifies UC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "name": "test_login_student1_success",
+          "verifies": [
+            "REQ-002",
+            "AC-003"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-003",
+          "oracle_quote": "Given no session, when POST /login with username=student1 and password=student, then status 303 with Location /availability and a following GET /availability returns 200"
+        },
+        "reason": "verifies AC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "name": "test_login_wrong_password",
+          "verifies": [
+            "REQ-002",
+            "AC-004"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-004",
+          "oracle_quote": "Given no session, when POST /login with username=student1 and password=wrong, then status 400, the page shows 'Invalid username or password', the username field still holds 'student1' and the password field is empty"
+        },
+        "reason": "verifies AC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "name": "test_login_unknown_user",
+          "verifies": [
+            "REQ-002",
+            "AC-005"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-005",
+          "oracle_quote": "Given no session, when POST /login with username=ghost and password=student, then status 400 and the page shows 'Invalid username or password'"
+        },
+        "reason": "verifies AC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "name": "test_student_cannot_access_staff_rooms",
+          "verifies": [
+            "REQ-003",
+            "AC-006"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-006",
+          "oracle_quote": "Given logged in as student1, when GET /staff/rooms is requested, then status 403 and the page contains 'Not allowed' and a link to /availability"
+        },
+        "reason": "verifies AC-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "name": "test_staff_cannot_access_student_bookings",
+          "verifies": [
+            "REQ-003",
+            "AC-007"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-007",
+          "oracle_quote": "Given logged in as staff1, when GET /bookings is requested, then status 403 and the page contains 'Not allowed' and a link to /staff/bookings"
+        },
+        "reason": "verifies AC-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_availability_without_params",
+          "verifies": [
+            "REQ-004",
+            "AC-008"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-008",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when GET /availability is requested without parameters, then status 200, the page shows a date input and a start-time input and lists no room (the text 'Alpha' does not appear)"
+        },
+        "reason": "verifies AC-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "name": "test_availability_lists_rooms",
+          "verifies": [
+            "REQ-004",
+            "AC-009"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-009",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when GET /availability?date=2025-06-02&start=10:00 is requested, then status 200 and the rooms appear in the order Alpha, Beta, Gamma, each marked 'Free' with a 'Book' button and no student name shown"
+        },
+        "reason": "verifies AC-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_2",
+        "fields": {
+          "name": "test_availability_shows_busy_room",
+          "verifies": [
+            "REQ-004",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and a confirmed booking for Beta on 2025-06-02 from 10:00 to 11:00 exists, when GET /availability?date=2025-06-02&start=10:00 is requested, then Beta is marked 'Busy' and has no 'Book' button, while Alpha and Gamma are marked 'Free'"
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_2",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_3",
+        "fields": {
+          "name": "test_view_availability_main_flow",
+          "verifies": [
+            "REQ-004",
+            "UC-002"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-002",
+          "oracle_quote": "UC-002 View room availability, main flow: The student opens GET /availability. / The system shows date and start-time inputs and no rooms until both are given. / The student submits a date and start time. / The system reads the current time from the clock. / The system lists active rooms alphabetically with Free or Busy for the 30-minute slot. / Free rooms show a Book button; no student names are shown.. Post-condition: The page lists active rooms with Free or Busy for the chosen 30-minute slot.."
+        },
+        "reason": "verifies UC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_3",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "name": "test_booking_form_shows_details",
+          "verifies": [
+            "REQ-005",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when GET /availability/1/book?date=2025-06-02&start=10:00 is requested, then status 200 and the page shows 'Alpha', '2025-06-02', '10:00' and duration options 30, 60, 90 and 120"
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "name": "test_booking_form_rejects_busy_room",
+          "verifies": [
+            "REQ-005",
+            "AC-012"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-012",
+          "oracle_quote": "Given logged in as student1, the clock is 2025-06-02T08:00 and Beta is already booked on 2025-06-02 from 10:00 to 11:00, when GET /availability/2/book?date=2025-06-02&start=10:00 is requested, then status 400, the page shows 'Room is not available' and no booking is created"
+        },
+        "reason": "verifies AC-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_2",
+        "fields": {
+          "name": "test_book_room_main_flow",
+          "verifies": [
+            "REQ-005",
+            "UC-003"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-003",
+          "oracle_quote": "UC-003 Book a room, main flow: The student opens the booking form for a room, date and start time. / The system shows the room, date, start time and duration options 30, 60, 90, 120. / The student submits POST /bookings with room, date, start and duration. / The system validates duration, past, 14-day window, slot grid, opening hours, room active, room overlap and student overlap. / The system saves a confirmed booking. / The system redirects to GET /bookings.. Post-condition: A confirmed booking exists and the student is redirected to My bookings.."
+        },
+        "reason": "verifies UC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_2",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "name": "test_create_booking_success",
+          "verifies": [
+            "REQ-006",
+            "AC-013"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-013",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-02, start=10:00, duration=60, then status 303 with Location /bookings and GET /bookings lists 'Alpha' with '2025-06-02 10:00-11:00' and status 'confirmed'"
+        },
+        "reason": "verifies AC-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "name": "test_create_booking_invalid_duration",
+          "verifies": [
+            "REQ-006",
+            "AC-014"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-014",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-02, start=10:00, duration=45, then status 400, the page shows 'Duration must be 30, 60, 90 or 120 minutes', the entered room, date and start are kept and no booking is created"
+        },
+        "reason": "verifies AC-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "name": "test_booking_in_past_rejected",
+          "verifies": [
+            "REQ-007",
+            "AC-015"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-015",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T10:00, when POST /bookings with room=Alpha, date=2025-06-02, start=09:00, duration=60, then status 400, the page shows 'Booking cannot be in the past' and no booking is created"
+        },
+        "reason": "verifies AC-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "name": "test_booking_at_current_time_allowed",
+          "verifies": [
+            "REQ-007",
+            "AC-016"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-016",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-02, start=08:00, duration=60, then status 303 with Location /bookings"
+        },
+        "reason": "verifies AC-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "name": "test_booking_exactly_14_days_ahead_allowed",
+          "verifies": [
+            "REQ-008",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-16, start=08:00, duration=60, then status 303 with Location /bookings"
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "name": "test_booking_more_than_14_days_ahead_rejected",
+          "verifies": [
+            "REQ-008",
+            "AC-018"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-018",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-16, start=08:30, duration=60, then status 400, the page shows 'Bookings can be made at most 14 days ahead' and no booking is created"
+        },
+        "reason": "verifies AC-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_booking_ends_after_opening_hours_rejected",
+          "verifies": [
+            "REQ-009",
+            "AC-019"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-019",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-02, start=19:00, duration=120, then status 400, the page shows 'Booking must end by 20:00' and no booking is created"
+        },
+        "reason": "verifies AC-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "name": "test_booking_start_not_on_slot_rejected",
+          "verifies": [
+            "REQ-009",
+            "AC-020"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-020",
+          "oracle_quote": "Given logged in as student1 and the clock is 2025-06-02T08:00, when POST /bookings with room=Alpha, date=2025-06-02, start=10:15, duration=60, then status 400, the page shows 'Start time must be on a 30-minute slot' and no booking is created"
+        },
+        "reason": "verifies AC-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "name": "test_inactive_room_not_listed",
+          "verifies": [
+            "REQ-010",
+            "AC-021"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-021",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00, staff1 has deactivated Gamma and student1 is logged in, when GET /availability?date=2025-06-02&start=10:00 is requested, then status 200 and Gamma is not listed"
+        },
+        "reason": "verifies AC-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "name": "test_inactive_room_cannot_be_booked",
+          "verifies": [
+            "REQ-010",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00, Gamma is inactive and student1 is logged in, when POST /bookings with room=Gamma, date=2025-06-02, start=10:00, duration=60, then status 400, the page shows 'Room is not available' and no booking is created"
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "name": "test_double_booking_rejected",
+          "verifies": [
+            "REQ-011",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00, Alpha is booked on 2025-06-02 from 10:00 to 11:00 by student1 and student2 is logged in, when POST /bookings with room=Alpha, date=2025-06-02, start=10:30, duration=60, then status 400, the page shows 'Room is already booked for this time' and no booking is created"
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "name": "test_back_to_back_room_booking_allowed",
+          "verifies": [
+            "REQ-011",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00, Alpha is booked on 2025-06-02 from 10:00 to 11:00 by student1 and student2 is logged in, when POST /bookings with room=Alpha, date=2025-06-02, start=11:00, duration=60, then status 303 with Location /bookings"
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_student_overlap_rejected",
+          "verifies": [
+            "REQ-012",
+            "AC-025"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-025",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and student1 holds Alpha on 2025-06-02 from 10:00 to 11:00, when student1 POSTs /bookings with room=Beta, date=2025-06-02, start=10:30, duration=60, then status 400, the page shows 'You already have a booking at this time' and no booking is created"
+        },
+        "reason": "verifies AC-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_back_to_back_student_booking_allowed",
+          "verifies": [
+            "REQ-012",
+            "AC-026"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-026",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and student1 holds Alpha on 2025-06-02 from 10:00 to 11:00, when student1 POSTs /bookings with room=Beta, date=2025-06-02, start=11:00, duration=60, then status 303 with Location /bookings"
+        },
+        "reason": "verifies AC-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "name": "test_my_bookings_sorted",
+          "verifies": [
+            "REQ-013",
+            "AC-027"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-027",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and student1 holds confirmed bookings Beta on 2025-06-03 10:00-11:00 and Alpha on 2025-06-02 10:00-11:00, when GET /bookings is requested, then status 200 and the Alpha row appears before the Beta row, each showing room name, date, '10:00-11:00' and status 'confirmed'"
+        },
+        "reason": "verifies AC-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "name": "test_my_bookings_shows_cancel_button",
+          "verifies": [
+            "REQ-013",
+            "AC-028"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-028",
+          "oracle_quote": "Given student1 holds a confirmed booking starting 2025-06-02 12:00 and the clock is 2025-06-02T08:00, when GET /bookings is requested, then that row shows a 'Cancel' button and no 'Edit' control"
+        },
+        "reason": "verifies AC-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_2",
+        "fields": {
+          "name": "test_my_bookings_cancelled_no_cancel_button",
+          "verifies": [
+            "REQ-013",
+            "AC-029"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-029",
+          "oracle_quote": "Given student1 holds a cancelled booking, when GET /bookings is requested, then that row shows status 'cancelled' and no 'Cancel' button"
+        },
+        "reason": "verifies AC-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_2",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_3",
+        "fields": {
+          "name": "test_view_and_cancel_own_bookings_main_flow",
+          "verifies": [
+            "REQ-013",
+            "UC-004"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-004",
+          "oracle_quote": "UC-004 View and cancel own bookings, main flow: The student opens GET /bookings. / The system lists the student's bookings earliest start first with room, date, time and status. / The system shows a Cancel button only where cancellation is allowed and no edit control. / The student submits POST /bookings/{id}/cancel. / The system checks ownership, status and the 2-hour deadline. / The system marks the booking cancelled and redirects to GET /bookings.. Post-condition: The student sees own bookings earliest first and can cancel allowed ones.."
+        },
+        "reason": "verifies UC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_3",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "name": "test_cancel_own_booking_in_time",
+          "verifies": [
+            "REQ-014",
+            "AC-030"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-030",
+          "oracle_quote": "Given student1 holds Alpha on 2025-06-02 from 10:00 to 11:00 and the clock is 2025-06-02T08:00, when POST /bookings/{id}/cancel is requested, then status 303 with Location /bookings, GET /bookings shows the booking with status 'cancelled' and GET /availability?date=2025-06-02&start=10:00 shows Alpha as 'Free'"
+        },
+        "reason": "verifies AC-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "name": "test_cancel_exactly_two_hours_before_allowed",
+          "verifies": [
+            "REQ-014",
+            "AC-031"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-031",
+          "oracle_quote": "Given student1 holds a booking starting 2025-06-02 10:00 and the clock is exactly 2025-06-02T08:00, when POST /bookings/{id}/cancel is requested, then status 303 with Location /bookings"
+        },
+        "reason": "verifies AC-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "name": "test_late_cancellation_rejected",
+          "verifies": [
+            "REQ-015",
+            "AC-032"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-032",
+          "oracle_quote": "Given student1 holds Alpha on 2025-06-02 from 10:00 to 11:00 and the clock is 2025-06-02T08:30, when POST /bookings/{id}/cancel is requested, then status 400, the page shows 'Cancellation is only possible up to 2 hours before the start' and the booking still has status 'confirmed'"
+        },
+        "reason": "verifies AC-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "name": "test_foreign_cancellation_rejected",
+          "verifies": [
+            "REQ-015",
+            "AC-033"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-033",
+          "oracle_quote": "Given the booking belongs to student1 and student2 is logged in, when student2 POSTs /bookings/{id}/cancel, then status 403 and the page contains 'Not allowed'"
+        },
+        "reason": "verifies AC-033"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "name": "test_staff_rooms_list",
+          "verifies": [
+            "REQ-016",
+            "AC-034"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-034",
+          "oracle_quote": "Given logged in as staff1 and the seeded rooms exist, when GET /staff/rooms is requested, then status 200 and the page lists Alpha with capacity 4, Beta with capacity 6 and Gamma with capacity 8, each marked 'active' with an 'Edit' link and a 'Deactivate' button, plus an add-room form"
+        },
+        "reason": "verifies AC-034"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_0",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_016_1",
+        "fields": {
+          "name": "test_manage_rooms_main_flow",
+          "verifies": [
+            "REQ-016",
+            "UC-005"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-005",
+          "oracle_quote": "UC-005 Manage rooms, main flow: The staff opens GET /staff/rooms. / The system lists all rooms with details and state, an add-room form and per-room Edit and Deactivate/Activate controls. / The staff adds a room or edits an existing room. / The system validates name uniqueness, name length, capacity and location. / The system saves the room and redirects to GET /staff/rooms. / The staff deactivates or reactivates a room. / The system saves the new active flag and redirects to GET /staff/rooms.. Post-condition: The room list reflects added, edited, activated or deactivated rooms.."
+        },
+        "reason": "verifies UC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_016_1",
+        "fields": {
+          "target": "REQ-016",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-016"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "name": "test_add_room_success",
+          "verifies": [
+            "REQ-017",
+            "AC-035"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-035",
+          "oracle_quote": "Given logged in as staff1, when POST /staff/rooms with name=Delta, capacity=10, location=Level 2, then status 303 with Location /staff/rooms and the list shows Delta with capacity 10, location 'Level 2' and state 'active'"
+        },
+        "reason": "verifies AC-035"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_0",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_1",
+        "fields": {
+          "name": "test_add_room_duplicate_name",
+          "verifies": [
+            "REQ-017",
+            "AC-036"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-036",
+          "oracle_quote": "Given logged in as staff1 and the room 'Alpha' exists, when POST /staff/rooms with name='  ALPHA  ', capacity=5, then status 400, the page shows 'Room name already exists' and no room is added"
+        },
+        "reason": "verifies AC-036"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_1",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_017_2",
+        "fields": {
+          "name": "test_add_room_invalid_name_and_capacity",
+          "verifies": [
+            "REQ-017",
+            "AC-037"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-037",
+          "oracle_quote": "Given logged in as staff1, when POST /staff/rooms with name='' and capacity=0, then status 400, the page shows 'Name is required' and 'Capacity must be between 1 and 100' and no room is added"
+        },
+        "reason": "verifies AC-037"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_017_2",
+        "fields": {
+          "target": "REQ-017",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-017"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_0",
+        "fields": {
+          "name": "test_edit_room_success",
+          "verifies": [
+            "REQ-018",
+            "AC-038"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-038",
+          "oracle_quote": "Given logged in as staff1 and Alpha has capacity 4, when POST /staff/rooms/1/edit with name=Alpha, capacity=5, location=Level 1, then status 303 with Location /staff/rooms and the list shows Alpha with capacity 5 and location 'Level 1'"
+        },
+        "reason": "verifies AC-038"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_0",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_018_1",
+        "fields": {
+          "name": "test_edit_room_duplicate_name",
+          "verifies": [
+            "REQ-018",
+            "AC-039"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-039",
+          "oracle_quote": "Given logged in as staff1 and Beta exists, when POST /staff/rooms/1/edit with name=Beta, capacity=5, then status 400, the page shows 'Room name already exists' and Alpha keeps its previous name and capacity"
+        },
+        "reason": "verifies AC-039"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_018_1",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-018"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_019_0",
+        "fields": {
+          "name": "test_deactivate_room",
+          "verifies": [
+            "REQ-019",
+            "AC-040"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-040",
+          "oracle_quote": "Given logged in as staff1 and the clock is 2025-06-02T08:00, when POST /staff/rooms/3/deactivate is requested, then status 303 with Location /staff/rooms, Gamma is shown as 'inactive' with an 'Activate' button, and GET /availability?date=2025-06-02&start=10:00 as student1 does not list Gamma"
+        },
+        "reason": "verifies AC-040"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_019_0",
+        "fields": {
+          "target": "REQ-019",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-019"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_019_1",
+        "fields": {
+          "name": "test_reactivate_room_keeps_booking",
+          "verifies": [
+            "REQ-019",
+            "AC-041"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-041",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00, Gamma is inactive and holds a confirmed booking on 2025-06-02 from 10:00 to 11:00, when staff1 POSTs /staff/rooms/3/activate, then status 303, Gamma is shown as 'active' and listed for students again, and the existing booking is still listed in student1's /bookings"
+        },
+        "reason": "verifies AC-041"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_019_1",
+        "fields": {
+          "target": "REQ-019",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-019"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_020_0",
+        "fields": {
+          "name": "test_staff_bookings_list_filters_and_orders",
+          "verifies": [
+            "REQ-020",
+            "AC-042"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-042",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and there are bookings Alpha 2025-06-02 09:00-10:00, Beta 2025-06-02 09:00-10:00, Gamma 2025-06-01 09:00-10:00 and a cancelled Alpha booking on 2025-06-02 12:00-13:00, when staff1 requests GET /staff/bookings, then status 200 and the rows appear in the order Alpha 09:00-10:00, Beta 09:00-10:00; the ended Gamma booking and the cancelled booking are not listed"
+        },
+        "reason": "verifies AC-042"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_020_0",
+        "fields": {
+          "target": "REQ-020",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-020"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_020_1",
+        "fields": {
+          "name": "test_staff_bookings_includes_ongoing_booking",
+          "verifies": [
+            "REQ-020",
+            "AC-043"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-043",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and a booking Alpha 2025-06-02 07:00-09:00 exists, when staff1 requests GET /staff/bookings, then status 200 and the Alpha booking is listed with a 'Cancel' button"
+        },
+        "reason": "verifies AC-043"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_020_1",
+        "fields": {
+          "target": "REQ-020",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-020"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_020_2",
+        "fields": {
+          "name": "test_manage_all_bookings_main_flow",
+          "verifies": [
+            "REQ-020",
+            "UC-006"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-006",
+          "oracle_quote": "UC-006 Manage all bookings, main flow: The staff opens GET /staff/bookings. / The system lists every non-cancelled booking whose end is after now, earliest start first and ties by room name. / Each row shows a Cancel control. / The staff submits POST /staff/bookings/{id}/cancel. / The system marks the booking cancelled without the 2-hour rule. / The system redirects to GET /staff/bookings.. Post-condition: Staff sees non-cancelled future bookings and can cancel any of them.."
+        },
+        "reason": "verifies UC-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_020_2",
+        "fields": {
+          "target": "REQ-020",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-020"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_021_0",
+        "fields": {
+          "name": "test_staff_cancel_any_booking",
+          "verifies": [
+            "REQ-021",
+            "AC-044"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-044",
+          "oracle_quote": "Given logged in as staff1, the clock is 2025-06-02T08:00 and student1 holds Alpha on 2025-06-02 from 09:00 to 10:00, when POST /staff/bookings/{id}/cancel is requested, then status 303 with Location /staff/bookings, the booking is no longer listed there and student1's /bookings shows it with status 'cancelled'"
+        },
+        "reason": "verifies AC-044"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_021_0",
+        "fields": {
+          "target": "REQ-021",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-021"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_021_1",
+        "fields": {
+          "name": "test_staff_cancel_just_before_start",
+          "verifies": [
+            "REQ-021",
+            "AC-045"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-045",
+          "oracle_quote": "Given logged in as staff1, the clock is 2025-06-02T08:59 and a booking starts at 2025-06-02 09:00, when POST /staff/bookings/{id}/cancel is requested, then status 303 with Location /staff/bookings"
+        },
+        "reason": "verifies AC-045"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_021_1",
+        "fields": {
+          "target": "REQ-021",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-021"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_022_0",
+        "fields": {
+          "name": "test_database_created_with_seeded_rooms",
+          "verifies": [
+            "REQ-022",
+            "AC-046"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-046",
+          "oracle_quote": "Given no app/data.db exists, when the app starts, then app/data.db is created and contains the active rooms Alpha (capacity 4), Beta (capacity 6) and Gamma (capacity 8)"
+        },
+        "reason": "verifies AC-046"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_022_0",
+        "fields": {
+          "target": "REQ-022",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-022"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_022_1",
+        "fields": {
+          "name": "test_booking_persists_after_restart",
+          "verifies": [
+            "REQ-022",
+            "AC-047"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-047",
+          "oracle_quote": "Given the clock is 2025-06-02T08:00 and student1 created a booking for Alpha on 2025-06-02 from 10:00 to 11:00, when the server is restarted and student1 logs in again, then GET /bookings still lists that booking with status 'confirmed'"
+        },
+        "reason": "verifies AC-047"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_022_1",
+        "fields": {
+          "target": "REQ-022",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-022"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_023_0",
+        "fields": {
+          "name": "test_clock_injection_past_booking",
+          "verifies": [
+            "REQ-023",
+            "AC-048"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-048",
+          "oracle_quote": "Given the clock is fixed at 2025-06-02T10:00, when student1 POSTs /bookings with room=Alpha, date=2025-06-02, start=09:00, duration=60, then status 400 and the page shows 'Booking cannot be in the past'"
+        },
+        "reason": "verifies AC-048"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_023_0",
+        "fields": {
+          "target": "REQ-023",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-023"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_023_1",
+        "fields": {
+          "name": "test_clock_injection_current_time_booking",
+          "verifies": [
+            "REQ-023",
+            "AC-049"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-049",
+          "oracle_quote": "Given the clock is fixed at 2025-06-02T08:00, when student1 POSTs /bookings with room=Alpha, date=2025-06-02, start=08:00, duration=60, then status 303 with Location /bookings"
+        },
+        "reason": "verifies AC-049"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_023_1",
+        "fields": {
+          "target": "REQ-023",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-023"
+      }
+    ],
+    "summary": "55 test(s) for 23 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_001_0": "TST-001",
+    "$tst_req_001_1": "TST-002",
+    "$tst_req_001_2": "TST-003",
+    "$tst_req_002_0": "TST-004",
+    "$tst_req_002_1": "TST-005",
+    "$tst_req_002_2": "TST-006",
+    "$tst_req_003_0": "TST-007",
+    "$tst_req_003_1": "TST-008",
+    "$tst_req_004_0": "TST-009",
+    "$tst_req_004_1": "TST-010",
+    "$tst_req_004_2": "TST-011",
+    "$tst_req_004_3": "TST-012",
+    "$tst_req_005_0": "TST-013",
+    "$tst_req_005_1": "TST-014",
+    "$tst_req_005_2": "TST-015",
+    "$tst_req_006_0": "TST-016",
+    "$tst_req_006_1": "TST-017",
+    "$tst_req_007_0": "TST-018",
+    "$tst_req_007_1": "TST-019",
+    "$tst_req_008_0": "TST-020",
+    "$tst_req_008_1": "TST-021",
+    "$tst_req_009_0": "TST-022",
+    "$tst_req_009_1": "TST-023",
+    "$tst_req_010_0": "TST-024",
+    "$tst_req_010_1": "TST-025",
+    "$tst_req_011_0": "TST-026",
+    "$tst_req_011_1": "TST-027",
+    "$tst_req_012_0": "TST-028",
+    "$tst_req_012_1": "TST-029",
+    "$tst_req_013_0": "TST-030",
+    "$tst_req_013_1": "TST-031",
+    "$tst_req_013_2": "TST-032",
+    "$tst_req_013_3": "TST-033",
+    "$tst_req_014_0": "TST-034",
+    "$tst_req_014_1": "TST-035",
+    "$tst_req_015_0": "TST-036",
+    "$tst_req_015_1": "TST-037",
+    "$tst_req_016_0": "TST-038",
+    "$tst_req_016_1": "TST-039",
+    "$tst_req_017_0": "TST-040",
+    "$tst_req_017_1": "TST-041",
+    "$tst_req_017_2": "TST-042",
+    "$tst_req_018_0": "TST-043",
+    "$tst_req_018_1": "TST-044",
+    "$tst_req_019_0": "TST-045",
+    "$tst_req_019_1": "TST-046",
+    "$tst_req_020_0": "TST-047",
+    "$tst_req_020_1": "TST-048",
+    "$tst_req_020_2": "TST-049",
+    "$tst_req_021_0": "TST-050",
+    "$tst_req_021_1": "TST-051",
+    "$tst_req_022_0": "TST-052",
+    "$tst_req_022_1": "TST-053",
+    "$tst_req_023_0": "TST-054",
+    "$tst_req_023_1": "TST-055"
+  }
+}

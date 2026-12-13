@@ -6,18 +6,41 @@
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-004",
+        "id": "CMP-001",
         "fields": {
-          "name": "Web Application",
-          "description": "HTTP controllers and DTOs for the web UI.",
+          "name": "Web",
+          "description": "HTTP pages, session lookup, role check, health endpoint.",
           "provides": [
             "HTTP API (16 routes)",
-            "HTML pages"
+            "HTTP pages on port 8000",
+            "session lookup",
+            "role check",
+            "GET /health"
           ],
           "requires": [
-            "AuthService",
-            "BookingService",
-            "RoomService"
+            "StudyRoomService",
+            "SessionStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Domain",
+          "description": "Booking and room rules, current time, domain entities.",
+          "provides": [
+            "StudyRoomService",
+            "booking rules",
+            "room rules",
+            "current time",
+            "domain entities"
+          ],
+          "requires": [
+            "Repository"
           ],
           "external": false
         },
@@ -26,48 +49,39 @@
       {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-017",
+        "id": "CLS-008",
         "fields": {
-          "component": "CMP-004"
+          "component": "CMP-002"
         },
-        "reason": "CLS-017 belongs to Web Application"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-028",
-        "fields": {
-          "component": "CMP-004"
-        },
-        "reason": "CLS-028 belongs to Web Application"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-018",
-        "fields": {
-          "component": "CMP-004"
-        },
-        "reason": "CLS-018 belongs to Web Application"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-027",
-        "fields": {
-          "component": "CMP-004"
-        },
-        "reason": "CLS-027 belongs to Web Application"
+        "reason": "CLS-008 belongs to Domain"
       },
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-008",
+        "id": "CMP-003",
         "fields": {
-          "name": "Database",
-          "description": "SQLite database file.",
+          "name": "Persistence",
+          "description": "Repository and SQLite storage.",
           "provides": [
-            "Database"
+            "Repository",
+            "SQLite storage"
+          ],
+          "requires": [
+            "sqlite3"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_004",
+        "fields": {
+          "name": "sqlite3",
+          "description": "SQLite library.",
+          "provides": [
+            "SQLite library"
           ],
           "requires": [],
           "external": true
@@ -76,129 +90,8 @@
       },
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-009",
-        "fields": {
-          "name": "Domain Model",
-          "description": "Entities and enums.",
-          "provides": [
-            "entities"
-          ],
-          "requires": [],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-010",
-        "fields": {
-          "name": "Application Services",
-          "description": "Business rules, clock and exceptions.",
-          "provides": [
-            "AuthService",
-            "BookingService",
-            "RoomService",
-            "Clock"
-          ],
-          "requires": [
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-020",
-        "fields": {
-          "component": "CMP-010"
-        },
-        "reason": "CLS-020 belongs to Application Services"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-023",
-        "fields": {
-          "component": "CMP-010"
-        },
-        "reason": "CLS-023 belongs to Application Services"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-029",
-        "fields": {
-          "component": "CMP-010"
-        },
-        "reason": "CLS-029 belongs to Application Services"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-030",
-        "fields": {
-          "component": "CMP-010"
-        },
-        "reason": "CLS-030 belongs to Application Services"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-011",
-        "fields": {
-          "name": "Persistence",
-          "description": "Repositories and session store.",
-          "provides": [
-            "RoomRepository",
-            "BookingRepository",
-            "UserRepository",
-            "SessionStore"
-          ],
-          "requires": [
-            "Database"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-014",
-        "fields": {
-          "component": "CMP-011"
-        },
-        "reason": "CLS-014 belongs to Persistence"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-021",
-        "fields": {
-          "component": "CMP-011"
-        },
-        "reason": "CLS-021 belongs to Persistence"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-022",
-        "fields": {
-          "component": "CMP-011"
-        },
-        "reason": "CLS-022 belongs to Persistence"
-      },
-      {
-        "op": "update",
         "kind": "node",
-        "id": "NOD-006",
+        "id": "NOD-002",
         "fields": {
           "name": "app",
           "kind": "container",
@@ -207,55 +100,32 @@
           "ports": [
             "8000:8000"
           ],
-          "env": {},
-          "healthcheck": "GET /health"
+          "env": {
+            "DB_PATH": "app/data.db"
+          },
+          "healthcheck": "/health"
         },
         "reason": "where it runs"
       },
       {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-007",
-        "fields": {
-          "name": "sqlite",
-          "kind": "database",
-          "parent": null,
-          "image": null,
-          "ports": [],
-          "env": {},
-          "healthcheck": null
-        },
-        "reason": "where it runs"
-      },
-      {
-        "op": "update",
+        "op": "add",
         "kind": "comm_path",
-        "id": "CPA-004",
+        "id": "$cpa_2",
         "fields": {
-          "name": "NOD-008-NOD-006",
-          "a": "NOD-008",
-          "b": "NOD-006",
-          "protocol": "HTTP",
-          "port": 8000
-        },
-        "reason": "communication path"
-      },
-      {
-        "op": "update",
-        "kind": "comm_path",
-        "id": "CPA-005",
-        "fields": {
-          "name": "NOD-006-NOD-007",
-          "a": "NOD-006",
-          "b": "NOD-007",
-          "protocol": "file",
+          "name": "CMP-003-CMP-004",
+          "a": "CMP-003",
+          "b": "$cmp_CMP_004",
+          "protocol": "in-process",
           "port": null
         },
         "reason": "communication path"
       }
     ],
-    "summary": "Components & deployment: 20 element(s) changed",
+    "summary": "Components & deployment: 7 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {}
+  "resolved": {
+    "$cmp_CMP_004": "CMP-004",
+    "$cpa_2": "CPA-005"
+  }
 }

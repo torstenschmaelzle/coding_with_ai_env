@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_add_and_edit_room_keep_active_state",
+          "verifies": [
+            "REQ-018"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-035"
+        },
+        "reason": "catches the seeded fault app/repository.py:142 (OP-020): 1 → 2"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-018",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-018"
+      }
+    ],
+    "summary": "strength test for REQ-018",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-068"
+  }
+}

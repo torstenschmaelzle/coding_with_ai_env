@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: SEQ-001's overlap branch and OP-005 is_room_free treat every booking as blocking, but AC-030 requires a cancelled booking's slot to become Free and rebookable. The design never says cancelled bookings are excluded from the room-overlap check (OP-006) or the student-overlap check, so a cancelled slot would still show Busy and could not be rebooked. → State in SEQ-001 and in OP-005 is_room_free / OP-006 create_booking that only bookings with status confirmed participate in the room-overlap and student-overlap checks. (about SEQ-001, CLS-004, OP-005, OP-006, REQ-014, AC-030, REQ-011, AC-023)\n- inconsistency in sequences: SEQ-001 sends MSG-007 list_bookings_for_room(room_id=1) before the alt that tests 'room is None'; when find_room_by_name returns None there is no room_id to pass, so the sequence cannot be followed for an unknown room name. → Add an 'opt room is None' guard returning 'Room is not available' immediately after MSG-005 and before MSG-007, and drop 'room is None' from the later alt. (about SEQ-001, MSG-005, MSG-007, REQ-006, REQ-010)\n- unclear_responsibility in classes: OP-046 check_own_cancellation and OP-009 cancel_own_booking both validate the same cancellation rules, and ENM-003's not_owner/too_late duplicate the status_code that CLS-008 AppError already carries; the controller must call both and the two can disagree. → Keep OP-046 only for deciding whether the Cancel button is shown, and make OP-009 cancel_own_booking the single validating entry point that raises CLS-008 AppError with status 403 for not_owner and 400 for too_late. (about CLS-004, ENM-003, OP-046, OP-009, CLS-008, REQ-014, REQ-015)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T10:20:22+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

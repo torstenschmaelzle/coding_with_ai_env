@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_booking_ending_exactly_now_not_listed_for_staff",
+          "verifies": [
+            "REQ-021"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-042"
+        },
+        "reason": "catches the seeded fault app/repository.py:221 (OP-025): b.end() > moment → b.end() >= moment"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-021",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-021"
+      }
+    ],
+    "summary": "strength test for REQ-021",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-069"
+  }
+}

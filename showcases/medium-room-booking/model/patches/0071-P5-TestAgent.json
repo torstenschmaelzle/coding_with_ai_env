@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_anonymous_create_booking_redirects_to_login_req009",
+          "verifies": [
+            "REQ-012"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault app/web_controller.py:135 (OP-030): error.status_code == 303 → error.status_code != 303"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-012"
+      }
+    ],
+    "summary": "strength test for REQ-012",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-078"
+  }
+}

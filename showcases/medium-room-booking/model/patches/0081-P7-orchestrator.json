@@ -11,23 +11,24 @@
           "state": "fixing",
           "history": [
             {
-              "ts": "2026-12-12T23:24:59+00:00",
+              "ts": "2026-12-13T11:48:23+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T23:25:24+00:00",
+              "ts": "2026-12-13T11:49:08+00:00",
               "state": "fixing",
-              "note": "change set: 2 changed, 0 new, 0 removed"
+              "note": "change set: 3 changed, 0 new, 0 removed"
             }
           ],
           "seeds": [
             "BR-002",
-            "REQ-010"
+            "REQ-004",
+            "REQ-009"
           ],
           "fundamental": false
         },
-        "reason": "change set: 2 changed, 0 new, 0 removed"
+        "reason": "change set: 3 changed, 0 new, 0 removed"
       }
     ],
     "summary": "CR-005 → fixing",

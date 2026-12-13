@@ -9,7 +9,7 @@
         "id": "DOM-001",
         "fields": {
           "name": "Room",
-          "description": "A group study room that students can book and staff manage.",
+          "description": "A group study room that students can book and staff can manage.",
           "attributes": [
             "name",
             "capacity",
@@ -20,32 +20,93 @@
         "reason": "concept of the domain"
       },
       {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-005",
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
         "fields": {
-          "name": "Staff",
-          "description": "A person who manages the room list and all bookings.",
-          "attributes": [
-            "username",
-            "passwordHash",
-            "role"
-          ]
+          "target": "REQ-010",
+          "type": "refines",
+          "origin": "llm"
         },
-        "reason": "concept of the domain"
+        "reason": "Room is needed by REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-009",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-011",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-020",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-021",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-021"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "DOM-004",
+        "id": "DOM-001",
         "fields": {
-          "target": "REQ-014",
+          "target": "REQ-022",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-022",
           "type": "refines"
         },
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 2 element(s) changed",
+    "summary": "Domain model: 1 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

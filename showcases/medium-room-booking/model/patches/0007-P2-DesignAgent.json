@@ -8,14 +8,14 @@
         "kind": "component",
         "id": "$cmp_K1",
         "fields": {
-          "name": "Web UI",
-          "description": "HTTP pages, forms, redirects, role checks and the session cookie handling.",
+          "name": "Web",
+          "description": "HTTP pages, form handling, session cookie resolution and role checks.",
           "provides": [
             "HTTP pages on port 8000",
-            "GET /health"
+            "session lookup"
           ],
           "requires": [
-            "BookingService API"
+            "StudyRoomService"
           ],
           "external": false
         },
@@ -28,7 +28,7 @@
         "fields": {
           "component": "$cmp_K1"
         },
-        "reason": "CLS-006 belongs to Web UI"
+        "reason": "CLS-006 belongs to Web"
       },
       {
         "op": "update",
@@ -37,22 +37,22 @@
         "fields": {
           "component": "$cmp_K1"
         },
-        "reason": "CLS-007 belongs to Web UI"
+        "reason": "CLS-007 belongs to Web"
       },
       {
         "op": "add",
         "kind": "component",
         "id": "$cmp_K2",
         "fields": {
-          "name": "Booking Core",
-          "description": "Entities, enums, the injectable clock and the service that owns every business rule.",
+          "name": "Domain",
+          "description": "Entities and the service that owns every booking and room rule, plus the injectable clock and the error type.",
           "provides": [
             "booking rules",
-            "room maintenance rules"
+            "room rules",
+            "current time"
           ],
           "requires": [
-            "Repository",
-            "Clock"
+            "Repository"
           ],
           "external": false
         },
@@ -65,7 +65,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-001 belongs to Booking Core"
+        "reason": "CLS-001 belongs to Domain"
       },
       {
         "op": "update",
@@ -74,7 +74,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-002 belongs to Booking Core"
+        "reason": "CLS-002 belongs to Domain"
       },
       {
         "op": "update",
@@ -83,7 +83,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-003 belongs to Booking Core"
+        "reason": "CLS-003 belongs to Domain"
       },
       {
         "op": "update",
@@ -92,7 +92,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-004 belongs to Booking Core"
+        "reason": "CLS-004 belongs to Domain"
       },
       {
         "op": "update",
@@ -101,7 +101,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-008 belongs to Booking Core"
+        "reason": "CLS-008 belongs to Domain"
       },
       {
         "op": "update",
@@ -110,7 +110,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-009 belongs to Booking Core"
+        "reason": "CLS-009 belongs to Domain"
       },
       {
         "op": "add",
@@ -118,9 +118,9 @@
         "id": "$cmp_K3",
         "fields": {
           "name": "Persistence",
-          "description": "SQLite access for users, rooms and bookings.",
+          "description": "SQLite access to app/data.db, created and seeded with Alpha, Beta and Gamma on first start.",
           "provides": [
-            "stored rooms, bookings and users"
+            "room, booking and user storage"
           ],
           "requires": [
             "sqlite3"
@@ -143,7 +143,7 @@
         "kind": "node",
         "id": "$nod_N1",
         "fields": {
-          "name": "Client Browser",
+          "name": "Browser",
           "kind": "device",
           "parent": null,
           "image": null,
@@ -158,7 +158,7 @@
         "kind": "node",
         "id": "$nod_N2",
         "fields": {
-          "name": "web",
+          "name": "app",
           "kind": "container",
           "parent": null,
           "image": "python:3.12-slim",
@@ -166,8 +166,8 @@
             "8000:8000"
           ],
           "env": {
-            "DATABASE_PATH": "/data/studyroom.db",
-            "PORT": "8000"
+            "APP_DB": "app/data.db",
+            "TZ": "Europe/Zurich"
           },
           "healthcheck": "curl -fsS http://localhost:8000/health || exit 1"
         },
@@ -178,14 +178,12 @@
         "kind": "node",
         "id": "$nod_N3",
         "fields": {
-          "name": "sqlite",
+          "name": "SQLite app/data.db",
           "kind": "database",
           "parent": null,
           "image": null,
           "ports": [],
-          "env": {
-            "DATABASE_PATH": "/data/studyroom.db"
-          },
+          "env": {},
           "healthcheck": null
         },
         "reason": "where it runs"
@@ -202,7 +200,7 @@
       {
         "op": "add",
         "kind": "deploy_artifact",
-        "id": "$art_AR1",
+        "id": "$art_T1",
         "fields": {
           "name": "studyroom-app",
           "node": "$nod_N2",
@@ -217,7 +215,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_AR1",
+        "id": "$art_T1",
         "fields": {
           "target": "$cmp_K1",
           "type": "deploys",
@@ -228,7 +226,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_AR1",
+        "id": "$art_T1",
         "fields": {
           "target": "$cmp_K2",
           "type": "deploys",
@@ -239,7 +237,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_AR1",
+        "id": "$art_T1",
         "fields": {
           "target": "$cmp_K3",
           "type": "deploys",
@@ -250,9 +248,9 @@
       {
         "op": "add",
         "kind": "deploy_artifact",
-        "id": "$art_AR2",
+        "id": "$art_T2",
         "fields": {
-          "name": "studyroom.db",
+          "name": "data.db",
           "node": "$nod_N3",
           "manifests": [
             "$cmp_K3"
@@ -263,13 +261,13 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_AR2",
+        "id": "$art_T2",
         "fields": {
           "target": "$cmp_K3",
           "type": "deploys",
           "origin": "llm"
         },
-        "reason": "studyroom.db deploys K3"
+        "reason": "data.db deploys K3"
       },
       {
         "op": "add",
@@ -292,13 +290,39 @@
           "name": "N2-N3",
           "a": "$nod_N2",
           "b": "$nod_N3",
-          "protocol": "file",
+          "protocol": "SQLite file access",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "K1-K2",
+          "a": "$cmp_K1",
+          "b": "$cmp_K2",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_3",
+        "fields": {
+          "name": "K2-K3",
+          "a": "$cmp_K2",
+          "b": "$cmp_K3",
+          "protocol": "in-process call",
           "port": null
         },
         "reason": "communication path"
       }
     ],
-    "summary": "Components & deployment: 10 element(s)",
+    "summary": "Components & deployment: 12 element(s)",
     "provenance": "LIVE"
   },
   "resolved": {
@@ -308,9 +332,11 @@
     "$nod_N1": "NOD-001",
     "$nod_N2": "NOD-002",
     "$nod_N3": "NOD-003",
-    "$art_AR1": "ART-001",
-    "$art_AR2": "ART-002",
+    "$art_T1": "ART-001",
+    "$art_T2": "ART-002",
     "$cpa_0": "CPA-001",
-    "$cpa_1": "CPA-002"
+    "$cpa_1": "CPA-002",
+    "$cpa_2": "CPA-003",
+    "$cpa_3": "CPA-004"
   }
 }
