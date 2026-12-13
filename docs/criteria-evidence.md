@@ -6,13 +6,13 @@ Status: ✅ every requirement of the criterion is implemented and tested · 🟨
 
 | Criterion | Requirements | Implemented | Tested | Tests | Status |
 |---|---|---|---|---|---|
-| [C1](#c1) Phases beyond coding, connected | 20 | 20 | 20 | 400 | ✅ |
+| [C1](#c1) Phases beyond coding, connected | 20 | 20 | 20 | 402 | ✅ |
 | [C2](#c2) Alignment under change | 6 | 6 | 6 | 84 | ✅ |
 | [C3](#c3) Usability | 5 | 5 | 5 | 119 | ✅ |
 | [C4](#c4) Agent architecture + docs | 3 | 3 | 3 | 58 | ✅ |
-| [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 116 | ✅ |
-| [C6](#c6) End-to-end showcases, scalability | 31 | 31 | 31 | 504 | ✅ |
-| [C7](#c7) Artefact quality | 6 | 6 | 6 | 150 | ✅ |
+| [C5](#c5) Developer ↔ code connection | 3 | 3 | 3 | 117 | ✅ |
+| [C6](#c6) End-to-end showcases, scalability | 31 | 31 | 31 | 506 | ✅ |
+| [C7](#c7) Artefact quality | 6 | 6 | 6 | 151 | ✅ |
 
 ## C1
 
@@ -32,8 +32,8 @@ Gaps: none
 | ENV-22 | `agents/critic.py`, `artefacts/reconcile.py`, `consistency/rules.py`, `render/plantuml/sequence.py` | 20 | ✅ |
 | ENV-23 | `agents/critic.py` | 32 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 29 | ✅ |
-| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 49 | ✅ |
-| ENV-41 | `agents/repair.py`, `testing/edit.py`, `testing/runner.py`, `tools/workspace.py` | 30 | ✅ |
+| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 50 | ✅ |
+| ENV-41 | `agents/repair.py`, `testing/edit.py`, `testing/runner.py`, `tools/workspace.py` | 31 | ✅ |
 | ENV-42 | `agents/repair.py`, `testing/edit.py`, `testing/evidence.py`, `tools/workspace.py` | 70 | ✅ |
 | ENV-50 | `deploy/render.py`, `render/plantuml/deployment.py` | 17 | ✅ |
 | ENV-51 | `deploy/verify.py` | 33 | ✅ |
@@ -94,7 +94,7 @@ Gaps: none
 |---|---|---|---|
 | ENV-06 | `artefacts/ids.py`, `artefacts/model.py`, `artefacts/ops.py`, `artefacts/reconcile.py`, `tools/__init__.py`, `tools/catalog.py`, `ui/app.py` | 34 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 29 | ✅ |
-| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 56 | ✅ |
+| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 57 | ✅ |
 
 ## C6
 
@@ -120,10 +120,10 @@ Gaps: none
 | ENV-23 | `agents/critic.py` | 32 | ✅ |
 | ENV-24 | `agents/design.py`, `artefacts/model.py`, `artefacts/validate.py`, `consistency/rules.py` | 29 | ✅ |
 | ENV-30 | `adapters/python/__init__.py`, `agents/code.py` | 25 | ✅ |
-| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 56 | ✅ |
+| ENV-31 | `adapters/python/__init__.py`, `agents/code.py`, `consistency/drift.py`, `testing/static.py` | 57 | ✅ |
 | ENV-32 | `adapters/base.py`, `adapters/python/__init__.py` | 1 | ✅ |
-| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 49 | ✅ |
-| ENV-41 | `agents/repair.py`, `testing/edit.py`, `testing/runner.py`, `tools/workspace.py` | 30 | ✅ |
+| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 50 | ✅ |
+| ENV-41 | `agents/repair.py`, `testing/edit.py`, `testing/runner.py`, `tools/workspace.py` | 31 | ✅ |
 | ENV-42 | `agents/repair.py`, `testing/edit.py`, `testing/evidence.py`, `tools/workspace.py` | 70 | ✅ |
 | ENV-43 | `testing/kill.py`, `testing/mutants.py` | 16 | ✅ |
 | ENV-44 | `testing/kill.py`, `testing/mutants.py` | 14 | ✅ |
@@ -146,7 +146,7 @@ Gaps: none
 |---|---|---|---|
 | ENV-13 | `adapters/python/platform.py`, `agents/requirements.py` | 14 | ✅ |
 | ENV-23 | `agents/critic.py` | 32 | ✅ |
-| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 49 | ✅ |
+| ENV-40 | `agents/test.py`, `testing/derive.py`, `testing/pagemap.py`, `testing/webapi.py` | 50 | ✅ |
 | ENV-43 | `testing/kill.py`, `testing/mutants.py` | 16 | ✅ |
 | ENV-44 | `testing/kill.py`, `testing/mutants.py` | 14 | ✅ |
 | ENV-51 | `deploy/verify.py` | 33 | ✅ |
