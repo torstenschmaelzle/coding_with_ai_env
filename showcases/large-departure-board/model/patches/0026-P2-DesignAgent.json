@@ -8,40 +8,16 @@
         "kind": "component",
         "id": "CMP-001",
         "fields": {
-          "name": "Web UI",
-          "description": "FastAPI controller serving the start page, the board page and the board JSON; renders HTML and maps UnknownStopError to 404.",
+          "name": "Board Web",
+          "description": "HTTP layer: the board page, the JSON endpoint, the clock and the error types.",
           "provides": [
-            "BoardController",
-            "GET /",
-            "GET /board/{stop_id}",
-            "GET /api/board/{stop_id}"
+            "GET /board",
+            "GET /api/board",
+            "Clock.now",
+            "Clock.format_time"
           ],
           "requires": [
-            "BoardService"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-002",
-        "fields": {
-          "name": "Board Core",
-          "description": "Board rules, entities, in-memory cache and the injectable clock.",
-          "provides": [
-            "BoardService",
-            "BoardCache",
-            "Clock",
-            "Stop",
-            "Departure",
-            "BoardSnapshot",
-            "UnknownStopError",
-            "TransportError"
-          ],
-          "requires": [
-            "TransportClient"
+            "BoardService.get_board"
           ],
           "external": false
         },
@@ -50,24 +26,38 @@
       {
         "op": "update",
         "kind": "design_class",
+        "id": "CLS-009",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-009 belongs to Board Web"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
         "id": "CLS-010",
         "fields": {
-          "component": "CMP-002"
+          "component": "CMP-001"
         },
-        "reason": "CLS-010 belongs to Board Core"
+        "reason": "CLS-010 belongs to Board Web"
       },
       {
         "op": "update",
         "kind": "component",
-        "id": "CMP-003",
+        "id": "CMP-002",
         "fields": {
-          "name": "Transport Adapter",
-          "description": "HTTP adapter to the public Swiss transport API with a 5 second timeout.",
+          "name": "Board Core",
+          "description": "Board rules: validation, cache use, filtering, sorting, limiting, countdowns and stale fallback.",
           "provides": [
-            "TransportClient"
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_departures",
+            "BoardService.build_board"
           ],
           "requires": [
-            "HTTPS to the transport API"
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "TransportDataSource.fetch_departures"
           ],
           "external": false
         },
@@ -75,10 +65,59 @@
       },
       {
         "op": "update",
-        "kind": "node",
-        "id": "NOD-002",
+        "kind": "component",
+        "id": "CMP-003",
         "fields": {
-          "name": "Board Web Container",
+          "name": "Departure Cache",
+          "description": "In-memory per-stop cache of the last successful board.",
+          "provides": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Data-source implementation that calls transport.opendata.ch /v1/stationboard with a 5 second timeout.",
+          "provides": [
+            "TransportDataSource.fetch_departures"
+          ],
+          "requires": [
+            "transport.opendata.ch /v1/stationboard"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "Public Swiss transport API.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
           "kind": "container",
           "parent": null,
           "image": "python:3.12-slim",
@@ -86,23 +125,23 @@
             "8000:8000"
           ],
           "env": {
-            "PORT": "8000"
+            "TZ": "Europe/Zurich"
           },
-          "healthcheck": "curl -fsS http://localhost:8000/ || exit 1"
+          "healthcheck": "GET /health"
         },
         "reason": "where it runs"
       },
       {
         "op": "update",
         "kind": "node",
-        "id": "NOD-002",
+        "id": "NOD-003",
         "fields": {
-          "parent": "NOD-001"
+          "parent": "NOD-002"
         },
         "reason": "nested node"
       }
     ],
-    "summary": "Components & deployment: 6 element(s) changed",
+    "summary": "Components & deployment: 9 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

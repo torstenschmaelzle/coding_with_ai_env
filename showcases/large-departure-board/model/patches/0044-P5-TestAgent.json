@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_stale_departure_at_current_time_is_included",
+          "verifies": [
+            "REQ-011"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-023"
+        },
+        "reason": "catches the seeded fault FAULT app/departure.py:33 (OP-002): _seconds_between(self.scheduled_time, now) >= 0 → _seconds_between(self.scheduled_time, now) > 0"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-011"
+      }
+    ],
+    "summary": "strength test for REQ-011",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-047"
+  }
+}

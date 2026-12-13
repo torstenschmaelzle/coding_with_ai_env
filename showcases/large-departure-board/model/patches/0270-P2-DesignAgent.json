@@ -1,0 +1,54 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop the board can show.",
+          "attributes": [
+            "name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "One scheduled departure from a stop.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled_time",
+            "cancelled"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Board",
+          "description": "The departures shown for one stop together with the last update time and staleness.",
+          "attributes": [
+            "last_updated",
+            "stale"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

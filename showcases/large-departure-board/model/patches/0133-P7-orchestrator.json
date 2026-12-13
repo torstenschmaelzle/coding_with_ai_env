@@ -8,24 +8,14 @@
         "kind": "change_request",
         "id": "CR-006",
         "fields": {
-          "state": "fixing",
-          "history": [
-            {
-              "ts": "2026-12-12T23:21:01+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T23:21:01+00:00",
-              "state": "fixing",
-              "note": "design change set over the whole design"
-            }
-          ]
+          "marks": {
+            "03-code/app/open_data_transport_data_source.py": "changed"
+          }
         },
-        "reason": "design change set over the whole design"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-006 → fixing",
+    "summary": "CR-006: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

@@ -14,17 +14,20 @@
             "UC-003": "changed",
             "UC-004": "changed",
             "UC-005": "changed",
-            "CLS-003": "changed",
+            "UC-006": "changed",
+            "UC-007": "changed",
             "CLS-004": "changed",
+            "CLS-005": "changed",
             "CLS-006": "changed",
-            "CLS-007": "changed",
-            "CLS-010": "new",
-            "ASC-011": "new",
-            "ASC-012": "new",
+            "CLS-008": "changed",
+            "ASC-009": "new",
+            "ASC-010": "new",
             "SEQ-001": "changed",
             "CMP-001": "changed",
+            "CLS-009": "changed",
+            "CLS-010": "changed",
             "CMP-002": "changed",
-            "NOD-002": "changed"
+            "NOD-003": "changed"
           }
         },
         "reason": "what the ticket touched"

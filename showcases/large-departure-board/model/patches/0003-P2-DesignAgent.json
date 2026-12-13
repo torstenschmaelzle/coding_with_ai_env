@@ -9,10 +9,11 @@
         "id": "$dom_D1",
         "fields": {
           "name": "Stop",
-          "description": "A public transport stop whose departures are shown on a board.",
+          "description": "A public transport stop whose departure board is shown.",
           "attributes": [
-            "stop id",
-            "station name"
+            "name",
+            "last_updated",
+            "stale"
           ]
         },
         "reason": "concept of the domain"
@@ -22,22 +23,33 @@
         "kind": "trace",
         "id": "$dom_D1",
         "fields": {
-          "target": "REQ-002",
+          "target": "REQ-001",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Stop is needed by REQ-002"
+        "reason": "Stop is needed by REQ-001"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$dom_D1",
         "fields": {
-          "target": "REQ-003",
+          "target": "REQ-005",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Stop is needed by REQ-003"
+        "reason": "Stop is needed by REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Stop is needed by REQ-007"
       },
       {
         "op": "add",
@@ -45,11 +57,12 @@
         "id": "$dom_D2",
         "fields": {
           "name": "Departure",
-          "description": "One scheduled departure of a line towards a destination.",
+          "description": "A single scheduled departure from a stop.",
           "attributes": [
             "line",
             "destination",
-            "scheduled time"
+            "scheduled_time",
+            "cancelled"
           ]
         },
         "reason": "concept of the domain"
@@ -59,34 +72,45 @@
         "kind": "trace",
         "id": "$dom_D2",
         "fields": {
-          "target": "REQ-002",
+          "target": "REQ-010",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Departure is needed by REQ-002"
+        "reason": "Departure is needed by REQ-010"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$dom_D2",
         "fields": {
-          "target": "REQ-005",
+          "target": "REQ-011",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Departure is needed by REQ-005"
+        "reason": "Departure is needed by REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_D2",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-012"
       },
       {
         "op": "add",
         "kind": "domain_concept",
         "id": "$dom_D3",
         "fields": {
-          "name": "BoardSnapshot",
-          "description": "The departures of a stop as they were last fetched, with the time of that fetch and whether they are stale.",
+          "name": "Board",
+          "description": "The view of a stop's next departures, including cache freshness information.",
           "attributes": [
-            "fetched at",
-            "stale",
-            "error message"
+            "stop_name",
+            "last_updated",
+            "stale"
           ]
         },
         "reason": "concept of the domain"
@@ -96,22 +120,22 @@
         "kind": "trace",
         "id": "$dom_D3",
         "fields": {
-          "target": "REQ-006",
+          "target": "REQ-001",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "BoardSnapshot is needed by REQ-006"
+        "reason": "Board is needed by REQ-001"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$dom_D3",
         "fields": {
-          "target": "REQ-007",
+          "target": "REQ-002",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "BoardSnapshot is needed by REQ-007"
+        "reason": "Board is needed by REQ-002"
       },
       {
         "op": "link",
@@ -122,19 +146,19 @@
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "BoardSnapshot is needed by REQ-008"
+        "reason": "Board is needed by REQ-008"
       },
       {
         "op": "add",
         "kind": "domain_association",
         "id": "$das_0",
         "fields": {
-          "name": "has upcoming",
-          "source": "$dom_D1",
-          "target": "$dom_D2",
-          "label": "has upcoming",
-          "mult_source": "1",
-          "mult_target": "0..*"
+          "name": "is for",
+          "source": "$dom_D3",
+          "target": "$dom_D1",
+          "label": "is for",
+          "mult_source": "0..*",
+          "mult_target": "1"
         },
         "reason": "relationship between concepts"
       },
@@ -143,12 +167,12 @@
         "kind": "domain_association",
         "id": "$das_1",
         "fields": {
-          "name": "is described by",
-          "source": "$dom_D1",
-          "target": "$dom_D3",
-          "label": "is described by",
+          "name": "shows",
+          "source": "$dom_D3",
+          "target": "$dom_D2",
+          "label": "shows",
           "mult_source": "1",
-          "mult_target": "0..1"
+          "mult_target": "0..*"
         },
         "reason": "relationship between concepts"
       },
@@ -157,10 +181,10 @@
         "kind": "domain_association",
         "id": "$das_2",
         "fields": {
-          "name": "contains",
-          "source": "$dom_D3",
+          "name": "has",
+          "source": "$dom_D1",
           "target": "$dom_D2",
-          "label": "contains",
+          "label": "has",
           "mult_source": "1",
           "mult_target": "0..*"
         },

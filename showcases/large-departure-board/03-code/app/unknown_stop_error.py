@@ -1,13 +1,16 @@
-"""UnknownStopError: Raised when a stop id is not all digits or the API returns no station and no departures."""
+"""UnknownStopError: Raised when the data source does not know the stop; maps to HTTP 404."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 
+from app.board_error import BoardError
 
-class UnknownStopError(Exception):  # trace: CLS-008
-    """Raised when a stop id is not all digits or the API returns no station and no departures."""
 
-    def __init__(self, message: str | None = None) -> None:
-        super().__init__(*[v for v in (message,) if v is not None])
-        self.message = message  # trace: ATT-019
+class UnknownStopError(BoardError):  # trace: CLS-010
+    """Raised when the data source does not know the stop; maps to HTTP 404."""
+
+    pass
+
+    def __init__(self) -> None:
+        super().__init__("Unknown stop", 404)

@@ -11,17 +11,17 @@
           "state": "closed",
           "history": [
             {
-              "ts": "2026-12-12T21:24:56+00:00",
+              "ts": "2026-12-13T08:36:23+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T21:24:56+00:00",
+              "ts": "2026-12-13T08:36:23+00:00",
               "state": "fixing",
-              "note": "P3 round 2: findings F1, F2, F3, F4, F5, F6"
+              "note": "P3 round 2: findings F1, F2, F3"
             },
             {
-              "ts": "2026-12-12T21:25:39+00:00",
+              "ts": "2026-12-13T08:36:59+00:00",
               "state": "closed",
               "note": "applied in P3 and approved in P2"
             }

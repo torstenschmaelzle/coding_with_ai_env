@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-006",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-13T10:13:59+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T10:14:15+00:00",
+              "state": "reproduced",
+              "note": "TST-081 fails: assert (False)\n +  where False = isinstance(NotImplementedError(), list)\n@pytest.mark.trace(\"TST-081\")\n    def test_tst081_open_data_source_fetches_stationboard():\n        \"\"\"TST-081: reproduces CR-00"
+            }
+          ],
+          "regression_test": "TST-081",
+          "evidence": "assert (False)\n +  where False = isinstance(NotImplementedError(), list)\n@pytest.mark.trace(\"TST-081\")\n    def test_tst081_open_data_source_fetches_stationboard():\n        \"\"\"TST-081: reproduces CR-006.\"\"\"\n        payload = {\n            \"stationboard\": [\n                {\n                    \"category\": \"B\",\n                    \"number\": \"1\",\n                    \"to\": \"Zürich HB\",\n                    \"cancelled\": False,\n                    \"stop\": {\"departure\": \"2025-06-02T12:35:00+0200\"},\n                }\n            ]\n        }\n    \n        class Handler(BaseHTTPRequestHandler):\n            def do_GET(self):\n                body = json.dumps(payload).encode()\n                self.send_response(200)\n                self.send_header(\"Content-Type\", \"application/json\")\n                self.send_header(\"Content-Length\", str(len(body)))\n                self.end_headers()\n                self.wfile.write(body)\n    \n            def log_message(self, *args):\n                pass\n    \n        server = ThreadingHTTPServer((\"127.0.0.1\", 0), Handler)\n        thread = threading.Thread(target=server.serve_forever, daemon=True)\n        thread.start()\n        try:\n            source = OpenDataTransportDataSource(\n                base_url=f\"http://127.0.0.1:{server.server_address[1]}\",\n                timeout_seconds=5,\n            )\n            try:\n                departures = source.fetch_departures(\"St. Gallen, Bahnhof\", 5)\n            except Exception as exc:\n                departures = exc\n>           assert isinstance(departures, list) and departures and departures[0].line == \"B 1\"  # bug check\n            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE           assert (False)\nE            +  where False = isinstance(NotImplementedError(), list)\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-final/.env-testbeds/final-departure-board/projects/st-gallen-departure-board-8e985d/04-tests/regression/test_cr_006.py:49: AssertionErro"
+        },
+        "reason": "TST-081 fails: assert (False)\n +  where False = isinstance(NotImplementedError(), list)\n@pytest.mark.trace(\"TST-081\")\n    def test_tst081_open_data_source_fetches_stationboard():\n        \"\"\"TST-081: reproduces CR-00"
+      }
+    ],
+    "summary": "CR-006 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

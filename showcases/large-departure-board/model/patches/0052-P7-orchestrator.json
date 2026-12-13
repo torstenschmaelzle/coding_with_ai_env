@@ -8,40 +8,17 @@
         "kind": "change_request",
         "id": "CR-004",
         "fields": {
-          "state": "closed",
-          "history": [
-            {
-              "ts": "2026-12-12T21:38:27+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T21:38:37+00:00",
-              "state": "reproduced",
-              "note": "TST-034 fails: assert (None is not None)\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a3bf820>\nclient = <starlette.testclient.TestClient object at 0x10ac88ec0>\n\n    @pytest.mark.trace(\"TST-034\")\n    "
-            },
-            {
-              "ts": "2026-12-12T21:38:39+00:00",
-              "state": "fixing",
-              "note": "fix attempt 1 of 3"
-            },
-            {
-              "ts": "2026-12-12T21:38:47+00:00",
-              "state": "verified",
-              "note": "TST-034 passes and no other test broke; changed app/transport_client.py"
-            },
-            {
-              "ts": "2026-12-12T21:49:09+00:00",
-              "state": "closed",
-              "note": "deployed and passing (b3b79cb)"
-            }
-          ],
-          "commit": "b3b79cbbcb18ef7f8e1c0b3b11036137d76695fe"
+          "marks": {
+            "BR-014": "new",
+            "REQ-018": "new"
+          },
+          "impact": [],
+          "impact_summary": "0 element(s), 0 code file(s), 0 test module(s) affected; 167 untouched"
         },
-        "reason": "deployed and passing (b3b79cb)"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-004 → closed",
+    "summary": "CR-004: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

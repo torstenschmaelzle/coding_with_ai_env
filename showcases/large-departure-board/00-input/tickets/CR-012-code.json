@@ -1,0 +1,8 @@
+{
+  "id": "CR-012",
+  "kind": "code",
+  "opened_by": "developer",
+  "text": "Readability in app/open_data_transport_data_source.py; the behaviour stays exactly the same. (1) The request limit is a bare 40 inside _fetch_departures: make it a module constant STATIONBOARD_LIMIT = 40. (2) The two checks that decide whether the API knows the stop (the keys are missing, or 'station' is null) are written one after the other inside _fetch_departures: move them into one private helper _ensure_known_stop(payload) that raises UnknownStopError, and call it there. (3) The private helper _parse_time has no type hints: give it raw_time: object and the return type datetime | None.",
+  "end_state": "fixing",
+  "end_note": "app/open_data_transport_data_source.py changed with the ticket as the request"
+}

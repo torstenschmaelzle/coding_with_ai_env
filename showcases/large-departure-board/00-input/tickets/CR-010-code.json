@@ -1,0 +1,8 @@
+{
+  "id": "CR-010",
+  "kind": "code",
+  "opened_by": "developer",
+  "text": "Finish the rename to BoardCache; the behaviour stays exactly the same. The module app/departure_cache.py with the alias class DepartureCache(BoardCache) is left over and must be removed. The test modules test_req_001, test_req_002, test_req_003, test_req_005, test_req_006, test_req_008 and test_req_013 still import 'from app.departure_cache import DepartureCache': they must import BoardCache from app.board_cache and use it instead. Afterwards no code or test mentions DepartureCache.",
+  "end_state": "closed",
+  "end_note": "deployed and passing (fa1918a)"
+}

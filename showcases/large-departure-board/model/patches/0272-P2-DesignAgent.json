@@ -1,0 +1,489 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-002",
+        "fields": {
+          "name": "View departure board — main flow",
+          "use_case": "UC-001",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-011",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-012",
+              "ref": "CLS-006"
+            },
+            {
+              "id": "PAR-013",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-014",
+              "ref": "CLS-013"
+            },
+            {
+              "id": "PAR-015",
+              "ref": "CLS-012"
+            },
+            {
+              "id": "PAR-016",
+              "ref": "CLS-008"
+            },
+            {
+              "id": "PAR-017",
+              "ref": "CLS-002"
+            },
+            {
+              "id": "PAR-018",
+              "ref": "CLS-003"
+            }
+          ],
+          "messages": [
+            {
+              "id": "MSG-119",
+              "source": "PAR-011",
+              "target": "PAR-012",
+              "op_ref": "OP-013",
+              "kind": "sync",
+              "args": "stop='St. Gallen, Bahnhof'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-120",
+              "source": "PAR-012",
+              "target": "PAR-016",
+              "op_ref": "OP-016",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-121",
+              "source": "PAR-016",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "now: datetime (Europe/Zurich)",
+              "rule_ref": "BR-011",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-122",
+              "source": "PAR-012",
+              "target": "PAR-013",
+              "op_ref": "OP-006",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-123",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-007",
+              "kind": "self",
+              "args": "raw_stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-001",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_5",
+              "source": "PAR-013",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardError: 'Please enter a stop'",
+              "rule_ref": "BR-002",
+              "alt_group": "validation",
+              "alt_guard": "stop name empty after trim"
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "PAR-012",
+              "target": "PAR-011",
+              "op_ref": null,
+              "kind": "return",
+              "args": "400 HTML 'Please enter a stop'",
+              "rule_ref": null,
+              "alt_group": "validation",
+              "alt_guard": "stop name empty after trim"
+            },
+            {
+              "id": "$msg_0_7",
+              "source": "PAR-013",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardError: 'Stop name too long'",
+              "rule_ref": "BR-003",
+              "alt_group": "validation",
+              "alt_guard": "stop name longer than 100 characters after trim"
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "PAR-012",
+              "target": "PAR-011",
+              "op_ref": null,
+              "kind": "return",
+              "args": "400 HTML 'Stop name too long'",
+              "rule_ref": null,
+              "alt_group": "validation",
+              "alt_guard": "stop name longer than 100 characters after trim"
+            },
+            {
+              "id": "MSG-128",
+              "source": "PAR-013",
+              "target": "PAR-014",
+              "op_ref": "OP-029",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-129",
+              "source": "PAR-014",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cached_board: Board | None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "PAR-013",
+              "target": "PAR-018",
+              "op_ref": "OP-018",
+              "kind": "sync",
+              "args": "now=now, max_age_seconds=30",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_12",
+              "source": "PAR-018",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "fresh: bool",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-126",
+              "source": "PAR-013",
+              "target": "PAR-015",
+              "op_ref": "OP-026",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', timeout_seconds=5.0",
+              "rule_ref": "BR-006",
+              "alt_group": "cache",
+              "alt_guard": "not fresh (cached_board is None or age >= 30 s)"
+            },
+            {
+              "id": "MSG-132",
+              "source": "PAR-015",
+              "target": "PAR-015",
+              "op_ref": "OP-027",
+              "kind": "self",
+              "args": "category='B', number='120'",
+              "rule_ref": "BR-014",
+              "alt_group": "fetch",
+              "alt_guard": "no error"
+            },
+            {
+              "id": "MSG-133",
+              "source": "PAR-015",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "departures: list[Departure]",
+              "rule_ref": null,
+              "alt_group": "fetch",
+              "alt_guard": "no error"
+            },
+            {
+              "id": "MSG-134",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=Stop('St. Gallen, Bahnhof'), departures=departures, last_updated=now, stale=False",
+              "rule_ref": null,
+              "alt_group": "fetch",
+              "alt_guard": "no error"
+            },
+            {
+              "id": "MSG-135",
+              "source": "PAR-013",
+              "target": "PAR-014",
+              "op_ref": "OP-030",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', board=board",
+              "rule_ref": "BR-005",
+              "alt_group": "fetch",
+              "alt_guard": "no error"
+            },
+            {
+              "id": "MSG-136",
+              "source": "PAR-014",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "fetch",
+              "alt_guard": "no error"
+            },
+            {
+              "id": "$msg_0_19",
+              "source": "PAR-015",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: 'Unknown stop'",
+              "rule_ref": "BR-004",
+              "alt_group": "fetch",
+              "alt_guard": "UnknownStopError"
+            },
+            {
+              "id": "$msg_0_20",
+              "source": "PAR-013",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: 'Unknown stop'",
+              "rule_ref": null,
+              "alt_group": "fetch",
+              "alt_guard": "UnknownStopError"
+            },
+            {
+              "id": "$msg_0_21",
+              "source": "PAR-012",
+              "target": "PAR-011",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 HTML 'Unknown stop'",
+              "rule_ref": null,
+              "alt_group": "fetch",
+              "alt_guard": "UnknownStopError"
+            },
+            {
+              "id": "MSG-127",
+              "source": "PAR-015",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "DataSourceError: API error or timeout",
+              "rule_ref": "BR-006",
+              "alt_group": "fetch",
+              "alt_guard": "DataSourceError"
+            },
+            {
+              "id": "$msg_0_23",
+              "source": "PAR-013",
+              "target": "PAR-014",
+              "op_ref": "OP-029",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-005",
+              "alt_group": "fetch",
+              "alt_guard": "DataSourceError"
+            },
+            {
+              "id": "$msg_0_24",
+              "source": "PAR-014",
+              "target": "PAR-013",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cached_board: Board | None",
+              "rule_ref": null,
+              "alt_group": "fetch",
+              "alt_guard": "DataSourceError"
+            },
+            {
+              "id": "MSG-130",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=cached_board.stop, departures=cached_board.departures, last_updated=cached_board.last_updated, stale=True",
+              "rule_ref": "BR-010",
+              "alt_group": "stale",
+              "alt_guard": "cached board exists"
+            },
+            {
+              "id": "MSG-131",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=Stop('St. Gallen, Bahnhof'), departures=[], last_updated=None, stale=True",
+              "rule_ref": "BR-010",
+              "alt_group": "stale",
+              "alt_guard": "no cached board"
+            },
+            {
+              "id": "MSG-137",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=cached_board.stop, departures=cached_board.departures, last_updated=cached_board.last_updated, stale=False",
+              "rule_ref": null,
+              "alt_group": "cache",
+              "alt_guard": "fresh (age < 30 s)"
+            },
+            {
+              "id": "MSG-138",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-025",
+              "kind": "self",
+              "args": "departures=board.departures, now=now",
+              "rule_ref": "BR-009",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-139",
+              "source": "PAR-013",
+              "target": "PAR-013",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=board.stop, departures=selected, last_updated=board.last_updated, stale=board.stale",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-140",
+              "source": "PAR-013",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "board: Board",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-141",
+              "source": "PAR-012",
+              "target": "PAR-018",
+              "op_ref": "OP-028",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-142",
+              "source": "PAR-018",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": null,
+              "alt_group": "unavailable",
+              "alt_guard": "board.is_unavailable() is True"
+            },
+            {
+              "id": "MSG-146",
+              "source": "PAR-012",
+              "target": "PAR-012",
+              "op_ref": "OP-021",
+              "kind": "self",
+              "args": "board=board, stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": "BR-011",
+              "alt_group": "unavailable",
+              "alt_guard": "board.is_unavailable() is True"
+            },
+            {
+              "id": "MSG-144",
+              "source": "PAR-012",
+              "target": "PAR-011",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML with 'Departure data currently unavailable'",
+              "rule_ref": null,
+              "alt_group": "unavailable",
+              "alt_guard": "board.is_unavailable() is True"
+            },
+            {
+              "id": "MSG-145",
+              "source": "PAR-018",
+              "target": "PAR-012",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": "unavailable",
+              "alt_guard": "board has departures or last_updated"
+            },
+            {
+              "id": "$msg_0_36",
+              "source": "PAR-012",
+              "target": "PAR-012",
+              "op_ref": "OP-021",
+              "kind": "self",
+              "args": "board=board, stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": "BR-011",
+              "alt_group": "unavailable",
+              "alt_guard": "board has departures or last_updated"
+            },
+            {
+              "id": "MSG-147",
+              "source": "PAR-012",
+              "target": "PAR-011",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page",
+              "rule_ref": null,
+              "alt_group": "unavailable",
+              "alt_guard": "board has departures or last_updated"
+            }
+          ]
+        },
+        "reason": "scenario of UC-001"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$msg_0_5": "MSG-148",
+    "$msg_0_6": "MSG-149",
+    "$msg_0_7": "MSG-150",
+    "$msg_0_8": "MSG-151",
+    "$msg_0_11": "MSG-152",
+    "$msg_0_12": "MSG-153",
+    "$msg_0_19": "MSG-154",
+    "$msg_0_20": "MSG-155",
+    "$msg_0_21": "MSG-156",
+    "$msg_0_23": "MSG-157",
+    "$msg_0_24": "MSG-158",
+    "$msg_0_36": "MSG-159"
+  }
+}

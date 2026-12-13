@@ -8,13 +8,15 @@
         "kind": "component",
         "id": "$cmp_K1",
         "fields": {
-          "name": "Web UI",
-          "description": "HTTP endpoints and page rendering.",
+          "name": "Board Web",
+          "description": "HTTP adapter for the board page and JSON endpoint.",
           "provides": [
-            "HTTP :8000"
+            "GET /board",
+            "GET /api/board",
+            "Clock.now"
           ],
           "requires": [
-            "BoardService"
+            "BoardService.get_board"
           ],
           "external": false
         },
@@ -23,11 +25,20 @@
       {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-007",
+        "id": "CLS-006",
         "fields": {
           "component": "$cmp_K1"
         },
-        "reason": "CLS-007 belongs to Web UI"
+        "reason": "CLS-006 belongs to Board Web"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "component": "$cmp_K1"
+        },
+        "reason": "CLS-008 belongs to Board Web"
       },
       {
         "op": "add",
@@ -35,26 +46,21 @@
         "id": "$cmp_K2",
         "fields": {
           "name": "Board Core",
-          "description": "Board rules, entities, in-memory cache and the unknown-stop error.",
+          "description": "Domain entities and the service that owns validation, filtering, countdown and stale-data rules.",
           "provides": [
-            "BoardService",
-            "BoardCache"
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_departures",
+            "BoardService.format_time"
           ],
           "requires": [
-            "TransportClient"
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "TransportDataSource.fetch_departures"
           ],
           "external": false
         },
         "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-004",
-        "fields": {
-          "component": "$cmp_K2"
-        },
-        "reason": "CLS-004 belongs to Board Core"
       },
       {
         "op": "update",
@@ -86,34 +92,34 @@
       {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-006",
+        "id": "CLS-004",
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-006 belongs to Board Core"
+        "reason": "CLS-004 belongs to Board Core"
       },
       {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-008",
+        "id": "CLS-009",
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-008 belongs to Board Core"
+        "reason": "CLS-009 belongs to Board Core"
       },
       {
         "op": "add",
         "kind": "component",
         "id": "$cmp_K3",
         "fields": {
-          "name": "Transport Adapter",
-          "description": "HTTP client for the public Swiss transport API with a 5 second timeout.",
+          "name": "Departure Cache",
+          "description": "In-memory per-stop cache of the last successful board.",
           "provides": [
-            "TransportClient"
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
           ],
-          "requires": [
-            "HTTPS to the transport API"
-          ],
+          "requires": [],
           "external": false
         },
         "reason": "building block"
@@ -125,17 +131,43 @@
         "fields": {
           "component": "$cmp_K3"
         },
-        "reason": "CLS-005 belongs to Transport Adapter"
+        "reason": "CLS-005 belongs to Departure Cache"
       },
       {
         "op": "add",
         "kind": "component",
         "id": "$cmp_K4",
         "fields": {
-          "name": "Swiss Transport API",
-          "description": "Public stationboard API of the Swiss transport system.",
+          "name": "Transport Client",
+          "description": "Injectable data source that calls the public Swiss transport API.",
           "provides": [
-            "stationboard data"
+            "TransportDataSource.fetch_departures"
+          ],
+          "requires": [
+            "transport.opendata.ch /v1/stationboard"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "component": "$cmp_K4"
+        },
+        "reason": "CLS-007 belongs to Transport Client"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_K5",
+        "fields": {
+          "name": "OpenData API",
+          "description": "Public Swiss transport stationboard API.",
+          "provides": [
+            "/v1/stationboard"
           ],
           "requires": [],
           "external": true
@@ -147,7 +179,7 @@
         "kind": "node",
         "id": "$nod_N1",
         "fields": {
-          "name": "Docker Host",
+          "name": "Client Browser",
           "kind": "device",
           "parent": null,
           "image": null,
@@ -162,28 +194,8 @@
         "kind": "node",
         "id": "$nod_N2",
         "fields": {
-          "name": "Board Web Container",
-          "kind": "container",
-          "parent": null,
-          "image": "python:3.12-slim",
-          "ports": [
-            "8000:8000"
-          ],
-          "env": {
-            "PORT": "8000",
-            "TZ": "Europe/Zurich"
-          },
-          "healthcheck": "CMD python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/')\""
-        },
-        "reason": "where it runs"
-      },
-      {
-        "op": "add",
-        "kind": "node",
-        "id": "$nod_N3",
-        "fields": {
-          "name": "Browser",
-          "kind": "device",
+          "name": "Docker Host",
+          "kind": "execution_env",
           "parent": null,
           "image": null,
           "ports": [],
@@ -195,9 +207,28 @@
       {
         "op": "add",
         "kind": "node",
+        "id": "$nod_N3",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/board?stop=St.%20Gallen%2C%20Bahnhof')\""
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
         "id": "$nod_N4",
         "fields": {
-          "name": "Transport API Host",
+          "name": "transport.opendata.ch",
           "kind": "external",
           "parent": null,
           "image": null,
@@ -210,9 +241,9 @@
       {
         "op": "update",
         "kind": "node",
-        "id": "$nod_N2",
+        "id": "$nod_N3",
         "fields": {
-          "parent": "$nod_N1"
+          "parent": "$nod_N2"
         },
         "reason": "nested node"
       },
@@ -221,12 +252,13 @@
         "kind": "deploy_artifact",
         "id": "$art_AR1",
         "fields": {
-          "name": "board-app",
-          "node": "$nod_N2",
+          "name": "board-app-image",
+          "node": "$nod_N3",
           "manifests": [
             "$cmp_K1",
             "$cmp_K2",
-            "$cmp_K3"
+            "$cmp_K3",
+            "$cmp_K4"
           ]
         },
         "reason": "deployable unit"
@@ -240,7 +272,7 @@
           "type": "deploys",
           "origin": "llm"
         },
-        "reason": "board-app deploys K1"
+        "reason": "board-app-image deploys K1"
       },
       {
         "op": "link",
@@ -251,7 +283,7 @@
           "type": "deploys",
           "origin": "llm"
         },
-        "reason": "board-app deploys K2"
+        "reason": "board-app-image deploys K2"
       },
       {
         "op": "link",
@@ -262,16 +294,27 @@
           "type": "deploys",
           "origin": "llm"
         },
-        "reason": "board-app deploys K3"
+        "reason": "board-app-image deploys K3"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_AR1",
+        "fields": {
+          "target": "$cmp_K4",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "board-app-image deploys K4"
       },
       {
         "op": "add",
         "kind": "comm_path",
         "id": "$cpa_0",
         "fields": {
-          "name": "N3-N2",
-          "a": "$nod_N3",
-          "b": "$nod_N2",
+          "name": "N1-N3",
+          "a": "$nod_N1",
+          "b": "$nod_N3",
           "protocol": "HTTP",
           "port": 8000
         },
@@ -282,8 +325,8 @@
         "kind": "comm_path",
         "id": "$cpa_1",
         "fields": {
-          "name": "N2-N4",
-          "a": "$nod_N2",
+          "name": "N3-N4",
+          "a": "$nod_N3",
           "b": "$nod_N4",
           "protocol": "HTTPS",
           "port": 443
@@ -291,7 +334,7 @@
         "reason": "communication path"
       }
     ],
-    "summary": "Components & deployment: 11 element(s)",
+    "summary": "Components & deployment: 12 element(s)",
     "provenance": "LIVE"
   },
   "resolved": {
@@ -299,6 +342,7 @@
     "$cmp_K2": "CMP-002",
     "$cmp_K3": "CMP-003",
     "$cmp_K4": "CMP-004",
+    "$cmp_K5": "CMP-005",
     "$nod_N1": "NOD-001",
     "$nod_N2": "NOD-002",
     "$nod_N3": "NOD-003",

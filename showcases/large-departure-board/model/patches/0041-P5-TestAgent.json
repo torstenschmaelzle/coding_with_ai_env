@@ -8,15 +8,15 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_stale_served_when_api_fails_after_success",
+          "name": "test_validate_stop_name_accepts_100_chars",
           "verifies": [
             "REQ-006"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": "AC-014"
+          "oracle_quote": "AC-011"
         },
-        "reason": "catches the seeded fault app/board_service.py:52 (OP-001): last is not None → last is None"
+        "reason": "catches the seeded fault app/board_service.py:66 (OP-007): len(name) > MAX_STOP_NAME_LENGTH → len(name) >= MAX_STOP_NAME_LENGTH"
       },
       {
         "op": "link",
@@ -34,6 +34,6 @@
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-031"
+    "$k": "TST-044"
   }
 }

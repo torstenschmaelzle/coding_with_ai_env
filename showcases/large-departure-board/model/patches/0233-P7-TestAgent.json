@@ -1,0 +1,26 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-010: no_departure_cache_mentions",
+          "verifies": [],
+          "level": "regression",
+          "technique": "reproduces CR-010",
+          "oracle_quote": "Requested change — the app does not do this yet; the test checks the requested behaviour: Finish the rename to BoardCache; the behaviour stays exactly the same. The module app/departure_cache.py with the alias class DepartureCache(BoardCache) is left over and must be removed. The test modules test_r"
+        },
+        "reason": "reproduces CR-010"
+      }
+    ],
+    "summary": "regression test for CR-010",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-119"
+  }
+}

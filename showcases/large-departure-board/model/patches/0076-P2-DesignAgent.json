@@ -1,0 +1,217 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Board Web",
+          "description": "HTTP endpoints for the board page and JSON API.",
+          "provides": [
+            "GET /board",
+            "GET /api/board"
+          ],
+          "requires": [
+            "Board Core"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules: validation, caching, fetching, filtering, sorting, countdowns and stale fallback.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_upcoming_departures"
+          ],
+          "requires": [
+            "Departure Cache",
+            "Transport Client",
+            "Board Domain"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Departure Cache",
+          "description": "In-memory cache of the last successful board per stop.",
+          "provides": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
+          ],
+          "requires": [
+            "Board Domain"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "Concrete data source that calls transport.opendata.ch /v1/stationboard with a 5-second timeout and maps entries to departures.",
+          "provides": [
+            "TransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource.fetch_departures"
+          ],
+          "requires": [
+            "Board Domain",
+            "OpenData API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-012 belongs to Transport Client"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "External Swiss public transport API.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-006",
+        "fields": {
+          "name": "Board Domain",
+          "description": "Domain entities, clock and errors.",
+          "provides": [
+            "Stop",
+            "Departure",
+            "Board",
+            "Clock.now",
+            "Clock.format_time",
+            "BoardError",
+            "UnknownStopError",
+            "DataSourceError"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {},
+          "healthcheck": "curl -f http://localhost:8000/board?stop=St.%20Gallen%2C%20Bahnhof || exit 1"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "parent": "NOD-002"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-001-CMP-002",
+          "a": "CMP-001",
+          "b": "CMP-002",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_3",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_4",
+        "fields": {
+          "name": "CMP-002-CMP-004",
+          "a": "CMP-002",
+          "b": "CMP-004",
+          "protocol": "in-process",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_5",
+        "fields": {
+          "name": "CMP-004-CMP-005",
+          "a": "CMP-004",
+          "b": "CMP-005",
+          "protocol": "HTTPS",
+          "port": 443
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 13 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cpa_2": "CPA-009",
+    "$cpa_3": "CPA-010",
+    "$cpa_4": "CPA-011",
+    "$cpa_5": "CPA-012"
+  }
+}

@@ -1,1 +1,1 @@
-"""St. Gallen Departure Board — generated from the design model."""
+"""St. Gallen departure board — generated from the design model."""

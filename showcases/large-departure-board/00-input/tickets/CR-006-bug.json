@@ -1,0 +1,8 @@
+{
+  "id": "CR-006",
+  "kind": "bug",
+  "opened_by": "developer",
+  "text": "Since CR-004 the deployed board shows no departures at all: GET /board?stop=St. Gallen and every other stop answer 200 with 'Departure data currently unavailable', and GET /api/board?stop=St. Gallen gives {\"departures\": [], \"last_updated\": null, \"stale\": true}, although transport.opendata.ch answers normally (curl https://transport.opendata.ch/v1/stationboard?station=St.%20Gallen gives departures). Cause: OpenDataTransportDataSource.fetch_departures only calls TransportDataSource.fetch_departures, which raises NotImplementedError, so every fetch fails and the stale fallback is served. REQ-006 requires the server to fetch the departures from transport.opendata.ch /v1/stationboard; REQ-001/REQ-002 require the current departures on the page and in the JSON. OpenDataTransportDataSource must call the API itself (stop name, limit, the 5-second timeout), turn each stationboard entry into a Departure (line from category and number as BR-014 says, destination, scheduled time, cancelled), report an unknown stop as before and raise the data-source error on a timeout or HTTP failure.",
+  "end_state": "rejected",
+  "end_note": "Fixed with CR-007: its repair implemented the real API call; checked live, GET /api/board?stop=St. Gallen shows current departures again (IR 13, S 21, ...). The unknown-stop case that broke on the way is opened as its own bug."
+}

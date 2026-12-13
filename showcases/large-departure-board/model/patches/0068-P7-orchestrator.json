@@ -6,36 +6,76 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-005",
+        "id": "CR-004",
         "fields": {
-          "state": "fixing",
-          "history": [
-            {
-              "ts": "2026-12-12T21:50:00+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T21:50:31+00:00",
-              "state": "fixing",
-              "note": "change set: 2 changed, 0 new, 0 removed"
-            },
-            {
-              "ts": "2026-12-12T21:51:09+00:00",
-              "state": "fixing",
-              "note": "marks cleared: DOM-001, DAS-001, DAS-002, DAS-003, CLS-001, CLS-006, ASC-001, ASC-002, ASC-003, ASC-004, ASC-005, ASC-006, ASC-007, ASC-008, ASC-009, ASC-010, ASC-011, ASC-012 — the DesignAgent re-checked them: they still fit"
-            },
-            {
-              "ts": "2026-12-12T21:51:59+00:00",
-              "state": "fixing",
-              "note": "P3 round 1: findings F1, F2, F3, F4, F6"
-            }
-          ]
+          "marks": {
+            "ASC-009": "changed",
+            "ASC-010": "changed",
+            "ASC-011": "changed",
+            "ASC-012": "changed",
+            "BR-014": "new",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-006": "changed",
+            "CLS-007": "changed",
+            "CLS-011": "changed",
+            "CMP-001": "changed",
+            "CMP-002": "changed",
+            "CMP-004": "changed",
+            "CMP-006": "changed",
+            "CPA-003": "removed",
+            "CPA-004": "removed",
+            "CPA-005": "removed",
+            "CPA-006": "removed",
+            "CPA-007": "removed",
+            "CPA-008": "removed",
+            "NOD-003": "changed",
+            "REQ-018": "new",
+            "SEQ-001": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed",
+            "UC-006": "changed",
+            "UC-007": "changed",
+            "03-code/app/board_controller.py": "suspect",
+            "03-code/app/board_service.py": "suspect",
+            "03-code/app/departure.py": "suspect",
+            "03-code/app/departure_cache.py": "suspect",
+            "03-code/app/transport_data_source.py": "suspect",
+            "03-code/app/board.py": "suspect",
+            "03-code/app/board_error.py": "suspect",
+            "03-code/app/clock_cls_008.py": "suspect",
+            "03-code/app/data_source_error.py": "suspect",
+            "03-code/app/stop.py": "suspect",
+            "03-code/app/unknown_stop_error.py": "suspect",
+            "03-code/app/main.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_002.py": "suspect",
+            "04-tests/test_req_003.py": "suspect",
+            "04-tests/test_req_005.py": "suspect",
+            "04-tests/test_req_006.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_013.py": "suspect",
+            "04-tests/test_req_004.py": "suspect",
+            "04-tests/test_req_007.py": "suspect",
+            "04-tests/test_req_009.py": "suspect",
+            "04-tests/test_req_010.py": "suspect",
+            "04-tests/test_req_011.py": "suspect",
+            "04-tests/test_req_012.py": "suspect",
+            "04-tests/test_req_014.py": "suspect",
+            "04-tests/test_req_015.py": "suspect",
+            "04-tests/test_req_016.py": "suspect",
+            "04-tests/test_req_017.py": "suspect"
+          }
         },
-        "reason": "P3 round 1: findings F1, F2, F3, F4, F6"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-005 → fixing",
+    "summary": "CR-004: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

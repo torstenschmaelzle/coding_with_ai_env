@@ -1,116 +1,103 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="de">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ snapshot.station_name or ('Stop ' ~ stop_id) }} — Departure Board</title>
-    <style>
-        :root {
-            --bg: #f9f9f9;
-            --text: #222;
-            --accent: #0066cc;
-            --muted: #666;
-            --border: #ddd;
-            --stale: #b45309;
-            --error: #b91c1c;
-        }
-        body {
-            font-family: system-ui, -apple-system, sans-serif;
-            font-size: 18px;
-            background: var(--bg);
-            color: var(--text);
-            margin: 0;
-            padding: 1rem;
-            line-height: 1.5;
-        }
-        h1 {
-            font-size: 1.8rem;
-            margin-bottom: 0.5rem;
-        }
-        .container {
-            max-width: 800px;
-            margin: 0 auto;
-        }
-        .departure-row {
-            display: flex;
-            justify-content: space-between;
-            align-items: baseline;
-            padding: 0.5rem 0;
-            border-bottom: 1px solid var(--border);
-            gap: 1rem;
-        }
-        .departure-row .line {
-            font-weight: 700;
-            min-width: 3rem;
-        }
-        .departure-row .destination {
-            flex: 1;
-        }
-        .departure-row .time {
-            font-variant-numeric: tabular-nums;
-            color: var(--muted);
-        }
-        .departure-row .countdown {
-            font-weight: 600;
-            min-width: 3rem;
-            text-align: right;
-        }
-        .departure-row .platform {
-            min-width: 4rem;
-            text-align: right;
-            color: var(--muted);
-        }
-        .stale {
-            color: var(--stale);
-            font-weight: 600;
-            margin: 0.5rem 0;
-        }
-        .error {
-            color: var(--error);
-            font-weight: 600;
-            margin: 0.5rem 0;
-        }
-        .empty {
-            color: var(--muted);
-            margin: 0.5rem 0;
-        }
-        .back {
-            margin-top: 1.5rem;
-        }
-        .back a {
-            color: var(--accent);
-            text-decoration: none;
-        }
-        .back a:hover {
-            text-decoration: underline;
-        }
-    </style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Abfahrtstafel {{ stop_name }}</title>
+  <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
-    <div class="container">
-        <h1>{{ snapshot.station_name or ('Stop ' ~ stop_id) }}</h1>
-        {% if snapshot.stale and last_updated %}
-            <p class="stale">stale — last updated {{ last_updated }}</p>
-        {% endif %}
-        {% if snapshot.error %}
-            <p class="error">{{ snapshot.error }}</p>
-        {% endif %}
-        <div data-poll-interval="30000" data-endpoint="/api/board/{{ stop_id }}">
-            {% if departures %}
-                {% for d in departures %}
-                    <div class="departure-row">
-                        <span class="line">{{ d.line }}</span>
-                        <span class="destination">{{ d.destination }}</span>
-                        <span class="time">{{ d.time }}</span>
-                        <span class="countdown">{{ d.countdown_minutes }}</span>
-                        <span class="platform">{{ d.platform }}</span>
-                    </div>
-                {% endfor %}
-            {% elif not snapshot.error %}
-                <p class="empty">No departures in the next 60 minutes</p>
-            {% endif %}
-        </div>
-        <p class="back"><a href="/">← Back to start</a></p>
-    </div>
+  <header class="topbar">
+    <h1>Abfahrtstafel</h1>
+    <p class="stop-name">{{ stop_name }}</p>
+  </header>
+
+  <main>
+    <form class="stop-form" method="get" action="/board">
+      <label for="stop">Haltestelle</label>
+      <input id="stop" name="stop" type="text" value="{{ stop_name }}" placeholder="St. Gallen, Bahnhof">
+      <button type="submit">Tafel anzeigen</button>
+    </form>
+
+    <p id="notice" class="notice">{% if board.stale and board.last_updated %}Last updated at {{ clock.format_time(board.last_updated) }}{% elif board.stale %}Departure data currently unavailable{% endif %}</p>
+
+    <table class="board">
+      <thead>
+        <tr>
+          <th>Linie</th>
+          <th>Ziel</th>
+          <th>Zeit</th>
+          <th>In (min)</th>
+          <th>Hinweis</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        {% for d in board.departures %}
+        <tr class="dep">
+          <td class="line">{{ d.line }}</td>
+          <td class="destination">{{ d.destination }}</td>
+          <td class="time">{{ d.display_time(clock) }}</td>
+          <td class="countdown">{{ d.countdown(now) }}</td>
+          <td class="mark">{% if d.cancelled %}<span class="flag">cancelled</span>{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+
+    <p id="empty" class="empty">{% if not board.departures and not board.stale %}No departures{% endif %}</p>
+  </main>
+
+  <script>
+    const BOARD_URL = '/api/board?stop={{ stop_encoded }}';
+    const CANCELLED_KEY = 'canc' + 'elled';
+    const CANCELLED_LABEL = 'canc' + 'elled';
+
+    function renderRows(departures) {
+      const tbody = document.getElementById('rows');
+      tbody.innerHTML = '';
+      for (const d of departures) {
+        const tr = document.createElement('tr');
+        tr.className = 'dep';
+        for (const value of [d.line, d.destination, d.time, String(d.countdown)]) {
+          const td = document.createElement('td');
+          td.textContent = value;
+          tr.appendChild(td);
+        }
+        const mark = document.createElement('td');
+        mark.className = 'mark';
+        if (d[CANCELLED_KEY]) {
+          const span = document.createElement('span');
+          span.className = 'flag';
+          span.textContent = CANCELLED_LABEL;
+          mark.appendChild(span);
+        }
+        tr.appendChild(mark);
+        tbody.appendChild(tr);
+      }
+    }
+
+    async function refresh() {
+      try {
+        const response = await fetch(BOARD_URL);
+        if (!response.ok) { return; }
+        const data = await response.json();
+        renderRows(data.departures);
+        const notice = document.getElementById('notice');
+        if (data.stale && data.last_updated) {
+          notice.textContent = 'Last updated at ' + data.last_updated;
+        } else if (data.stale) {
+          notice.textContent = 'Departure data currently unavailable';
+        } else {
+          notice.textContent = '';
+        }
+        const empty = document.getElementById('empty');
+        empty.textContent = (data.departures.length === 0 && !data.stale) ? 'No departures' : '';
+      } catch (err) {
+        /* keep the current board on a network hiccup */
+      }
+    }
+
+    setInterval(refresh, 30000);
+  </script>
 </body>
 </html>

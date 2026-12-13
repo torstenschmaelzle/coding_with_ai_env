@@ -1,142 +1,92 @@
-"""BoardService: Owns the board rules: validation, cache use, filtering, countdown, stale fallback."""
+"""BoardService: Owns the board rules: validation, cache lookup, fetching, filtering, sorting, countdowns and stale fallback."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from typing import TYPE_CHECKING
-from zoneinfo import ZoneInfo
-from datetime import datetime, timedelta
+from app.data_source_error import DataSourceError
 from app.unknown_stop_error import UnknownStopError
-from app.transport_error import TransportError
-from app.board_snapshot import BoardSnapshot
-from app.departure import Departure
+from datetime import datetime, timezone
+from app.open_data_transport_data_source import OpenDataTransportDataSource
+from app.board import Board
+from app.board_error import BoardError
+from app.stop import Stop
+from app.transport_data_source import TransportDataSource
 
 if TYPE_CHECKING:
     from app.departure import Departure
-    from app.board_snapshot import BoardSnapshot
-    from app.transport_client import TransportClient
-    from app.board_cache import BoardCache
-    from app.clock_cls_010 import Clock
 from app.board_cache import BoardCache
-from app.transport_client import TransportClient
 
 
-TZ = ZoneInfo("Europe/Zurich")
+MAX_STOP_NAME_LENGTH = 100
 
 
-WINDOW_MINUTES = 60
+CACHE_TTL_SECONDS = 30
+
+
+FETCH_TIMEOUT_SECONDS = 5.0
 
 
 MAX_DEPARTURES = 10
 
 
-def _naive(dt: datetime) -> datetime:
-    if dt.tzinfo is not None:
-        return dt.astimezone(TZ).replace(tzinfo=None)
-    return dt
+def _sort_key(departure: "Departure") -> datetime:
+    """Naive UTC timestamp so aware and naive scheduled times sort together."""
+    moment = departure.scheduled_time
+    if moment.tzinfo is not None:
+        moment = moment.astimezone(timezone.utc).replace(tzinfo=None)
+    return moment
 
 
 class BoardService:  # trace: CLS-004
-    """Owns the board rules: validation, cache use, filtering, countdown, stale fallback."""
+    """Owns the board rules: validation, cache lookup, fetching, filtering, sorting, countdowns and stale fallback."""
 
-    def __init__(self, cache: BoardCache, client: TransportClient, clock: Clock) -> None:  # trace: OP-024
-        self.clock = clock  # trace: ATT-022
-        self.cache = cache  # trace: ATT-012
-        self.client = client  # trace: ATT-013
+    def __init__(self, data_source: TransportDataSource | None = None, board_cache: BoardCache | None = None) -> None:
+        self.data_source = data_source if data_source is not None else OpenDataTransportDataSource()  # trace: ATT-013
+        self.board_cache = board_cache if board_cache is not None else BoardCache()  # trace: ATT-024
 
-    def get_board(self, stop_id: str) -> BoardSnapshot:  # trace: OP-001
-        """get_board (rules: BR-004, BR-005, BR-006, BR-007)."""
-        if not self.validate_stop_id(stop_id):
-            raise UnknownStopError("Unknown stop")
-        now = self.clock.now()
-        cached = self.cache.get(stop_id, now)
-        if cached is not None:
-            # Inside the TTL the cached snapshot is served unchanged (AC-012: both responses
-            # have the same departures, countdowns included); the countdowns were computed
-            # once, at fetch time, by build_response.
-            return cached
+    def get_board(self, stop_name: str | None, now: datetime) -> Board:  # trace: OP-006
+        """get_board (rules: BR-001, BR-002, BR-003, BR-004, BR-005, BR-006, BR-007, BR-008, BR-009, BR-010)."""
+        name = self.validate_stop_name(stop_name)
+
+        cached = self.board_cache.get(name)
+        if cached is not None and cached.is_fresh(now, CACHE_TTL_SECONDS):
+            selected = self.select_upcoming_departures(cached.departures, now)
+            return self.build_board(cached.stop, selected, cached.last_updated, False)
+
         try:
-            snapshot = self.client.fetch_stationboard(stop_id)
-        except TransportError:
-            last = self.cache.get_last_success(stop_id)
-            if last is not None:
-                stale = BoardSnapshot(
-                    stop_id=stop_id,
-                    station_name=last.station_name,
-                    stale=True,
-                    fetched_at=last.fetched_at,
-                    error=None,
-                    departures=list(last.departures),
-                )
-                return self.build_response(stale, now)
-            return BoardSnapshot(
-                stop_id=stop_id,
-                station_name=None,
-                stale=False,
-                fetched_at=None,
-                error="Departures unavailable",
-                departures=[],
-            )
-        if not snapshot.station_name and not snapshot.departures:
-            raise UnknownStopError("Unknown stop")
-        selected = self.select_departures(snapshot.departures, now)
-        new_snapshot = BoardSnapshot(
-            stop_id=stop_id,
-            station_name=snapshot.station_name,
-            stale=False,
-            fetched_at=now,
-            error=None,
-            departures=selected,
-        )
-        built = self.build_response(new_snapshot, now)
-        self.cache.put(stop_id, built, now)
-        return built
+            departures = self.data_source.fetch_departures(name, FETCH_TIMEOUT_SECONDS)
+        except UnknownStopError:
+            # The stop is not known: answer 404, never fall back to stale data (BR-004).
+            raise
+        except (DataSourceError, Exception):
+            # API error or timeout: serve the last successful board for this stop (BR-006, BR-010).
+            fallback = cached
+            raw = fallback.departures if fallback is not None else []
+            selected = self.select_upcoming_departures(raw, now)
+            last_updated = fallback.last_updated if fallback is not None else None
+            return self.build_board(Stop(name), selected, last_updated, True)
 
-    def validate_stop_id(self, stop_id: str) -> bool:  # trace: OP-002
-        """validate_stop_id (rules: BR-007)."""
-        return bool(stop_id) and stop_id.isdigit()
+        raw_board = self.build_board(Stop(name), list(departures), now, False)
+        self.board_cache.put(name, raw_board)
+        selected = self.select_upcoming_departures(raw_board.departures, now)
+        return self.build_board(raw_board.stop, selected, raw_board.last_updated, False)
 
-    def select_departures(self, departures: list[Departure], now: datetime) -> list[Departure]:  # trace: OP-014
-        """select_departures (rules: BR-001, BR-002)."""
-        now_n = _naive(now)
-        window_end = now_n + timedelta(minutes=WINDOW_MINUTES)
-        selected = [d for d in departures if now_n <= _naive(d.scheduled_time) <= window_end]
-        selected.sort(key=lambda d: _naive(d.scheduled_time))
-        return selected[:MAX_DEPARTURES]
+    def validate_stop_name(self, raw_stop_name: str | None) -> str:  # trace: OP-007
+        """validate_stop_name (rules: BR-001, BR-002, BR-003)."""
+        name = (raw_stop_name or "").strip()
+        if not name:
+            raise BoardError("Please enter a stop", 400)
+        if len(name) > MAX_STOP_NAME_LENGTH:
+            raise BoardError("Stop name too long", 400)
+        return name
 
-    def countdown_minutes(self, scheduled_time: datetime, now: datetime) -> int:  # trace: OP-004
-        """countdown_minutes (rules: BR-003)."""
-        delta = (_naive(scheduled_time) - _naive(now)).total_seconds()
-        return max(0, int(delta // 60))
+    def select_upcoming_departures(self, departures: list[Departure], now: datetime) -> list[Departure]:  # trace: OP-025
+        """select_upcoming_departures (rules: BR-007, BR-008, BR-009)."""
+        upcoming = [d for d in (departures or []) if d.is_upcoming(now)]
+        upcoming.sort(key=_sort_key)
+        return upcoming[:MAX_DEPARTURES]
 
-    def build_response(self, snapshot: BoardSnapshot, now: datetime) -> BoardSnapshot:  # trace: OP-017
-        """build_response (rules: BR-001, BR-003)."""
-        departures = [
-            Departure(
-                line=d.line,
-                destination=d.destination,
-                scheduled_time=d.scheduled_time,
-                countdown_minutes=self.countdown_minutes(d.scheduled_time, now),
-                platform=d.platform,
-            )
-            for d in snapshot.departures
-        ]
-        return BoardSnapshot(
-            stop_id=snapshot.stop_id,
-            station_name=snapshot.station_name,
-            stale=snapshot.stale,
-            fetched_at=snapshot.fetched_at,
-            error=snapshot.error,
-            departures=departures,
-        )
-
-    def _recompute_countdowns(self, departures: list[Departure], now: datetime) -> list[Departure]:
-        return [
-            Departure(
-                line=d.line,
-                destination=d.destination,
-                scheduled_time=d.scheduled_time,
-                countdown_minutes=self.countdown_minutes(d.scheduled_time, now),
-            )
-            for d in departures
-        ]
+    def build_board(self, stop: Stop, departures: list[Departure], last_updated: datetime | None, stale: bool) -> Board:  # trace: OP-020
+        """build_board."""
+        return Board(stop=stop, stale=stale, departures=list(departures), last_updated=last_updated)

@@ -6,17 +6,34 @@
       {
         "op": "add",
         "kind": "clarification",
+        "id": "$q0",
+        "fields": {
+          "name": "Which external Swiss transport API endpoint should the server call (e.g. transpo",
+          "question": "Which external Swiss transport API endpoint should the server call (e.g. transport.opendata.ch /v1/stationboard, or another), and may the pytest tests use a fake/mock data source instead of real network calls?",
+          "answer": "transport.opendata.ch /v1/stationboard behind a data-source class that tests replace with a fake; no network in tests.",
+          "options": [
+            "transport.opendata.ch /v1/stationboard, with a mockable data-source layer for tests",
+            "A different endpoint (developer specifies it), with a mockable data-source layer for tests",
+            "No real API: use a local fixture/sample dataset only"
+          ],
+          "assumption_if_unanswered": "Use transport.opendata.ch /v1/stationboard behind a Python data-source class that tests replace with a fake; no network in tests."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
         "id": "$q1",
         "fields": {
-          "name": "How does each screen choose its stop — a stop id/name in the URL (e.g. /board/{s",
-          "question": "How does each screen choose its stop — a stop id/name in the URL (e.g. /board/{stop_id}), or a fixed stop configured on the server?",
-          "answer": "Each screen is a URL /board/{stop_id}, where stop_id is the official SBB station number (e.g. 8506302 for St. Gallen); the same number is sent to the API as id. An unknown or malformed stop id returns a 404 page with 'Unknown stop'.",
+          "name": "How are the different screens/stops configured — via URL query parameter (e.g. /",
+          "question": "How are the different screens/stops configured — via URL query parameter (e.g. /board?stop=...), a server-side config file listing screens, or an admin page?",
+          "answer": "URL query parameter per screen: /board?stop=<stop name>, e.g. /board?stop=St. Gallen, Bahnhof. No config file, no admin UI.",
           "options": [
-            "URL path/query with a stop id, e.g. /board/8506302",
-            "URL with a free-text stop name, resolved via the API",
-            "A fixed list of stops configured server-side, one page per stop"
+            "URL query parameter per screen, e.g. /board?stop=St.%20Gallen%20Bahnhof",
+            "A server-side JSON config file mapping screen IDs to stops",
+            "An admin web page to create/edit screens (needs users/roles)"
           ],
-          "assumption_if_unanswered": "One page per stop at /board/{stop_id}; an unknown or malformed stop id returns a 404 page with a short message."
+          "assumption_if_unanswered": "Each screen is a URL with a stop query parameter: /board?stop=<stop name>; no admin UI."
         },
         "reason": "asked in P1"
       },
@@ -25,15 +42,15 @@
         "kind": "clarification",
         "id": "$q2",
         "fields": {
-          "name": "Which fields must each departure row show?",
-          "question": "Which fields must each departure row show?",
-          "answer": null,
+          "name": "How often should the board refresh, and how is that implemented given that brows",
+          "question": "How often should the board refresh, and how is that implemented given that browser JavaScript cannot be tested?",
+          "answer": "A JSON endpoint with a 30-second server-side cache per stop; the page polls it every 30 seconds with a small presentation-only script.",
           "options": [
-            "Line + destination + scheduled time (HH:MM, Europe/Zurich)",
-            "Line + destination + scheduled time + countdown minutes",
-            "Line + destination + scheduled time + countdown + platform/track"
+            "Server JSON endpoint with a 30-second cache; page polls it every 30 s",
+            "Server JSON endpoint with a 60-second cache; page polls it every 60 s",
+            "Developer specifies another interval"
           ],
-          "assumption_if_unanswered": "Line, destination, scheduled time as HH:MM in Europe/Zurich, and countdown minutes; no platform."
+          "assumption_if_unanswered": "A JSON endpoint /api/departures?stop=... with a 30-second server-side cache; the page polls it every 30 seconds via presentation-only JavaScript."
         },
         "reason": "asked in P1"
       },
@@ -42,15 +59,15 @@
         "kind": "clarification",
         "id": "$q3",
         "fields": {
-          "name": "How many departures are shown per board, and over what time window?",
-          "question": "How many departures are shown per board, and over what time window?",
-          "answer": null,
+          "name": "Which fields must each departure show, and how many departures per board?",
+          "question": "Which fields must each departure show, and how many departures per board?",
+          "answer": "Line, destination, scheduled time (HH:MM) and countdown in minutes for the next 10 departures, sorted by time. No platform for now.",
           "options": [
-            "Next 10 departures, no time limit",
-            "Next 10 departures within the next 60 minutes",
-            "Next 20 departures within the next 60 minutes"
+            "Line, destination, scheduled time, countdown minutes, platform — next 10 departures",
+            "Line, destination, scheduled time, countdown minutes — next 10 departures",
+            "Line, destination, scheduled time, countdown minutes, platform, operator — next 20 departures"
           ],
-          "assumption_if_unanswered": "The next 10 departures within the next 60 minutes; fewer if the API returns fewer."
+          "assumption_if_unanswered": "Line, destination, scheduled time, countdown minutes and platform for the next 10 departures, sorted by scheduled time."
         },
         "reason": "asked in P1"
       },
@@ -59,15 +76,15 @@
         "kind": "clarification",
         "id": "$q4",
         "fields": {
-          "name": "How often should the browser refresh the board without a reload?",
-          "question": "How often should the browser refresh the board without a reload?",
-          "answer": null,
+          "name": "What exactly should the board show when the external API is slow or down?",
+          "question": "What exactly should the board show when the external API is slow or down?",
+          "answer": "On an API error or a timeout of 5 seconds, show the last successfully fetched departures with a visible notice 'Last updated at HH:MM'; if nothing was ever fetched for that stop, show 'Departure data currently unavailable'. The current time comes from one injectable clock so countdowns and the cache can be tested.",
           "options": [
-            "Every 15 seconds",
-            "Every 30 seconds",
-            "Every 60 seconds"
+            "Show the last successfully fetched departures with a 'data may be stale' notice and the fetch time",
+            "Show an error message 'Departure data currently unavailable' with no departures",
+            "Show last known data if it is at most 5 minutes old, otherwise the error message"
           ],
-          "assumption_if_unanswered": "The page polls a JSON endpoint every 30 seconds and replaces the departure list in place."
+          "assumption_if_unanswered": "On API failure or a timeout of 5 seconds, show the last successfully fetched departures with a visible 'last updated at HH:MM' staleness notice; if no data was ever fetched, show 'Departure data currently unavailable'."
         },
         "reason": "asked in P1"
       },
@@ -76,15 +93,15 @@
         "kind": "clarification",
         "id": "$q5",
         "fields": {
-          "name": "Should the server cache API responses for a short time, so many screens hitting ",
-          "question": "Should the server cache API responses for a short time, so many screens hitting the same stop do not hammer the API?",
-          "answer": null,
+          "name": "Must the last successfully fetched departure data survive a server restart (pers",
+          "question": "Must the last successfully fetched departure data survive a server restart (persisted in SQLite/JSON), or is an in-memory cache enough?",
+          "answer": "In-memory cache only; nothing must survive a restart.",
           "options": [
-            "Yes, cache per stop for 20 seconds",
-            "Yes, cache per stop for 60 seconds",
-            "No caching, call the API on every request"
+            "Persist last successful data per stop in SQLite so it survives restarts",
+            "Persist in a JSON file",
+            "In-memory cache only; nothing must survive a restart"
           ],
-          "assumption_if_unanswered": "Cache each stop's departures in memory for 20 seconds; a request inside the TTL is served from cache without calling the API."
+          "assumption_if_unanswered": "Persist the last successful departure data per stop in SQLite so it survives a restart."
         },
         "reason": "asked in P1"
       },
@@ -93,15 +110,14 @@
         "kind": "clarification",
         "id": "$q6",
         "fields": {
-          "name": "When the API is slow or down, what should the board show?",
-          "question": "When the API is slow or down, what should the board show?",
-          "answer": null,
+          "name": "Are there any users or roles (e.g. an admin who configures screens/stops), or is",
+          "question": "Are there any users or roles (e.g. an admin who configures screens/stops), or is the board read-only for everyone?",
+          "answer": "Read-only public board, no login, no roles.",
           "options": [
-            "Last successfully fetched departures plus a visible 'data may be stale, last updated HH:MM' notice",
-            "An error message replacing the list, with the last update time",
-            "Last known departures with no notice"
+            "Read-only public board, no login, no roles",
+            "A simple admin area to manage screens/stops (needs a login)"
           ],
-          "assumption_if_unanswered": "Show the last successfully fetched departures for that stop with a visible 'stale — last updated HH:MM' notice; if nothing was ever fetched, show an error message. API timeouts are 5 seconds."
+          "assumption_if_unanswered": "Read-only public board with no users, login or roles."
         },
         "reason": "asked in P1"
       },
@@ -110,15 +126,15 @@
         "kind": "clarification",
         "id": "$q7",
         "fields": {
-          "name": "Must the last fetched departures survive a server restart?",
-          "question": "Must the last fetched departures survive a server restart?",
-          "answer": null,
+          "name": "What should happen for an unknown or empty stop name, and are there limits on th",
+          "question": "What should happen for an unknown or empty stop name, and are there limits on the stop name input?",
+          "answer": "An empty stop name answers 400 with 'Please enter a stop'; a stop the API does not know answers 404 with 'Unknown stop'; stop names longer than 100 characters answer 400 with 'Stop name too long'.",
           "options": [
-            "No, in-memory only — after a restart the board refetches",
-            "Yes, persist the last departures per stop to a JSON file",
-            "Yes, persist to SQLite"
+            "Empty or unknown stop → HTTP 400 with message 'Unknown stop'; stop name max 100 characters",
+            "Empty or unknown stop → page shows 'No departures found'; no length limit",
+            "Developer specifies other behaviour"
           ],
-          "assumption_if_unanswered": "In-memory only; after a restart the board fetches fresh data and shows the error state until the first successful fetch."
+          "assumption_if_unanswered": "An empty or unknown stop returns HTTP 400 with the message 'Unknown stop'; stop names are limited to 100 characters."
         },
         "reason": "asked in P1"
       },
@@ -127,15 +143,15 @@
         "kind": "clarification",
         "id": "$q8",
         "fields": {
-          "name": "Is the board public and read-only, with no login or user roles?",
-          "question": "Is the board public and read-only, with no login or user roles?",
-          "answer": null,
+          "name": "Should the board offer any filtering or ordering controls (e.g. filter by line, ",
+          "question": "Should the board offer any filtering or ordering controls (e.g. filter by line, hide cancelled departures), or just a plain time-ordered list?",
+          "answer": "Plain list ordered by scheduled time, no filters; a cancelled departure is shown with the marker 'cancelled'.",
           "options": [
-            "Public read-only, no login",
-            "Simple shared password for all screens",
-            "Per-stop access tokens"
+            "Plain list ordered by scheduled time, no filters",
+            "Optional line filter via query parameter (e.g. &line=...)",
+            "Hide cancelled departures and show a 'cancelled' marker otherwise"
           ],
-          "assumption_if_unanswered": "Public read-only; anyone can open any stop's board, no login, no editing."
+          "assumption_if_unanswered": "A plain list ordered by scheduled time with no filters; cancelled departures are shown with a 'cancelled' marker."
         },
         "reason": "asked in P1"
       },
@@ -144,15 +160,15 @@
         "kind": "clarification",
         "id": "$q9",
         "fields": {
-          "name": "What exactly should the JSON polling endpoint return — its path, response fields",
-          "question": "What exactly should the JSON polling endpoint return — its path, response fields, and how the stale/error states are represented?",
-          "answer": null,
+          "name": "What exact URL and JSON shape should the polling endpoint have (the page's scrip",
+          "question": "What exact URL and JSON shape should the polling endpoint have (the page's script and the pytest tests both need it)?",
+          "answer": "GET /api/board?stop=<name> returning {\"stop\": str, \"departures\": [{\"line\": str, \"destination\": str, \"time\": \"HH:MM\", \"countdown\": int, \"cancelled\": bool}], \"last_updated\": \"HH:MM\" or null, \"stale\": bool}; the same 400/404 rules as the page.",
           "options": [
-            "GET /api/board/{stop_id} → {stop_id, station_name, departures: [{line, destination, time, countdown_minutes}], stale: bool, last_updated: 'HH:MM'|null, error: str|null}; 200 even when the API fails and no data exists (error set); 404 for malformed/unknown stop",
-            "GET /board/{stop_id}/json → same fields",
-            "Other (describe)"
+            "GET /api/board?stop=<name> → {\"stop\": str, \"departures\": [{\"line\": str, \"destination\": str, \"time\": \"HH:MM\", \"countdown\": int, \"cancelled\": bool}], \"last_updated\": \"HH:MM\" | null, \"stale\": bool}",
+            "GET /board.json?stop=<name> with the same fields",
+            "Another path/shape (please specify)"
           ],
-          "assumption_if_unanswered": "GET /api/board/{stop_id} returns {stop_id, station_name, departures: [{line, destination, time, countdown_minutes}], stale, last_updated, error}; 200 with error set when the API fails and no data exists; 404 for malformed/unknown stop; last_updated is HH:MM Europe/Zurich of the last successful fetch or null."
+          "assumption_if_unanswered": "GET /api/board?stop=<name> returning {\"stop\", \"departures\": [{\"line\", \"destination\", \"time\", \"countdown\", \"cancelled\"}], \"last_updated\", \"stale\"}; same 400/404 rules as the HTML page."
         },
         "reason": "asked in P1"
       },
@@ -161,16 +177,15 @@
         "kind": "clarification",
         "id": "$q10",
         "fields": {
-          "name": "How should the server decide that a stop id is 'unknown' so it can return the 40",
-          "question": "How should the server decide that a stop id is 'unknown' so it can return the 404 'Unknown stop' page?",
-          "answer": null,
+          "name": "How should the countdown be computed and what happens to departures at or before",
+          "question": "How should the countdown be computed and what happens to departures at or before the current time?",
+          "answer": "Only departures with scheduled time >= now; countdown = whole minutes rounded down (a departure in the current minute shows 0).",
           "options": [
-            "Non-digit id → 404 locally without calling the API; API 200 with an empty stationboard and no station name → 404 'Unknown stop'; API error/timeout → not 404 (stale/error state)",
-            "Any API response with zero departures → 404",
-            "Only non-digit ids → 404; an empty API result shows 'No departures'",
-            "Other (describe)"
+            "Only departures with scheduled time >= now; countdown = whole minutes rounded down (a departure at the current minute shows 0)",
+            "Only departures with scheduled time > now; countdown rounded up",
+            "Include past departures with negative countdowns"
           ],
-          "assumption_if_unanswered": "Non-digit id → 404 locally without calling the API; API 200 with an empty stationboard and no station name → 404 'Unknown stop'; API error/timeout → not 404, show stale/error state instead."
+          "assumption_if_unanswered": "Only departures whose scheduled time is >= now are listed; countdown = floor((scheduled - now) in minutes), so a departure in the current minute shows 0."
         },
         "reason": "asked in P1"
       },
@@ -179,15 +194,15 @@
         "kind": "clarification",
         "id": "$q11",
         "fields": {
-          "name": "Should the first HTML response already contain the departure rows (server-render",
-          "question": "Should the first HTML response already contain the departure rows (server-rendered), or is the list empty until the browser's JavaScript fills it?",
-          "answer": null,
+          "name": "What should the board show when the API answers successfully but returns no depa",
+          "question": "What should the board show when the API answers successfully but returns no departures for the stop?",
+          "answer": "HTTP 200 with an empty list; the page shows 'No departures'.",
           "options": [
-            "Server renders the initial departure rows; JavaScript only replaces them on each poll",
-            "HTML shell only; JavaScript fetches and renders everything",
-            "Other (describe)"
+            "HTTP 200 with an empty list and the page shows 'No departures'",
+            "HTTP 404 with 'Unknown stop'",
+            "HTTP 200 with an empty list and no special message"
           ],
-          "assumption_if_unanswered": "The server renders the initial departure rows into the HTML; JavaScript only replaces the list in place on each poll."
+          "assumption_if_unanswered": "HTTP 200 with an empty departures list; the page shows the notice 'No departures'."
         },
         "reason": "asked in P1"
       },
@@ -196,16 +211,14 @@
         "kind": "clarification",
         "id": "$q12",
         "fields": {
-          "name": "How should countdown minutes be computed, and which departures are listed?",
-          "question": "How should countdown minutes be computed, and which departures are listed?",
-          "answer": null,
+          "name": "Should the HTML page render the first set of departures on the server (so it is ",
+          "question": "Should the HTML page render the first set of departures on the server (so it is visible before/without JavaScript), or start empty and fill only via the polling script?",
+          "answer": "The server renders the current departures and notices into the HTML; the script only refreshes them.",
           "options": [
-            "Only departures with scheduled time >= now and <= now+60 min; countdown = floor((scheduled-now)/60s), minimum 0",
-            "Round to the nearest minute",
-            "Include departures up to 1 minute in the past",
-            "Other (describe)"
+            "Server-renders the current departures and notices into the HTML; the script only refreshes them",
+            "HTML is an empty shell; all content comes from the JSON endpoint via JavaScript"
           ],
-          "assumption_if_unanswered": "Only departures with scheduled time >= now and <= now+60 min are listed; countdown = floor((scheduled-now)/60s), minimum 0."
+          "assumption_if_unanswered": "The page server-renders the current departures, stop name and any notice; the presentation-only script just re-fetches /api/board every 30 seconds and replaces the list."
         },
         "reason": "asked in P1"
       },
@@ -214,16 +227,15 @@
         "kind": "clarification",
         "id": "$q13",
         "fields": {
-          "name": "When the API has failed and the board is showing stale data, should that stale d",
-          "question": "When the API has failed and the board is showing stale data, should that stale data ever be dropped, or shown indefinitely with its timestamp?",
-          "answer": null,
+          "name": "Which timezone should be used for the displayed HH:MM times, the countdown and t",
+          "question": "Which timezone should be used for the displayed HH:MM times, the countdown and the 'Last updated at HH:MM' notice?",
+          "answer": "Europe/Zurich local time for every displayed time, countdown and the 'Last updated' notice.",
           "options": [
-            "Show indefinitely with 'stale — last updated HH:MM'",
-            "Drop after 10 minutes and show the error message",
-            "Drop after 60 minutes and show the error message",
-            "Other (describe)"
+            "Europe/Zurich (Swiss local time, with DST)",
+            "UTC",
+            "Whatever timezone the API returns, unchanged"
           ],
-          "assumption_if_unanswered": "Show the last successful departures indefinitely with a visible 'stale — last updated HH:MM' notice."
+          "assumption_if_unanswered": "Europe/Zurich local time for all displayed times, countdowns and the 'Last updated' notice."
         },
         "reason": "asked in P1"
       },
@@ -232,16 +244,31 @@
         "kind": "clarification",
         "id": "$q14",
         "fields": {
-          "name": "What should the board show when the API returns zero departures within the next ",
-          "question": "What should the board show when the API returns zero departures within the next 60 minutes?",
-          "answer": null,
+          "name": "Should the stop name be trimmed of surrounding whitespace before validation and ",
+          "question": "Should the stop name be trimmed of surrounding whitespace before validation and before it is sent to the API — i.e. is a whitespace-only value like \"   \" treated as empty (400 'Please enter a stop'), and is the 100-character limit checked after trimming?",
+          "answer": "Trim first: whitespace-only answers 400 'Please enter a stop'; the length is checked after trimming.",
           "options": [
-            "A 'No departures in the next 60 minutes' message",
-            "An empty list with no message",
-            "The error message",
-            "Other (describe)"
+            "Trim first: whitespace-only → 400 'Please enter a stop'; length checked after trimming",
+            "No trimming: whitespace-only is passed to the API (likely 404 'Unknown stop'); length checked on the raw value",
+            "Trim only for the empty check, but send the raw value to the API"
           ],
-          "assumption_if_unanswered": "Show 'No departures in the next 60 minutes'."
+          "assumption_if_unanswered": "The stop name is trimmed first; a whitespace-only value answers 400 'Please enter a stop', and the 100-character limit is checked after trimming."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q15",
+        "fields": {
+          "name": "When the API has failed and the board serves the last successfully fetched depar",
+          "question": "When the API has failed and the board serves the last successfully fetched departures (stale), should departures whose scheduled time has already passed be dropped and the countdowns recomputed against the current clock, exactly like fresh data?",
+          "answer": "Yes: the same filtering and countdown rules apply to cached data.",
+          "options": [
+            "Yes: same filtering and countdown rules apply to cached data (past departures disappear, countdowns shrink)",
+            "No: show the cached list exactly as fetched, with the countdowns frozen at fetch time"
+          ],
+          "assumption_if_unanswered": "Yes — cached departures are filtered and countdowns recomputed against the current clock, exactly like fresh data."
         },
         "reason": "asked in P1"
       },
@@ -250,29 +277,38 @@
         "kind": "requirement",
         "id": "$r0",
         "fields": {
-          "name": "Show start page",
-          "description": "GET / returns an HTML start page with the heading 'St. Gallen Departure Board' and a link to the St. Gallen board at /board/8506302 labelled 'St. Gallen'.",
+          "name": "Board page (start page)",
+          "description": "GET /board?stop=<stop name> returns the HTML board page for the stop. The server renders the current departures and notices into the HTML; the page is the start page users open.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
-          "flags": [
-            "ambiguous"
-          ],
+          "flags": [],
           "source_clarifications": [
-            "$q1"
+            "$q1",
+            "$q3",
+            "$q4",
+            "$q11",
+            "$q12",
+            "$q13"
           ],
           "acceptance": [
             {
               "id": "$a0_0",
-              "given": "the web app is running with a fake transport client",
-              "when": "a client sends GET /",
-              "then": "the response status is 200 and the HTML contains the heading 'St. Gallen Departure Board'"
+              "given": "the fake data source returns two departures for stop 'St. Gallen, Bahnhof' with line 'B 1', destination 'Zürich', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false and line 'B 2', destination 'Rorschach', scheduled date-time 2025-06-02 12:36 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 HTML containing 'B 1', 'Zürich', '12:34', '5', 'B 2', 'Rorschach', '12:36' and '7'"
             },
             {
               "id": "$a0_1",
-              "given": "the web app is running with a fake transport client",
-              "when": "a client sends GET /",
-              "then": "the HTML contains a link with href '/board/8506302' and link text 'St. Gallen'"
+              "given": "the fake data source returns an empty departure list for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 HTML containing 'No departures'"
+            },
+            {
+              "id": "$a0_2",
+              "given": "the fake data source raises an API error, no departure data was ever fetched for stop 'St. Gallen, Bahnhof', and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 HTML containing 'Departure data currently unavailable'"
             }
           ]
         },
@@ -283,31 +319,35 @@
         "kind": "requirement",
         "id": "$r1",
         "fields": {
-          "name": "Render board page for a stop",
-          "description": "GET /board/{stop_id} returns server-rendered HTML with the station name as heading and one element with class 'departure-row' per departure in the next 60 minutes (at most 10), each row containing the line, destination, scheduled time as HH:MM in Europe/Zurich and countdown minutes; no platform is shown in a row.",
+          "name": "Return board JSON",
+          "description": "GET /api/board?stop=<stop name> returns the board data as JSON with stop, departures, last_updated and stale fields. Each departure has line, destination, time, countdown and cancelled.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q1",
-            "$q2",
-            "$q3",
-            "$q11",
-            "$q12"
+            "$q9",
+            "$q10",
+            "$q13"
           ],
           "acceptance": [
             {
               "id": "$a1_0",
-              "given": "the server clock is 12:02 Europe/Zurich and the fake client returns station name 'St. Gallen' with departures S1 to Wil at 12:05 and B to Teufen at 12:07",
-              "when": "a client sends GET /board/8506302",
-              "then": "the response status is 200, the HTML contains 'St. Gallen' and exactly two elements with class 'departure-row'"
+              "given": "the fake data source returns one departure for stop 'St. Gallen, Bahnhof' with line 'B 1', destination 'Zürich', scheduled date-time 2025-06-02 12:34 Europe/Zurich, cancelled false, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 JSON {\"stop\":\"St. Gallen, Bahnhof\",\"departures\":[{\"line\":\"B 1\",\"destination\":\"Zürich\",\"time\":\"12:34\",\"countdown\":5,\"cancelled\":false}],\"last_updated\":\"12:29\",\"stale\":false}"
             },
             {
               "id": "$a1_1",
-              "given": "the same fake response and server clock 12:02",
-              "when": "a client sends GET /board/8506302",
-              "then": "the first element with class 'departure-row' contains 'S1', 'Wil', '12:05' and '3', and contains no element with class 'platform'"
+              "given": "the fake data source returns an empty departure list for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 JSON {\"stop\":\"St. Gallen, Bahnhof\",\"departures\":[],\"last_updated\":\"12:29\",\"stale\":false}"
+            },
+            {
+              "id": "$a1_2",
+              "given": "the fake data source raises an API error and no departure data was ever fetched for stop 'St. Gallen, Bahnhof'",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 JSON {\"stop\":\"St. Gallen, Bahnhof\",\"departures\":[],\"last_updated\":null,\"stale\":true}"
             }
           ]
         },
@@ -318,34 +358,34 @@
         "kind": "requirement",
         "id": "$r2",
         "fields": {
-          "name": "Reject unknown stop id",
-          "description": "A non-digit stop_id returns status 404 with the text 'Unknown stop' without calling the transport API; an API response with an empty stationboard and no station name also returns 404 with 'Unknown stop'; an API error or timeout is not a 404.",
+          "name": "Reject empty stop name",
+          "description": "The stop name is trimmed before validation. A missing, empty or whitespace-only stop name is rejected with HTTP 400 and the message 'Please enter a stop' on both the page and the JSON endpoint.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q1",
-            "$q10"
+            "$q7",
+            "$q14"
           ],
           "acceptance": [
             {
               "id": "$a2_0",
-              "given": "a fake client that records every call",
-              "when": "a client sends GET /board/abc",
-              "then": "the response status is 404, the HTML contains 'Unknown stop', and the fake client recorded zero calls"
+              "given": "the stop parameter is '   '",
+              "when": "GET /board?stop=%20%20%20",
+              "then": "the response is 400 and the page shows 'Please enter a stop'"
             },
             {
               "id": "$a2_1",
-              "given": "the fake client returns status 200 with an empty stationboard and no station name",
-              "when": "a client sends GET /board/9999999",
-              "then": "the response status is 404 and the HTML contains 'Unknown stop'"
+              "given": "the stop parameter is missing",
+              "when": "GET /api/board",
+              "then": "the response is 400 JSON {\"error\":\"Please enter a stop\"}"
             },
             {
               "id": "$a2_2",
-              "given": "the fake client raises a timeout and no data was ever fetched for the stop",
-              "when": "a client sends GET /board/8506302",
-              "then": "the response status is 200 and the HTML contains 'Departures unavailable'"
+              "given": "the stop parameter is ' St. Gallen, Bahnhof ' with surrounding spaces, the fake data source returns an empty departure list, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=%20St.%20Gallen%2C%20Bahnhof%20",
+              "then": "the response is 200 and the JSON stop field is 'St. Gallen, Bahnhof'"
             }
           ]
         },
@@ -356,28 +396,28 @@
         "kind": "requirement",
         "id": "$r3",
         "fields": {
-          "name": "Serve board JSON",
-          "description": "GET /api/board/{stop_id} returns JSON with keys stop_id, station_name, departures (each with line, destination, time, countdown_minutes), stale, last_updated and error; last_updated is HH:MM Europe/Zurich of the last successful fetch or null.",
+          "name": "Reject stop name longer than 100 characters",
+          "description": "After trimming, a stop name longer than 100 characters is rejected with HTTP 400 and the message 'Stop name too long' on both the page and the JSON endpoint.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q9",
-            "$q10"
+            "$q7",
+            "$q14"
           ],
           "acceptance": [
             {
               "id": "$a3_0",
-              "given": "the server clock is 12:02 Europe/Zurich and the fake client returns station name 'St. Gallen' with two departures",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the response status is 200 and the JSON has station_name 'St. Gallen', two entries in departures each with keys line, destination, time and countdown_minutes, stale false, error null and last_updated '12:02'"
+              "given": "the stop parameter is 101 'a' characters",
+              "when": "GET /board?stop=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "then": "the response is 400 and the page shows 'Stop name too long'"
             },
             {
               "id": "$a3_1",
-              "given": "a fake client that records every call",
-              "when": "a client sends GET /api/board/abc",
-              "then": "the response status is 404, the JSON field 'detail' equals 'Unknown stop', and the fake client recorded zero calls"
+              "given": "the stop parameter is 100 'a' characters, the fake data source returns an empty departure list, and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+              "then": "the response is 200 and the JSON stop field is the 100-character stop name"
             }
           ]
         },
@@ -388,28 +428,27 @@
         "kind": "requirement",
         "id": "$r4",
         "fields": {
-          "name": "Filter departures to the next 60 minutes",
-          "description": "Only departures with scheduled time greater than or equal to now and less than or equal to now plus 60 minutes are listed, at most 10, sorted ascending by scheduled time; countdown_minutes is floor((scheduled - now) / 60 s) with a minimum of 0.",
+          "name": "Reject unknown stop",
+          "description": "A stop name that the external API does not know is rejected with HTTP 404 and the message 'Unknown stop' on both the page and the JSON endpoint.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q3",
-            "$q12"
+            "$q7"
           ],
           "acceptance": [
             {
               "id": "$a4_0",
-              "given": "the server clock is 12:00 Europe/Zurich and the fake client returns departures at 11:59, 12:00, 12:30, 13:00 and 13:01",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the returned departures have times '12:00', '12:30', '13:00' with countdown_minutes 0, 30 and 60"
+              "given": "the fake data source reports stop 'Nowhere' as unknown",
+              "when": "GET /board?stop=Nowhere",
+              "then": "the response is 404 and the page shows 'Unknown stop'"
             },
             {
               "id": "$a4_1",
-              "given": "the server clock is 12:00 Europe/Zurich and the fake client returns 12 departures all between 12:01 and 12:59",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "exactly 10 departures are returned and they are the 10 earliest by scheduled time"
+              "given": "the fake data source reports stop 'Nowhere' as unknown",
+              "when": "GET /api/board?stop=Nowhere",
+              "then": "the response is 404 JSON {\"error\":\"Unknown stop\"}"
             }
           ]
         },
@@ -420,27 +459,27 @@
         "kind": "requirement",
         "id": "$r5",
         "fields": {
-          "name": "Cache stop departures for 20 seconds",
-          "description": "Each stop's departures are cached in memory for 20 seconds; a request inside the TTL is served from the cache without calling the transport API.",
+          "name": "Fetch departures through injectable data source",
+          "description": "The server fetches departures from transport.opendata.ch /v1/stationboard through a data-source class. Tests replace the data source with a fake, so no real network call is made in tests.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q5"
+            "$q0"
           ],
           "acceptance": [
             {
               "id": "$a5_0",
-              "given": "a fake client that counts calls and an injectable clock at 12:00:00",
-              "when": "a client sends GET /api/board/8506302 twice, at 12:00:00 and 12:00:19",
-              "then": "the fake client recorded exactly one call and both responses have the same departures"
+              "given": "the test app is configured with a fake data source for stop 'St. Gallen, Bahnhof'",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the fake data source receives the stop name 'St. Gallen, Bahnhof' and no HTTP request to transport.opendata.ch is made"
             },
             {
               "id": "$a5_1",
-              "given": "the same fake client and a cache filled at 12:00:00",
-              "when": "a client sends GET /api/board/8506302 at 12:00:21",
-              "then": "the fake client recorded a second call"
+              "given": "the fake data source returns one departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response JSON departures list contains line 'B 1'"
             }
           ]
         },
@@ -451,34 +490,33 @@
         "kind": "requirement",
         "id": "$r6",
         "fields": {
-          "name": "Serve stale departures when the API fails",
-          "description": "If a fetch fails after a previous successful fetch for the stop, the board serves the last successful departures with stale true and last_updated of that success, and the page shows 'stale — last updated HH:MM'; the stale data is kept indefinitely.",
+          "name": "Cache departures per stop for 30 seconds",
+          "description": "The server keeps an in-memory cache per stop. A request within 30 seconds of the last successful fetch for the same stop uses the cached data; after 30 seconds the data source is called again.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q6",
-            "$q13"
+            "$q2"
           ],
           "acceptance": [
             {
               "id": "$a6_0",
-              "given": "a successful fetch at 12:00 Europe/Zurich returned departure S1 to Wil at 12:05, the cache has expired and the fake client now raises a timeout",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the response status is 200, stale is true, last_updated is '12:00' and departures still contains line 'S1'"
+              "given": "the fake data source returns data for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich",
+              "when": "GET /api/board?stop=A at 2025-06-02 12:00:00 and again at 2025-06-02 12:00:29",
+              "then": "the fake data source is called once and both responses contain the same departures"
             },
             {
               "id": "$a6_1",
-              "given": "the same stale state",
-              "when": "a client sends GET /board/8506302",
-              "then": "the HTML contains 'stale — last updated 12:00'"
+              "given": "the fake data source returns data for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich",
+              "when": "GET /api/board?stop=A at 2025-06-02 12:00:00 and again at 2025-06-02 12:00:30",
+              "then": "the fake data source is called twice"
             },
             {
               "id": "$a6_2",
-              "given": "the fake client keeps raising timeouts for 24 hours after the successful fetch at 12:00",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the response status is 200, stale is true and departures still contains line 'S1'"
+              "given": "the fake data source returns data for stops 'A' and 'B' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich",
+              "when": "GET /api/board?stop=A and then GET /api/board?stop=B at 2025-06-02 12:00:01",
+              "then": "the fake data source is called twice, once for 'A' and once for 'B'"
             }
           ]
         },
@@ -489,28 +527,36 @@
         "kind": "requirement",
         "id": "$r7",
         "fields": {
-          "name": "Show error when no data was ever fetched",
-          "description": "If the API fails and no successful fetch exists for the stop, the JSON has error set, empty departures and last_updated null, and the board page shows 'Departures unavailable'.",
+          "name": "Serve stale departures on API error or timeout",
+          "description": "On an API error or a timeout of 5 seconds, the board serves the last successfully fetched departures for that stop with a visible notice 'Last updated at HH:MM'. If nothing was ever fetched for that stop, the page shows 'Departure data currently unavailable'.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q6",
-            "$q9"
+            "$q4",
+            "$q5",
+            "$q9",
+            "$q15"
           ],
           "acceptance": [
             {
               "id": "$a7_0",
-              "given": "an empty cache and a fake client that raises a timeout",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the response status is 200, departures is an empty list, stale is false, error is not null and last_updated is null"
+              "given": "a successful fetch for stop 'A' at 2025-06-02 12:00 Europe/Zurich returned one departure scheduled at 2025-06-02 12:05 Europe/Zurich, and the fake data source raises an API error at 2025-06-02 12:00:30 Europe/Zurich",
+              "when": "GET /api/board?stop=A",
+              "then": "the response is 200 JSON with the cached departure (time '12:05', countdown 4), \"last_updated\":\"12:00\" and \"stale\":true"
             },
             {
               "id": "$a7_1",
-              "given": "an empty cache and a fake client that raises a timeout",
-              "when": "a client sends GET /board/8506302",
-              "then": "the HTML contains 'Departures unavailable'"
+              "given": "a successful fetch for stop 'A' at 2025-06-02 12:00 Europe/Zurich returned one departure scheduled at 2025-06-02 12:05 Europe/Zurich, and the fake data source raises an API error at 2025-06-02 12:00:30 Europe/Zurich",
+              "when": "GET /board?stop=A",
+              "then": "the response is 200 HTML containing 'Last updated at 12:00'"
+            },
+            {
+              "id": "$a7_2",
+              "given": "the fake data source raises an API error and no departure data was ever fetched for stop 'A'",
+              "when": "GET /board?stop=A",
+              "then": "the response is 200 HTML containing 'Departure data currently unavailable'"
             }
           ]
         },
@@ -521,21 +567,29 @@
         "kind": "requirement",
         "id": "$r8",
         "fields": {
-          "name": "Limit API requests to 5 seconds",
-          "description": "Every request to the transport API uses a timeout of 5 seconds.",
-          "kind": "non_functional",
+          "name": "Filter and recompute stale departures",
+          "description": "When stale cached departures are served, the same filtering and countdown rules apply as for fresh data: departures before the current time are dropped and countdowns are recomputed against the current clock.",
+          "kind": "functional",
           "priority": "must",
-          "nfr_category": "constraint",
+          "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q6"
+            "$q4",
+            "$q10",
+            "$q15"
           ],
           "acceptance": [
             {
               "id": "$a8_0",
-              "given": "a fake client that records the timeout of each call and an empty cache",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the recorded timeout of the transport API call equals 5.0 seconds"
+              "given": "the cache for stop 'A' contains departures scheduled at 2025-06-02 12:05 and 2025-06-02 12:15 Europe/Zurich, the injectable clock is fixed at 2025-06-02 12:10 Europe/Zurich, and the fake data source raises an API error after the cache expired",
+              "when": "GET /api/board?stop=A",
+              "then": "the response JSON contains only the 12:15 departure with countdown 5 and \"stale\":true"
+            },
+            {
+              "id": "$a8_1",
+              "given": "the cache for stop 'A' contains a departure scheduled at 2025-06-02 12:10 Europe/Zurich, the injectable clock is fixed at 2025-06-02 12:10:00 Europe/Zurich, and the fake data source raises an API error after the cache expired",
+              "when": "GET /api/board?stop=A",
+              "then": "the response JSON contains the 12:10 departure with countdown 0 and \"stale\":true"
             }
           ]
         },
@@ -546,21 +600,29 @@
         "kind": "requirement",
         "id": "$r9",
         "fields": {
-          "name": "Show empty-window message",
-          "description": "When the API returns departures but none fall in the next 60 minutes, the board shows 'No departures in the next 60 minutes'.",
+          "name": "Show next 10 departures sorted by scheduled time",
+          "description": "The board shows at most the next 10 departures whose scheduled time is at or after the current time, sorted ascending by scheduled time. There are no filters or ordering controls.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q14"
+            "$q3",
+            "$q8",
+            "$q10"
           ],
           "acceptance": [
             {
               "id": "$a9_0",
-              "given": "the server clock is 12:00 Europe/Zurich and the fake client returns one departure at 13:30",
-              "when": "a client sends GET /board/8506302",
-              "then": "the HTML contains 'No departures in the next 60 minutes' and zero elements with class 'departure-row'"
+              "given": "the fake data source returns 12 departures for stop 'A' scheduled at 2025-06-02 12:01 through 2025-06-02 12:12 Europe/Zurich in unsorted order and the injectable clock is fixed at 2025-06-02 12:00 Europe/Zurich",
+              "when": "GET /api/board?stop=A",
+              "then": "the response JSON departures list has 10 entries with times 12:01, 12:02, 12:03, 12:04, 12:05, 12:06, 12:07, 12:08, 12:09, 12:10 in that order"
+            },
+            {
+              "id": "$a9_1",
+              "given": "the fake data source returns departures scheduled at 2025-06-02 11:59 and 2025-06-02 12:01 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00 Europe/Zurich",
+              "when": "GET /api/board?stop=A",
+              "then": "the response JSON departures list contains only the 12:01 departure"
             }
           ]
         },
@@ -571,24 +633,34 @@
         "kind": "requirement",
         "id": "$r10",
         "fields": {
-          "name": "Expose polling configuration on the board page",
-          "description": "The board page carries an element with data-poll-interval='30000' and data-endpoint='/api/board/{stop_id}' so presentation-only JavaScript can replace the departure list every 30 seconds without a page reload. Asked: the browser polls every 30 seconds and replaces the departure list in place. Built instead: the server renders the list and the page carries these attributes plus the JSON endpoint; the refresh itself runs in the browser and is not covered by pytest.",
+          "name": "Compute countdown in whole minutes",
+          "description": "The countdown is the whole number of minutes from the current time to the scheduled time, rounded down. A departure in the current minute shows countdown 0. Departures before the current time are excluded.",
           "kind": "functional",
-          "priority": "should",
+          "priority": "must",
           "nfr_category": null,
-          "flags": [
-            "adapted"
-          ],
+          "flags": [],
           "source_clarifications": [
-            "$q4",
-            "$q11"
+            "$q10",
+            "$q13"
           ],
           "acceptance": [
             {
               "id": "$a10_0",
-              "given": "the fake client returns a valid stationboard for stop 8506302",
-              "when": "a client sends GET /board/8506302",
-              "then": "the HTML contains an element with data-poll-interval='30000' and data-endpoint='/api/board/8506302'"
+              "given": "the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:00:00 Europe/Zurich",
+              "when": "GET /api/board?stop=A",
+              "then": "the departure countdown is 5"
+            },
+            {
+              "id": "$a10_1",
+              "given": "the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:04:30 Europe/Zurich",
+              "when": "GET /api/board?stop=A",
+              "then": "the departure countdown is 0"
+            },
+            {
+              "id": "$a10_2",
+              "given": "the fake data source returns a departure scheduled at 2025-06-02 12:05 Europe/Zurich for stop 'A' and the injectable clock is fixed at 2025-06-02 12:05:01 Europe/Zurich",
+              "when": "GET /api/board?stop=A",
+              "then": "the departure is not in the response JSON departures list"
             }
           ]
         },
@@ -599,8 +671,8 @@
         "kind": "requirement",
         "id": "$r11",
         "fields": {
-          "name": "Allow public read-only access",
-          "description": "Any client can open any stop's board without login or credentials; only GET is allowed on board and API paths.",
+          "name": "Mark cancelled departures",
+          "description": "A cancelled departure is shown with the marker 'cancelled'. A non-cancelled departure shows no 'cancelled' marker on its row.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
@@ -611,15 +683,15 @@
           "acceptance": [
             {
               "id": "$a11_0",
-              "given": "a request without credentials and a fake client returning a valid stationboard",
-              "when": "a client sends GET /board/8506302",
-              "then": "the response status is 200"
+              "given": "the fake data source returns a cancelled departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the departure row for line 'B 1' contains 'cancelled'"
             },
             {
               "id": "$a11_1",
-              "given": "a request without credentials",
-              "when": "a client sends POST /board/8506302",
-              "then": "the response status is 405"
+              "given": "the fake data source returns a non-cancelled departure with line 'B 1' for stop 'St. Gallen, Bahnhof' and the injectable clock is fixed at 2025-06-02 12:29 Europe/Zurich",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the departure row for line 'B 1' shows no 'cancelled' marker"
             }
           ]
         },
@@ -630,27 +702,128 @@
         "kind": "requirement",
         "id": "$r12",
         "fields": {
-          "name": "Keep board state in memory only",
-          "description": "Cache and last-successful departures live in process memory; no file or database is written, so a restart starts with an empty cache.",
+          "name": "Poll board endpoint from the page",
+          "description": "The board page includes a presentation-only script that polls GET /api/board?stop=<stop> every 30 seconds and replaces the displayed departures and notices without a full page reload. All data and rules remain server-side.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q7"
+            "$q2",
+            "$q12"
           ],
           "acceptance": [
             {
               "id": "$a12_0",
-              "given": "a freshly created app instance with a fake client that counts calls",
-              "when": "a client sends GET /api/board/8506302",
-              "then": "the fake client recorded one call, showing the cache starts empty"
+              "given": "the board page is requested for stop 'St. Gallen, Bahnhof'",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the HTML contains a script element that calls '/api/board?stop=St.%20Gallen%2C%20Bahnhof' and uses the interval 30000 ms"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r13",
+        "fields": {
+          "name": "Read-only public board",
+          "description": "The board is read-only and public. There is no login, no user roles and no admin UI.",
+          "kind": "non_functional",
+          "priority": "must",
+          "nfr_category": "security",
+          "flags": [],
+          "source_clarifications": [
+            "$q6"
+          ],
+          "acceptance": [
+            {
+              "id": "$a13_0",
+              "given": "no credentials are supplied",
+              "when": "GET /board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 and the page shows no login form or user menu"
             },
             {
-              "id": "$a12_1",
-              "given": "an app instance that already served GET /api/board/8506302 successfully",
-              "when": "a new app instance is created and a client sends GET /api/board/8506302",
-              "then": "the fake client of the new instance recorded one call, showing no state survived"
+              "id": "$a13_1",
+              "given": "no credentials are supplied",
+              "when": "GET /api/board?stop=St.%20Gallen%2C%20Bahnhof",
+              "then": "the response is 200 and not 401 or 403"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r14",
+        "fields": {
+          "name": "No persistence across server restart",
+          "description": "Departure data is kept only in an in-memory cache. Nothing must survive a server restart.",
+          "kind": "non_functional",
+          "priority": "must",
+          "nfr_category": "reliability",
+          "flags": [],
+          "source_clarifications": [
+            "$q5"
+          ],
+          "acceptance": [
+            {
+              "id": "$a14_0",
+              "given": "an app instance has fetched and cached departures for stop 'A'",
+              "when": "a new app instance is created and GET /api/board?stop=A is called",
+              "then": "the new instance has an empty cache and calls the fake data source again"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r15",
+        "fields": {
+          "name": "Use Europe/Zurich time for displayed times",
+          "description": "Every displayed HH:MM time, every countdown and the 'Last updated at HH:MM' notice use Europe/Zurich local time.",
+          "kind": "non_functional",
+          "priority": "must",
+          "nfr_category": "constraint",
+          "flags": [],
+          "source_clarifications": [
+            "$q13"
+          ],
+          "acceptance": [
+            {
+              "id": "$a15_0",
+              "given": "the injectable clock is fixed at 2025-06-02 10:34 UTC and the fake data source returns a departure scheduled at 2025-06-02 10:34 UTC for stop 'A'",
+              "when": "GET /api/board?stop=A",
+              "then": "the departure time is '12:34' and the countdown is 0"
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r16",
+        "fields": {
+          "name": "API timeout of 5 seconds",
+          "description": "A call to the external data source that does not answer within 5 seconds is treated as an API error and uses the stale-data fallback.",
+          "kind": "non_functional",
+          "priority": "must",
+          "nfr_category": "reliability",
+          "flags": [],
+          "source_clarifications": [
+            "$q4"
+          ],
+          "acceptance": [
+            {
+              "id": "$a16_0",
+              "given": "the fake data source raises a timeout for stop 'A' and cached departures exist",
+              "when": "GET /api/board?stop=A",
+              "then": "the response is 200 JSON with the cached departures and \"stale\":true"
             }
           ]
         },
@@ -661,8 +834,8 @@
         "kind": "business_rule",
         "id": "$b0",
         "fields": {
-          "name": "Departure window",
-          "condition": "Only departures with scheduled time greater than or equal to now and less than or equal to now plus 60 minutes are listed."
+          "name": "Trim stop name first",
+          "condition": "The stop name is trimmed of surrounding whitespace before validation and before it is sent to the data source."
         },
         "reason": "rule stated in the requirements"
       },
@@ -670,126 +843,6 @@
         "op": "link",
         "kind": "trace",
         "id": "$b0",
-        "fields": {
-          "target": "$r4",
-          "type": "derives"
-        },
-        "reason": "rule comes from R5"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b1",
-        "fields": {
-          "name": "Maximum departures per board",
-          "condition": "At most 10 departures are listed per board, the earliest by scheduled time."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b1",
-        "fields": {
-          "target": "$r4",
-          "type": "derives"
-        },
-        "reason": "rule comes from R5"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b2",
-        "fields": {
-          "name": "Countdown formula",
-          "condition": "countdown_minutes = floor((scheduled time - now) / 60 s), with a minimum of 0."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b2",
-        "fields": {
-          "target": "$r4",
-          "type": "derives"
-        },
-        "reason": "rule comes from R5"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b3",
-        "fields": {
-          "name": "Cache TTL",
-          "condition": "A cached stop entry is valid for 20 seconds; requests inside the TTL do not call the transport API."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b3",
-        "fields": {
-          "target": "$r5",
-          "type": "derives"
-        },
-        "reason": "rule comes from R6"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b4",
-        "fields": {
-          "name": "API timeout",
-          "condition": "Every transport API request times out after 5 seconds."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b4",
-        "fields": {
-          "target": "$r8",
-          "type": "derives"
-        },
-        "reason": "rule comes from R9"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b5",
-        "fields": {
-          "name": "Stale retention",
-          "condition": "The last successful departures are shown indefinitely with their last_updated time while the API keeps failing."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b5",
-        "fields": {
-          "target": "$r6",
-          "type": "derives"
-        },
-        "reason": "rule comes from R7"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b6",
-        "fields": {
-          "name": "Unknown stop",
-          "condition": "A non-digit stop_id, or an API response with an empty stationboard and no station name, yields status 404 with 'Unknown stop'; an API error or timeout never yields 404."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b6",
         "fields": {
           "target": "$r2",
           "type": "derives"
@@ -799,7 +852,57 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$b6",
+        "id": "$b0",
+        "fields": {
+          "target": "$r3",
+          "type": "derives"
+        },
+        "reason": "rule comes from R4"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b0",
+        "fields": {
+          "target": "$r5",
+          "type": "derives"
+        },
+        "reason": "rule comes from R6"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b1",
+        "fields": {
+          "name": "Empty stop name",
+          "condition": "A missing, empty or whitespace-only stop name answers HTTP 400 with 'Please enter a stop'."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b1",
+        "fields": {
+          "target": "$r2",
+          "type": "derives"
+        },
+        "reason": "rule comes from R3"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b2",
+        "fields": {
+          "name": "Stop name length limit",
+          "condition": "A stop name longer than 100 characters after trimming answers HTTP 400 with 'Stop name too long'."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b2",
         "fields": {
           "target": "$r3",
           "type": "derives"
@@ -808,14 +911,264 @@
       },
       {
         "op": "add",
+        "kind": "business_rule",
+        "id": "$b3",
+        "fields": {
+          "name": "Unknown stop",
+          "condition": "A stop name the data source does not know answers HTTP 404 with 'Unknown stop'."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b3",
+        "fields": {
+          "target": "$r4",
+          "type": "derives"
+        },
+        "reason": "rule comes from R5"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b4",
+        "fields": {
+          "name": "30-second cache per stop",
+          "condition": "A successful fetch for a stop is reused for 30 seconds; after 30 seconds the data source is called again."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b4",
+        "fields": {
+          "target": "$r6",
+          "type": "derives"
+        },
+        "reason": "rule comes from R7"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b5",
+        "fields": {
+          "name": "5-second API timeout",
+          "condition": "A data-source call that does not answer within 5 seconds is treated as an API error."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b5",
+        "fields": {
+          "target": "$r7",
+          "type": "derives"
+        },
+        "reason": "rule comes from R8"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b5",
+        "fields": {
+          "target": "$r16",
+          "type": "derives"
+        },
+        "reason": "rule comes from N4"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b6",
+        "fields": {
+          "name": "Only current and future departures",
+          "condition": "Only departures whose scheduled time is at or after the current time are shown."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b6",
+        "fields": {
+          "target": "$r8",
+          "type": "derives"
+        },
+        "reason": "rule comes from R9"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b6",
+        "fields": {
+          "target": "$r9",
+          "type": "derives"
+        },
+        "reason": "rule comes from R10"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b6",
+        "fields": {
+          "target": "$r10",
+          "type": "derives"
+        },
+        "reason": "rule comes from R11"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b7",
+        "fields": {
+          "name": "Countdown rounding",
+          "condition": "The countdown is whole minutes rounded down; a departure in the current minute shows 0."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b7",
+        "fields": {
+          "target": "$r10",
+          "type": "derives"
+        },
+        "reason": "rule comes from R11"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b8",
+        "fields": {
+          "name": "Maximum 10 departures",
+          "condition": "At most the next 10 departures are shown, sorted ascending by scheduled time."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b8",
+        "fields": {
+          "target": "$r9",
+          "type": "derives"
+        },
+        "reason": "rule comes from R10"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b9",
+        "fields": {
+          "name": "Stale data uses fresh rules",
+          "condition": "Cached stale departures are filtered and their countdowns recomputed exactly like fresh data."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b9",
+        "fields": {
+          "target": "$r8",
+          "type": "derives"
+        },
+        "reason": "rule comes from R9"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b10",
+        "fields": {
+          "name": "Europe/Zurich display time",
+          "condition": "All displayed times, countdowns and the 'Last updated' notice use Europe/Zurich local time."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b10",
+        "fields": {
+          "target": "$r1",
+          "type": "derives"
+        },
+        "reason": "rule comes from R2"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b10",
+        "fields": {
+          "target": "$r7",
+          "type": "derives"
+        },
+        "reason": "rule comes from R8"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b10",
+        "fields": {
+          "target": "$r15",
+          "type": "derives"
+        },
+        "reason": "rule comes from N3"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b11",
+        "fields": {
+          "name": "In-memory cache only",
+          "condition": "No departure data survives a server restart."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b11",
+        "fields": {
+          "target": "$r14",
+          "type": "derives"
+        },
+        "reason": "rule comes from N2"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b12",
+        "fields": {
+          "name": "Read-only public access",
+          "condition": "The board has no login, no roles and no admin UI."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b12",
+        "fields": {
+          "target": "$r13",
+          "type": "derives"
+        },
+        "reason": "rule comes from N1"
+      },
+      {
+        "op": "add",
         "kind": "glossary_term",
         "id": "$t0",
         "fields": {
-          "name": "stop_id",
-          "description": "Official SBB station number identifying a stop, e.g. 8506302 for St. Gallen; used in the URL and sent to the transport API as id.",
+          "name": "Stop",
+          "description": "A public-transport station or stop whose departures are shown, e.g. 'St. Gallen, Bahnhof'.",
           "synonyms": [
-            "station id",
-            "station number"
+            "station",
+            "halt"
           ]
         },
         "reason": "domain term"
@@ -825,11 +1178,10 @@
         "kind": "glossary_term",
         "id": "$t1",
         "fields": {
-          "name": "stationboard",
-          "description": "The list of upcoming departures for a stop as returned by the transport API.",
+          "name": "Departure",
+          "description": "One scheduled vehicle leaving the stop, with line, destination, scheduled time, countdown and cancelled state.",
           "synonyms": [
-            "departure board",
-            "departures"
+            "connection"
           ]
         },
         "reason": "domain term"
@@ -839,11 +1191,10 @@
         "kind": "glossary_term",
         "id": "$t2",
         "fields": {
-          "name": "stale",
-          "description": "State in which the board shows the last successfully fetched departures because the transport API is currently failing.",
+          "name": "Line",
+          "description": "The public-transport line label of a departure, e.g. 'B 1'.",
           "synonyms": [
-            "outdated",
-            "cached fallback"
+            "route"
           ]
         },
         "reason": "domain term"
@@ -853,10 +1204,10 @@
         "kind": "glossary_term",
         "id": "$t3",
         "fields": {
-          "name": "countdown_minutes",
-          "description": "Whole minutes from now until a departure's scheduled time, rounded down, minimum 0.",
+          "name": "Destination",
+          "description": "The final destination shown for a departure, e.g. 'Zürich'.",
           "synonyms": [
-            "minutes until departure"
+            "towards"
           ]
         },
         "reason": "domain term"
@@ -866,10 +1217,10 @@
         "kind": "glossary_term",
         "id": "$t4",
         "fields": {
-          "name": "TTL",
-          "description": "Time to live: how long a cached stop entry stays valid before the transport API is called again (20 seconds).",
+          "name": "Scheduled time",
+          "description": "The planned departure time displayed as HH:MM in Europe/Zurich local time.",
           "synonyms": [
-            "cache lifetime"
+            "departure time"
           ]
         },
         "reason": "domain term"
@@ -879,71 +1230,166 @@
         "kind": "glossary_term",
         "id": "$t5",
         "fields": {
-          "name": "Europe/Zurich",
-          "description": "Time zone in which scheduled times and last_updated are displayed as HH:MM.",
+          "name": "Countdown",
+          "description": "Whole minutes from the current time to the scheduled time, rounded down; 0 means the departure is in the current minute.",
           "synonyms": [
-            "Swiss time"
+            "minutes until departure"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t6",
+        "fields": {
+          "name": "Cancelled",
+          "description": "A departure that will not run; it is shown with the marker 'cancelled'.",
+          "synonyms": [
+            "cancelled departure"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t7",
+        "fields": {
+          "name": "Stale",
+          "description": "Departure data that was successfully fetched earlier and is being served because the current API call failed or timed out.",
+          "synonyms": [
+            "cached fallback"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t8",
+        "fields": {
+          "name": "Stationboard",
+          "description": "The external transport API endpoint /v1/stationboard that returns departures for a stop.",
+          "synonyms": [
+            "departure board API"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t9",
+        "fields": {
+          "name": "Europe/Zurich",
+          "description": "The local timezone used for all displayed times, countdowns and the 'Last updated' notice.",
+          "synonyms": [
+            "Swiss local time"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t10",
+        "fields": {
+          "name": "Cache",
+          "description": "The in-memory store of the last successful departure data per stop, kept for 30 seconds.",
+          "synonyms": [
+            "in-memory cache"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t11",
+        "fields": {
+          "name": "Data source",
+          "description": "The injectable class that calls the external transport API; tests replace it with a fake.",
+          "synonyms": [
+            "API client"
           ]
         },
         "reason": "domain term"
       }
     ],
-    "summary": "13 requirement(s), 7 business rule(s), 6 glossary term(s), 14 clarification(s)",
+    "summary": "17 requirement(s), 13 business rule(s), 12 glossary term(s), 16 clarification(s)",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$q1": "CLR-001",
-    "$q2": "CLR-002",
-    "$q3": "CLR-003",
-    "$q4": "CLR-004",
-    "$q5": "CLR-005",
-    "$q6": "CLR-006",
-    "$q7": "CLR-007",
-    "$q8": "CLR-008",
-    "$q9": "CLR-009",
-    "$q10": "CLR-010",
-    "$q11": "CLR-011",
-    "$q12": "CLR-012",
-    "$q13": "CLR-013",
-    "$q14": "CLR-014",
+    "$q0": "CLR-001",
+    "$q1": "CLR-002",
+    "$q2": "CLR-003",
+    "$q3": "CLR-004",
+    "$q4": "CLR-005",
+    "$q5": "CLR-006",
+    "$q6": "CLR-007",
+    "$q7": "CLR-008",
+    "$q8": "CLR-009",
+    "$q9": "CLR-010",
+    "$q10": "CLR-011",
+    "$q11": "CLR-012",
+    "$q12": "CLR-013",
+    "$q13": "CLR-014",
+    "$q14": "CLR-015",
+    "$q15": "CLR-016",
     "$r0": "REQ-001",
     "$a0_0": "AC-001",
     "$a0_1": "AC-002",
+    "$a0_2": "AC-003",
     "$r1": "REQ-002",
-    "$a1_0": "AC-003",
-    "$a1_1": "AC-004",
+    "$a1_0": "AC-004",
+    "$a1_1": "AC-005",
+    "$a1_2": "AC-006",
     "$r2": "REQ-003",
-    "$a2_0": "AC-005",
-    "$a2_1": "AC-006",
-    "$a2_2": "AC-007",
+    "$a2_0": "AC-007",
+    "$a2_1": "AC-008",
+    "$a2_2": "AC-009",
     "$r3": "REQ-004",
-    "$a3_0": "AC-008",
-    "$a3_1": "AC-009",
+    "$a3_0": "AC-010",
+    "$a3_1": "AC-011",
     "$r4": "REQ-005",
-    "$a4_0": "AC-010",
-    "$a4_1": "AC-011",
+    "$a4_0": "AC-012",
+    "$a4_1": "AC-013",
     "$r5": "REQ-006",
-    "$a5_0": "AC-012",
-    "$a5_1": "AC-013",
+    "$a5_0": "AC-014",
+    "$a5_1": "AC-015",
     "$r6": "REQ-007",
-    "$a6_0": "AC-014",
-    "$a6_1": "AC-015",
-    "$a6_2": "AC-016",
+    "$a6_0": "AC-016",
+    "$a6_1": "AC-017",
+    "$a6_2": "AC-018",
     "$r7": "REQ-008",
-    "$a7_0": "AC-017",
-    "$a7_1": "AC-018",
+    "$a7_0": "AC-019",
+    "$a7_1": "AC-020",
+    "$a7_2": "AC-021",
     "$r8": "REQ-009",
-    "$a8_0": "AC-019",
+    "$a8_0": "AC-022",
+    "$a8_1": "AC-023",
     "$r9": "REQ-010",
-    "$a9_0": "AC-020",
+    "$a9_0": "AC-024",
+    "$a9_1": "AC-025",
     "$r10": "REQ-011",
-    "$a10_0": "AC-021",
+    "$a10_0": "AC-026",
+    "$a10_1": "AC-027",
+    "$a10_2": "AC-028",
     "$r11": "REQ-012",
-    "$a11_0": "AC-022",
-    "$a11_1": "AC-023",
+    "$a11_0": "AC-029",
+    "$a11_1": "AC-030",
     "$r12": "REQ-013",
-    "$a12_0": "AC-024",
-    "$a12_1": "AC-025",
+    "$a12_0": "AC-031",
+    "$r13": "REQ-014",
+    "$a13_0": "AC-032",
+    "$a13_1": "AC-033",
+    "$r14": "REQ-015",
+    "$a14_0": "AC-034",
+    "$r15": "REQ-016",
+    "$a15_0": "AC-035",
+    "$r16": "REQ-017",
+    "$a16_0": "AC-036",
     "$b0": "BR-001",
     "$b1": "BR-002",
     "$b2": "BR-003",
@@ -951,11 +1397,23 @@
     "$b4": "BR-005",
     "$b5": "BR-006",
     "$b6": "BR-007",
+    "$b7": "BR-008",
+    "$b8": "BR-009",
+    "$b9": "BR-010",
+    "$b10": "BR-011",
+    "$b11": "BR-012",
+    "$b12": "BR-013",
     "$t0": "TRM-001",
     "$t1": "TRM-002",
     "$t2": "TRM-003",
     "$t3": "TRM-004",
     "$t4": "TRM-005",
-    "$t5": "TRM-006"
+    "$t5": "TRM-006",
+    "$t6": "TRM-007",
+    "$t7": "TRM-008",
+    "$t8": "TRM-009",
+    "$t9": "TRM-010",
+    "$t10": "TRM-011",
+    "$t11": "TRM-012"
   }
 }

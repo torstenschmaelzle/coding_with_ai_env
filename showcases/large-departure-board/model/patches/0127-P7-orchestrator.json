@@ -1,0 +1,32 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "state": "rejected",
+          "history": [
+            {
+              "ts": "2026-12-13T09:52:14+00:00",
+              "state": "open",
+              "note": "opened by repair_agent"
+            },
+            {
+              "ts": "2026-12-13T09:56:25+00:00",
+              "state": "rejected",
+              "note": "closed by the system: CR-004 deployed and passing without this design change, so nothing waits for it"
+            }
+          ]
+        },
+        "reason": "closed by the system: CR-004 deployed and passing without this design change, so nothing waits for it"
+      }
+    ],
+    "summary": "CR-005 → rejected",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

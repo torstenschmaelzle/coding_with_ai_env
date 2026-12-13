@@ -9,163 +9,19 @@
         "id": "CLS-001",
         "fields": {
           "name": "Stop",
-          "description": "A stop with its id and station name.",
+          "description": "The stop a board is shown for; holds the trimmed stop name.",
           "stereotype": "entity",
           "realises_concept": "DOM-001",
           "attributes": [
             {
               "id": "ATT-001",
-              "name": "stop_id",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-002",
               "name": "name",
               "type": {
                 "name": "str",
                 "ref": null,
                 "collection": null
               },
-              "visibility": "+"
-            }
-          ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-002",
-        "fields": {
-          "name": "Departure",
-          "description": "A departure with its line, destination and scheduled time; countdown_minutes is recomputed per request from scheduled_time and now, never served frozen from the cache.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-002",
-          "attributes": [
-            {
-              "id": "ATT-003",
-              "name": "line",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-004",
-              "name": "destination",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-005",
-              "name": "scheduled_time",
-              "type": {
-                "name": "datetime",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-006",
-              "name": "countdown_minutes",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            }
-          ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-003",
-        "fields": {
-          "name": "BoardSnapshot",
-          "description": "The board state of one stop: station name, departures, fetch time, stale flag and error message.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-003",
-          "attributes": [
-            {
-              "id": "ATT-020",
-              "name": "stop_id",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-007",
-              "name": "station_name",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-008",
-              "name": "fetched_at",
-              "type": {
-                "name": "datetime",
-                "ref": null,
-                "collection": "optional"
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-009",
-              "name": "stale",
-              "type": {
-                "name": "bool",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-010",
-              "name": "error",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": "optional"
-              },
-              "visibility": "+"
-            },
-            {
-              "id": "ATT-011",
-              "name": "departures",
-              "type": {
-                "name": "Departure",
-                "ref": "CLS-002",
-                "collection": "list"
-              },
-              "visibility": "+"
+              "visibility": "-"
             }
           ],
           "operations": [],
@@ -177,50 +33,71 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "CLS-003",
+        "id": "CLS-001",
         "fields": {
-          "target": "REQ-006",
+          "target": "REQ-003",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "BoardSnapshot implements behaviour of REQ-006"
+        "reason": "Stop implements behaviour of REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Stop implements behaviour of REQ-004"
       },
       {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-004",
+        "id": "CLS-002",
         "fields": {
-          "name": "BoardService",
-          "description": "Owns all board rules: stop validation, cache lookup, API fetch with timeout, filtering, countdown computation and stale fallback.",
-          "stereotype": "service",
-          "realises_concept": null,
+          "name": "Departure",
+          "description": "One departure row: line, destination, scheduled time and cancellation flag, with the rules for being upcoming, its countdown and its display time.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-002",
           "attributes": [
             {
-              "id": "ATT-012",
-              "name": "cache",
+              "id": "ATT-004",
+              "name": "line",
               "type": {
-                "name": "BoardCache",
-                "ref": "CLS-006",
+                "name": "str",
+                "ref": null,
                 "collection": null
               },
               "visibility": "-"
             },
             {
-              "id": "ATT-013",
-              "name": "client",
+              "id": "ATT-005",
+              "name": "destination",
               "type": {
-                "name": "TransportClient",
-                "ref": "CLS-005",
+                "name": "str",
+                "ref": null,
                 "collection": null
               },
               "visibility": "-"
             },
             {
-              "id": "ATT-022",
-              "name": "clock",
+              "id": "ATT-006",
+              "name": "scheduled_time",
               "type": {
-                "name": "Clock",
-                "ref": "CLS-010",
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-007",
+              "name": "cancelled",
+              "type": {
+                "name": "bool",
+                "ref": null,
                 "collection": null
               },
               "visibility": "-"
@@ -228,39 +105,8 @@
           ],
           "operations": [
             {
-              "id": "OP-001",
-              "name": "get_board",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-004",
-                "BR-005",
-                "BR-006",
-                "BR-007"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "stop_id",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "BoardSnapshot",
-                "ref": "CLS-003",
-                "collection": null
-              }
-            },
-            {
               "id": "OP-002",
-              "name": "validate_stop_id",
+              "name": "is_upcoming",
               "visibility": "+",
               "static": false,
               "rule_refs": [
@@ -269,9 +115,9 @@
               "route": null,
               "params": [
                 {
-                  "name": "stop_id",
+                  "name": "now",
                   "type": {
-                    "name": "str",
+                    "name": "datetime",
                     "ref": null,
                     "collection": null
                   }
@@ -285,12 +131,377 @@
             },
             {
               "id": "OP-003",
-              "name": "filter_departures",
+              "name": "countdown",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-008"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-004",
+              "name": "display_time",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-011"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "clock",
+                  "type": {
+                    "name": "Clock",
+                    "ref": "CLS-008",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-017",
+              "name": "to_dict",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-008",
+                "BR-011"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "clock",
+                  "type": {
+                    "name": "Clock",
+                    "ref": "CLS-008",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "dict",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-002",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Departure implements behaviour of REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "name": "Board",
+          "description": "The board of one stop: its departures, when they were last updated and whether they are stale.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-003",
+          "attributes": [
+            {
+              "id": "ATT-019",
+              "name": "stop",
+              "type": {
+                "name": "Stop",
+                "ref": "CLS-001",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-009",
+              "name": "departures",
+              "type": {
+                "name": "Departure",
+                "ref": "CLS-002",
+                "collection": "list"
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-010",
+              "name": "last_updated",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": "optional"
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-011",
+              "name": "stale",
+              "type": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-005",
+              "name": "is_empty",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-018",
+              "name": "is_fresh",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "max_age_seconds",
+                  "type": {
+                    "name": "int",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-019",
+              "name": "to_dict",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-010",
+                "BR-011"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "clock",
+                  "type": {
+                    "name": "Clock",
+                    "ref": "CLS-008",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "dict",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-003",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Board implements behaviour of REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-003",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Board implements behaviour of REQ-007"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-004",
+        "fields": {
+          "name": "BoardService",
+          "description": "Owns all board rules: stop name validation, cache lookup, fetching, stale fallback, filtering, sorting, limiting and countdowns.",
+          "stereotype": "service",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-012",
+              "name": "cache",
+              "type": {
+                "name": "DepartureCache",
+                "ref": "CLS-005",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-013",
+              "name": "data_source",
+              "type": {
+                "name": "TransportDataSource",
+                "ref": "CLS-007",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-006",
+              "name": "get_board",
               "visibility": "+",
               "static": false,
               "rule_refs": [
                 "BR-001",
-                "BR-002"
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-005",
+                "BR-006",
+                "BR-007",
+                "BR-008",
+                "BR-009",
+                "BR-010"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "Board",
+                "ref": "CLS-003",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-007",
+              "name": "validate_stop_name",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "raw_stop_name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": "optional"
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-008",
+              "name": "select_departures",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007",
+                "BR-008",
+                "BR-009",
+                "BR-010"
               ],
               "route": null,
               "params": [
@@ -318,35 +529,51 @@
               }
             },
             {
-              "id": "OP-004",
-              "name": "countdown_minutes",
-              "visibility": "+",
+              "id": "OP-020",
+              "name": "build_board",
+              "visibility": "-",
               "static": false,
               "rule_refs": [
-                "BR-003"
+                "BR-010"
               ],
               "route": null,
               "params": [
                 {
-                  "name": "scheduled_time",
+                  "name": "stop",
                   "type": {
-                    "name": "datetime",
-                    "ref": null,
+                    "name": "Stop",
+                    "ref": "CLS-001",
                     "collection": null
                   }
                 },
                 {
-                  "name": "now",
+                  "name": "departures",
+                  "type": {
+                    "name": "Departure",
+                    "ref": "CLS-002",
+                    "collection": "list"
+                  }
+                },
+                {
+                  "name": "last_updated",
                   "type": {
                     "name": "datetime",
+                    "ref": null,
+                    "collection": "optional"
+                  }
+                },
+                {
+                  "name": "stale",
+                  "type": {
+                    "name": "bool",
                     "ref": null,
                     "collection": null
                   }
                 }
               ],
               "returns": {
-                "name": "int",
-                "ref": null,
+                "name": "Board",
+                "ref": "CLS-003",
                 "collection": null
               }
             }
@@ -355,107 +582,22 @@
           "technical": false
         },
         "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "OP-001",
-        "fields": {
-          "target": "REQ-010",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "BoardService.get_board realises REQ-010"
       },
       {
         "op": "update",
         "kind": "design_class",
         "id": "CLS-005",
         "fields": {
-          "name": "TransportClient",
-          "description": "Adapter to the public Swiss transport API; every call uses the configured timeout.",
+          "name": "DepartureCache",
+          "description": "In-memory cache of the last successfully fetched board per stop name; nothing survives a restart.",
           "stereotype": "repository",
           "realises_concept": null,
           "attributes": [
             {
               "id": "ATT-014",
-              "name": "base_url",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-015",
-              "name": "timeout_seconds",
-              "type": {
-                "name": "float",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-005",
-              "name": "fetch_stationboard",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-005",
-                "BR-007"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "stop_id",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "BoardSnapshot",
-                "ref": "CLS-003",
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-006",
-        "fields": {
-          "name": "BoardCache",
-          "description": "In-memory cache of board snapshots per stop with a 20 second TTL plus the last successful snapshot kept indefinitely; stores scheduled times only, countdowns are recomputed per request.",
-          "stereotype": "repository",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-016",
               "name": "entries",
               "type": {
-                "name": "BoardSnapshot",
-                "ref": "CLS-003",
-                "collection": "list"
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-017",
-              "name": "ttl_seconds",
-              "type": {
-                "name": "float",
+                "name": "dict[str, Board]",
                 "ref": null,
                 "collection": null
               },
@@ -464,50 +606,43 @@
           ],
           "operations": [
             {
-              "id": "OP-006",
+              "id": "OP-010",
               "name": "get",
               "visibility": "+",
               "static": false,
               "rule_refs": [
-                "BR-004"
+                "BR-005"
               ],
               "route": null,
               "params": [
                 {
-                  "name": "stop_id",
+                  "name": "stop_name",
                   "type": {
                     "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "now",
-                  "type": {
-                    "name": "datetime",
                     "ref": null,
                     "collection": null
                   }
                 }
               ],
               "returns": {
-                "name": "BoardSnapshot",
+                "name": "Board",
                 "ref": "CLS-003",
                 "collection": "optional"
               }
             },
             {
-              "id": "OP-007",
+              "id": "OP-011",
               "name": "put",
               "visibility": "+",
               "static": false,
               "rule_refs": [
-                "BR-004"
+                "BR-005",
+                "BR-012"
               ],
               "route": null,
               "params": [
                 {
-                  "name": "stop_id",
+                  "name": "stop_name",
                   "type": {
                     "name": "str",
                     "ref": null,
@@ -515,18 +650,10 @@
                   }
                 },
                 {
-                  "name": "snapshot",
+                  "name": "board",
                   "type": {
-                    "name": "BoardSnapshot",
+                    "name": "Board",
                     "ref": "CLS-003",
-                    "collection": null
-                  }
-                },
-                {
-                  "name": "now",
-                  "type": {
-                    "name": "datetime",
-                    "ref": null,
                     "collection": null
                   }
                 }
@@ -538,28 +665,19 @@
               }
             },
             {
-              "id": "OP-008",
-              "name": "get_last_success",
+              "id": "OP-012",
+              "name": "clear",
               "visibility": "+",
               "static": false,
               "rule_refs": [
-                "BR-006"
+                "BR-012"
               ],
               "route": null,
-              "params": [
-                {
-                  "name": "stop_id",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
+              "params": [],
               "returns": {
-                "name": "BoardSnapshot",
-                "ref": "CLS-003",
-                "collection": "optional"
+                "name": "None",
+                "ref": null,
+                "collection": null
               }
             }
           ],
@@ -569,17 +687,39 @@
         "reason": "class of the design"
       },
       {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-005",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "DepartureCache implements behaviour of REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-011",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "DepartureCache.put realises REQ-015"
+      },
+      {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-007",
+        "id": "CLS-006",
         "fields": {
           "name": "BoardController",
-          "description": "Serves the three GET routes: the start page, the HTML board page and the board JSON. It owns no clock; all time handling is in BoardService.",
+          "description": "The two public pages: the HTML board page and the JSON board endpoint; reads the clock once per request and renders or serialises the board.",
           "stereotype": "controller",
           "realises_concept": null,
           "attributes": [
             {
-              "id": "ATT-018",
+              "id": "ATT-015",
               "name": "service",
               "type": {
                 "name": "BoardService",
@@ -587,77 +727,113 @@
                 "collection": null
               },
               "visibility": "-"
+            },
+            {
+              "id": "ATT-016",
+              "name": "clock",
+              "type": {
+                "name": "Clock",
+                "ref": "CLS-008",
+                "collection": null
+              },
+              "visibility": "-"
             }
           ],
           "operations": [
             {
-              "id": "OP-009",
-              "name": "show_start_page",
+              "id": "OP-013",
+              "name": "board_page",
               "visibility": "+",
               "static": false,
-              "rule_refs": [],
-              "route": "GET /",
-              "params": [],
+              "rule_refs": [
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-011"
+              ],
+              "route": "GET /board",
+              "params": [
+                {
+                  "name": "stop",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": "optional"
+                  }
+                }
+              ],
               "returns": {
-                "name": "HTMLResponse",
+                "name": "str",
                 "ref": null,
                 "collection": null
               }
             },
             {
-              "id": "OP-010",
-              "name": "show_board",
+              "id": "OP-014",
+              "name": "api_board",
               "visibility": "+",
               "static": false,
               "rule_refs": [
-                "BR-001",
                 "BR-002",
                 "BR-003",
-                "BR-006",
-                "BR-007"
+                "BR-004",
+                "BR-011"
               ],
-              "route": "GET /board/{stop_id}",
+              "route": "GET /api/board",
               "params": [
                 {
-                  "name": "stop_id",
+                  "name": "stop",
                   "type": {
                     "name": "str",
+                    "ref": null,
+                    "collection": "optional"
+                  }
+                }
+              ],
+              "returns": {
+                "name": "dict",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-021",
+              "name": "render_page",
+              "visibility": "-",
+              "static": false,
+              "rule_refs": [
+                "BR-008",
+                "BR-011"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "board",
+                  "type": {
+                    "name": "Board",
+                    "ref": "CLS-003",
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "stop_name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
                     "ref": null,
                     "collection": null
                   }
                 }
               ],
               "returns": {
-                "name": "HTMLResponse",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-011",
-              "name": "board_json",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-006",
-                "BR-007"
-              ],
-              "route": "GET /api/board/{stop_id}",
-              "params": [
-                {
-                  "name": "stop_id",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "JSONResponse",
+                "name": "str",
                 "ref": null,
                 "collection": null
               }
@@ -669,27 +845,186 @@
         "reason": "class of the design"
       },
       {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-006",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-021",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.render_page realises REQ-008"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "name": "TransportDataSource",
+          "description": "Interface to the external transport API; the real implementation calls transport.opendata.ch, tests inject a fake.",
+          "stereotype": "interface",
+          "realises_concept": null,
+          "attributes": [],
+          "operations": [
+            {
+              "id": "OP-015",
+              "name": "fetch_departures",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-004",
+                "BR-006"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_name",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "timeout_seconds",
+                  "type": {
+                    "name": "float",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "Departure",
+                "ref": "CLS-002",
+                "collection": "list"
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-007",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportDataSource implements behaviour of REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-015",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportDataSource.fetch_departures realises REQ-005"
+      },
+      {
         "op": "update",
         "kind": "design_class",
         "id": "CLS-008",
         "fields": {
-          "name": "UnknownStopError",
-          "description": "Raised when a stop id is not all digits or the API returns an empty stationboard without a station name.",
+          "name": "Clock",
+          "description": "The injectable clock; knows the display zone and formats every displayed time in Europe/Zurich.",
           "stereotype": null,
           "realises_concept": null,
           "attributes": [
             {
-              "id": "ATT-019",
-              "name": "message",
+              "id": "ATT-020",
+              "name": "zone",
               "type": {
                 "name": "str",
                 "ref": null,
                 "collection": null
               },
-              "visibility": "+"
+              "visibility": "-"
             }
           ],
-          "operations": [],
+          "operations": [
+            {
+              "id": "OP-016",
+              "name": "now",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-011"
+              ],
+              "route": null,
+              "params": [],
+              "returns": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-022",
+              "name": "format_time",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-011"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "moment",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
           "generalises": [],
           "technical": false
         },
@@ -700,20 +1035,30 @@
         "kind": "design_class",
         "id": "CLS-009",
         "fields": {
-          "name": "TransportError",
-          "description": "Raised when the transport API fails or times out.",
+          "name": "BoardError",
+          "description": "A client-facing error with the HTTP status and the message shown on the page or returned as JSON.",
           "stereotype": null,
           "realises_concept": null,
           "attributes": [
             {
-              "id": "ATT-021",
+              "id": "ATT-017",
               "name": "message",
               "type": {
                 "name": "str",
                 "ref": null,
                 "collection": null
               },
-              "visibility": "+"
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-018",
+              "name": "status_code",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
             }
           ],
           "operations": [],
@@ -727,28 +1072,15 @@
         "kind": "design_class",
         "id": "CLS-010",
         "fields": {
-          "name": "Clock",
-          "description": "Injectable source of the current time so tests can pin the clock.",
-          "stereotype": "interface",
+          "name": "UnknownStopError",
+          "description": "The data source does not know the stop; answered with 404 'Unknown stop' and never turned into stale data.",
+          "stereotype": null,
           "realises_concept": null,
           "attributes": [],
-          "operations": [
-            {
-              "id": "OP-012",
-              "name": "now",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "datetime",
-                "ref": null,
-                "collection": null
-              }
-            }
+          "operations": [],
+          "generalises": [
+            "CLS-009"
           ],
-          "generalises": [],
           "technical": false
         },
         "reason": "class of the design"
@@ -758,30 +1090,24 @@
         "kind": "design_class",
         "id": "$cls_CLS_011",
         "fields": {
-          "name": "SystemClock",
-          "description": "Production implementation of Clock returning the current time in Europe/Zurich; a fake Clock is injected in tests.",
+          "name": "DataSourceError",
+          "description": "The external data source failed or did not answer within 5 seconds; the only error that triggers the stale-data fallback.",
           "stereotype": null,
           "realises_concept": null,
-          "attributes": [],
-          "operations": [
+          "attributes": [
             {
-              "id": "$op_CLS_011_0",
-              "name": "now",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "datetime",
+              "id": "$att_CLS_011_0",
+              "name": "message",
+              "type": {
+                "name": "str",
                 "ref": null,
                 "collection": null
-              }
+              },
+              "visibility": "-"
             }
           ],
-          "generalises": [
-            "CLS-010"
-          ],
+          "operations": [],
+          "generalises": [],
           "technical": false
         },
         "reason": "class of the design"
@@ -791,44 +1117,89 @@
         "kind": "trace",
         "id": "$cls_CLS_011",
         "fields": {
-          "target": "REQ-006",
+          "target": "REQ-008",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "SystemClock implements behaviour of REQ-006"
+        "reason": "DataSourceError implements behaviour of REQ-008"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$op_CLS_011_0",
+        "id": "$cls_CLS_011",
         "fields": {
-          "target": "REQ-006",
+          "target": "REQ-017",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "SystemClock.now realises REQ-006"
+        "reason": "DataSourceError implements behaviour of REQ-017"
       },
       {
         "op": "update",
         "kind": "association",
-        "id": "ASC-012",
+        "id": "ASC-009",
         "fields": {
-          "name": "creates BoardService with a Clock (construction-time wiring)",
+          "name": "formats its time with",
+          "kind": "dependency",
+          "source": "CLS-002",
+          "target": "CLS-008",
+          "label": "formats its time with",
+          "mult_source": "0..*",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "update",
+        "kind": "association",
+        "id": "ASC-010",
+        "fields": {
+          "name": "formats last_updated with",
+          "kind": "dependency",
+          "source": "CLS-003",
+          "target": "CLS-008",
+          "label": "formats last_updated with",
+          "mult_source": "0..*",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_10",
+        "fields": {
+          "name": "raises",
           "kind": "dependency",
           "source": "CLS-007",
-          "target": "CLS-010",
-          "label": "creates BoardService with a Clock (construction-time wiring)",
+          "target": "$cls_CLS_011",
+          "label": "raises",
           "mult_source": "1",
-          "mult_target": "1"
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_11",
+        "fields": {
+          "name": "catches to serve stale data",
+          "kind": "dependency",
+          "source": "CLS-004",
+          "target": "$cls_CLS_011",
+          "label": "catches to serve stale data",
+          "mult_source": "1",
+          "mult_target": "0..*"
         },
         "reason": "relationship between classes"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "CLS-007",
+        "id": "OP-006",
         "fields": {
-          "target": "REQ-003",
+          "target": "REQ-010",
           "type": "realises"
         },
         "reason": "no longer in the view"
@@ -836,9 +1207,9 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "OP-001",
+        "id": "OP-006",
         "fields": {
-          "target": "REQ-009",
+          "target": "REQ-011",
           "type": "realises"
         },
         "reason": "no longer in the view"
@@ -846,9 +1217,9 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "OP-001",
+        "id": "CLS-009",
         "fields": {
-          "target": "REQ-013",
+          "target": "REQ-008",
           "type": "realises"
         },
         "reason": "no longer in the view"
@@ -856,7 +1227,17 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "CLS-010",
+        "id": "OP-002",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-006",
         "fields": {
           "target": "REQ-005",
           "type": "realises"
@@ -866,7 +1247,47 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "OP-012",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-017",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "CLS-004",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-006",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "CLS-009",
         "fields": {
           "target": "REQ-005",
           "type": "realises"
@@ -874,11 +1295,13 @@
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Design classes: 12 element(s) changed",
+    "summary": "Design classes: 15 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
     "$cls_CLS_011": "CLS-011",
-    "$op_CLS_011_0": "OP-013"
+    "$att_CLS_011_0": "ATT-021",
+    "$asc_10": "ASC-011",
+    "$asc_11": "ASC-012"
   }
 }

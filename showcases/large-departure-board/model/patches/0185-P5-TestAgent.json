@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_is_upcoming_includes_departure_at_current_time_zero_to_one_req011",
+          "verifies": [
+            "REQ-011"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "BR-007"
+        },
+        "reason": "catches the seeded fault app/departure.py:33 (OP-002): 0 → 1"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-011"
+      }
+    ],
+    "summary": "strength test for REQ-011",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-110"
+  }
+}

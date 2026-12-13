@@ -8,29 +8,33 @@
         "kind": "change_request",
         "id": "CR-004",
         "fields": {
-          "state": "fixing",
+          "state": "open",
           "history": [
             {
-              "ts": "2026-12-12T21:38:27+00:00",
+              "ts": "2026-12-13T09:06:35+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T21:38:37+00:00",
-              "state": "reproduced",
-              "note": "TST-034 fails: assert (None is not None)\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a3bf820>\nclient = <starlette.testclient.TestClient object at 0x10ac88ec0>\n\n    @pytest.mark.trace(\"TST-034\")\n    "
+              "ts": "2026-12-13T09:06:35+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a requirement change"
             },
             {
-              "ts": "2026-12-12T21:38:39+00:00",
-              "state": "fixing",
-              "note": "fix attempt 1 of 3"
+              "ts": "2026-12-13T09:22:20+00:00",
+              "state": "open",
+              "note": "re-triaged as requirement by the developer"
             }
-          ]
+          ],
+          "kind": "requirement",
+          "suggested_kind": null,
+          "suggestion": "",
+          "target": null
         },
-        "reason": "fix attempt 1 of 3"
+        "reason": "re-triaged as requirement by the developer"
       }
     ],
-    "summary": "CR-004 → fixing",
+    "summary": "CR-004 → open",
     "provenance": "LIVE"
   },
   "resolved": {}

@@ -5,51 +5,173 @@
     "ops": [
       {
         "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-001",
+        "kind": "component",
+        "id": "CMP-001",
         "fields": {
-          "name": "Stop",
-          "description": "A public transport stop with an identifier and station name.",
-          "attributes": [
-            "stop id",
-            "station name"
-          ]
+          "name": "Board Web",
+          "description": "HTTP layer: the board page and the board JSON endpoint, error mapping and HTML rendering.",
+          "provides": [
+            "BoardController.board_page",
+            "BoardController.api_board",
+            "BoardController.render_page",
+            "GET /board",
+            "GET /api/board"
+          ],
+          "requires": [
+            "Board Core",
+            "Board Domain"
+          ],
+          "external": false
         },
-        "reason": "concept of the domain"
+        "reason": "building block"
       },
       {
         "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-002",
+        "kind": "component",
+        "id": "CMP-002",
         "fields": {
-          "name": "Departure",
-          "description": "A scheduled departure from a stop.",
-          "attributes": [
-            "line",
-            "destination",
-            "scheduled time",
-            "platform"
-          ]
+          "name": "Board Core",
+          "description": "The board rules: validation, cache use, fetching, stale fallback, filtering, sorting, limiting and countdowns.",
+          "provides": [
+            "BoardService.get_board",
+            "BoardService.validate_stop_name",
+            "BoardService.select_upcoming_departures"
+          ],
+          "requires": [
+            "Departure Cache",
+            "Transport Client",
+            "Board Domain"
+          ],
+          "external": false
         },
-        "reason": "concept of the domain"
+        "reason": "building block"
       },
       {
         "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-003",
+        "kind": "component",
+        "id": "CMP-003",
         "fields": {
-          "name": "BoardSnapshot",
-          "description": "A snapshot of a stop's departures with fetch metadata.",
-          "attributes": [
-            "fetched at",
-            "stale",
-            "error message"
-          ]
+          "name": "Departure Cache",
+          "description": "In-memory per-stop cache of the last successfully fetched board.",
+          "provides": [
+            "DepartureCache.get",
+            "DepartureCache.put",
+            "DepartureCache.clear"
+          ],
+          "requires": [
+            "Board Domain"
+          ],
+          "external": false
         },
-        "reason": "concept of the domain"
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Transport Client",
+          "description": "The injectable data source abstraction and its OpenData implementation with the 5 second timeout and line derivation.",
+          "provides": [
+            "TransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource.fetch_departures",
+            "OpenDataTransportDataSource.derive_line"
+          ],
+          "requires": [
+            "Board Domain",
+            "OpenData API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {
+          "name": "OpenData API",
+          "description": "The public Swiss transport API at transport.opendata.ch.",
+          "provides": [
+            "/v1/stationboard"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-006",
+        "fields": {
+          "name": "Board Domain",
+          "description": "Entities, the clock and the error types shared by the other components.",
+          "provides": [
+            "Stop",
+            "Departure",
+            "Board",
+            "Clock.now",
+            "Clock.format_time",
+            "BoardError",
+            "UnknownStopError",
+            "DataSourceError"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {
+          "name": "board-app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich",
+            "PORT": "8000"
+          },
+          "healthcheck": "CMD python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/board?stop=St.%20Gallen%2C%20Bahnhof')\""
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-009",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-010",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-011",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-012",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Domain model: 3 element(s) changed",
+    "summary": "Components & deployment: 11 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

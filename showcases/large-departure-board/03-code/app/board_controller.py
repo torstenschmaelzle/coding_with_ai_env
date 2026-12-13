@@ -1,64 +1,51 @@
-"""BoardController: HTTP endpoints for the start page, the board page and the board JSON."""
+"""BoardController: Handles the board page and the board JSON endpoint, renders HTML and maps errors to HTTP responses."""
 
 from __future__ import annotations
 
-from typing import TYPE_CHECKING
 from datetime import datetime
+from typing import TYPE_CHECKING
 from pathlib import Path
-from zoneinfo import ZoneInfo
-from fastapi.responses import HTMLResponse, JSONResponse
-from jinja2 import Environment, FileSystemLoader
-from app.unknown_stop_error import UnknownStopError
+from urllib.parse import quote
+from jinja2 import Environment, FileSystemLoader, select_autoescape
+from app.clock_cls_008 import Clock
 
 if TYPE_CHECKING:
-    from app.board_service import BoardService
-    from app.board_presenter import BoardPresenter
+    from app.board import Board
 from app.board_service import BoardService
 
 
-if TYPE_CHECKING:
-    from app.board_snapshot import BoardSnapshot
-    from app.board_service import BoardService
+_TEMPLATES = Environment(
+    loader=FileSystemLoader(str(Path(__file__).parent / "templates")),
+    autoescape=select_autoescape(["html"]),
+)
 
 
-TEMPLATES_DIR = Path(__file__).parent / "templates"
+class BoardController:  # trace: CLS-006
+    """Handles the board page and the board JSON endpoint, renders HTML and maps errors to HTTP responses."""
 
+    def __init__(self, clock: Clock | None = None, service: BoardService | None = None) -> None:
+        self.clock = clock if clock is not None else Clock()  # trace: ATT-016
+        self.service = service if service is not None else BoardService()  # trace: ATT-015
 
-TZ = ZoneInfo("Europe/Zurich")
+    def board_page(self, stop: str | None) -> str:  # trace: OP-013
+        """board_page (rules: BR-001, BR-002, BR-003, BR-004, BR-011) — route: GET /board."""
+        now = self.clock.now()
+        board = self.service.get_board(stop, now)
+        return self.render_page(board, board.stop.name, now)
 
+    def api_board(self, stop: str | None) -> dict:  # trace: OP-014
+        """api_board (rules: BR-001, BR-002, BR-003, BR-004, BR-011) — route: GET /api/board."""
+        now = self.clock.now()
+        board = self.service.get_board(stop, now)
+        return board.to_dict(now, self.clock)
 
-def _format_time(dt: datetime) -> str:
-    if dt.tzinfo is not None:
-        dt = dt.astimezone(TZ)
-    return dt.strftime("%H:%M")
-
-
-ENV = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
-
-
-class BoardController:  # trace: CLS-007
-    """HTTP endpoints for the start page, the board page and the board JSON."""
-
-    def __init__(self, service: BoardService, presenter: BoardPresenter) -> None:  # trace: OP-025
-        self.presenter = presenter  # trace: ATT-028
-        self.service = service  # trace: ATT-018
-
-    def show_start_page(self) -> object:  # trace: OP-009
-        """show_start_page — route: GET /."""
-        return HTMLResponse(self.presenter.render_start_page())
-
-    def show_board(self, stop_id: str) -> object:  # trace: OP-010
-        """show_board (rules: BR-001, BR-002, BR-003, BR-004, BR-006, BR-007) — route: GET /board/{stop_id}."""
-        try:
-            snapshot = self.service.get_board(stop_id)
-        except UnknownStopError:
-            return HTMLResponse("Unknown stop", status_code=404)
-        return HTMLResponse(self.presenter.render_board_page(stop_id, snapshot))
-
-    def board_json(self, stop_id: str) -> object:  # trace: OP-011
-        """board_json (rules: BR-001, BR-002, BR-003, BR-004, BR-006, BR-007) — route: GET /api/board/{stop_id}."""
-        try:
-            snapshot = self.service.get_board(stop_id)
-        except UnknownStopError:
-            return JSONResponse({"detail": "Unknown stop"}, status_code=404)
-        return JSONResponse(self.presenter.to_json(snapshot))
+    def render_page(self, board: Board, stop_name: str, now: datetime) -> str:  # trace: OP-021
+        """render_page (rules: BR-011)."""
+        template = _TEMPLATES.get_template("board.html")
+        return template.render(
+            board=board,
+            stop_name=stop_name,
+            stop_encoded=quote(stop_name, safe=""),
+            now=now,
+            clock=self.clock,
+        )

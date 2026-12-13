@@ -6,14 +6,12 @@
       {
         "op": "update",
         "kind": "domain_concept",
-        "id": "DOM-002",
+        "id": "DOM-001",
         "fields": {
-          "name": "Departure",
-          "description": "A single scheduled departure of a line towards a destination.",
+          "name": "Stop",
+          "description": "A public transport stop identified by its name.",
           "attributes": [
-            "line",
-            "destination",
-            "scheduled time"
+            "name"
           ]
         },
         "reason": "concept of the domain"
@@ -21,14 +19,40 @@
       {
         "op": "update",
         "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "A scheduled departure from a stop.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled_time",
+            "cancelled"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-002",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
         "id": "DOM-003",
         "fields": {
-          "name": "BoardSnapshot",
-          "description": "The departures of one stop as fetched at a point in time, possibly stale or in error.",
+          "name": "Board",
+          "description": "The current view of departures for one stop, including freshness information.",
           "attributes": [
-            "fetched at",
-            "stale",
-            "error message"
+            "last_updated",
+            "stale"
           ]
         },
         "reason": "concept of the domain"
@@ -38,24 +62,45 @@
         "kind": "trace",
         "id": "DOM-003",
         "fields": {
-          "target": "REQ-004",
+          "target": "REQ-007",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "BoardSnapshot is needed by REQ-004"
+        "reason": "Board is needed by REQ-007"
+      },
+      {
+        "op": "update",
+        "kind": "domain_association",
+        "id": "DAS-001",
+        "fields": {
+          "name": "is for",
+          "source": "DOM-003",
+          "target": "DOM-001",
+          "label": "is for",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between concepts"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "DOM-003",
+        "id": "DOM-001",
         "fields": {
-          "target": "REQ-006",
+          "target": "REQ-007",
           "type": "refines"
         },
         "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "domain_association",
+        "id": "DAS-003",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Domain model: 2 element(s) changed",
+    "summary": "Domain model: 5 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

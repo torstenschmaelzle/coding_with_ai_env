@@ -1,0 +1,8 @@
+{
+  "id": "CR-004",
+  "kind": "requirement",
+  "opened_by": "developer",
+  "text": "The board shows the wrong line. GET /api/board?stop=St. Gallen, Bahnhof against the real transport.opendata.ch API gives departures with line '012033', '011040', '002155' instead of 'B 120', 'B 11', 'B 2', and the board page shows the same numbers. For each stationboard entry the API sends name='012033' (an internal journey number), category='B' and number='120'; TransportDataSource reads 'name' first and only falls back to category and number when name is empty. The line of a departure is the category and the number joined by a space ('B 120', 'S 1', 'IR 13'); when the API sends no category, the number alone; 'name' is never shown as the line.",
+  "end_state": "closed",
+  "end_note": "deployed and passing (9d1ad42)"
+}

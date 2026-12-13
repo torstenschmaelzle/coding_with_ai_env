@@ -6,52 +6,31 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-005",
+        "id": "CR-006",
         "fields": {
-          "state": "closed",
+          "state": "fixing",
           "history": [
             {
-              "ts": "2026-12-12T21:50:00+00:00",
+              "ts": "2026-12-13T10:13:59+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T21:50:31+00:00",
-              "state": "fixing",
-              "note": "change set: 2 changed, 0 new, 0 removed"
+              "ts": "2026-12-13T10:14:15+00:00",
+              "state": "reproduced",
+              "note": "TST-081 fails: assert (False)\n +  where False = isinstance(NotImplementedError(), list)\n@pytest.mark.trace(\"TST-081\")\n    def test_tst081_open_data_source_fetches_stationboard():\n        \"\"\"TST-081: reproduces CR-00"
             },
             {
-              "ts": "2026-12-12T21:51:09+00:00",
+              "ts": "2026-12-13T10:14:17+00:00",
               "state": "fixing",
-              "note": "marks cleared: DOM-001, DAS-001, DAS-002, DAS-003, CLS-001, CLS-006, ASC-001, ASC-002, ASC-003, ASC-004, ASC-005, ASC-006, ASC-007, ASC-008, ASC-009, ASC-010, ASC-011, ASC-012 — the DesignAgent re-checked them: they still fit"
-            },
-            {
-              "ts": "2026-12-12T21:51:59+00:00",
-              "state": "fixing",
-              "note": "P3 round 1: findings F1, F2, F3, F4, F6"
-            },
-            {
-              "ts": "2026-12-12T21:55:19+00:00",
-              "state": "fixing",
-              "note": "P3 round 2: findings F1, F2"
-            },
-            {
-              "ts": "2026-12-12T21:57:29+00:00",
-              "state": "fixing",
-              "note": "P3 round 3: findings F1, F2, F3, F4"
-            },
-            {
-              "ts": "2026-12-12T22:14:59+00:00",
-              "state": "closed",
-              "note": "deployed and passing (ad80a9b)"
+              "note": "fix attempt 1 of 3"
             }
-          ],
-          "commit": "ad80a9b74bce717a899d27ec394da2d395d2cd3c"
+          ]
         },
-        "reason": "deployed and passing (ad80a9b)"
+        "reason": "fix attempt 1 of 3"
       }
     ],
-    "summary": "CR-005 → closed",
+    "summary": "CR-006 → fixing",
     "provenance": "LIVE"
   },
   "resolved": {}

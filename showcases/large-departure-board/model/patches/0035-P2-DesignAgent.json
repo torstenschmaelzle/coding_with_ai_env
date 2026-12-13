@@ -8,8 +8,8 @@
         "kind": "sequence",
         "id": "SEQ-001",
         "fields": {
-          "name": "View departure board for a stop",
-          "use_case": "UC-002",
+          "name": "View departure board",
+          "use_case": "UC-001",
           "scenario": "main",
           "participants": [
             {
@@ -18,7 +18,7 @@
             },
             {
               "id": "PAR-002",
-              "ref": "CLS-007"
+              "ref": "CLS-006"
             },
             {
               "id": "PAR-003",
@@ -26,25 +26,25 @@
             },
             {
               "id": "PAR-004",
-              "ref": "CLS-006"
-            },
-            {
-              "id": "PAR-005",
               "ref": "CLS-005"
             },
             {
+              "id": "PAR-005",
+              "ref": "CLS-007"
+            },
+            {
               "id": "PAR-006",
-              "ref": "CLS-010"
+              "ref": "CLS-008"
             }
           ],
           "messages": [
             {
-              "id": "MSG-015",
+              "id": "MSG-001",
               "source": "PAR-001",
               "target": "PAR-002",
-              "op_ref": "OP-010",
+              "op_ref": "OP-013",
               "kind": "sync",
-              "args": "GET /board/8506302, stop_id='8506302'",
+              "args": "stop='St. Gallen, Bahnhof'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -52,63 +52,8 @@
             {
               "id": "MSG-002",
               "source": "PAR-002",
-              "target": "PAR-003",
-              "op_ref": "OP-001",
-              "kind": "sync",
-              "args": "stop_id='8506302'",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-003",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-002",
-              "kind": "self",
-              "args": "stop_id='8506302'",
-              "rule_ref": "BR-007",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-036",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "UnknownStopError: Unknown stop",
-              "rule_ref": "BR-007",
-              "alt_group": "invalid stop id",
-              "alt_guard": "stop_id is not all digits"
-            },
-            {
-              "id": "MSG-037",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "404 'Unknown stop'",
-              "rule_ref": "BR-007",
-              "alt_group": "invalid stop id",
-              "alt_guard": "stop_id is not all digits"
-            },
-            {
-              "id": "$msg_0_5",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "stop — request complete, no API call made",
-              "rule_ref": "BR-007",
-              "alt_group": "invalid stop id",
-              "alt_guard": "stop_id is not all digits"
-            },
-            {
-              "id": "MSG-028",
-              "source": "PAR-003",
               "target": "PAR-006",
-              "op_ref": "OP-012",
+              "op_ref": "OP-016",
               "kind": "sync",
               "args": "",
               "rule_ref": null,
@@ -116,235 +61,290 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-029",
+              "id": "MSG-022",
               "source": "PAR-006",
-              "target": "PAR-003",
+              "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "datetime 12:02 Europe/Zurich",
+              "args": "now: datetime (Europe/Zurich)",
+              "rule_ref": "BR-011",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-039",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-006",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', now=now",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-030",
+              "id": "MSG-005",
               "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-006",
-              "kind": "sync",
-              "args": "stop_id='8506302', now=12:02",
-              "rule_ref": "BR-004",
+              "target": "PAR-003",
+              "op_ref": "OP-007",
+              "kind": "self",
+              "args": "raw_stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-001",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-031",
+              "id": "MSG-023",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardError: 'Please enter a stop' or 'Stop name too long' (status 400)",
+              "rule_ref": "BR-002",
+              "alt_group": "invalid stop name",
+              "alt_guard": "trimmed name is empty or longer than 100"
+            },
+            {
+              "id": "MSG-024",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "400 HTML with the message",
+              "rule_ref": "BR-003",
+              "alt_group": "invalid stop name",
+              "alt_guard": "trimmed name is empty or longer than 100"
+            },
+            {
+              "id": "MSG-041",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-042",
               "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "BoardSnapshot(stale=False, fetched_at=12:00, departures=[S1 to Wil 12:05])",
-              "rule_ref": "BR-004",
-              "alt_group": "cache lookup",
-              "alt_guard": "cache hit: entry younger than 20 s"
+              "args": "cached_board: Board | None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-040",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-008",
+              "kind": "self",
+              "args": "departures=cached_board.departures, now=now",
+              "rule_ref": "BR-005",
+              "alt_group": "cached board is fresh",
+              "alt_guard": "cached_board is not None and cached_board.is_fresh(now, 30)"
+            },
+            {
+              "id": "MSG-025",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=cached_board.stop, departures=selected, last_updated=cached_board.last_updated, stale=False",
+              "rule_ref": null,
+              "alt_group": "cached board is fresh",
+              "alt_guard": "cached_board is not None and cached_board.is_fresh(now, 30)"
+            },
+            {
+              "id": "MSG-045",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "board: Board",
+              "rule_ref": null,
+              "alt_group": "cached board is fresh",
+              "alt_guard": "cached_board is not None and cached_board.is_fresh(now, 30)"
+            },
+            {
+              "id": "MSG-026",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-015",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', timeout_seconds=5.0",
+              "rule_ref": "BR-006",
+              "alt_group": "cache miss or expired",
+              "alt_guard": "cached_board is None or not cached_board.is_fresh(now, 30)"
             },
             {
               "id": "MSG-027",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: 'Unknown stop' (status 404)",
+              "rule_ref": "BR-004",
+              "alt_group": "stop unknown to the API",
+              "alt_guard": "data source reports the stop as unknown"
+            },
+            {
+              "id": "MSG-028",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError",
+              "rule_ref": null,
+              "alt_group": "stop unknown to the API",
+              "alt_guard": "data source reports the stop as unknown"
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 HTML 'Unknown stop'",
+              "rule_ref": null,
+              "alt_group": "stop unknown to the API",
+              "alt_guard": "data source reports the stop as unknown"
+            },
+            {
+              "id": "$msg_0_16",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "DataSourceError: API error or timeout after 5 s",
+              "rule_ref": "BR-006",
+              "alt_group": "data source error or timeout",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "$msg_0_17",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof'",
+              "rule_ref": "BR-010",
+              "alt_group": "data source error or timeout",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "$msg_0_18",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cached_board: Board | None",
+              "rule_ref": null,
+              "alt_group": "data source error or timeout",
+              "alt_guard": "data source raises DataSourceError"
+            },
+            {
+              "id": "MSG-043",
               "source": "PAR-003",
               "target": "PAR-003",
-              "op_ref": "OP-004",
+              "op_ref": "OP-008",
               "kind": "self",
-              "args": "scheduled_time=12:05, now=12:02",
-              "rule_ref": "BR-003",
-              "alt_group": "cache lookup",
-              "alt_guard": "cache hit: entry younger than 20 s"
+              "args": "departures=cached_board.departures if cached_board else [], now=now",
+              "rule_ref": "BR-010",
+              "alt_group": "data source error or timeout",
+              "alt_guard": "data source raises DataSourceError"
             },
             {
               "id": "MSG-032",
               "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stale=False, fetched_at=12:00, departures=[S1 12:05 countdown 3])",
-              "rule_ref": "BR-004",
-              "alt_group": "cache lookup",
-              "alt_guard": "cache hit: entry younger than 20 s"
-            },
-            {
-              "id": "MSG-033",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "200 HTML board page with departure rows and data-poll-interval='30000'",
-              "rule_ref": "BR-004",
-              "alt_group": "cache lookup",
-              "alt_guard": "cache hit: entry younger than 20 s"
-            },
-            {
-              "id": "$msg_0_13",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "stop — request complete, transport API not called",
-              "rule_ref": "BR-004",
-              "alt_group": "cache lookup",
-              "alt_guard": "cache hit: entry younger than 20 s"
-            },
-            {
-              "id": "MSG-043",
-              "source": "PAR-004",
               "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "None",
-              "rule_ref": "BR-004",
-              "alt_group": "cache lookup",
-              "alt_guard": "cache miss or entry expired"
-            },
-            {
-              "id": "MSG-008",
-              "source": "PAR-003",
-              "target": "PAR-005",
-              "op_ref": "OP-005",
-              "kind": "sync",
-              "args": "stop_id='8506302'",
-              "rule_ref": "BR-005",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-016",
-              "source": "PAR-005",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "TransportError: timeout after 5 s",
-              "rule_ref": "BR-005",
-              "alt_group": "transport failure",
-              "alt_guard": "TransportClient raises TransportError (API error or timeout)"
-            },
-            {
-              "id": "MSG-017",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-008",
-              "kind": "sync",
-              "args": "stop_id='8506302'",
-              "rule_ref": "BR-006",
-              "alt_group": "transport failure",
-              "alt_guard": "TransportClient raises TransportError (API error or timeout)"
-            },
-            {
-              "id": "MSG-034",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stale=True, fetched_at=12:00, departures=[S1 to Wil 12:05])",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "last successful snapshot exists"
-            },
-            {
-              "id": "$msg_0_19",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-004",
+              "op_ref": "OP-020",
               "kind": "self",
-              "args": "scheduled_time=12:05, now=12:02",
-              "rule_ref": "BR-003",
-              "alt_group": "stale fallback",
-              "alt_guard": "last successful snapshot exists"
-            },
-            {
-              "id": "MSG-019",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stale=True, fetched_at=12:00, departures=[S1 12:05])",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "last successful snapshot exists"
+              "args": "stop=Stop(stop_name), departures=selected, last_updated=cached_board.last_updated if cached_board else None, stale=True",
+              "rule_ref": null,
+              "alt_group": "data source error or timeout",
+              "alt_guard": "data source raises DataSourceError"
             },
             {
               "id": "MSG-020",
-              "source": "PAR-002",
-              "target": "PAR-001",
+              "source": "PAR-003",
+              "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "200 HTML board page with 'stale — last updated 12:00'",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "last successful snapshot exists"
+              "args": "board: Board (stale=true or empty)",
+              "rule_ref": null,
+              "alt_group": "data source error or timeout",
+              "alt_guard": "data source raises DataSourceError"
             },
             {
-              "id": "$msg_0_22",
-              "source": "PAR-002",
-              "target": "PAR-001",
+              "id": "MSG-011",
+              "source": "PAR-005",
+              "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "stop — request complete, stale data served",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "last successful snapshot exists"
+              "args": "departures: list[Departure]",
+              "rule_ref": null,
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
             },
             {
-              "id": "$msg_0_23",
+              "id": "MSG-033",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=Stop(stop_name), departures=departures, last_updated=now, stale=False",
+              "rule_ref": null,
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-034",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-011",
+              "kind": "sync",
+              "args": "stop_name='St. Gallen, Bahnhof', board=raw_board",
+              "rule_ref": "BR-005",
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-013",
               "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
               "args": "None",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "get_last_success returns None"
-            },
-            {
-              "id": "MSG-021",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stale=False, error='Departures unavailable', departures=[], fetched_at=None)",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "get_last_success returns None"
-            },
-            {
-              "id": "MSG-022",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "200 HTML board page with 'Departures unavailable'",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "get_last_success returns None"
-            },
-            {
-              "id": "$msg_0_26",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "stop — request complete, no data ever fetched",
-              "rule_ref": "BR-006",
-              "alt_group": "stale fallback",
-              "alt_guard": "get_last_success returns None"
-            },
-            {
-              "id": "MSG-026",
-              "source": "PAR-005",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stop_id='8506302', station_name='St. Gallen', departures=[S1 to Wil 12:05, B to Teufen 12:07])",
               "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-044",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-008",
+              "kind": "self",
+              "args": "departures=raw_board.departures, now=now",
+              "rule_ref": "BR-009",
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
+            },
+            {
+              "id": "MSG-036",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "stop=raw_board.stop, departures=selected, last_updated=raw_board.last_updated, stale=False",
+              "rule_ref": null,
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
             },
             {
               "id": "$msg_0_28",
@@ -352,176 +352,46 @@
               "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "UnknownStopError: Unknown stop",
-              "rule_ref": "BR-007",
-              "alt_group": "empty stationboard",
-              "alt_guard": "stationboard empty and no station name"
+              "args": "board: Board",
+              "rule_ref": null,
+              "alt_group": "data source returns departures",
+              "alt_guard": "data source answers within 5 s"
             },
             {
               "id": "$msg_0_29",
               "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "404 'Unknown stop'",
-              "rule_ref": "BR-007",
-              "alt_group": "empty stationboard",
-              "alt_guard": "stationboard empty and no station name"
-            },
-            {
-              "id": "$msg_0_30",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "stop — request complete, unknown stop",
-              "rule_ref": "BR-007",
-              "alt_group": "empty stationboard",
-              "alt_guard": "stationboard empty and no station name"
-            },
-            {
-              "id": "MSG-010",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-003",
-              "kind": "self",
-              "args": "departures, now=12:02",
-              "rule_ref": "BR-001",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-042",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-007",
-              "kind": "sync",
-              "args": "stop_id='8506302', snapshot, now=12:02",
-              "rule_ref": "BR-004",
-              "alt_group": "empty window",
-              "alt_guard": "filtered departures empty and error is None"
-            },
-            {
-              "id": "$msg_0_33",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "None",
-              "rule_ref": "BR-004",
-              "alt_group": "empty window",
-              "alt_guard": "filtered departures empty and error is None"
-            },
-            {
-              "id": "MSG-040",
-              "source": "PAR-003",
               "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[])",
-              "rule_ref": "BR-001",
-              "alt_group": "empty window",
-              "alt_guard": "filtered departures empty and error is None"
-            },
-            {
-              "id": "MSG-041",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "200 HTML board page with 'No departures in the next 60 minutes' and zero departure rows",
-              "rule_ref": "BR-001",
-              "alt_group": "empty window",
-              "alt_guard": "filtered departures empty and error is None"
-            },
-            {
-              "id": "$msg_0_36",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "stop — request complete, empty window",
-              "rule_ref": "BR-001",
-              "alt_group": "empty window",
-              "alt_guard": "filtered departures empty and error is None"
-            },
-            {
-              "id": "$msg_0_37",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-004",
+              "op_ref": "OP-021",
               "kind": "self",
-              "args": "scheduled_time=12:05, now=12:02",
-              "rule_ref": "BR-003",
+              "args": "board=board, stop_name='St. Gallen, Bahnhof', now=now",
+              "rule_ref": "BR-011",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "$msg_0_38",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-007",
-              "kind": "sync",
-              "args": "stop_id='8506302', snapshot, now=12:02",
-              "rule_ref": "BR-004",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_39",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "None",
-              "rule_ref": "BR-004",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-013",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[S1 12:05 countdown 3, B 12:07 countdown 5])",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-014",
+              "id": "MSG-021",
               "source": "PAR-002",
               "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "200 HTML board page with 2 departure rows and data-poll-interval='30000'",
+              "args": "HTML board page",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             }
           ]
         },
-        "reason": "scenario of UC-002"
+        "reason": "scenario of UC-001"
       }
     ],
     "summary": "Sequence diagrams: 1 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$msg_0_5": "MSG-044",
-    "$msg_0_13": "MSG-045",
-    "$msg_0_19": "MSG-046",
-    "$msg_0_22": "MSG-047",
-    "$msg_0_23": "MSG-048",
-    "$msg_0_26": "MSG-049",
+    "$msg_0_16": "MSG-047",
+    "$msg_0_17": "MSG-048",
+    "$msg_0_18": "MSG-049",
     "$msg_0_28": "MSG-050",
-    "$msg_0_29": "MSG-051",
-    "$msg_0_30": "MSG-052",
-    "$msg_0_33": "MSG-053",
-    "$msg_0_36": "MSG-054",
-    "$msg_0_37": "MSG-055",
-    "$msg_0_38": "MSG-056",
-    "$msg_0_39": "MSG-057"
+    "$msg_0_29": "MSG-051"
   }
 }
