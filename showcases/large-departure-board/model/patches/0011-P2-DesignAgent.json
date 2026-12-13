@@ -5,314 +5,57 @@
     "ops": [
       {
         "op": "update",
-        "kind": "use_case",
-        "id": "UC-001",
+        "kind": "domain_concept",
+        "id": "DOM-002",
         "fields": {
-          "name": "View stop index",
-          "description": "The visitor opens the start page and sees the five built-in St. Gallen stops with links to their boards.",
-          "primary_actor": "ACT-001",
-          "secondary_actors": [
-            "ACT-002"
-          ],
-          "pre": "The app is running.",
-          "post": "The stop index page is shown with five stop names and board links.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The visitor requests GET /."
-            },
-            {
-              "n": "2",
-              "text": "The controller asks the service for the built-in stops."
-            },
-            {
-              "n": "3",
-              "text": "The service returns the five stops from the repository."
-            },
-            {
-              "n": "4",
-              "text": "The controller renders the index page with display names and board links."
-            }
-          ],
-          "alt_flows": {},
-          "includes": []
-        },
-        "reason": "use case derived from requirements"
-      },
-      {
-        "op": "update",
-        "kind": "use_case",
-        "id": "UC-002",
-        "fields": {
-          "name": "View departure board",
-          "description": "The visitor opens a board URL for one stop and sees the next departures, last-updated time and a warning when data is stale.",
-          "primary_actor": "ACT-001",
-          "secondary_actors": [
-            "ACT-002",
-            "ACT-003"
-          ],
-          "pre": "A stop id is supplied in the URL.",
-          "post": "The board page is rendered for that stop.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The visitor requests GET /board?stop=<id>."
-            },
-            {
-              "n": "2",
-              "text": "The controller asks the service for the board."
-            },
-            {
-              "n": "3",
-              "text": "The service finds the stop and checks the per-stop cache."
-            },
-            {
-              "n": "4",
-              "text": "The service fetches from the transport API when the cache is older than 30 s."
-            },
-            {
-              "n": "5",
-              "text": "The service selects the next departures and builds the board view."
-            },
-            {
-              "n": "6",
-              "text": "The controller renders the board page with the polling script."
-            }
-          ],
-          "alt_flows": {
-            "unknown stop": [
-              {
-                "n": "1",
-                "text": "The service raises UnknownStopError."
-              },
-              {
-                "n": "2",
-                "text": "The controller returns HTTP 404 with Unknown stop."
-              }
-            ],
-            "upstream failure": [
-              {
-                "n": "1",
-                "text": "The service keeps the cached departures, marks them stale and returns the board view with an error."
-              },
-              {
-                "n": "2",
-                "text": "The controller renders the warning banner and the cached rows."
-              }
-            ],
-            "no cache and upstream failure": [
-              {
-                "n": "1",
-                "text": "The service returns an empty stale board with the error."
-              },
-              {
-                "n": "2",
-                "text": "The controller renders the error message with HTTP 200."
-              }
-            ]
-          },
-          "includes": []
-        },
-        "reason": "use case derived from requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "UC-002",
-        "fields": {
-          "target": "REQ-015",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "View departure board realises REQ-015"
-      },
-      {
-        "op": "update",
-        "kind": "use_case",
-        "id": "UC-003",
-        "fields": {
-          "name": "Poll board for updates",
-          "description": "The browser timer polls the board JSON every 30 seconds and replaces the departure list without reloading.",
-          "primary_actor": "ACT-003",
-          "secondary_actors": [
-            "ACT-001"
-          ],
-          "pre": "A board page is open in the browser.",
-          "post": "The departure list is refreshed from the JSON response.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The timer fires after 30 s."
-            },
-            {
-              "n": "2",
-              "text": "The script requests GET /api/board?stop=<id>."
-            },
-            {
-              "n": "3",
-              "text": "The controller returns the board JSON."
-            },
-            {
-              "n": "4",
-              "text": "The script replaces the departure list and keeps polling."
-            }
-          ],
-          "alt_flows": {
-            "request fails": [
-              {
-                "n": "1",
-                "text": "The script keeps the current list and polls again after 30 s."
-              }
-            ]
-          },
-          "includes": [
-            "UC-004"
+          "name": "Departure",
+          "description": "A single scheduled departure of a line towards a destination.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled time"
           ]
         },
-        "reason": "use case derived from requirements"
+        "reason": "concept of the domain"
       },
       {
         "op": "update",
-        "kind": "use_case",
-        "id": "UC-004",
+        "kind": "domain_concept",
+        "id": "DOM-003",
         "fields": {
-          "name": "Fetch board JSON",
-          "description": "A client requests the board data as JSON for one stop.",
-          "primary_actor": "ACT-003",
-          "secondary_actors": [
-            "ACT-001"
-          ],
-          "pre": "A stop id is supplied.",
-          "post": "JSON with stop, departures, last_updated, stale and error is returned.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The client requests GET /api/board?stop=<id>."
-            },
-            {
-              "n": "2",
-              "text": "The controller asks the service for the board."
-            },
-            {
-              "n": "3",
-              "text": "The service returns the board view."
-            },
-            {
-              "n": "4",
-              "text": "The controller serialises it to JSON."
-            }
-          ],
-          "alt_flows": {
-            "unknown stop": [
-              {
-                "n": "1",
-                "text": "The service raises UnknownStopError."
-              },
-              {
-                "n": "2",
-                "text": "The controller returns HTTP 404 JSON with error Unknown stop."
-              }
-            ],
-            "upstream failure": [
-              {
-                "n": "1",
-                "text": "The service returns a stale board with the cached departures and error Transport API unavailable."
-              },
-              {
-                "n": "2",
-                "text": "The controller returns HTTP 200 JSON with stale true."
-              }
-            ]
-          },
-          "includes": []
+          "name": "BoardSnapshot",
+          "description": "The departures of one stop as fetched at a point in time, possibly stale or in error.",
+          "attributes": [
+            "fetched at",
+            "stale",
+            "error message"
+          ]
         },
-        "reason": "use case derived from requirements"
+        "reason": "concept of the domain"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "UC-004",
+        "id": "DOM-003",
         "fields": {
-          "target": "REQ-009",
-          "type": "realises",
+          "target": "REQ-004",
+          "type": "refines",
           "origin": "llm"
         },
-        "reason": "Fetch board JSON realises REQ-009"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "UC-004",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Fetch board JSON realises REQ-013"
-      },
-      {
-        "op": "update",
-        "kind": "use_case",
-        "id": "UC-005",
-        "fields": {
-          "name": "Show stale departures when the API fails",
-          "description": "When the transport API fails, the board keeps showing the last successfully fetched departures with a warning.",
-          "primary_actor": "ACT-001",
-          "secondary_actors": [
-            "ACT-003"
-          ],
-          "pre": "The transport API is slow, down or returns bad data.",
-          "post": "The board shows cached departures marked stale, or an error message when nothing was cached.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "The board requests departures for a stop."
-            },
-            {
-              "n": "2",
-              "text": "The transport API call fails."
-            },
-            {
-              "n": "3",
-              "text": "The service loads the cached departures for the stop."
-            },
-            {
-              "n": "4",
-              "text": "The service selects the next departures from the cache."
-            },
-            {
-              "n": "5",
-              "text": "The controller renders the cached rows with the warning banner."
-            }
-          ],
-          "alt_flows": {
-            "no cached departures": [
-              {
-                "n": "1",
-                "text": "The service returns an empty stale board with the error."
-              },
-              {
-                "n": "2",
-                "text": "The controller renders Transport API unavailable and no rows."
-              }
-            ]
-          },
-          "includes": []
-        },
-        "reason": "use case derived from requirements"
+        "reason": "BoardSnapshot is needed by REQ-004"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "UC-005",
+        "id": "DOM-003",
         "fields": {
-          "target": "REQ-009",
-          "type": "realises"
+          "target": "REQ-006",
+          "type": "refines"
         },
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Use cases: 5 element(s) changed",
+    "summary": "Domain model: 2 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

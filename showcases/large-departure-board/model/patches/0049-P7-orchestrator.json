@@ -1,0 +1,22 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "marks": {
+            "03-code/app/transport_client.py": "changed"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-004: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -62,3 +62,21 @@ none of them deleted everything before adding. The "known-good" app was only kno
 
 **Rule:** a new environment check is run on the reference app and the fixtures before it judges generated apps. A
 failure there is a real bug until proven otherwise: fix it with a regression test, never loosen the check.
+
+## A fix is proven on the path that failed, not only by its own test (2026-12-12)
+
+**Pattern:** the constructor fix had a passing regression test, and the next live pass stopped at P4 because of
+it: the test covered a constructor with design classes only, the app had one with plain values (`base_url`). The
+second version still missed a constructor without parameters. Three passes for one seam.
+
+**Rule:** before a fix goes to a run, list the shapes the failing input can take (here: parts, plain values, no
+parameters) and test each. Run a ticket again only from the saved state before it, on a worktree nothing else runs
+from.
+
+## Repair rounds that "change nothing" point at our merge, not at the agent (2026-12-13)
+
+**Pattern:** six repair rounds rewrote three modules clean and the code stayed dirty; each round was reported as
+"changed nothing". The agent was right every time; the merge kept the old import block.
+
+**Rule:** when a repair names the right cause and the next run shows the same failure, compare the agent's answer
+with the file on disk before blaming the agent. A deterministic step between them is the first suspect.

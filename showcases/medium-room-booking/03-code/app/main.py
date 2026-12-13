@@ -1,143 +1,130 @@
-# trace: CMP-001
-from datetime import date as date_cls
+# trace: CMP-004
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from app import clock
-from app.bootstrap import Bootstrap
-from app.web_controller import WebController
+from app.web.db import init_db
+from app.auth_controller import AuthController
+from app.auth_service import AuthService
+from app.booking_controller import BookingController
+from app.booking_service import BookingService
+from app.controller_result import ControllerResult
+from app.controller_result_kind import ControllerResultKind
+from app.health_controller import HealthController
+from app.room_service import RoomService
+from app.search_controller import SearchController
+from app.staff_controller import StaffController
 
 app = FastAPI()
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
-controller = WebController()
-bootstrap = Bootstrap(controller.service)
+
+init_db()
+
+auth_service = AuthService()
+booking_service = BookingService()
+room_service = RoomService()
+auth_controller = AuthController(auth_service)
+search_controller = SearchController(booking_service, auth_service)
+booking_controller = BookingController(booking_service, auth_service)
+staff_controller = StaffController(room_service, booking_service, auth_service)
+health_controller = HealthController()
 
 
-@app.on_event("startup")
-def _startup():
-    bootstrap.startup()
+def _token(request: Request) -> str:
+    return request.cookies.get("session", "")
 
 
-def _respond(result: str):
-    if result == "FORBIDDEN":
-        return HTMLResponse("<h1>403 Forbidden</h1>", status_code=403)
-    if result.startswith("REDIRECT:"):
-        parts = result[len("REDIRECT:"):].split("|")
-        url = parts[0]
-        resp = RedirectResponse(url, status_code=303)
-        for p in parts[1:]:
-            if p.startswith("SETCOOKIE:"):
-                resp.set_cookie("session_id", p[len("SETCOOKIE:"):], httponly=True, samesite="lax")
-            elif p == "CLEARCOOKIE":
-                resp.delete_cookie("session_id")
-        return resp
-    return HTMLResponse(result)
+def _handle(result: ControllerResult):
+    if result.kind == ControllerResultKind.FORBIDDEN:
+        return HTMLResponse(result.body or "Forbidden", status_code=403)
+    if result.kind == ControllerResultKind.REDIRECT:
+        response = RedirectResponse(result.redirect_url or "/", status_code=303)
+        if result.set_cookie:
+            response.set_cookie("session", result.set_cookie, httponly=True)
+        if result.clear_cookie:
+            response.delete_cookie("session")
+        return response
+    return HTMLResponse(result.body or "", status_code=result.status)
 
 
 @app.get("/health")
 def health():
-    controller.health()
-    return {"status": "ok"}
+    result = health_controller.get_health()
+    return Response(content=result.body or '{"status": "ok"}', media_type="application/json")
 
 
 @app.get("/")
-def home(request: Request):
-    return _respond(controller.home(request.cookies.get("session_id")))
-
-
-@app.get("/signup")
-def signup_form(request: Request):
-    return _respond(controller.signup_form(request.cookies.get("session_id")))
-
-
-@app.post("/signup")
-def signup(username: str = Form(""), password: str = Form("")):
-    return _respond(controller.signup(username, password))
+def root(request: Request):
+    return _handle(auth_controller.get_root(_token(request)))
 
 
 @app.get("/login")
-def login_form(request: Request):
-    return _respond(controller.login_form(request.cookies.get("session_id")))
+def login_page():
+    return _handle(auth_controller.get_login())
 
 
 @app.post("/login")
-def login(username: str = Form(""), password: str = Form("")):
-    return _respond(controller.login(username, password))
+def login_post(username: str = Form(...), password: str = Form(...)):
+    return _handle(auth_controller.post_login(username, password))
 
 
 @app.post("/logout")
 def logout(request: Request):
-    return _respond(controller.logout(request.cookies.get("session_id")))
-
-
-@app.get("/dashboard")
-def dashboard(request: Request):
-    return _respond(controller.dashboard(request.cookies.get("session_id")))
-
-
-@app.get("/staff/rooms")
-def staff_rooms(request: Request):
-    return _respond(controller.staff_rooms(request.cookies.get("session_id")))
-
-
-@app.post("/staff/rooms")
-def create_room(request: Request, name: str = Form(""), capacity: str = Form(""), location: str = Form(""), description: str = Form("")):
-    return _respond(controller.create_room(request.cookies.get("session_id"), name, capacity, location, description))
-
-
-@app.post("/staff/rooms/{room_id}/edit")
-def edit_room(request: Request, room_id: int, name: str = Form(""), capacity: str = Form(""), location: str = Form(""), description: str = Form("")):
-    return _respond(controller.edit_room(request.cookies.get("session_id"), room_id, name, capacity, location, description))
-
-
-@app.post("/staff/rooms/{room_id}/deactivate")
-def deactivate_room(request: Request, room_id: int):
-    return _respond(controller.deactivate_room(request.cookies.get("session_id"), room_id))
-
-
-@app.post("/staff/rooms/{room_id}/reactivate")
-def reactivate_room(request: Request, room_id: int):
-    return _respond(controller.reactivate_room(request.cookies.get("session_id"), room_id))
+    return _handle(auth_controller.post_logout(_token(request)))
 
 
 @app.get("/search")
-def search(request: Request, date: str = "", start: str = "10:00", duration: str = "60", min_capacity: str = "0"):
-    d = None
-    if date:
-        try:
-            d = date_cls.fromisoformat(date)
-        except ValueError:
-            d = None
-    return _respond(controller.search(request.cookies.get("session_id"), d, start, duration, min_capacity))
+def search(request: Request, date: str = "", start_time: str = "", duration: str = ""):
+    return _handle(search_controller.get_search(_token(request), date, start_time, duration))
 
 
 @app.post("/book")
-def book(request: Request, room_id: int = Form(...), date: str = Form(""), start: str = Form("10:00"), duration: str = Form("60")):
-    try:
-        d = date_cls.fromisoformat(date)
-    except ValueError:
-        d = clock.today()
-    return _respond(controller.book(request.cookies.get("session_id"), room_id, d, start, duration))
+def book(request: Request, room_name: str = Form(...), date: str = Form(...), start_time: str = Form(...), duration: str = Form(...)):
+    return _handle(booking_controller.post_book(_token(request), room_name, date, start_time, duration))
 
 
 @app.get("/my-bookings")
 def my_bookings(request: Request):
-    return _respond(controller.my_bookings(request.cookies.get("session_id")))
+    return _handle(booking_controller.get_my_bookings(_token(request)))
 
 
-@app.post("/bookings/{booking_id}/cancel")
-def cancel_booking(request: Request, booking_id: int):
-    return _respond(controller.cancel_booking(request.cookies.get("session_id"), booking_id))
+@app.post("/cancel")
+def cancel(request: Request, booking_id: int = Form(...)):
+    return _handle(booking_controller.post_cancel(_token(request), booking_id))
+
+
+@app.get("/staff/rooms")
+def staff_rooms(request: Request):
+    return _handle(staff_controller.get_staff_rooms(_token(request)))
+
+
+@app.post("/staff/rooms")
+def staff_add(request: Request, name: str = Form(""), capacity: str = Form(""), location: str = Form("")):
+    return _handle(staff_controller.post_add_room(_token(request), name, capacity, location))
+
+
+@app.post("/staff/rooms/{room_id}")
+def staff_edit(request: Request, room_id: int, name: str = Form(""), capacity: str = Form(""), location: str = Form("")):
+    return _handle(staff_controller.post_edit_room(_token(request), room_id, name, capacity, location))
+
+
+@app.post("/staff/rooms/{room_id}/deactivate")
+def staff_deactivate(request: Request, room_id: int):
+    return _handle(staff_controller.post_deactivate_room(_token(request), room_id))
+
+
+@app.post("/staff/rooms/{room_id}/reactivate")
+def staff_reactivate(request: Request, room_id: int):
+    return _handle(staff_controller.post_reactivate_room(_token(request), room_id))
 
 
 @app.get("/staff/bookings")
 def staff_bookings(request: Request):
-    return _respond(controller.staff_bookings(request.cookies.get("session_id")))
+    return _handle(staff_controller.get_staff_bookings(_token(request)))
 
 
 @app.post("/staff/bookings/{booking_id}/cancel")
-def staff_cancel_booking(request: Request, booking_id: int):
-    return _respond(controller.staff_cancel_booking(request.cookies.get("session_id"), booking_id))
+def staff_cancel(request: Request, booking_id: int):
+    return _handle(staff_controller.post_staff_cancel(_token(request), booking_id))

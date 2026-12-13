@@ -1,0 +1,33 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-008",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T00:19:36+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T00:20:18+00:00",
+              "state": "fixing",
+              "note": "app/auth_controller.py, app/auth_service.py, app/booking_controller.py, app/booking_repository.py, app/booking_service.py, app/controller_result.py, app/database_initializer.py, app/health_controller.py, app/room_repository.py, app/room_service.py, app/search_controller.py, app/staff.py, app/staff_controller.py, app/student.py, app/system_clock.py, app/user_repository.py changed with the ticket as the request"
+            }
+          ],
+          "regression_test": "TST-100"
+        },
+        "reason": "app/auth_controller.py, app/auth_service.py, app/booking_controller.py, app/booking_repository.py, app/booking_service.py, app/controller_result.py, app/database_initializer.py, app/health_controller.py, app/room_repository.py, app/room_service.py, app/search_controller.py, app/staff.py, app/staff_controller.py, app/student.py, app/system_clock.py, app/user_repository.py changed with the ticket as the request"
+      }
+    ],
+    "summary": "CR-008 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,94 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web Interface",
+          "description": "Renders the page and turns browser form posts into service calls.",
+          "provides": [
+            "HTTP GET /",
+            "HTTP POST /move",
+            "HTTP POST /new-game"
+          ],
+          "requires": [
+            "GameService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "The rules of play: the shared game, its cells, the score and the refusal error.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
+          ],
+          "requires": [
+            "GameStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "In-Memory Store",
+          "description": "Keeps the one shared game in server memory only; no file, database, cookie or browser storage.",
+          "provides": [
+            "GameStore"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-008 belongs to In-Memory Store"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "Web App Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PORT": "8000"
+          },
+          "healthcheck": "CMD python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/').read()\" || exit 1"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

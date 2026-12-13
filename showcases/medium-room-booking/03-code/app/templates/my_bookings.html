@@ -1,35 +1,47 @@
-{% extends "base.html" %}
-{% block content %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My bookings</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+<header>
 <h1>My bookings</h1>
-{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+<div>
+<span class="muted">Logged in as {{ user.username }}</span>
+<form method="post" action="/logout" class="inline"><button type="submit" class="secondary">Log out</button></form>
+</div>
+</header>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-<p>Logged in as {{ user.username }}</p>
-<h2>Upcoming</h2>
-{% if upcoming %}
-<ul>
-{% for b in upcoming %}
-<li>
-  {{ rooms[b.room_id].name }} {{ b.start.strftime('%Y-%m-%d %H:%M') }}-{{ b.end.strftime('%H:%M') }}
-  <form method="post" action="/bookings/{{ b.id }}/cancel" style="display:inline"><button type="submit">Cancel</button></form>
-</li>
+<section class="card">
+{% if bookings %}
+<table>
+<thead><tr><th>Room</th><th>Date</th><th>Start</th><th>End</th><th></th></tr></thead>
+<tbody>
+{% for b in bookings %}
+<tr>
+<td>{{ b.room_name }}</td>
+<td>{{ b.date.isoformat() }}</td>
+<td>{{ b.start_time.strftime('%H:%M') }}</td>
+<td>{{ b.end_time.strftime('%H:%M') }}</td>
+<td>
+<form method="post" action="/cancel" class="inline">
+<input type="hidden" name="booking_id" value="{{ b.id }}">
+<button type="submit" class="danger">Cancel</button>
+</form>
+</td>
+</tr>
 {% endfor %}
-</ul>
-{% else %}<p>No upcoming bookings.</p>{% endif %}
-<h2>Past</h2>
-{% if past %}
-<ul>
-{% for b in past %}
-<li>{{ rooms[b.room_id].name }} {{ b.start.strftime('%Y-%m-%d %H:%M') }}-{{ b.end.strftime('%H:%M') }}</li>
-{% endfor %}
-</ul>
-{% else %}<p>No past bookings.</p>{% endif %}
-<h2>Cancelled</h2>
-{% if cancelled %}
-<ul>
-{% for b in cancelled %}
-<li>{{ rooms[b.room_id].name }} {{ b.start.strftime('%Y-%m-%d %H:%M') }}-{{ b.end.strftime('%H:%M') }}</li>
-{% endfor %}
-</ul>
-{% else %}<p>No cancelled bookings.</p>{% endif %}
-<form method="post" action="/logout"><button type="submit">Log out</button></form>
-{% endblock %}
+</tbody>
+</table>
+{% else %}
+<p>No bookings.</p>
+{% endif %}
+</section>
+<p><a href="/search">Search rooms</a></p>
+</main>
+</body>
+</html>

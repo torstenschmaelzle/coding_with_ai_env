@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_move_during_play_not_rejected",
+          "verifies": [
+            "REQ-008"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-002"
+        },
+        "reason": "catches the seeded fault FAULT app/game.py:52 (OP-001): self.status in FINISHED → self.status not in FINISHED"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-008"
+      }
+    ],
+    "summary": "strength test for REQ-008",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-029"
+  }
+}

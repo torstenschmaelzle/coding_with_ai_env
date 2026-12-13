@@ -1,28 +1,38 @@
-"""Score: Running count of X wins, O wins and draws."""
+"""Score: The tally of wins for X, wins for O and draws since the server started."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
-if TYPE_CHECKING:
-    from app.game_status import GameStatus
-
 
 @dataclass
-class Score:  # trace: CLS-010
-    """Running count of X wins, O wins and draws."""
+class Score:  # trace: CLS-007
+    """The tally of wins for X, wins for O and draws since the server started."""
 
-    x_wins: int  # trace: ATT-017
-    o_wins: int  # trace: ATT-018
-    draws: int  # trace: ATT-019
+    x_wins: int = 0  # trace: ATT-011
+    o_wins: int = 0  # trace: ATT-012
+    draws: int = 0  # trace: ATT-013
 
-    def record(self, status: GameStatus) -> None:  # trace: OP-024
-        """record (rules: BR-003)."""
-        from app.game_status import GameStatus
-        if status == GameStatus.X_WINS:
+    def init(self) -> None:  # trace: OP-018
+        """__init__ (rules: BR-007)."""
+        self.x_wins = 0
+        self.o_wins = 0
+        self.draws = 0
+
+    def record_win(self, mark: str) -> None:  # trace: OP-019
+        """record_win (rules: BR-007)."""
+        if mark == "X":
             self.x_wins += 1
-        elif status == GameStatus.O_WINS:
+        elif mark == "O":
             self.o_wins += 1
-        elif status == GameStatus.DRAW:
-            self.draws += 1
+        else:
+            raise ValueError("A win belongs to X or O")
+
+    def record_draw(self) -> None:  # trace: OP-020
+        """record_draw (rules: BR-007)."""
+        self.draws += 1
+
+    def summary(self) -> str:  # trace: OP-023
+        """summary (rules: BR-007)."""
+        return f"Score: X {self.x_wins} · O {self.o_wins} · Draws {self.draws}"

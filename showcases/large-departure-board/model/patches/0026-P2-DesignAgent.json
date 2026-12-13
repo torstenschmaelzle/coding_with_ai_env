@@ -2,8 +2,107 @@
   "patch": {
     "agent": "DesignAgent",
     "phase": "P2",
-    "ops": [],
-    "summary": "State machines: nothing needed to change",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "FastAPI controller serving the start page, the board page and the board JSON; renders HTML and maps UnknownStopError to 404.",
+          "provides": [
+            "BoardController",
+            "GET /",
+            "GET /board/{stop_id}",
+            "GET /api/board/{stop_id}"
+          ],
+          "requires": [
+            "BoardService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules, entities, in-memory cache and the injectable clock.",
+          "provides": [
+            "BoardService",
+            "BoardCache",
+            "Clock",
+            "Stop",
+            "Departure",
+            "BoardSnapshot",
+            "UnknownStopError",
+            "TransportError"
+          ],
+          "requires": [
+            "TransportClient"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-010 belongs to Board Core"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Transport Adapter",
+          "description": "HTTP adapter to the public Swiss transport API with a 5 second timeout.",
+          "provides": [
+            "TransportClient"
+          ],
+          "requires": [
+            "HTTPS to the transport API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "Board Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PORT": "8000"
+          },
+          "healthcheck": "curl -fsS http://localhost:8000/ || exit 1"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "parent": "NOD-001"
+        },
+        "reason": "nested node"
+      }
+    ],
+    "summary": "Components & deployment: 6 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

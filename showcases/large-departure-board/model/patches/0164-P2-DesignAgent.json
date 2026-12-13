@@ -1,0 +1,346 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "View start page",
+          "description": "A viewer opens the root page and follows the link to the St. Gallen board.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The web app is running.",
+          "post": "The start page with the heading and the link to /board/8506302 is shown.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The viewer sends GET /."
+            },
+            {
+              "n": "2",
+              "text": "The controller renders the start page with the heading 'St. Gallen Departure Board'."
+            },
+            {
+              "n": "3",
+              "text": "The page shows a link to /board/8506302 labelled 'St. Gallen'."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "View departure board for a stop",
+          "description": "A viewer opens the board of a stop; the server renders station name and the departures of the next 60 minutes, or a message when there are none.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The web app is running and a transport client is configured.",
+          "post": "An HTML board page for the stop is shown, with departure rows, the empty-window message, the stale banner or the unavailable message.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The viewer sends GET /board/{stop_id}."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service for the board of the stop."
+            },
+            {
+              "n": "3",
+              "text": "The service validates the stop id and reads the current time."
+            },
+            {
+              "n": "4",
+              "text": "The service serves a cached snapshot or fetches the stationboard from the transport API."
+            },
+            {
+              "n": "5",
+              "text": "The service filters the departures to the next 60 minutes, caps them at 10 and recomputes the countdown."
+            },
+            {
+              "n": "6",
+              "text": "The presenter renders the board page and the controller returns it with status 200."
+            }
+          ],
+          "alt_flows": {
+            "stop id is not all digits": [
+              {
+                "n": "1",
+                "text": "The service rejects the stop id without calling the transport API."
+              },
+              {
+                "n": "2",
+                "text": "The controller returns 404 with 'Unknown stop'."
+              }
+            ],
+            "API returns an empty stationboard and no station name": [
+              {
+                "n": "1",
+                "text": "The service treats the response as an unknown stop."
+              },
+              {
+                "n": "2",
+                "text": "The controller returns 404 with 'Unknown stop'."
+              }
+            ],
+            "API fails and a previous successful fetch exists": [
+              {
+                "n": "1",
+                "text": "The service serves the last successful departures with stale true."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'stale — last updated HH:MM'."
+              }
+            ],
+            "API fails and no successful fetch exists": [
+              {
+                "n": "1",
+                "text": "The service returns an error snapshot with empty departures."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Departures unavailable'."
+              }
+            ],
+            "no departure falls in the next 60 minutes": [
+              {
+                "n": "1",
+                "text": "The page shows 'No departures in the next 60 minutes' and zero departure rows."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View departure board for a stop realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View departure board for a stop realises REQ-008"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "View board data as JSON",
+          "description": "A viewer or the polling script reads the board of a stop as JSON.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The web app is running and a transport client is configured.",
+          "post": "A JSON document with stop_id, station_name, departures, stale, last_updated and error is returned.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The viewer sends GET /api/board/{stop_id}."
+            },
+            {
+              "n": "2",
+              "text": "The controller asks the service for the board of the stop."
+            },
+            {
+              "n": "3",
+              "text": "The service serves a cached snapshot or fetches the stationboard from the transport API."
+            },
+            {
+              "n": "4",
+              "text": "The presenter serialises the snapshot to JSON and the controller returns it with status 200."
+            }
+          ],
+          "alt_flows": {
+            "stop id is not all digits": [
+              {
+                "n": "1",
+                "text": "The service rejects the stop id without calling the transport API."
+              },
+              {
+                "n": "2",
+                "text": "The controller returns 404 with detail 'Unknown stop'."
+              }
+            ],
+            "API fails and no successful fetch exists": [
+              {
+                "n": "1",
+                "text": "The JSON has empty departures, stale false, error set and last_updated null."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-004",
+        "fields": {
+          "name": "View board while the transport API is unavailable",
+          "description": "A viewer keeps seeing the last successful departures, or an unavailable message when nothing was ever fetched.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The transport API is slow or down.",
+          "post": "The board shows stale departures with their last_updated time, or 'Departures unavailable'.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The viewer sends GET /board/{stop_id} or GET /api/board/{stop_id}."
+            },
+            {
+              "n": "2",
+              "text": "The service finds no valid cache entry and calls the transport API with a 5 second timeout."
+            },
+            {
+              "n": "3",
+              "text": "The call fails and the service reads the last successful snapshot for the stop."
+            },
+            {
+              "n": "4",
+              "text": "The board is served with stale true and the last_updated time of that success."
+            }
+          ],
+          "alt_flows": {
+            "no successful fetch exists for the stop": [
+              {
+                "n": "1",
+                "text": "The service returns an error snapshot with empty departures and last_updated null."
+              },
+              {
+                "n": "2",
+                "text": "The page shows 'Departures unavailable'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-005",
+        "fields": {
+          "name": "Refresh departure board automatically",
+          "description": "The board page carries the polling configuration so presentation-only JavaScript can replace the departure list every 30 seconds.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "A board page has been rendered.",
+          "post": "The page carries data-poll-interval='30000' and data-endpoint='/api/board/{stop_id}' and the JSON endpoint serves the current board.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The viewer opens the board page."
+            },
+            {
+              "n": "2",
+              "text": "The page is rendered with data-poll-interval='30000' and data-endpoint='/api/board/{stop_id}'."
+            },
+            {
+              "n": "3",
+              "text": "The browser polls the JSON endpoint every 30 seconds and replaces the departure list in place."
+            }
+          ],
+          "alt_flows": {
+            "the JSON endpoint reports stale or unavailable data": [
+              {
+                "n": "1",
+                "text": "The replaced list shows the stale banner or the unavailable message."
+              }
+            ]
+          },
+          "includes": [
+            "UC-003"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Refresh departure board automatically realises REQ-004"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-005",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

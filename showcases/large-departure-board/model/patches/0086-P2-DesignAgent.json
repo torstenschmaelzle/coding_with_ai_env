@@ -1,0 +1,56 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop with an identifier and station name.",
+          "attributes": [
+            "stop id",
+            "station name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "A scheduled departure from a stop.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled time",
+            "platform"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "BoardSnapshot",
+          "description": "A snapshot of a stop's departures with fetch metadata.",
+          "attributes": [
+            "fetched at",
+            "stale",
+            "error message"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

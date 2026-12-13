@@ -1,0 +1,32 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-008",
+        "fields": {
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T00:17:32+00:00",
+              "state": "open",
+              "note": "opened by drift"
+            },
+            {
+              "ts": "2026-12-13T00:17:32+00:00",
+              "state": "fixing",
+              "note": "design change set over the whole design"
+            }
+          ]
+        },
+        "reason": "design change set over the whole design"
+      }
+    ],
+    "summary": "CR-008 → fixing",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

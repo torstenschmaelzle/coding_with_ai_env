@@ -1,0 +1,25 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "accepted_deviation",
+        "id": "$dev",
+        "fields": {
+          "name": "BR-007 changed (CR-005).",
+          "finding": "BR-007 changed (CR-005).",
+          "refs": [],
+          "description": "disputed by the DesignAgent: BR-007 is textually unchanged (non-digit stop id or empty stationboard without station name yields 404 'Unknown stop'; API errors never yield 404); the design already enforces it before any API call."
+        },
+        "reason": "BR-007 is textually unchanged (non-digit stop id or empty stationboard without station name yields 404 'Unknown stop'; API errors never yield 404); the design already enforces it before any API call."
+      }
+    ],
+    "summary": "finding disputed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dev": "DEV-001"
+  }
+}

@@ -1,0 +1,66 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "marks": {
+            "03-code/app/booking_service.py": "suspect",
+            "03-code/app/search_controller.py": "suspect",
+            "03-code/app/validation_error.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_010.py": "suspect",
+            "ASC-016": "suspect",
+            "ASC-020": "suspect",
+            "ASC-021": "suspect",
+            "ASC-023": "suspect",
+            "ASC-024": "suspect",
+            "ASC-025": "suspect",
+            "ASC-026": "suspect",
+            "ASC-034": "suspect",
+            "BR-002": "changed",
+            "CLS-017": "suspect",
+            "CLS-019": "suspect",
+            "CLS-029": "suspect",
+            "REQ-010": "changed",
+            "SEQ-002": "suspect",
+            "UC-009": "suspect"
+          },
+          "impact": [
+            "ASC-016",
+            "ASC-020",
+            "ASC-021",
+            "ASC-023",
+            "ASC-024",
+            "ASC-025",
+            "ASC-026",
+            "ASC-034",
+            "CLS-017",
+            "CLS-019",
+            "CLS-029",
+            "SEQ-002",
+            "TST-026",
+            "TST-029",
+            "TST-030",
+            "TST-031",
+            "UC-009",
+            "03-code/app/booking_service.py",
+            "03-code/app/search_controller.py",
+            "03-code/app/validation_error.py",
+            "04-tests/test_req_008.py",
+            "04-tests/test_req_010.py"
+          ],
+          "impact_summary": "17 element(s), 3 code file(s), 2 test module(s) affected; 212 untouched"
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-005: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,736 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "actor",
+        "id": "$act_ACT_003",
+        "fields": {
+          "name": "Timer",
+          "kind": "system"
+        },
+        "reason": "actor of the system"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "Log in",
+          "description": "A student or staff member authenticates with username and password and is redirected to the home page of their role.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The visitor is not logged in.",
+          "post": "A server-side session exists and the visitor is redirected to /search (student) or /staff/rooms (staff).",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Visitor requests GET /."
+            },
+            {
+              "n": "2",
+              "text": "System redirects to /login because no session exists."
+            },
+            {
+              "n": "3",
+              "text": "Visitor submits username and password via POST /login."
+            },
+            {
+              "n": "4",
+              "text": "System checks the credentials against the seeded accounts."
+            },
+            {
+              "n": "5",
+              "text": "System creates a server-side session and redirects to the role home page."
+            }
+          ],
+          "alt_flows": {
+            "Invalid credentials": [
+              {
+                "n": "1",
+                "text": "4a. The credentials do not match a seeded account."
+              },
+              {
+                "n": "2",
+                "text": "4b. System re-renders the login page with 'Invalid username or password' and HTTP 200, keeping the username."
+              }
+            ],
+            "Already logged in": [
+              {
+                "n": "1",
+                "text": "1a. Visitor requests GET / with a valid session."
+              },
+              {
+                "n": "2",
+                "text": "1b. System redirects to /search or /staff/rooms according to the role."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Log in realises REQ-005"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Log out",
+          "description": "A logged-in user ends the server-side session and returns to the login page.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The user is logged in.",
+          "post": "The server-side session is deleted and the visitor is redirected to /login.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "User requests POST /logout."
+            },
+            {
+              "n": "2",
+              "text": "System deletes the session."
+            },
+            {
+              "n": "3",
+              "text": "System redirects to /login."
+            }
+          ],
+          "alt_flows": {
+            "No session": [
+              {
+                "n": "1",
+                "text": "1a. No session exists."
+              },
+              {
+                "n": "2",
+                "text": "1b. System redirects to /login."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Search free rooms",
+          "description": "A student filters the active rooms by date, start time and duration and sees the rooms that are free for the whole slot.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "A student is logged in.",
+          "post": "The page lists the active rooms that are free for the whole requested slot, sorted alphabetically by name.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student requests GET /search."
+            },
+            {
+              "n": "2",
+              "text": "System renders the search form with date, start time and duration."
+            },
+            {
+              "n": "3",
+              "text": "Student submits date, start time and duration as query parameters."
+            },
+            {
+              "n": "4",
+              "text": "System validates the slot grid and the duration."
+            },
+            {
+              "n": "5",
+              "text": "System lists the free active rooms with name, capacity, location and a Book button."
+            }
+          ],
+          "alt_flows": {
+            "Invalid duration": [
+              {
+                "n": "1",
+                "text": "4a. Duration is not a multiple of 30 or not between 30 and 120 minutes."
+              },
+              {
+                "n": "2",
+                "text": "4b. System re-renders the page with 'Duration must be a multiple of 30 between 30 and 120 minutes' and HTTP 200, keeping the entered values."
+              }
+            ],
+            "Invalid start time": [
+              {
+                "n": "1",
+                "text": "4a. Start time is not on a 30-minute slot boundary."
+              },
+              {
+                "n": "2",
+                "text": "4b. System re-renders the page with 'Start and end must be on 30-minute slot boundaries' and HTTP 200."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "add",
+        "kind": "use_case",
+        "id": "$uc_UC_004",
+        "fields": {
+          "name": "Book a room",
+          "description": "A student books a free room for a valid slot; all booking rules are checked before the booking is created.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "$act_ACT_003"
+          ],
+          "pre": "A student is logged in and has searched for a free room.",
+          "post": "An active booking exists for the student and the room, and the student is redirected to /my-bookings.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student clicks Book for a room in the search result."
+            },
+            {
+              "n": "2",
+              "text": "System reads the current time from the clock."
+            },
+            {
+              "n": "3",
+              "text": "System validates duration, opening hours, slot grid, booking window, room availability and the student's limits."
+            },
+            {
+              "n": "4",
+              "text": "System creates an active booking."
+            },
+            {
+              "n": "5",
+              "text": "System redirects to /my-bookings where the booking is listed."
+            }
+          ],
+          "alt_flows": {
+            "Duration too long": [
+              {
+                "n": "1",
+                "text": "3a. Duration exceeds 120 minutes."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with 'A booking may last at most 2 hours' and HTTP 200."
+              }
+            ],
+            "Outside opening hours or slot grid": [
+              {
+                "n": "1",
+                "text": "3a. The slot is not within 08:00-20:00 or not on a 30-minute boundary."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with the matching error and HTTP 200."
+              }
+            ],
+            "Past or too far ahead": [
+              {
+                "n": "1",
+                "text": "3a. The start is not in the future or the date is more than 14 days ahead."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with the matching error and HTTP 200."
+              }
+            ],
+            "Room already booked": [
+              {
+                "n": "1",
+                "text": "3a. Another active booking overlaps the slot."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with 'This room is already booked for the selected time' and HTTP 200."
+              }
+            ],
+            "Student limit reached": [
+              {
+                "n": "1",
+                "text": "3a. The student has an overlapping booking or already 2 active bookings that day."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with the matching error and HTTP 200."
+              }
+            ],
+            "Room not found or inactive": [
+              {
+                "n": "1",
+                "text": "3a. The room does not exist or is inactive."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with 'Room not found' or 'Room is not available' and HTTP 200."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_004",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-024"
+      },
+      {
+        "op": "add",
+        "kind": "use_case",
+        "id": "$uc_UC_005",
+        "fields": {
+          "name": "View my bookings",
+          "description": "A student sees the active future bookings and can start a cancellation from each row.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "$act_ACT_003"
+          ],
+          "pre": "A student is logged in.",
+          "post": "The page lists the student's active future bookings sorted by date and start time, each with a Cancel button.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student requests GET /my-bookings."
+            },
+            {
+              "n": "2",
+              "text": "System reads the current time from the clock."
+            },
+            {
+              "n": "3",
+              "text": "System lists the active bookings whose end is in the future, sorted by date and start time."
+            }
+          ],
+          "alt_flows": {
+            "No bookings": [
+              {
+                "n": "1",
+                "text": "3a. The student has no future active booking."
+              },
+              {
+                "n": "2",
+                "text": "3b. System renders an empty list."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_005",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View my bookings realises REQ-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_005",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View my bookings realises REQ-024"
+      },
+      {
+        "op": "add",
+        "kind": "use_case",
+        "id": "$uc_UC_006",
+        "fields": {
+          "name": "Cancel own booking",
+          "description": "A student cancels an active booking at least two hours before its start.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "$act_ACT_003"
+          ],
+          "pre": "A student is logged in and has an active future booking.",
+          "post": "The booking has status 'cancelled', disappears from /my-bookings and frees a daily slot.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Student clicks Cancel for a booking."
+            },
+            {
+              "n": "2",
+              "text": "System reads the current time from the clock."
+            },
+            {
+              "n": "3",
+              "text": "System checks that the request is at least 2 hours before the start."
+            },
+            {
+              "n": "4",
+              "text": "System marks the booking as cancelled."
+            },
+            {
+              "n": "5",
+              "text": "System redirects to /my-bookings."
+            }
+          ],
+          "alt_flows": {
+            "Too late": [
+              {
+                "n": "1",
+                "text": "3a. The request is less than 2 hours before the start."
+              },
+              {
+                "n": "2",
+                "text": "3b. System re-renders the page with 'Cancellation is only possible at least 2 hours before the start' and HTTP 200; the booking stays active."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_006",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Cancel own booking realises REQ-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_006",
+        "fields": {
+          "target": "REQ-016",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Cancel own booking realises REQ-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_006",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Cancel own booking realises REQ-024"
+      },
+      {
+        "op": "add",
+        "kind": "use_case",
+        "id": "$uc_UC_007",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff list all rooms and add, edit, deactivate or reactivate them after validating the room field rules.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "A staff member is logged in.",
+          "post": "The room list reflects the added, edited, deactivated or reactivated room.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Staff requests GET /staff/rooms."
+            },
+            {
+              "n": "2",
+              "text": "System lists all rooms with name, capacity, location and active flag."
+            },
+            {
+              "n": "3",
+              "text": "Staff submits the add or edit form, or clicks Deactivate/Reactivate."
+            },
+            {
+              "n": "4",
+              "text": "System validates the room fields and the case-insensitive name uniqueness."
+            },
+            {
+              "n": "5",
+              "text": "System saves the room and redirects to /staff/rooms."
+            }
+          ],
+          "alt_flows": {
+            "Invalid fields": [
+              {
+                "n": "1",
+                "text": "4a. A field rule is violated."
+              },
+              {
+                "n": "2",
+                "text": "4b. System re-renders the page with the matching error and HTTP 200, keeping the entered values."
+              }
+            ],
+            "Duplicate name": [
+              {
+                "n": "1",
+                "text": "4a. Another room has the same name case-insensitively."
+              },
+              {
+                "n": "2",
+                "text": "4b. System re-renders the page with 'Room name already exists' and HTTP 200."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_007",
+        "fields": {
+          "target": "REQ-017",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage rooms realises REQ-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_007",
+        "fields": {
+          "target": "REQ-018",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage rooms realises REQ-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_007",
+        "fields": {
+          "target": "REQ-019",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage rooms realises REQ-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_007",
+        "fields": {
+          "target": "REQ-020",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Manage rooms realises REQ-020"
+      },
+      {
+        "op": "add",
+        "kind": "use_case",
+        "id": "$uc_UC_008",
+        "fields": {
+          "name": "View and cancel any booking",
+          "description": "Staff see all future bookings including cancelled ones and can cancel any booking whose start is still in the future.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "$act_ACT_003"
+          ],
+          "pre": "A staff member is logged in.",
+          "post": "The staff bookings page lists all future bookings including cancelled ones; a cancelled booking shows status 'cancelled'.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "Staff requests GET /staff/bookings."
+            },
+            {
+              "n": "2",
+              "text": "System reads the current time from the clock."
+            },
+            {
+              "n": "3",
+              "text": "System lists all bookings whose end is in the future with student, room, date, start, end and status."
+            },
+            {
+              "n": "4",
+              "text": "Staff clicks Cancel for a booking whose start is in the future."
+            },
+            {
+              "n": "5",
+              "text": "System marks the booking as cancelled and redirects to /staff/bookings."
+            }
+          ],
+          "alt_flows": {
+            "Start already passed": [
+              {
+                "n": "1",
+                "text": "4a. The booking start is not in the future."
+              },
+              {
+                "n": "2",
+                "text": "4b. System re-renders the page with an error and HTTP 200; the booking stays active."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_008",
+        "fields": {
+          "target": "REQ-021",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View and cancel any booking realises REQ-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_008",
+        "fields": {
+          "target": "REQ-022",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View and cancel any booking realises REQ-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_UC_008",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View and cancel any booking realises REQ-024"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Use cases: 9 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$act_ACT_003": "ACT-003",
+    "$uc_UC_004": "UC-009",
+    "$uc_UC_005": "UC-010",
+    "$uc_UC_006": "UC-011",
+    "$uc_UC_007": "UC-012",
+    "$uc_UC_008": "UC-013"
+  }
+}

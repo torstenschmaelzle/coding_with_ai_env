@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: Only AuthController has a dependency on AuthService (ASC-019). SearchController, BookingController and StaffController have no link to AuthService, so nothing can call require_role (OP-056) and the 403 / redirect-to-login behaviour of REQ-005 cannot be produced. SEQ-002 makes it worse: BookingService.create_booking resolves the session itself with SessionStore.get and never checks that a user exists or that the role is student, so an anonymous or staff POST /book would go straight through. → Add dependencies from SearchController, BookingController and StaffController to AuthService (CLS-012) and have each request call require_role(session_token, Role.student / Role.staff) before delegating; remove the direct SessionStore.get from BookingService.create_booking and let AuthService be the only session resolver. (about CLS-017, CLS-025, CLS-026, CLS-019, SEQ-002, REQ-005)\n- missing_element in classes: RoomDTO has only name, capacity, location and active, and BookingDTO has only student_username, room_name, date, start_time, end_time and status. Neither carries an id, yet the staff rooms page must render Edit / Deactivate / Reactivate controls that post to /staff/rooms/{room_id} and both booking lists must render Cancel buttons that post a booking_id. The views cannot build those links from the DTOs as designed. → Add an id : int field to RoomDTO (CLS-018) and to BookingDTO (CLS-027) so the staff rooms page and the my-bookings / staff-bookings pages can render the Edit, Deactivate/Reactivate and Cancel controls with the identifiers the POST routes need. (about CLS-018, CLS-027, CLS-025, CLS-026, REQ-014, REQ-017, REQ-019, REQ-020, REQ-022)\n- inconsistency in sequences: Every validation alt in SEQ-002 returns a ValidationError to the controller but has no stop/return, so the interaction falls through to find_by_name, the overlap checks and save(booking) — a rejected request would still create a booking. The final alt ('any ValidationError was raised' -> 200 booking form) is also placed after the 303 redirect to /my-bookings, so a single request appears to answer with both a redirect and an error page. → End each validation branch of SEQ-002 with an explicit return to the controller (or wrap the whole happy path in one alt whose else branch renders the 200 error page), so the 303 redirect to /my-bookings is sent only when no ValidationError occurred. (about SEQ-002, CLS-019, CLS-017, REQ-008, REQ-009, REQ-010, REQ-011, REQ-012, REQ-013)\n- missing_element in classes: Clock is declared as an interface with now() and is listed as provided by Application Services, but no class implements it and no operation or association shows how it reaches BookingService (ASC-026 only says 'reads time from'). REQ-024 requires one clock source that tests can set to a fixed value, which needs a concrete implementation and an injection point. → Add a SystemClock class implementing Clock (CLS-023) and give BookingService (CLS-019) a constructor parameter of type Clock so the application can wire SystemClock and tests can substitute a fixed clock. (about CLS-023, CLS-019, CMP-010, REQ-024)\n- missing_element in classes: RoomService.validate_room_fields can only detect a duplicate name through RoomRepository.find_by_name, but nothing in the design says that lookup ignores case. AC-050 requires 'alpha' to be rejected when 'Alpha' exists, so an exact-match find_by_name would let the duplicate through. → Specify that RoomRepository.find_by_name (CLS-014) compares names case-insensitively (or add a separate case-insensitive lookup) and state in RoomService.validate_room_fields that it uses that lookup for the uniqueness rule. (about CLS-014, CLS-020, REQ-019)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T23:08:52+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- m",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_board_json_unknown_stop_returns_404",
+          "verifies": [
+            "REQ-008"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-009"
+        },
+        "reason": "catches the seeded fault app/board_controller.py:75 (OP-011): 404 → 405"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-008"
+      }
+    ],
+    "summary": "strength test for REQ-008",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-033"
+  }
+}

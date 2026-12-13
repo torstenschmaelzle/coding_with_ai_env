@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_game_store_returns_shared_game",
+          "verifies": [
+            "REQ-013"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/game_store.py:29 (OP-025): GameStore._shared_game is None → GameStore._shared_game is not None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-013"
+      }
+    ],
+    "summary": "strength test for REQ-013",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-066"
+  }
+}

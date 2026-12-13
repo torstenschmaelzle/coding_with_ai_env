@@ -1,0 +1,76 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "marks": {
+            "03-code/app/board_cache.py": "suspect",
+            "03-code/app/board_controller.py": "suspect",
+            "03-code/app/board_service.py": "suspect",
+            "03-code/app/board_snapshot.py": "suspect",
+            "03-code/app/departure.py": "suspect",
+            "03-code/app/main.py": "suspect",
+            "03-code/app/stop.py": "suspect",
+            "03-code/app/transport_client.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_002.py": "suspect",
+            "04-tests/test_req_003.py": "suspect",
+            "04-tests/test_req_004.py": "suspect",
+            "04-tests/test_req_005.py": "suspect",
+            "04-tests/test_req_006.py": "suspect",
+            "04-tests/test_req_007.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_009.py": "suspect",
+            "04-tests/test_req_010.py": "suspect",
+            "04-tests/test_req_011.py": "suspect",
+            "04-tests/test_req_012.py": "suspect",
+            "04-tests/test_req_013.py": "suspect",
+            "ASC-004": "changed",
+            "ASC-008": "changed",
+            "ASC-009": "changed",
+            "ASC-010": "changed",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-004": "changed",
+            "CLS-005": "changed",
+            "CLS-007": "changed",
+            "CMP-001": "changed",
+            "DOM-002": "suspect",
+            "DOM-003": "suspect",
+            "NOD-002": "changed",
+            "REQ-002": "changed",
+            "REQ-004": "changed",
+            "SEQ-001": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed"
+          },
+          "impact_summary": "10 element(s) in 4 view(s) changed; 8 code file(s) and 13 test module(s) marked; 119 untouched",
+          "impact": [
+            "CLS-004",
+            "CLS-005",
+            "CLS-007",
+            "NOD-002",
+            "SEQ-001",
+            "UC-001",
+            "UC-002",
+            "UC-003",
+            "UC-004",
+            "UC-005"
+          ]
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-005: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

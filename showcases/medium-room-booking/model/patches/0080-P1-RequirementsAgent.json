@@ -1,0 +1,77 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-010",
+        "fields": {
+          "name": "Reject booking outside opening hours or slot grid",
+          "description": "A booking must lie entirely within 08:00 and 20:00 Monday to Friday, or within 10:00 and 16:00 on Saturday and Sunday, on a single calendar day, and start and end on 30-minute slot boundaries; otherwise it is rejected with an error message and no booking is created. A weekend booking outside 10:00-16:00 is rejected with HTTP 200, the page shows 'At the weekend rooms can only be booked between 10:00 and 16:00.' and the booking form is re-rendered keeping the entered values. A weekday booking outside 08:00-20:00 shows 'Bookings must lie between 08:00 and 20:00'. A non-boundary time shows 'Start and end must be on 30-minute slot boundaries'.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-025",
+              "given": "student1 is logged in, the current time is 2025-06-01 08:00 and room 'Alpha' is active",
+              "when": "POST /book is sent with room 'Alpha', date '2025-06-02', start time '19:30' and duration '60'",
+              "then": "the response has status 200, the page shows the error 'Bookings must lie between 08:00 and 20:00' and no booking is created"
+            },
+            {
+              "id": "AC-026",
+              "given": "student1 is logged in, the current time is 2025-06-01 08:00 and room 'Alpha' is active",
+              "when": "POST /book is sent with room 'Alpha', date '2025-06-02', start time '10:15' and duration '60'",
+              "then": "the response has status 200 and the page shows the error 'Start and end must be on 30-minute slot boundaries'"
+            },
+            {
+              "id": "AC-027",
+              "given": "student1 is logged in, the current time is 2025-06-01 08:00 and room 'Alpha' is active",
+              "when": "POST /book is sent with room 'Alpha', date '2025-06-02', start time '07:30' and duration '60'",
+              "then": "the response has status 200 and the page shows the error 'Bookings must lie between 08:00 and 20:00'"
+            },
+            {
+              "id": "$ac_req_010_3",
+              "given": "student1 is logged in, the current time is 2025-06-01 08:00 and room 'Alpha' is active",
+              "when": "POST /book is sent with room 'Alpha', date '2025-06-07', start time '09:30' and duration '60'",
+              "then": "the response has status 200, the page shows the error 'At the weekend rooms can only be booked between 10:00 and 16:00.', the date field still contains '2025-06-07', the start time field still contains '09:30', the duration field still contains '60', and no booking is created"
+            },
+            {
+              "id": "$ac_req_010_4",
+              "given": "student1 is logged in, the current time is 2025-06-01 08:00 and room 'Alpha' is active and free",
+              "when": "POST /book is sent with room 'Alpha', date '2025-06-08', start time '15:00' and duration '60'",
+              "then": "the booking is created and GET /my-bookings lists 'Alpha' with '15:00' and '16:00'"
+            },
+            {
+              "id": "$ac_req_010_5",
+              "given": "student1 is logged in, the current time is 2025-06-01 08:00 and room 'Alpha' is active",
+              "when": "POST /book is sent with room 'Alpha', date '2025-06-08', start time '15:30' and duration '60'",
+              "then": "the response has status 200, the page shows the error 'At the weekend rooms can only be booked between 10:00 and 16:00.' and no booking is created"
+            }
+          ]
+        },
+        "reason": "CR-005: The opening-hours rule now differs between weekdays and weekends, so the booking validation requirement must include the weekend 10:00-16:00 window and its specific error message."
+      },
+      {
+        "op": "update",
+        "kind": "business_rule",
+        "id": "BR-002",
+        "fields": {
+          "name": "Opening hours and slot grid",
+          "condition": "A booking must lie entirely within 08:00 and 20:00 Monday to Friday, or within 10:00 and 16:00 on Saturday and Sunday, on one calendar day, and start and end must fall on 30-minute slot boundaries. A weekend booking outside 10:00-16:00 is rejected with 'At the weekend rooms can only be booked between 10:00 and 16:00.'"
+        },
+        "reason": "CR-005: The business rule must distinguish weekday opening hours from weekend opening hours and include the weekend-specific rejection message."
+      }
+    ],
+    "summary": "CR-005: change set",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$ac_req_010_3": "AC-065",
+    "$ac_req_010_4": "AC-066",
+    "$ac_req_010_5": "AC-067"
+  }
+}

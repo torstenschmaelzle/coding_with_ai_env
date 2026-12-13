@@ -1,23 +1,19 @@
-"""SystemClock: Default Clock implementation returning the real current time; injected when no test clock is given."""
+"""SystemClock: The real clock in Europe/Zurich."""
 
 from __future__ import annotations
 
 from datetime import datetime
 from typing import TYPE_CHECKING
-from datetime import datetime, timezone
 from app import clock
 
 if TYPE_CHECKING:
-    from app.clock_cls_016 import Clock
-from app.clock_cls_016 import Clock
+    from app.clock_cls_010 import Clock
+from app.clock_cls_010 import Clock
 
 
-class SystemClock(Clock):  # trace: CLS-020
-    """Default Clock implementation returning the real current time; injected when no test clock is given."""
+class SystemClock(Clock):  # trace: CLS-011
+    """The real clock in Europe/Zurich."""
 
-    def now(self) -> datetime:  # trace: OP-033
-        """now (rules: BR-006)."""
-        dt = clock.now()
-        if dt.tzinfo is None:
-            return dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
+    def now(self) -> datetime:  # trace: OP-013
+        """now."""
+        return clock.now()

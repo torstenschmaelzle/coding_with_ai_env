@@ -1,0 +1,435 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_001",
+        "fields": {
+          "name": "Web Application",
+          "description": "Spring MVC web application serving the UI and controllers.",
+          "provides": [
+            "HTTP"
+          ],
+          "requires": [
+            "AuthService",
+            "RoomSearchService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-010 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-011",
+        "fields": {
+          "component": "$cmp_CMP_001"
+        },
+        "reason": "CLS-011 belongs to Web Application"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_002",
+        "fields": {
+          "name": "Authentication Component",
+          "description": "Authenticates users and manages server-side sessions.",
+          "provides": [
+            "AuthService"
+          ],
+          "requires": [
+            "UserRepository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "$cmp_CMP_002"
+        },
+        "reason": "CLS-012 belongs to Authentication Component"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_003",
+        "fields": {
+          "name": "Room Search Component",
+          "description": "Computes free active rooms for a requested slot.",
+          "provides": [
+            "RoomSearchService"
+          ],
+          "requires": [
+            "RoomRepository",
+            "BookingRepository",
+            "Clock"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-013",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-013 belongs to Room Search Component"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_004",
+        "fields": {
+          "name": "Persistence Component",
+          "description": "Repositories backed by the relational database.",
+          "provides": [
+            "RoomRepository",
+            "BookingRepository"
+          ],
+          "requires": [
+            "Database"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-014",
+        "fields": {
+          "component": "$cmp_CMP_004"
+        },
+        "reason": "CLS-014 belongs to Persistence Component"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-015",
+        "fields": {
+          "component": "$cmp_CMP_004"
+        },
+        "reason": "CLS-015 belongs to Persistence Component"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_005",
+        "fields": {
+          "name": "Database",
+          "description": "Relational database storing users, rooms and bookings.",
+          "provides": [
+            "Database"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NODE_001",
+        "fields": {
+          "name": "Application Server",
+          "kind": "container",
+          "parent": null,
+          "image": "room-booking:latest",
+          "ports": [
+            "8080:8080"
+          ],
+          "env": {
+            "SPRING_PROFILES_ACTIVE": "prod"
+          },
+          "healthcheck": "/actuator/health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NODE_002",
+        "fields": {
+          "name": "Database Server",
+          "kind": "database",
+          "parent": null,
+          "image": "postgres:16",
+          "ports": [
+            "5432:5432"
+          ],
+          "env": {
+            "POSTGRES_DB": "rooms"
+          },
+          "healthcheck": "pg_isready"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "deploy_artifact",
+        "id": "$art_ART_001",
+        "fields": {
+          "name": "room-booking.jar",
+          "node": "$nod_NODE_001",
+          "manifests": [
+            "$cmp_CMP_001",
+            "$cmp_CMP_002",
+            "$cmp_CMP_003",
+            "$cmp_CMP_004"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_001",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking.jar deploys CMP-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_002",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking.jar deploys CMP-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_003",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking.jar deploys CMP-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_004",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking.jar deploys CMP-004"
+      },
+      {
+        "op": "add",
+        "kind": "deploy_artifact",
+        "id": "$art_ART_002",
+        "fields": {
+          "name": "rooms-database",
+          "node": "$nod_NODE_002",
+          "manifests": [
+            "$cmp_CMP_005"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_002",
+        "fields": {
+          "target": "$cmp_CMP_005",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "rooms-database deploys CMP-005"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NODE-001-NODE-002",
+          "a": "$nod_NODE_001",
+          "b": "$nod_NODE_002",
+          "protocol": "TCP",
+          "port": 5432
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-001",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-002",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-001",
+        "fields": {
+          "target": "CMP-003",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-002",
+        "fields": {
+          "target": "CMP-003",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "deploy_artifact",
+        "id": "ART-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "component": null
+        },
+        "reason": "referred to an element that was removed"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "component": null
+        },
+        "reason": "referred to an element that was removed"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "component": null
+        },
+        "reason": "referred to an element that was removed"
+      }
+    ],
+    "summary": "Components & deployment: 29 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cmp_CMP_001": "CMP-004",
+    "$cmp_CMP_002": "CMP-005",
+    "$cmp_CMP_003": "CMP-006",
+    "$cmp_CMP_004": "CMP-007",
+    "$cmp_CMP_005": "CMP-008",
+    "$nod_NODE_001": "NOD-004",
+    "$nod_NODE_002": "NOD-005",
+    "$art_ART_001": "ART-003",
+    "$art_ART_002": "ART-004",
+    "$cpa_0": "CPA-003"
+  }
+}

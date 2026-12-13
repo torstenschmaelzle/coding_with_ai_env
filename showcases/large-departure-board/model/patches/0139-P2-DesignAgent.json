@@ -1,0 +1,119 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "FastAPI app: routes, HTML rendering, JSON serialisation and the composition root that wires clock, cache, client, service and controller.",
+          "provides": [
+            "GET /",
+            "GET /board/{stop_id}",
+            "GET /api/board/{stop_id}",
+            "create_controller"
+          ],
+          "requires": [
+            "BoardService",
+            "BoardCache",
+            "TransportClient",
+            "SystemClock"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "CMP-001"
+        },
+        "reason": "CLS-012 belongs to Web UI"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules, in-memory cache, entities, clock and errors.",
+          "provides": [
+            "BoardService",
+            "BoardCache",
+            "Clock",
+            "SystemClock",
+            "Stop",
+            "Departure",
+            "BoardSnapshot",
+            "UnknownStopError",
+            "TransportError"
+          ],
+          "requires": [
+            "TransportClient"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Transport Adapter",
+          "description": "HTTP adapter to the public Swiss transport API with a 5 second timeout.",
+          "provides": [
+            "TransportClient"
+          ],
+          "requires": [
+            "HTTPS to the transport API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Swiss Transport API",
+          "description": "Public transport API that returns stationboard data.",
+          "provides": [
+            "stationboard data"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "Board Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

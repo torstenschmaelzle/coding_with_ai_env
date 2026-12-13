@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-12T21:38:27+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T21:38:37+00:00",
+              "state": "reproduced",
+              "note": "TST-034 fails: assert (None is not None)\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a3bf820>\nclient = <starlette.testclient.TestClient object at 0x10ac88ec0>\n\n    @pytest.mark.trace(\"TST-034\")\n    "
+            }
+          ],
+          "regression_test": "TST-034",
+          "evidence": "assert (None is not None)\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a3bf820>\nclient = <starlette.testclient.TestClient object at 0x10ac88ec0>\n\n    @pytest.mark.trace(\"TST-034\")\n    def test_tst034_unknown_stop_null_station_returns_404(monkeypatch, client):\n        \"\"\"TST-034: reproduces CR-004.\"\"\"\n        class FakeResponse:\n            status_code = 200\n            def json(self):\n                return {\"station\": None, \"stationboard\": []}\n            def raise_for_status(self):\n                pass\n    \n        def fake_get(*args, **kwargs):\n            return FakeResponse()\n    \n        monkeypatch.setattr(\"httpx.get\", fake_get)\n        try:\n            response = client.get(\"/board/9999999\")\n        except Exception:\n            response = None\n>       assert response is not None and response.status_code == 404 and \"Unknown stop\" in response.text  # bug check\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert (None is not None)\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-fix/.env-testbeds/r2-departure-board/projects/st-gallen-departure-board-9aa54f/04-tests/regression/test_cr_004.py:24: AssertionError"
+        },
+        "reason": "TST-034 fails: assert (None is not None)\nmonkeypatch = <_pytest.monkeypatch.MonkeyPatch object at 0x10a3bf820>\nclient = <starlette.testclient.TestClient object at 0x10ac88ec0>\n\n    @pytest.mark.trace(\"TST-034\")\n    "
+      }
+    ],
+    "summary": "CR-004 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

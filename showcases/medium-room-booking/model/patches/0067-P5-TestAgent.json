@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_staff_cannot_cancel_booking_at_start_time",
+          "verifies": [
+            "REQ-022"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault app/booking_service.py:109 (OP-062): start_dt <= self.clock.now() → start_dt < self.clock.now()"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-022",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-022"
+      }
+    ],
+    "summary": "strength test for REQ-022",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-079"
+  }
+}

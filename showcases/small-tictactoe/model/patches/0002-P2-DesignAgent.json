@@ -15,58 +15,49 @@
       },
       {
         "op": "add",
-        "kind": "actor",
-        "id": "$act_A2",
-        "fields": {
-          "name": "ApiClient",
-          "kind": "system"
-        },
-        "reason": "actor of the system"
-      },
-      {
-        "op": "add",
-        "kind": "actor",
-        "id": "$act_A3",
-        "fields": {
-          "name": "Server",
-          "kind": "system"
-        },
-        "reason": "actor of the system"
-      },
-      {
-        "op": "add",
         "kind": "use_case",
         "id": "$uc_U1",
         "fields": {
-          "name": "View game page",
-          "description": "A player opens the single shared game page and sees the 3x3 board, whose turn it is, the game status and the New game button.",
+          "name": "View the game board",
+          "description": "A visitor opens the page and sees the one shared game: nine cells, the status line and the 'New game' button.",
           "primary_actor": "$act_A1",
           "secondary_actors": [],
-          "pre": "The server is running and a game (fresh, in progress or finished) exists.",
-          "post": "The page shows nine cell buttons in a 3x3 grid, the turn text, the status text and the New game button; no login was needed.",
+          "pre": "The web app is running.",
+          "post": "The page shows the nine cells of the single shared game, the status line and the 'New game' button.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player requests GET /."
+              "text": "The player opens the page with GET /."
             },
             {
               "n": "2",
-              "text": "The controller asks the service for the current game."
+              "text": "The system reads the one global game from server memory."
             },
             {
               "n": "3",
-              "text": "The service returns the shared game held in memory."
+              "text": "The system renders nine cells, each empty or holding 'X' or 'O'."
             },
             {
               "n": "4",
-              "text": "The controller renders the page: nine cell buttons, 'X's turn' or 'O's turn', the winner or 'Draw' when finished, and the New game button."
+              "text": "The system shows the status line: 'X's turn', 'O's turn', 'X wins', 'O wins' or 'Draw'."
             },
             {
               "n": "5",
-              "text": "The page is returned to the player with HTTP 200."
+              "text": "The system shows the 'New game' button and any pending message."
             }
           ],
-          "alt_flows": {},
+          "alt_flows": {
+            "Server just restarted": [
+              {
+                "n": "1",
+                "text": "The system finds no game in memory and creates a fresh one."
+              },
+              {
+                "n": "2",
+                "text": "The page shows nine empty cells and the status line 'X's turn'."
+              }
+            ]
+          },
           "includes": []
         },
         "reason": "use case derived from requirements"
@@ -80,7 +71,29 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "View game page realises REQ-001"
+        "reason": "View the game board realises REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_U1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View the game board realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_U1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View the game board realises REQ-011"
       },
       {
         "op": "link",
@@ -91,7 +104,7 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "View game page realises REQ-012"
+        "reason": "View the game board realises REQ-012"
       },
       {
         "op": "link",
@@ -102,119 +115,74 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "View game page realises REQ-013"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$uc_U1",
-        "fields": {
-          "target": "REQ-016",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "View game page realises REQ-016"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$uc_U1",
-        "fields": {
-          "target": "REQ-017",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "View game page realises REQ-017"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$uc_U1",
-        "fields": {
-          "target": "REQ-018",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "View game page realises REQ-018"
+        "reason": "View the game board realises REQ-013"
       },
       {
         "op": "add",
         "kind": "use_case",
         "id": "$uc_U2",
         "fields": {
-          "name": "Place mark on cell",
-          "description": "A player submits an empty cell with their mark; the mark is stored, the turn switches, and a win or draw is detected.",
+          "name": "Place a mark on a cell",
+          "description": "The player whose turn it is clicks an empty cell; the mark is placed, the win or draw is checked and the turn passes.",
           "primary_actor": "$act_A1",
-          "secondary_actors": [
-            "$act_A2"
-          ],
-          "pre": "The game is in progress and it is the submitting player's turn.",
-          "post": "The mark is stored in the cell, the turn has switched, and the game status is in progress, won or drawn; the game is saved.",
+          "secondary_actors": [],
+          "pre": "The game is in progress and the chosen cell is empty.",
+          "post": "The mark is on the board, the turn has passed to the other player, or the game has ended with a win or a draw.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player clicks an empty cell button, which posts the cell number and the player's mark to POST /move."
+              "text": "The player clicks an empty cell."
             },
             {
               "n": "2",
-              "text": "The controller calls the service to place the mark."
+              "text": "The browser sends POST /move with the cell index 0-8."
             },
             {
               "n": "3",
-              "text": "The service loads the shared game and checks that the game is not over and the cell is empty."
+              "text": "The system checks that the cell value is an integer in 0-8, that the cell is empty and that the game is not over."
             },
             {
               "n": "4",
-              "text": "The service places the mark, switches the turn and evaluates the status (win, draw or in progress)."
+              "text": "The system places the mark of the player whose turn it is in that cell."
             },
             {
               "n": "5",
-              "text": "The service saves the game through the repository."
+              "text": "The system checks for three marks in a line and for a full board, and sets the status line accordingly."
             },
             {
               "n": "6",
-              "text": "The controller re-renders the full page with the updated board, turn or result, and returns HTTP 200."
+              "text": "The system passes the turn to the other player and re-renders the page."
             }
           ],
           "alt_flows": {
-            "cell already taken": [
+            "Cell already taken": [
               {
                 "n": "1",
-                "text": "The service finds the cell is not empty and rejects the move."
+                "text": "The system leaves the board and the turn unchanged."
               },
               {
                 "n": "2",
-                "text": "The controller re-renders the unchanged board with the message 'That cell is already taken' and HTTP 200."
+                "text": "The page is re-rendered with the message 'That cell is already taken'."
               }
             ],
-            "out of turn": [
+            "Game already over": [
               {
                 "n": "1",
-                "text": "The service finds the submitted player is not the player to move and rejects the move."
+                "text": "The system leaves the board and the result unchanged."
               },
               {
                 "n": "2",
-                "text": "A browser form post re-renders the unchanged board with 'Not your turn' and HTTP 200; a non-browser API request gets HTTP 400 and the game is unchanged."
+                "text": "The page is re-rendered with the message 'The game is over'."
               }
             ],
-            "cell outside 1-9": [
+            "Invalid cell value": [
               {
                 "n": "1",
-                "text": "The service finds the cell number outside 1-9 and rejects the move."
+                "text": "The system leaves the board and the turn unchanged."
               },
               {
                 "n": "2",
-                "text": "A browser form post re-renders the unchanged board with 'Invalid cell' and HTTP 200; a non-browser API request gets HTTP 400 and the game is unchanged."
-              }
-            ],
-            "game already over": [
-              {
-                "n": "1",
-                "text": "The service finds the game already won or drawn and rejects the move."
-              },
-              {
-                "n": "2",
-                "text": "The board is re-rendered unchanged with the existing result and HTTP 200."
+                "text": "The page is re-rendered with the message 'Invalid cell'."
               }
             ]
           },
@@ -227,11 +195,22 @@
         "kind": "trace",
         "id": "$uc_U2",
         "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Place a mark on a cell realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_U2",
+        "fields": {
           "target": "REQ-003",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Place mark on cell realises REQ-003"
+        "reason": "Place a mark on a cell realises REQ-003"
       },
       {
         "op": "link",
@@ -242,7 +221,7 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Place mark on cell realises REQ-004"
+        "reason": "Place a mark on a cell realises REQ-004"
       },
       {
         "op": "link",
@@ -253,7 +232,7 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Place mark on cell realises REQ-005"
+        "reason": "Place a mark on a cell realises REQ-005"
       },
       {
         "op": "link",
@@ -264,7 +243,7 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Place mark on cell realises REQ-006"
+        "reason": "Place a mark on a cell realises REQ-006"
       },
       {
         "op": "link",
@@ -275,61 +254,39 @@
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Place mark on cell realises REQ-007"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$uc_U2",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Place mark on cell realises REQ-008"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$uc_U2",
-        "fields": {
-          "target": "REQ-009",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Place mark on cell realises REQ-009"
+        "reason": "Place a mark on a cell realises REQ-007"
       },
       {
         "op": "add",
         "kind": "use_case",
         "id": "$uc_U3",
         "fields": {
-          "name": "Start new game",
-          "description": "A player presses New game; the board is cleared, X starts again and the fresh game is saved.",
+          "name": "Start a new game",
+          "description": "The player presses 'New game'; the board is emptied, X moves first and every message is cleared.",
           "primary_actor": "$act_A1",
           "secondary_actors": [],
-          "pre": "Any game state, in progress or finished.",
-          "post": "All nine cells are empty, it is X's turn, and the fresh game is stored in the JSON file.",
+          "pre": "Any state of the game, in progress or finished.",
+          "post": "All nine cells are empty, X is to move and no message is shown.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player presses the New game button, which posts to POST /new."
+              "text": "The player clicks the 'New game' button."
             },
             {
               "n": "2",
-              "text": "The controller calls the service to start a new game."
+              "text": "The browser sends POST /new-game."
             },
             {
               "n": "3",
-              "text": "The service resets the game: empty board, X to move, status in progress."
+              "text": "The system empties all nine cells."
             },
             {
               "n": "4",
-              "text": "The service saves the fresh game through the repository."
+              "text": "The system sets X to move and clears the message."
             },
             {
               "n": "5",
-              "text": "The controller re-renders the page with the empty board and 'X's turn'."
+              "text": "The system re-renders the page with the status line 'X's turn'."
             }
           ],
           "alt_flows": {},
@@ -342,83 +299,53 @@
         "kind": "trace",
         "id": "$uc_U3",
         "fields": {
-          "target": "REQ-002",
+          "target": "REQ-008",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Start new game realises REQ-002"
+        "reason": "Start a new game realises REQ-008"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$uc_U3",
         "fields": {
-          "target": "REQ-010",
+          "target": "REQ-009",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Start new game realises REQ-010"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$uc_U3",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Start new game realises REQ-011"
+        "reason": "Start a new game realises REQ-009"
       },
       {
         "op": "add",
         "kind": "use_case",
         "id": "$uc_U4",
         "fields": {
-          "name": "Restore saved game on startup",
-          "description": "When the server starts it loads the current game from the JSON file, or starts and stores a fresh game if the file is missing, empty or unreadable.",
-          "primary_actor": "$act_A3",
+          "name": "See the game result",
+          "description": "After the last move the player reads the result from the status line; no further move is accepted until a new game starts.",
+          "primary_actor": "$act_A1",
           "secondary_actors": [],
-          "pre": "The server process is starting.",
-          "post": "A valid game is in memory and the JSON file holds that game.",
+          "pre": "A move has just completed a line or filled the ninth cell.",
+          "post": "The status line names the winner or reads 'Draw' and the game accepts no further moves.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The server starts and the service asks the repository for the saved game."
+              "text": "The player looks at the status line after a move."
             },
             {
               "n": "2",
-              "text": "The repository reads and parses the JSON file."
+              "text": "The system shows 'X wins' or 'O wins' when a player has three marks in a line."
             },
             {
               "n": "3",
-              "text": "The service validates the loaded game."
+              "text": "The system shows 'Draw' when all nine cells are filled without a line."
             },
             {
               "n": "4",
-              "text": "The service keeps the loaded game as the one shared game."
-            },
-            {
-              "n": "5",
-              "text": "The controller serves that game on the next GET /."
+              "text": "The system refuses every further move with the message 'The game is over' until 'New game' is pressed."
             }
           ],
-          "alt_flows": {
-            "file missing, empty or unreadable": [
-              {
-                "n": "1",
-                "text": "The repository reports that no valid game could be read."
-              },
-              {
-                "n": "2",
-                "text": "The service creates a fresh game with an empty board and X to move."
-              },
-              {
-                "n": "3",
-                "text": "The repository overwrites the bad file with the fresh game."
-              }
-            ]
-          },
+          "alt_flows": {},
           "includes": []
         },
         "reason": "use case derived from requirements"
@@ -428,31 +355,51 @@
         "kind": "trace",
         "id": "$uc_U4",
         "fields": {
-          "target": "REQ-014",
+          "target": "REQ-004",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Restore saved game on startup realises REQ-014"
+        "reason": "See the game result realises REQ-004"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$uc_U4",
         "fields": {
-          "target": "REQ-015",
+          "target": "REQ-006",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "Restore saved game on startup realises REQ-015"
+        "reason": "See the game result realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_U4",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "See the game result realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$uc_U4",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "See the game result realises REQ-010"
       }
     ],
-    "summary": "Use cases: 7 element(s)",
+    "summary": "Use cases: 5 element(s)",
     "provenance": "LIVE"
   },
   "resolved": {
     "$act_A1": "ACT-001",
-    "$act_A2": "ACT-002",
-    "$act_A3": "ACT-003",
     "$uc_U1": "UC-001",
     "$uc_U2": "UC-002",
     "$uc_U3": "UC-003",

@@ -1,0 +1,535 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "name": "View departure board for a stop",
+          "use_case": "UC-002",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "PAR-001",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "PAR-002",
+              "ref": "CLS-007"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-004",
+              "ref": "CLS-006"
+            },
+            {
+              "id": "PAR-005",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-010"
+            }
+          ],
+          "messages": [
+            {
+              "id": "MSG-058",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-003",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-002",
+              "kind": "self",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-007",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-089",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "stop_id is not all digits",
+              "alt_guard": "stop_id is not all digits"
+            },
+            {
+              "id": "MSG-090",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 'Unknown stop'",
+              "rule_ref": "BR-007",
+              "alt_group": "stop_id is not all digits",
+              "alt_guard": "stop_id is not all digits"
+            },
+            {
+              "id": "MSG-028",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-012",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-006",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "datetime 12:02 Europe/Zurich",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-030",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-006",
+              "kind": "sync",
+              "args": "stop_id='8506302', now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-075",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot copy (stale=False, fetched_at=12:00, departures=[S1 to Wil 12:05 platform '3'])",
+              "rule_ref": "BR-004",
+              "alt_group": "entry younger than 20 s",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-081",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-017",
+              "kind": "self",
+              "args": "snapshot, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": "entry younger than 20 s",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-093",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-015",
+              "kind": "self",
+              "args": "scheduled_time=12:05",
+              "rule_ref": null,
+              "alt_group": "entry younger than 20 s",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-094",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-016",
+              "kind": "self",
+              "args": "platform='3'",
+              "rule_ref": null,
+              "alt_group": "entry younger than 20 s",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-079",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:00, departures=[S1 12:05 countdown 3 platform 'Pl. 3'])",
+              "rule_ref": "BR-004",
+              "alt_group": "entry younger than 20 s",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-061",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with departure rows, 'Pl. 3' and data-poll-interval='30000'",
+              "rule_ref": "BR-004",
+              "alt_group": "entry younger than 20 s",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-096",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": "no entry or entry expired",
+              "alt_guard": "no entry or entry expired"
+            },
+            {
+              "id": "MSG-008",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-016",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "TransportError: timeout after 5 s",
+              "rule_ref": "BR-005",
+              "alt_group": "TransportClient raises TransportError",
+              "alt_guard": "TransportClient raises TransportError"
+            },
+            {
+              "id": "MSG-017",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-008",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-006",
+              "alt_group": "TransportClient raises TransportError",
+              "alt_guard": "TransportClient raises TransportError"
+            },
+            {
+              "id": "MSG-080",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot copy (stale=True, fetched_at=12:00, departures=[S1 to Wil 12:05 platform '3'])",
+              "rule_ref": "BR-006",
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "$msg_0_19",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-017",
+              "kind": "self",
+              "args": "snapshot, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "$msg_0_20",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-015",
+              "kind": "self",
+              "args": "scheduled_time=12:05",
+              "rule_ref": null,
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "$msg_0_21",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-016",
+              "kind": "self",
+              "args": "platform='3'",
+              "rule_ref": null,
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-084",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-018",
+              "kind": "self",
+              "args": "fetched_at=12:00",
+              "rule_ref": "BR-006",
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-085",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=True, fetched_at=12:00, departures=[S1 12:05 countdown 3 platform 'Pl. 3'])",
+              "rule_ref": "BR-006",
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'stale — last updated 12:00'",
+              "rule_ref": "BR-006",
+              "alt_group": "last successful snapshot exists",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "$msg_0_25",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-006",
+              "alt_group": "get_last_success returns None",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-087",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, station_name=None, error='Departures unavailable', departures=[], fetched_at=None)",
+              "rule_ref": "BR-006",
+              "alt_group": "get_last_success returns None",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-088",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with heading 'Stop 8506302' and 'Departures unavailable'",
+              "rule_ref": "BR-006",
+              "alt_group": "get_last_success returns None",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-066",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stop_id='8506302', station_name='St. Gallen', departures=[S1 to Wil 12:05 platform '3', B to Teufen 12:07 platform '1'])",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_29",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "stationboard empty and no station name",
+              "alt_guard": "stationboard empty and no station name"
+            },
+            {
+              "id": "$msg_0_30",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 'Unknown stop'",
+              "rule_ref": "BR-007",
+              "alt_group": "stationboard empty and no station name",
+              "alt_guard": "stationboard empty and no station name"
+            },
+            {
+              "id": "MSG-091",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-014",
+              "kind": "self",
+              "args": "departures, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-095",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "stop_id='8506302', snapshot, now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": "filtered departures empty",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "$msg_0_33",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": "filtered departures empty",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-040",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[])",
+              "rule_ref": "BR-001",
+              "alt_group": "filtered departures empty",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-041",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'No departures in the next 60 minutes' and zero departure rows",
+              "rule_ref": "BR-001",
+              "alt_group": "filtered departures empty",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-070",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "scheduled_time=12:05, now=12:02",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_37",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-015",
+              "kind": "self",
+              "args": "scheduled_time=12:05",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_38",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-016",
+              "kind": "self",
+              "args": "platform='3'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_39",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "stop_id='8506302', snapshot, now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_40",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-097",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[S1 12:05 countdown 3 platform 'Pl. 3', B 12:07 countdown 5 platform 'Pl. 1'])",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-074",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 2 departure rows, 'Pl. 3' and 'Pl. 1', data-poll-interval='30000'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-002"
+      }
+    ],
+    "summary": "Sequence diagrams: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$msg_0_19": "MSG-098",
+    "$msg_0_20": "MSG-099",
+    "$msg_0_21": "MSG-100",
+    "$msg_0_25": "MSG-101",
+    "$msg_0_29": "MSG-102",
+    "$msg_0_30": "MSG-103",
+    "$msg_0_33": "MSG-104",
+    "$msg_0_37": "MSG-105",
+    "$msg_0_38": "MSG-106",
+    "$msg_0_39": "MSG-107",
+    "$msg_0_40": "MSG-108"
+  }
+}

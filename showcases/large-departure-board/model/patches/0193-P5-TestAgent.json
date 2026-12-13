@@ -1,0 +1,724 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-040",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-041",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-042",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-043",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-044",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-045",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-046",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-047",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-048",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-049",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-050",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-051",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-052",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-053",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-054",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-055",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-056",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "TST-057",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies"
+        },
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-040",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-041",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-042",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-043",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-044",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-045",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-046",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-047",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-048",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-049",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-050",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-051",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-052",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-053",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-054",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-055",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-056",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "remove",
+        "kind": "test_case",
+        "id": "TST-057",
+        "fields": {},
+        "reason": "tests rewritten"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_req_004_case_0",
+          "verifies": [
+            "REQ-004",
+            "AC-008"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-008",
+          "oracle_quote": "Given the server clock is 12:02 Europe/Zurich and the fake client returns station name 'St. Gallen' with two departures, the first with platform '3' and the second with no platform, when a client sends GET /api/board/8506302, then the response status is 200 and the JSON has station_name 'St. Gallen', two entries in departures each with keys line, destination, time, countdown_minutes and platform, the first platform '3', the second platform null, stale false, error null and last_updated '12:02'"
+        },
+        "reason": "verifies AC-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "name": "test_req_004_case_1",
+          "verifies": [
+            "REQ-004",
+            "AC-009"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-009",
+          "oracle_quote": "Given a fake client that records every call, when a client sends GET /api/board/abc, then the response status is 404, the JSON field 'detail' equals 'Unknown stop', and the fake client recorded zero calls"
+        },
+        "reason": "verifies AC-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "name": "test_req_005_case_0",
+          "verifies": [
+            "REQ-005",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given the server clock is 12:00 Europe/Zurich and the fake client returns departures at 11:59, 12:00, 12:30, 13:00 and 13:01, when a client sends GET /api/board/8506302, then the returned departures have times '12:00', '12:30', '13:00' with countdown_minutes 0, 30 and 60"
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "name": "test_req_005_case_1",
+          "verifies": [
+            "REQ-005",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given the server clock is 12:00 Europe/Zurich and the fake client returns 12 departures all between 12:01 and 12:59, when a client sends GET /api/board/8506302, then exactly 10 departures are returned and they are the 10 earliest by scheduled time"
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "name": "test_req_006_case_0",
+          "verifies": [
+            "REQ-006",
+            "AC-012"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-012",
+          "oracle_quote": "Given a fake client that counts calls and an injectable clock at 12:00:00, when a client sends GET /api/board/8506302 twice, at 12:00:00 and 12:00:19, then the fake client recorded exactly one call and both responses have the same departures"
+        },
+        "reason": "verifies AC-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "name": "test_req_006_case_1",
+          "verifies": [
+            "REQ-006",
+            "AC-013"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-013",
+          "oracle_quote": "Given the same fake client and a cache filled at 12:00:00, when a client sends GET /api/board/8506302 at 12:00:21, then the fake client recorded a second call"
+        },
+        "reason": "verifies AC-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "name": "test_req_008_case_0",
+          "verifies": [
+            "REQ-008",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given an empty cache and a fake client that raises a timeout, when a client sends GET /api/board/8506302, then the response status is 200, departures is an empty list, stale is false, error is not null and last_updated is null"
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "name": "test_req_008_case_1",
+          "verifies": [
+            "REQ-008",
+            "AC-018"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-018",
+          "oracle_quote": "Given an empty cache and a fake client that raises a timeout, when a client sends GET /board/8506302, then the HTML contains 'Departures unavailable'"
+        },
+        "reason": "verifies AC-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_req_009_case_0",
+          "verifies": [
+            "REQ-009",
+            "AC-019"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-019",
+          "oracle_quote": "Given a fake client that records the timeout of each call and an empty cache, when a client sends GET /api/board/8506302, then the recorded timeout of the transport API call equals 5.0 seconds"
+        },
+        "reason": "verifies AC-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "name": "test_req_010_case_0",
+          "verifies": [
+            "REQ-010",
+            "AC-020"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-020",
+          "oracle_quote": "Given the server clock is 12:00 Europe/Zurich and the fake client returns one departure at 13:30, when a client sends GET /board/8506302, then the HTML contains 'No departures in the next 60 minutes' and zero elements with class 'departure-row'"
+        },
+        "reason": "verifies AC-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_req_012_case_0",
+          "verifies": [
+            "REQ-012",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given a request without credentials and a fake client returning a valid stationboard, when a client sends GET /board/8506302, then the response status is 200"
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_req_012_case_1",
+          "verifies": [
+            "REQ-012",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given a request without credentials, when a client sends POST /board/8506302, then the response status is 405"
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "name": "test_req_013_case_0",
+          "verifies": [
+            "REQ-013",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given a freshly created app instance with a fake client that counts calls, when a client sends GET /api/board/8506302, then the fake client recorded one call, showing the cache starts empty"
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "name": "test_req_013_case_1",
+          "verifies": [
+            "REQ-013",
+            "AC-025"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-025",
+          "oracle_quote": "Given an app instance that already served GET /api/board/8506302 successfully, when a new app instance is created and a client sends GET /api/board/8506302, then the fake client of the new instance recorded one call, showing no state survived"
+        },
+        "reason": "verifies AC-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      }
+    ],
+    "summary": "14 test(s) for 8 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_004_0": "TST-058",
+    "$tst_req_004_1": "TST-059",
+    "$tst_req_005_0": "TST-060",
+    "$tst_req_005_1": "TST-061",
+    "$tst_req_006_0": "TST-062",
+    "$tst_req_006_1": "TST-063",
+    "$tst_req_008_0": "TST-064",
+    "$tst_req_008_1": "TST-065",
+    "$tst_req_009_0": "TST-066",
+    "$tst_req_010_0": "TST-067",
+    "$tst_req_012_0": "TST-068",
+    "$tst_req_012_1": "TST-069",
+    "$tst_req_013_0": "TST-070",
+    "$tst_req_013_1": "TST-071"
+  }
+}

@@ -1,4 +1,4 @@
-"""Departure: One departure row: line, destination, scheduled and expected time, delay, platform, category and the server-computed countdown."""
+"""Departure: One departure row of a board."""
 
 from __future__ import annotations
 
@@ -9,13 +9,10 @@ from typing import TYPE_CHECKING
 
 @dataclass
 class Departure:  # trace: CLS-002
-    """One departure row: line, destination, scheduled and expected time, delay, platform, category and the server-computed countdown."""
+    """One departure row of a board."""
 
-    line: str  # trace: ATT-004
-    destination: str  # trace: ATT-047
-    expected_time: datetime  # trace: ATT-028
-    scheduled_time: datetime  # trace: ATT-033
-    delay_minutes: int  # trace: ATT-034
-    platform: str  # trace: ATT-035
-    category: str  # trace: ATT-036
-    countdown_minutes: int  # trace: ATT-037
+    line: str  # trace: ATT-003
+    destination: str  # trace: ATT-004
+    scheduled_time: datetime  # trace: ATT-005
+    countdown_minutes: int  # trace: ATT-006
+    platform: str | None = None  # trace: ATT-024

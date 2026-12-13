@@ -4,1175 +4,13 @@
     "phase": "P2",
     "ops": [
       {
-        "op": "add",
-        "kind": "design_class",
-        "id": "$cls_CLS_001",
-        "fields": {
-          "name": "StopController",
-          "description": "Handles the stop index page.",
-          "stereotype": "controller",
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_001",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "StopController implements behaviour of REQ-001"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-006",
-        "fields": {
-          "name": "BoardController",
-          "description": "Handles the departure board page and JSON endpoint.",
-          "stereotype": "controller",
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "add",
-        "kind": "design_class",
-        "id": "$cls_CLS_003",
-        "fields": {
-          "name": "StopService",
-          "description": "Provides stop and board data, including cache refresh and filtering.",
-          "stereotype": "service",
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_003",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "StopService implements behaviour of REQ-001"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_003",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "StopService implements behaviour of REQ-002"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_003",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "StopService implements behaviour of REQ-004"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_003",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "StopService implements behaviour of REQ-005"
-      },
-      {
-        "op": "add",
-        "kind": "design_class",
-        "id": "$cls_CLS_004",
-        "fields": {
-          "name": "TransportClient",
-          "description": "Client for the external transport API.",
-          "stereotype": "service",
-          "realises_concept": null,
-          "attributes": [],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_004",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "TransportClient implements behaviour of REQ-004"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_004",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "TransportClient implements behaviour of REQ-005"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-001",
-        "fields": {
-          "name": "Stop",
-          "description": "A built-in stop.",
-          "stereotype": "entity",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "$att_CLS_005_0",
-              "name": "id",
-              "type": {
-                "name": "String",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "$att_CLS_005_1",
-              "name": "name",
-              "type": {
-                "name": "String",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-002",
-        "fields": {
-          "name": "Departure",
-          "description": "A single departure.",
-          "stereotype": "entity",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-004",
-              "name": "line",
-              "type": {
-                "name": "String",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "$att_CLS_006_1",
-              "name": "direction",
-              "type": {
-                "name": "String",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "$att_CLS_006_2",
-              "name": "expectedTime",
-              "type": {
-                "name": "String",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "CLS-002",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Departure implements behaviour of REQ-002"
-      },
-      {
-        "op": "add",
-        "kind": "design_class",
-        "id": "$cls_CLS_007",
-        "fields": {
-          "name": "Board",
-          "description": "Data transfer object for a stop board.",
-          "stereotype": "dto",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "$att_CLS_007_0",
-              "name": "stop",
-              "type": {
-                "name": "Stop",
-                "ref": "CLS-001",
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "$att_CLS_007_1",
-              "name": "departures",
-              "type": {
-                "name": "Departure",
-                "ref": "CLS-002",
-                "collection": "list"
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "$att_CLS_007_2",
-              "name": "lastUpdated",
-              "type": {
-                "name": "String",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "$att_CLS_007_3",
-              "name": "stale",
-              "type": {
-                "name": "Boolean",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_007",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Board implements behaviour of REQ-002"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_007",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Board implements behaviour of REQ-008"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-002",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-002",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-002",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-001",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-001",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-002",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-002",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-003",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-003",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-006",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-009",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-018",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-005",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-006",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-006",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-010",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-007",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-008",
-        "fields": {
-          "target": "REQ-003",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-009",
-        "fields": {
-          "target": "REQ-010",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-010",
-        "fields": {
-          "target": "REQ-010",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-011",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-006",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-014",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-015",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-012",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-012",
-        "fields": {
-          "target": "REQ-014",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-012",
-        "fields": {
-          "target": "REQ-017",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-013",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-013",
-        "fields": {
-          "target": "REQ-003",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-013",
-        "fields": {
-          "target": "REQ-015",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-013",
-        "fields": {
-          "target": "REQ-016",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-013",
-        "fields": {
-          "target": "REQ-017",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-013",
-        "fields": {
-          "target": "REQ-018",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-014",
-        "fields": {
-          "target": "REQ-006",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-014",
-        "fields": {
-          "target": "REQ-007",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-007",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-007",
-        "fields": {
-          "target": "REQ-012",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-016",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-016",
-        "fields": {
-          "target": "REQ-012",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-008",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-001",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-009",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-018",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-004",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-006",
-        "fields": {
-          "target": "REQ-012",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-017",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-008",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-009",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-010",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-007",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-016",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-017",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-006",
-        "fields": {
-          "target": "REQ-018",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-009",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-018",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-010",
-        "fields": {
-          "target": "REQ-003",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-010",
-        "fields": {
-          "target": "REQ-007",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-003",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-004",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-005",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-007",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-008",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-009",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-010",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-001",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-002",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-003",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-004",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-005",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-006",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-007",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-008",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-009",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-010",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-011",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-012",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "enumeration",
-        "id": "ENM-001",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
         "op": "update",
         "kind": "sequence",
         "id": "SEQ-001",
         "fields": {
+          "name": "View departure board for a stop",
+          "use_case": "UC-002",
+          "scenario": "main",
           "participants": [
             {
               "id": "PAR-001",
@@ -1180,17 +18,33 @@
             },
             {
               "id": "PAR-002",
+              "ref": "CLS-007"
+            },
+            {
+              "id": "PAR-003",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-004",
               "ref": "CLS-006"
+            },
+            {
+              "id": "PAR-005",
+              "ref": "CLS-005"
+            },
+            {
+              "id": "$par_0_PAR_006",
+              "ref": "CLS-010"
             }
           ],
           "messages": [
             {
-              "id": "MSG-018",
+              "id": "MSG-015",
               "source": "PAR-001",
               "target": "PAR-002",
-              "op_ref": null,
+              "op_ref": "OP-010",
               "kind": "sync",
-              "args": "GET /board?stop=bahnhof",
+              "args": "GET /board/8506302, stop_id='8506302'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -1199,9 +53,9 @@
               "id": "MSG-002",
               "source": "PAR-002",
               "target": "PAR-003",
-              "op_ref": null,
+              "op_ref": "OP-001",
               "kind": "sync",
-              "args": "stop_id='bahnhof'",
+              "args": "stop_id='8506302'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -1209,30 +63,41 @@
             {
               "id": "MSG-003",
               "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "sync",
-              "args": "stop_id='bahnhof'",
-              "rule_ref": "BR-001",
+              "target": "PAR-003",
+              "op_ref": "OP-002",
+              "kind": "self",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-007",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-019",
-              "source": "PAR-004",
-              "target": "PAR-003",
+              "id": "MSG-024",
+              "source": "PAR-003",
+              "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "Stop(stop_id=bahnhof, display_name=St. Gallen, Bahnhof, query_name=St. Gallen, Bahnhof)",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "invalid_stop_id",
+              "alt_guard": "stop_id is not all digits"
             },
             {
-              "id": "MSG-020",
-              "source": "PAR-003",
-              "target": "PAR-006",
+              "id": "MSG-025",
+              "source": "PAR-002",
+              "target": "PAR-001",
               "op_ref": null,
+              "kind": "return",
+              "args": "404 'Unknown stop'",
+              "rule_ref": "BR-007",
+              "alt_group": "invalid_stop_id",
+              "alt_guard": "stop_id is not all digits"
+            },
+            {
+              "id": "$msg_0_5",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_006",
+              "op_ref": "OP-012",
               "kind": "sync",
               "args": "",
               "rule_ref": null,
@@ -1240,234 +105,349 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-021",
-              "source": "PAR-006",
+              "id": "$msg_0_6",
+              "source": "$par_0_PAR_006",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "2024-01-01T09:58:00Z",
+              "args": "datetime 12:02 Europe/Zurich",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-005",
+              "id": "$msg_0_7",
               "source": "PAR-003",
               "target": "PAR-004",
-              "op_ref": null,
+              "op_ref": "OP-006",
               "kind": "sync",
-              "args": "stop_id='bahnhof'",
-              "rule_ref": "BR-003",
+              "args": "stop_id='8506302', now=12:02",
+              "rule_ref": "BR-004",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-006",
+              "id": "$msg_0_8",
               "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "2024-01-01T09:58:00Z (older than 30 s)",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-007",
-              "source": "PAR-003",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "sync",
-              "args": "stop=Stop(bahnhof)",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:00, departures=[S1 to Wil 12:05])",
               "rule_ref": "BR-004",
-              "alt_group": "upstream",
-              "alt_guard": "success"
+              "alt_group": "cache_lookup",
+              "alt_guard": "cache hit: entry younger than 20 s"
             },
             {
-              "id": "MSG-008",
-              "source": "PAR-005",
-              "target": "PAR-003",
+              "id": "$msg_0_9",
+              "source": "PAR-003",
+              "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "list of 3 Departure",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "success"
-            },
-            {
-              "id": "MSG-022",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "sync",
-              "args": "stop_id='bahnhof', departures, fetched_at=2024-01-01T09:58:00Z",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:00, departures=[S1 12:05 countdown 3])",
               "rule_ref": "BR-004",
-              "alt_group": "upstream",
-              "alt_guard": "success"
+              "alt_group": "cache_lookup",
+              "alt_guard": "cache hit: entry younger than 20 s"
             },
             {
-              "id": "MSG-014",
+              "id": "$msg_0_10",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with departure rows and data-poll-interval='30000'",
+              "rule_ref": "BR-004",
+              "alt_group": "cache_lookup",
+              "alt_guard": "cache hit: entry younger than 20 s"
+            },
+            {
+              "id": "MSG-012",
               "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
               "args": "None",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "success"
+              "rule_ref": "BR-004",
+              "alt_group": "cache_lookup",
+              "alt_guard": "cache miss or entry expired"
             },
             {
-              "id": "MSG-023",
+              "id": "MSG-008",
               "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "self",
-              "args": "departures, now=2024-01-01T09:58:00Z",
-              "rule_ref": "BR-002",
-              "alt_group": "upstream",
-              "alt_guard": "success"
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-024",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list of 3 Departure",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "success"
-            },
-            {
-              "id": "MSG-025",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "BoardView(stop_id=bahnhof, departures=3, last_updated=2024-01-01T09:58:00Z, stale=False, error=None)",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "success"
-            },
-            {
-              "id": "MSG-009",
+              "id": "MSG-016",
               "source": "PAR-005",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "TransportApiError: Transport API unavailable",
-              "rule_ref": "BR-004",
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "args": "TransportError: timeout after 5 s",
+              "rule_ref": "BR-005",
+              "alt_group": "api_failure",
+              "alt_guard": "TransportClient raises TransportError (API error or timeout)"
             },
             {
-              "id": "MSG-010",
+              "id": "MSG-017",
               "source": "PAR-003",
               "target": "PAR-004",
-              "op_ref": null,
+              "op_ref": "OP-008",
               "kind": "sync",
-              "args": "stop_id='bahnhof'",
-              "rule_ref": "BR-004",
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-006",
+              "alt_group": "api_failure",
+              "alt_guard": "TransportClient raises TransportError (API error or timeout)"
             },
             {
-              "id": "MSG-011",
+              "id": "$msg_0_15",
               "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "list of 2 cached Departure",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "args": "BoardSnapshot(stale=True, fetched_at=12:00, departures=[S1 to Wil 12:05])",
+              "rule_ref": "BR-006",
+              "alt_group": "last_success",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-019",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=True, fetched_at=12:00, departures=[S1 12:05])",
+              "rule_ref": "BR-006",
+              "alt_group": "last_success",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'stale — last updated 12:00'",
+              "rule_ref": "BR-006",
+              "alt_group": "last_success",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "$msg_0_18",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-006",
+              "alt_group": "last_success",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-021",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, error='Departures unavailable', departures=[], fetched_at=None)",
+              "rule_ref": "BR-006",
+              "alt_group": "last_success",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-022",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'Departures unavailable'",
+              "rule_ref": "BR-006",
+              "alt_group": "last_success",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-023",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "unknown_stop_response",
+              "alt_guard": "stationboard empty and no station name"
+            },
+            {
+              "id": "$msg_0_22",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "unknown_stop_response",
+              "alt_guard": "stationboard empty and no station name"
+            },
+            {
+              "id": "$msg_0_23",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 'Unknown stop'",
+              "rule_ref": "BR-007",
+              "alt_group": "unknown_stop_response",
+              "alt_guard": "stationboard empty and no station name"
             },
             {
               "id": "MSG-026",
-              "source": "PAR-003",
+              "source": "PAR-005",
               "target": "PAR-003",
               "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stop_id='8506302', station_name='St. Gallen', departures=[S1 to Wil 12:05, B to Teufen 12:07])",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-010",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-003",
               "kind": "self",
-              "args": "cached_departures, now=2024-01-01T09:58:00Z",
-              "rule_ref": "BR-002",
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "args": "departures, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_26",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "stop_id='8506302', snapshot, now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": "empty_window",
+              "alt_guard": "filtered departures empty and error is None"
+            },
+            {
+              "id": "$msg_0_27",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": "empty_window",
+              "alt_guard": "filtered departures empty and error is None"
+            },
+            {
+              "id": "$msg_0_28",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[])",
+              "rule_ref": "BR-001",
+              "alt_group": "empty_window",
+              "alt_guard": "filtered departures empty and error is None"
+            },
+            {
+              "id": "$msg_0_29",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'No departures in the next 60 minutes' and zero departure rows",
+              "rule_ref": "BR-001",
+              "alt_group": "empty_window",
+              "alt_guard": "filtered departures empty and error is None"
             },
             {
               "id": "MSG-027",
               "source": "PAR-003",
               "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list of 2 Departure",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "scheduled_time=12:05, now=12:02",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-028",
+              "id": "$msg_0_31",
               "source": "PAR-003",
               "target": "PAR-004",
-              "op_ref": null,
+              "op_ref": "OP-007",
               "kind": "sync",
-              "args": "stop_id='bahnhof'",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "args": "stop_id='8506302', snapshot, now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-029",
+              "id": "$msg_0_32",
               "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "2024-01-01T09:57:00Z",
-              "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-030",
+              "id": "MSG-013",
               "source": "PAR-003",
               "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "BoardView(stop_id=bahnhof, departures=2, last_updated=2024-01-01T09:57:00Z, stale=True, error=Transport API unavailable)",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[S1 12:05 countdown 3, B 12:07 countdown 5])",
               "rule_ref": null,
-              "alt_group": "upstream",
-              "alt_guard": "timeout after 5 s, connection error, non-2xx status or malformed JSON"
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-031",
+              "id": "MSG-014",
               "source": "PAR-002",
               "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "HTML board page with 2 rows, warning banner, Last updated and the 30 s polling script",
+              "args": "200 HTML board page with 2 departure rows and data-poll-interval='30000'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             }
           ]
         },
-        "reason": "referred to an element that was removed"
+        "reason": "scenario of UC-002"
       }
     ],
-    "summary": "Design classes: 28 element(s) changed",
+    "summary": "Sequence diagrams: 1 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$cls_CLS_001": "CLS-011",
-    "$cls_CLS_003": "CLS-012",
-    "$cls_CLS_004": "CLS-013",
-    "$att_CLS_005_0": "ATT-025",
-    "$att_CLS_005_1": "ATT-026",
-    "$att_CLS_006_1": "ATT-027",
-    "$att_CLS_006_2": "ATT-028",
-    "$cls_CLS_007": "CLS-014",
-    "$att_CLS_007_0": "ATT-029",
-    "$att_CLS_007_1": "ATT-030",
-    "$att_CLS_007_2": "ATT-031",
-    "$att_CLS_007_3": "ATT-032"
+    "$par_0_PAR_006": "PAR-006",
+    "$msg_0_5": "MSG-028",
+    "$msg_0_6": "MSG-029",
+    "$msg_0_7": "MSG-030",
+    "$msg_0_8": "MSG-031",
+    "$msg_0_9": "MSG-032",
+    "$msg_0_10": "MSG-033",
+    "$msg_0_15": "MSG-034",
+    "$msg_0_18": "MSG-035",
+    "$msg_0_22": "MSG-036",
+    "$msg_0_23": "MSG-037",
+    "$msg_0_26": "MSG-038",
+    "$msg_0_27": "MSG-039",
+    "$msg_0_28": "MSG-040",
+    "$msg_0_29": "MSG-041",
+    "$msg_0_31": "MSG-042",
+    "$msg_0_32": "MSG-043"
   }
 }

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_booking_ending_exactly_now_not_listed",
+          "verifies": [
+            "REQ-015"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "BR-010"
+        },
+        "reason": "catches the seeded fault app/booking_service.py:72 (OP-059): datetime.combine(b.date, b.end_time) > now → datetime.combine(b.date, b.end_time) >= now"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-015"
+      }
+    ],
+    "summary": "strength test for REQ-015",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-098"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_format_time_converts_aware_datetime_to_zurich",
+          "verifies": [
+            "REQ-002"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-004"
+        },
+        "reason": "catches the seeded fault app/board_presenter.py:66 (OP-029): dt.tzinfo is not None → dt.tzinfo is None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-002"
+      }
+    ],
+    "summary": "strength test for REQ-002",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-098"
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-004: move_after_game_over_reports_game_over",
+          "verifies": [
+            "REQ-004"
+          ],
+          "level": "regression",
+          "technique": "reproduces CR-004",
+          "oracle_quote": "After a game has been won or drawn, a move without a cell value or with a malformed one is answered with 'Invalid cell' instead of 'The game is over'. Reproduce: play X 4, O 0, X 3, O 1, X 8, O 2 (O wins), then POST /move with no cell field (or cell=abc): the page shows 'Invalid cell'. REQ-004 says "
+        },
+        "reason": "reproduces CR-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$reg",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "regression test for REQ-004"
+      }
+    ],
+    "summary": "regression test for CR-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-033"
+  }
+}

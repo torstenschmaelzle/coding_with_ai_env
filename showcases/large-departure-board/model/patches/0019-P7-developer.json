@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: Nothing in the design supplies the current time. BoardService.get_board(stop_id) takes no 'now' parameter and BoardService has no clock field, yet SEQ-001 uses now=12:02 and BoardCache.get(stop_id)/put(stop_id, snapshot) have no time argument although the 20 s TTL must be evaluated. AC-012 explicitly requires an injectable clock, and filter_departures/countdown_minutes cannot be driven without one. → Give BoardService a clock dependency (e.g. a now() provider injected by BoardController) and pass that time into BoardCache.get/put (or give BoardCache the same clock) so filtering, countdown and TTL expiry all use one injectable time source. (about CLS-004, CLS-006, CLS-007, SEQ-001, REQ-006, REQ-005)\n- inconsistency in sequences: The alt 'get_last_success returns None' (MSG-021/MSG-022) is a sibling of the 'TransportClient raises TransportError' alt, not nested inside it. As drawn, the 'Departures unavailable' page is produced on every request, contradicting REQ-008 which allows it only when the API failed and no successful fetch exists. → Nest the 'get_last_success returns None' alt (MSG-021, MSG-022) inside the 'TransportClient raises TransportError' alt in SEQ-001, so the error page is only reached on a failed fetch. (about SEQ-001, MSG-017, MSG-021, MSG-022, REQ-008, REQ-007)\n- missing_element in sequences: SEQ-001 only shows the cache-miss path (MSG-007 returns None) and then always calls fetch_stationboard. No view shows a request inside the 20 s TTL being answered from the cache without a transport call, which is the core of REQ-006/AC-012. → Add an alt 'cache hit' after MSG-006 in SEQ-001 in which BoardCache.get returns a BoardSnapshot and BoardService returns it to BoardController without calling fetch_stationboard. (about SEQ-001, MSG-006, MSG-007, OP-006, REQ-006)\n- inconsistency in deployment: CMP-001 lists 'HTTP API (3 routes)' twice and names no class, so BoardController (CLS-007), the only class that serves the three routes, belongs to no component while every other class is listed in CMP-002/CMP-003. → Make CMP-001 provide BoardController (and list the three routes once) so the controller has a home in the component view. (about CMP-001, CLS-007, REQ-001, REQ-002, REQ-004)\n- inconsistency in classes: OP-011 board_json is typed as returning str, which in FastAPI serialises as a JSON string rather than the object with stop_id, station_name, departures, stale, last_updated and error required by REQ-004; likewise OP-010 show_board : str does not say it returns HTML. Nothing states how the JSON route turns UnknownStopError into 404 with field 'detail' (AC-009). → Change OP-011 to return a dict/JSONResponse carrying the required keys and OP-010 to return an HTMLResponse, and record that UnknownStopError maps to 404 with body {'detail': 'Unknown stop'} on the JSON route. (about CLS-007, OP-010, OP-011, REQ-004, REQ-003)\n- uncovered_requirement in sequences: No branch of SEQ-001 covers a successful fetch whose departures all fall outside the 60-minute window, and no operation or message produces the text 'No departures in the next 60 minutes' required by AC-020; the design never distinguishes 'empty because filtered' from 'empty because error'. → Add an alt in SEQ-001 after MSG-010 for 'filtered departures empty and error is None' in which BoardController.show_board renders the page with 'No departures in the next 60 minutes' and zero departure rows. (about SEQ-001, MSG-010, OP-010, REQ-010)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T21:24:56+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- m",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-002"
+  }
+}

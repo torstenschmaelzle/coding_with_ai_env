@@ -6,52 +6,28 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-005",
+        "id": "CR-004",
         "fields": {
-          "state": "closed",
+          "state": "reproduced",
           "history": [
             {
-              "ts": "2026-12-12T13:56:55+00:00",
+              "ts": "2026-12-12T22:10:00+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T13:56:55+00:00",
-              "state": "open",
-              "note": "the ChangeAnalyst thinks this is a requirement change"
-            },
-            {
-              "ts": "2026-12-12T13:57:16+00:00",
-              "state": "open",
-              "note": "kept as bug by the developer"
-            },
-            {
-              "ts": "2026-12-12T13:58:48+00:00",
+              "ts": "2026-12-12T22:10:09+00:00",
               "state": "reproduced",
-              "note": "TST-040 fails: assert 500 == 400\nclient = <starlette.testclient.TestClient object at 0x10a99b380>\n\n    @pytest.mark.trace(\"TST-040\")\n    def test_tst040_malformed_json_move_returns_400(client):\n        \"\"\"TST-040: r"
-            },
-            {
-              "ts": "2026-12-12T13:58:49+00:00",
-              "state": "fixing",
-              "note": "fix attempt 1 of 3"
-            },
-            {
-              "ts": "2026-12-12T13:58:58+00:00",
-              "state": "verified",
-              "note": "TST-040 passes and no other test broke; changed app/main.py"
-            },
-            {
-              "ts": "2026-12-12T13:59:14+00:00",
-              "state": "closed",
-              "note": "deployed and passing (cddccc5)"
+              "note": "TST-033 fails: AssertionError: assert 'The game is over' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe O wins Invalid cell O O O X X X New game\nclient = <starlette.testclient.TestClient object at 0x"
             }
           ],
-          "commit": "cddccc53776f2a6b513d36a6c38192f04444e3eb"
+          "regression_test": "TST-033",
+          "evidence": "AssertionError: assert 'The game is over' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe O wins Invalid cell O O O X X X New game\nclient = <starlette.testclient.TestClient object at 0x108af6f90>\n\n    @pytest.mark.trace(\"TST-033\")\n    def test_tst033_move_after_game_over_reports_game_over(client):\n        \"\"\"TST-033: reproduces CR-004.\"\"\"\n        for cell in [\"4\", \"0\", \"3\", \"1\", \"8\", \"2\"]:\n            r = client.post(\"/move\", data={\"cell\": cell})\n            assert r.status_code == 200\n        assert \"O wins\" in r.text\n        r = client.post(\"/move\", data={\"cell\": \"abc\"})\n>       assert \"The game is over\" in r.text  # bug check\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       AssertionError: assert 'The game is over' in the page\nE         the page's visible text: Tic-tac-toe Tic-tac-toe O wins Invalid cell O O O X X X New game\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-fix2/.env-testbeds/r3-tictactoe/projects/tic-tac-toe-cfd5a1/04-tests/regression/test_cr_004.py:14: AssertionError"
         },
-        "reason": "deployed and passing (cddccc5)"
+        "reason": "TST-033 fails: AssertionError: assert 'The game is over' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe O wins Invalid cell O O O X X X New game\nclient = <starlette.testclient.TestClient object at 0x"
       }
     ],
-    "summary": "CR-005 → closed",
+    "summary": "CR-004 → reproduced",
     "provenance": "LIVE"
   },
   "resolved": {}

@@ -1,0 +1,10 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [],
+    "summary": "State machines: nothing needed to change",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -6,10 +6,37 @@
       {
         "op": "update",
         "kind": "domain_concept",
-        "id": "DOM-001",
+        "id": "DOM-002",
         "fields": {
-          "name": "Account",
-          "description": "A person who may log in, either a student or a staff member.",
+          "name": "Booking",
+          "description": "A student's reservation of a room for a time slot on a date.",
+          "attributes": [
+            "date",
+            "start time",
+            "end time",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-021",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-021"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "User",
+          "description": "A person with an account who logs in as student or staff.",
           "attributes": [
             "username",
             "password",
@@ -17,47 +44,6 @@
           ]
         },
         "reason": "concept of the domain"
-      },
-      {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-002",
-        "fields": {
-          "name": "Room",
-          "description": "A group study room that can be booked, with a capacity and a location.",
-          "attributes": [
-            "name",
-            "capacity",
-            "location",
-            "status"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-003",
-        "fields": {
-          "name": "Booking",
-          "description": "A reservation of one room by one account for a time slot.",
-          "attributes": [
-            "start",
-            "end",
-            "status"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-001",
-        "fields": {
-          "target": "REQ-004",
-          "type": "refines"
-        },
-        "reason": "no longer in the view"
       },
       {
         "op": "unlink",
@@ -68,39 +54,9 @@
           "type": "refines"
         },
         "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-002",
-        "fields": {
-          "target": "REQ-018",
-          "type": "refines"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-003",
-        "fields": {
-          "target": "REQ-028",
-          "type": "refines"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "DOM-003",
-        "fields": {
-          "target": "REQ-029",
-          "type": "refines"
-        },
-        "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 3 element(s) changed",
+    "summary": "Domain model: 2 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

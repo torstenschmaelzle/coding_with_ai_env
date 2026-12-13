@@ -1,54 +1,64 @@
-"""BoardController: Serves the board page and the board JSON endpoint; renders HTML or serialises the board to a BoardDTO."""
+"""BoardController: HTTP endpoints for the start page, the board page and the board JSON."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-from app.board import _format_zurich
-from app.web.render import render
+from datetime import datetime
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from fastapi.responses import HTMLResponse, JSONResponse
+from jinja2 import Environment, FileSystemLoader
+from app.unknown_stop_error import UnknownStopError
 
 if TYPE_CHECKING:
-    from app.stop_service import StopService
-    from app.board_dto import BoardDTO
-from app.stop_service import StopService
+    from app.board_service import BoardService
+    from app.board_presenter import BoardPresenter
+from app.board_service import BoardService
 
 
-class BoardController:  # trace: CLS-006
-    """Serves the board page and the board JSON endpoint; renders HTML or serialises the board to a BoardDTO."""
+if TYPE_CHECKING:
+    from app.board_snapshot import BoardSnapshot
+    from app.board_service import BoardService
 
-    def __init__(self, stop_service: StopService | None = None) -> None:
-        self.stop_service = stop_service if stop_service is not None else StopService()
 
-    def show_board(self, stop_id: str) -> str:  # trace: OP-026
-        """show_board (rules: BR-001, BR-005) — route: GET /board."""
-        board = self.stop_service.get_board(stop_id)
-        if board is None:
-            raise ValueError("Unknown stop")
-        rows = [
-            {
-                "line": d.line,
-                "destination": d.destination,
-                "scheduled": _format_zurich(d.scheduled_time),
-                "expected": _format_zurich(d.expected_time),
-                "delay": d.delay_minutes,
-                "platform": d.platform,
-                "category": d.category,
-                "countdown": d.countdown_minutes,
-            }
-            for d in board.departures
-        ]
-        return render(
-            "board.html",
-            stop=board.stop,
-            stop_id=stop_id,
-            rows=rows,
-            last_updated=_format_zurich(board.last_updated),
-            stale=board.stale,
-            error=board.error,
-        )
+TEMPLATES_DIR = Path(__file__).parent / "templates"
 
-    def show_board_json(self, stop_id: str) -> BoardDTO:  # trace: OP-027
-        """show_board_json (rules: BR-001) — route: GET /api/board."""
-        board = self.stop_service.get_board(stop_id)
-        if board is None:
-            raise ValueError("Unknown stop")
-        return board.to_dto()
+
+TZ = ZoneInfo("Europe/Zurich")
+
+
+def _format_time(dt: datetime) -> str:
+    if dt.tzinfo is not None:
+        dt = dt.astimezone(TZ)
+    return dt.strftime("%H:%M")
+
+
+ENV = Environment(loader=FileSystemLoader(str(TEMPLATES_DIR)), autoescape=True)
+
+
+class BoardController:  # trace: CLS-007
+    """HTTP endpoints for the start page, the board page and the board JSON."""
+
+    def __init__(self, service: BoardService, presenter: BoardPresenter) -> None:  # trace: OP-025
+        self.presenter = presenter  # trace: ATT-028
+        self.service = service  # trace: ATT-018
+
+    def show_start_page(self) -> object:  # trace: OP-009
+        """show_start_page — route: GET /."""
+        return HTMLResponse(self.presenter.render_start_page())
+
+    def show_board(self, stop_id: str) -> object:  # trace: OP-010
+        """show_board (rules: BR-001, BR-002, BR-003, BR-004, BR-006, BR-007) — route: GET /board/{stop_id}."""
+        try:
+            snapshot = self.service.get_board(stop_id)
+        except UnknownStopError:
+            return HTMLResponse("Unknown stop", status_code=404)
+        return HTMLResponse(self.presenter.render_board_page(stop_id, snapshot))
+
+    def board_json(self, stop_id: str) -> object:  # trace: OP-011
+        """board_json (rules: BR-001, BR-002, BR-003, BR-004, BR-006, BR-007) — route: GET /api/board/{stop_id}."""
+        try:
+            snapshot = self.service.get_board(stop_id)
+        except UnknownStopError:
+            return JSONResponse({"detail": "Unknown stop"}, status_code=404)
+        return JSONResponse(self.presenter.to_json(snapshot))

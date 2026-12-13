@@ -1,0 +1,26 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-008: test_booking_service_refactor_no_duplication",
+          "verifies": [],
+          "level": "regression",
+          "technique": "reproduces CR-008",
+          "oracle_quote": "Requested change — the app does not do this yet; the test checks the requested behaviour: Remove two duplications inside app/booking_service.py; the behaviour, every message and every call between operations stay exactly the same. (1) The end of a booking is computed twice the same way, in validate_"
+        },
+        "reason": "reproduces CR-008"
+      }
+    ],
+    "summary": "regression test for CR-008",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-100"
+  }
+}

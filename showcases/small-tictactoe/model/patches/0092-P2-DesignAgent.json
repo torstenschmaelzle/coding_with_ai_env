@@ -1,0 +1,112 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web Interface",
+          "description": "Serves the game page and handles the move and new-game form posts.",
+          "provides": [
+            "HTTP GET /",
+            "HTTP POST /move",
+            "HTTP POST /new-game"
+          ],
+          "requires": [
+            "GameService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "The game rules, the board, the score and the refusal exception.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Score"
+          ],
+          "requires": [
+            "GameRepository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "In-Memory Store",
+          "description": "Holds the single global Game in server memory; no file or database.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "Web App Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "curl -fsS http://localhost:8000/ || exit 1"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "CMP-001-CMP-002",
+          "a": "CMP-001",
+          "b": "CMP-002",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 6 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$cpa_1": "CPA-004",
+    "$cpa_2": "CPA-005"
+  }
+}

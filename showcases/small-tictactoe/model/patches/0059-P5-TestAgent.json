@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_occupied_cell_message_is_not_replaced_by_invalid_cell",
+          "verifies": [
+            "REQ-008"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-012"
+        },
+        "reason": "catches the seeded fault app/game_controller.py:46 (OP-013): exc.message or 'Invalid cell' → exc.message and 'Invalid cell'"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-008"
+      }
+    ],
+    "summary": "strength test for REQ-008",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-034"
+  }
+}

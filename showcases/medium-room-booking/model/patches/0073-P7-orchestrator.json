@@ -6,31 +6,16 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-005",
+        "id": "CR-004",
         "fields": {
-          "state": "fixing",
-          "history": [
-            {
-              "ts": "2026-12-12T14:21:42+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T14:21:42+00:00",
-              "state": "fixing",
-              "note": "change request on class"
-            },
-            {
-              "ts": "2026-12-12T14:38:08+00:00",
-              "state": "fixing",
-              "note": "P3 round 1: findings F1, F2, F3, F4, F5"
-            }
-          ]
+          "marks": {
+            "03-code/app/main.py": "changed"
+          }
         },
-        "reason": "P3 round 1: findings F1, F2, F3, F4, F5"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-005 → fixing",
+    "summary": "CR-004: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

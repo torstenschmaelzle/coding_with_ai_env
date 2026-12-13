@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_validate_stop_id_rejects_non_digit",
+          "verifies": [
+            "REQ-004"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-005"
+        },
+        "reason": "catches the seeded fault app/board_service.py:97 (OP-002): bool(stop_id) and stop_id.isdigit() → bool(stop_id) or stop_id.isdigit()"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-004"
+      }
+    ],
+    "summary": "strength test for REQ-004",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-099"
+  }
+}

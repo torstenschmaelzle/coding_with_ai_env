@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_staff_can_edit_room",
+          "name": "test_valid_duration_does_not_show_error",
           "verifies": [
-            "REQ-014"
+            "REQ-005"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": "AC-031"
+          "oracle_quote": ""
         },
-        "reason": "catches the seeded fault app/web_controller.py:130 (OP-045): account.role != Role.STAFF → account.role == Role.STAFF"
+        "reason": "catches the seeded fault FAULT app/search_controller.py:43 (OP-053): dur not in (30, 60, 90, 120) → dur in (30, 60, 90, 120)"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-014",
+          "target": "REQ-005",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-014"
+        "reason": "strength test for REQ-005"
       }
     ],
-    "summary": "strength test for REQ-014",
+    "summary": "strength test for REQ-005",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-131"
+    "$k": "TST-087"
   }
 }

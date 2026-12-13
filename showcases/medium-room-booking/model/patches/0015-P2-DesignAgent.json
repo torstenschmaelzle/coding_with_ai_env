@@ -1,0 +1,25 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "accepted_deviation",
+        "id": "$dev",
+        "fields": {
+          "name": "[L6:SEQ-001+CLS-004+OP-002]",
+          "finding": "L6:SEQ-001+CLS-004+OP-002",
+          "refs": [],
+          "description": "disputed by the DesignAgent: book_room declares the return type Booking (CLS-002) and the return message MSG-017 is labelled 'Booking', i.e. exactly that type; the sequence and the class diagram already agree, the finding compares the label text against the internal class key."
+        },
+        "reason": "book_room declares the return type Booking (CLS-002) and the return message MSG-017 is labelled 'Booking', i.e. exactly that type; the sequence and the class diagram already agree, the finding compares the label text against the internal class key."
+      }
+    ],
+    "summary": "finding disputed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$dev": "DEV-002"
+  }
+}

@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Rename the class GameRepository to GameStore: it only holds the one shared game ",
+          "kind": "design",
+          "text": "Rename the class GameRepository to GameStore: it only holds the one shared game in memory and the name 'Repository' wrongly suggests persistent storage. Keep its operations and behaviour unchanged.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "CLS-004"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T23:14:49+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Rename the class GameRepository to GameStore: it only holds ",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-006"
+  }
+}

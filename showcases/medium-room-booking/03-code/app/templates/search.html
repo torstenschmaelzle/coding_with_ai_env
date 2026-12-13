@@ -1,35 +1,58 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>Free-room search</h1>
-{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Search rooms</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+<header>
+<h1>Search free rooms</h1>
+<div>
+<span class="muted">Logged in as {{ user.username }}</span>
+<form method="post" action="/logout" class="inline"><button type="submit" class="secondary">Log out</button></form>
+</div>
+</header>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
+<section class="card">
 <form method="get" action="/search">
-  <label for="date">Date</label>
-  <input id="date" name="date" type="date" value="{{ date }}">
-  <label for="start">Start</label>
-  <input id="start" name="start" value="{{ start }}">
-  <label for="duration">Duration (minutes)</label>
-  <input id="duration" name="duration" type="number" step="30" min="30" max="120" value="{{ duration }}">
-  <label for="min_capacity">Minimum capacity</label>
-  <input id="min_capacity" name="min_capacity" type="number" min="0" value="{{ min_capacity }}">
-  <button type="submit">Search</button>
+<div class="row">
+<div><label for="date">Date</label><input id="date" name="date" value="{{ date }}" type="date"></div>
+<div><label for="start_time">Start time</label><input id="start_time" name="start_time" value="{{ start_time }}" type="time"></div>
+<div><label for="duration">Duration (minutes)</label><input id="duration" name="duration" value="{{ duration }}" type="number" step="30" min="30" max="120"></div>
+</div>
+<button type="submit">Search</button>
 </form>
+</section>
 {% if rooms %}
-<h2>Free rooms</h2>
-<ul>
-{% for r in rooms %}
-<li>
-  <strong>{{ r.name }}</strong> — capacity {{ r.capacity }}, {{ r.location }}, {{ r.description }}
-  <form method="post" action="/book">
-    <input type="hidden" name="room_id" value="{{ r.id }}">
-    <input type="hidden" name="date" value="{{ date }}">
-    <input type="hidden" name="start" value="{{ start }}">
-    <input type="hidden" name="duration" value="{{ duration }}">
-    <button type="submit">Book</button>
-  </form>
-</li>
+<section class="card">
+<h2>Available rooms</h2>
+<table>
+<thead><tr><th>Name</th><th>Capacity</th><th>Location</th><th></th></tr></thead>
+<tbody>
+{% for room in rooms %}
+<tr>
+<td>{{ room.name }}</td>
+<td>{{ room.capacity }}</td>
+<td>{{ room.location or '' }}</td>
+<td>
+<form method="post" action="/book" class="inline">
+<input type="hidden" name="room_name" value="{{ room.name }}">
+<input type="hidden" name="date" value="{{ date }}">
+<input type="hidden" name="start_time" value="{{ start_time }}">
+<input type="hidden" name="duration" value="{{ duration }}">
+<button type="submit">Book</button>
+</form>
+</td>
+</tr>
 {% endfor %}
-</ul>
+</tbody>
+</table>
+</section>
 {% endif %}
-<form method="post" action="/logout"><button type="submit">Log out</button></form>
-{% endblock %}
+<p><a href="/my-bookings">My bookings</a></p>
+</main>
+</body>
+</html>

@@ -1,9 +1,9 @@
-"""Booking: A reservation of one room by one account for a start and end time."""
+"""Booking: One student's reservation of one room for one slot; keeps its status after cancellation."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime
+from datetime import date, time
 from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
@@ -11,12 +11,13 @@ if TYPE_CHECKING:
 
 
 @dataclass
-class Booking:  # trace: CLS-003
-    """A reservation of one room by one account for a start and end time."""
+class Booking:  # trace: CLS-002
+    """One student's reservation of one room for one slot; keeps its status after cancellation."""
 
-    id: int  # trace: ATT-011
-    account_id: int  # trace: ATT-012
-    room_id: int  # trace: ATT-013
-    start: datetime  # trace: ATT-014
-    end: datetime  # trace: ATT-015
-    status: BookingStatus  # trace: ATT-016
+    id: int  # trace: ATT-025
+    date: date  # trace: ATT-007
+    start_time: time  # trace: ATT-008
+    end_time: time  # trace: ATT-009
+    status: BookingStatus  # trace: ATT-010
+    student_username: str  # trace: ATT-026
+    room_id: int  # trace: ATT-027

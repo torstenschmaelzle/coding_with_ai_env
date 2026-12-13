@@ -1,0 +1,26 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$reg",
+        "fields": {
+          "name": "CR-007: presenter_uses_shared_private_helpers",
+          "verifies": [],
+          "level": "regression",
+          "technique": "reproduces CR-007",
+          "oracle_quote": "Requested change — the app does not do this yet; the test checks the requested behaviour: In the code, BoardPresenter.render_board_page and BoardPresenter.to_json each build the same list of departure dicts (line, destination, time formatted with format_time, countdown_minutes, platform) and the sam"
+        },
+        "reason": "reproduces CR-007"
+      }
+    ],
+    "summary": "regression test for CR-007",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$reg": "TST-077"
+  }
+}

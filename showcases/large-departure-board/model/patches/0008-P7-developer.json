@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in classes: OP-005 returns Optional[BoardSnapshot], so a None result has to mean both 'empty stationboard with no station name' (REQ-003/AC-006: 404 'Unknown stop') and 'the fetch failed' (REQ-003/AC-007 and REQ-008: must not be a 404, must become a stale or error snapshot). BoardService.get_board has no way to tell these two cases apart, so either AC-006 or AC-007/AC-017 will be violated by the generated code. → Make TransportClient.fetch_stationboard return a BoardSnapshot and raise UnknownStopError (CLS-008) for an empty stationboard without a station name, plus a separate TransportError for API errors and timeouts; BoardService.get_board then maps UnknownStopError to the 404 and TransportError to the stale/error snapshot. (about CLS-005, OP-005, CLS-004, OP-001, CLS-008, REQ-003, REQ-008)\n- inconsistency in classes: BoardCache keeps its data as entries : list[BoardSnapshot], yet get, put and get_last_success are all keyed by stop_id and BoardSnapshot carries no stop_id field. As modelled the cache cannot store or retrieve per-stop data, so the 20-second TTL of REQ-006 and the indefinitely kept last-success data of REQ-007 cannot be implemented. → Change ATT-016 to entries : dict[str, BoardSnapshot] (or add a stop_id field to BoardSnapshot) so that OP-006, OP-007 and OP-008 can key their data by stop_id. (about CLS-006, ATT-016, OP-006, OP-007, OP-008, CLS-003, REQ-006, REQ-007, REQ-013)\n- missing_element in sequences: SEQ-001 shows only the happy path. No message or operation describes what get_board returns when fetch_stationboard fails: the stale snapshot (stale=true, last_updated from the last success, kept indefinitely) and the error snapshot (error set, empty departures, last_updated null) are never assembled anywhere, so the acceptance criteria of REQ-007 and REQ-008 have no design realisation and the code generator would have to invent it. → Add an alt/else branch to SEQ-001 (or a second sequence) in which BoardService.get_board calls BoardCache.get_last_success after a fetch failure and returns either a stale BoardSnapshot or an error BoardSnapshot, and state that contract explicitly on OP-001. (about SEQ-001, CLS-004, OP-001, CLS-006, OP-008, CLS-003, REQ-007, REQ-008)\n- missing_element in deployment: The component view assigns only BoardService and BoardCache to Board Core and TransportClient to Transport Adapter; the entity classes Stop, Departure, BoardSnapshot and UnknownStopError belong to no component, so the generated code has no module in which to place them. → Assign CLS-001, CLS-002, CLS-003 and CLS-008 to Board Core (CMP-002), or add a shared domain component that CMP-001, CMP-002 and CMP-003 depend on. (about CMP-001, CMP-002, CMP-003, CLS-001, CLS-002, CLS-003, CLS-008, REQ-002, REQ-004)\n- inconsistency in use_cases: UC-005 is triggered by a Timer actor and includes UC-003, which implies a server-side refresh loop, while REQ-011 states the refresh runs in presentation-only JavaScript in the browser and is not covered by pytest. The use case view and the requirement disagree about who polls. → Re-model UC-005 as the Viewer's browser polling the JSON endpoint (ACT-001 -> UC-005 ..> UC-003) and drop the Timer actor ACT-003, or annotate UC-005 as browser-side only. (about UC-005, ACT-003, UC-003, REQ-011)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T21:23:38+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-001"
+  }
+}

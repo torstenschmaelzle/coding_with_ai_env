@@ -1,0 +1,49 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-005",
+        "fields": {
+          "marks": {
+            "03-code/app/game.py": "suspect",
+            "03-code/app/game_controller.py": "suspect",
+            "03-code/app/game_repository.py": "suspect",
+            "03-code/app/game_service.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_010.py": "suspect",
+            "04-tests/test_req_011.py": "suspect",
+            "04-tests/test_req_013.py": "suspect",
+            "ASC-004": "suspect",
+            "BR-006": "changed",
+            "BR-007": "new",
+            "CLS-001": "suspect",
+            "CLS-003": "suspect",
+            "CLS-005": "suspect",
+            "DOM-001": "suspect",
+            "REQ-001": "changed",
+            "REQ-008": "changed",
+            "REQ-010": "changed",
+            "REQ-011": "changed",
+            "REQ-012": "removed",
+            "REQ-013": "changed",
+            "REQ-014": "new",
+            "SEQ-001": "suspect",
+            "UC-001": "suspect",
+            "UC-003": "suspect",
+            "03-code/app/main.py": "suspect",
+            "04-tests/test_req_002.py": "suspect"
+          }
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-005: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

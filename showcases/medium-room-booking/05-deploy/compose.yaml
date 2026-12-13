@@ -1,4 +1,4 @@
-# trace: ART-001, NOD-003
+# trace: ART-005, NOD-011
 services:
   app:
     build:
@@ -7,5 +7,5 @@ services:
     ports:
       - "8000:8000"
     environment:
-      "DB_PATH": "/data/app.db"
-      "TZ": "Europe/Zurich"
+      "DATABASE_PATH": "/data/app.db"
+      "PORT": "8000"

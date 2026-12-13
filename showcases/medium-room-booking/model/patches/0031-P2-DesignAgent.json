@@ -5,484 +5,583 @@
     "ops": [
       {
         "op": "update",
-        "kind": "sequence",
-        "id": "SEQ-001",
+        "kind": "component",
+        "id": "CMP-004",
         "fields": {
-          "name": "Book a room - main flow",
-          "use_case": "UC-004",
-          "scenario": "main",
-          "participants": [
-            {
-              "id": "PAR-001",
-              "ref": "ACT-001"
-            },
-            {
-              "id": "PAR-002",
-              "ref": "CLS-006"
-            },
-            {
-              "id": "PAR-003",
-              "ref": "CLS-004"
-            },
-            {
-              "id": "PAR-004",
-              "ref": "CLS-005"
-            }
+          "name": "Web Application",
+          "description": "HTTP controllers and page DTOs.",
+          "provides": [
+            "HTTP"
           ],
-          "messages": [
-            {
-              "id": "$msg_0_0",
-              "source": "PAR-001",
-              "target": "PAR-002",
-              "op_ref": "OP-049",
-              "kind": "sync",
-              "args": "session_id, room_id=1, date=2025-06-02, start=10:00, duration=60",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_1",
-              "source": "PAR-002",
-              "target": "PAR-003",
-              "op_ref": "OP-008",
-              "kind": "sync",
-              "args": "session_id, room_id, date, start, duration",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_2",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-021",
-              "kind": "sync",
-              "args": "session_id",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-026",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "optional[Account]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_4",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "AuthError: no valid session",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "account is None"
-            },
-            {
-              "id": "$msg_0_5",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "redirect /login",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "account is None"
-            },
-            {
-              "id": "MSG-005",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-024",
-              "kind": "sync",
-              "args": "room_id",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "account is not None"
-            },
-            {
-              "id": "MSG-027",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "optional[Room]",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "account is not None"
-            },
-            {
-              "id": "MSG-007",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-006",
-              "kind": "self",
-              "args": "",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "account is not None and room is not None and room.status is active"
-            },
-            {
-              "id": "MSG-044",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: This room is not free for the selected time.",
-              "rule_ref": "BR-015",
-              "alt_group": "validation",
-              "alt_guard": "account is not None and (room is None or room.status is inactive)"
-            },
-            {
-              "id": "MSG-047",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "account is not None and (room is None or room.status is inactive)"
-            },
-            {
-              "id": "MSG-029",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: A booking must last at least 30 minutes.",
-              "rule_ref": "BR-002",
-              "alt_group": "validation",
-              "alt_guard": "room is not None and room.status is active and duration < 30"
-            },
-            {
-              "id": "$msg_0_12",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "room is not None and room.status is active and duration < 30"
-            },
-            {
-              "id": "MSG-008",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: A booking may last at most 2 hours.",
-              "rule_ref": "BR-001",
-              "alt_group": "validation",
-              "alt_guard": "duration > 120"
-            },
-            {
-              "id": "$msg_0_14",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "duration > 120"
-            },
-            {
-              "id": "MSG-032",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Bookings must start and end on :00 or :30.",
-              "rule_ref": "BR-003",
-              "alt_group": "validation",
-              "alt_guard": "start.minute not in (0, 30) or end.minute not in (0, 30)"
-            },
-            {
-              "id": "$msg_0_16",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "start.minute not in (0, 30) or end.minute not in (0, 30)"
-            },
-            {
-              "id": "MSG-034",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: The booking must start in the future.",
-              "rule_ref": "BR-005",
-              "alt_group": "validation",
-              "alt_guard": "start_dt <= now()"
-            },
-            {
-              "id": "$msg_0_18",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "start_dt <= now()"
-            },
-            {
-              "id": "MSG-036",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Bookings must be between 08:00 and 22:00.",
-              "rule_ref": "BR-004",
-              "alt_group": "validation",
-              "alt_guard": "start_dt.time() < 08:00 or end_dt.time() > 22:00"
-            },
-            {
-              "id": "$msg_0_20",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "start_dt.time() < 08:00 or end_dt.time() > 22:00"
-            },
-            {
-              "id": "MSG-038",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Bookings can be made at most 14 days ahead.",
-              "rule_ref": "BR-005",
-              "alt_group": "validation",
-              "alt_guard": "start_dt.date() > now().date() + 14 days"
-            },
-            {
-              "id": "$msg_0_22",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "start_dt.date() > now().date() + 14 days"
-            },
-            {
-              "id": "MSG-010",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-028",
-              "kind": "sync",
-              "args": "account.id",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "all time checks passed"
-            },
-            {
-              "id": "MSG-043",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[Booking]",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "all time checks passed"
-            },
-            {
-              "id": "MSG-041",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: You already have a booking that overlaps this time.",
-              "rule_ref": "BR-006",
-              "alt_group": "validation",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in account_bookings)"
-            },
-            {
-              "id": "$msg_0_26",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in account_bookings)"
-            },
-            {
-              "id": "MSG-012",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-029",
-              "kind": "sync",
-              "args": "room_id",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "no user overlap"
-            },
-            {
-              "id": "$msg_0_28",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[Booking]",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "no user overlap"
-            },
-            {
-              "id": "$msg_0_29",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: This room is not free for the selected time.",
-              "rule_ref": "BR-007",
-              "alt_group": "validation",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in room_bookings)"
-            },
-            {
-              "id": "$msg_0_30",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in room_bookings)"
-            },
-            {
-              "id": "MSG-014",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-035",
-              "kind": "sync",
-              "args": "account.id, date",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "room is free"
-            },
-            {
-              "id": "MSG-015",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "int",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "room is free"
-            },
-            {
-              "id": "MSG-046",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: You can have at most 2 active bookings per day.",
-              "rule_ref": "BR-008",
-              "alt_group": "validation",
-              "alt_guard": "count >= 2"
-            },
-            {
-              "id": "$msg_0_34",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "count >= 2"
-            },
-            {
-              "id": "MSG-016",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-032",
-              "kind": "sync",
-              "args": "account.id, room_id, start_dt, end_dt",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "count < 2 (all checks passed)"
-            },
-            {
-              "id": "MSG-048",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Booking",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "count < 2 (all checks passed)"
-            },
-            {
-              "id": "MSG-049",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Booking",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "count < 2 (all checks passed)"
-            },
-            {
-              "id": "MSG-019",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "redirect /my-bookings",
-              "rule_ref": null,
-              "alt_group": "validation",
-              "alt_guard": "count < 2 (all checks passed)"
-            }
+          "requires": [
+            "AuthService",
+            "BookingService",
+            "RoomService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-020",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-020 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-021",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-021 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-022",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-022 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-023",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-023 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-024",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-024 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-025",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-025 belongs to Web Application"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-026",
+        "fields": {
+          "component": "CMP-004"
+        },
+        "reason": "CLS-026 belongs to Web Application"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_002",
+        "fields": {
+          "name": "Domain Model",
+          "description": "Entities and status enums of the business vocabulary.",
+          "provides": [
+            "entities"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-001",
+        "fields": {
+          "component": "$cmp_CMP_002"
+        },
+        "reason": "CLS-001 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "component": "$cmp_CMP_002"
+        },
+        "reason": "CLS-002 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "component": "$cmp_CMP_002"
+        },
+        "reason": "CLS-003 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-010",
+        "fields": {
+          "component": "$cmp_CMP_002"
+        },
+        "reason": "CLS-010 belongs to Domain Model"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-011",
+        "fields": {
+          "component": "$cmp_CMP_002"
+        },
+        "reason": "CLS-011 belongs to Domain Model"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_003",
+        "fields": {
+          "name": "Application Services",
+          "description": "Business rules, authentication, room management and the injectable clock.",
+          "provides": [
+            "AuthService",
+            "BookingService",
+            "RoomService",
+            "Clock"
+          ],
+          "requires": [
+            "RoomRepository",
+            "BookingRepository",
+            "UserRepository",
+            "SessionStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-012",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-012 belongs to Application Services"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-019",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-019 belongs to Application Services"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-014",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-014 belongs to Application Services"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-019",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-019 belongs to Application Services"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-027",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-027 belongs to Application Services"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-028",
+        "fields": {
+          "component": "$cmp_CMP_003"
+        },
+        "reason": "CLS-028 belongs to Application Services"
+      },
+      {
+        "op": "add",
+        "kind": "component",
+        "id": "$cmp_CMP_004",
+        "fields": {
+          "name": "Persistence",
+          "description": "SQLite-backed repositories and the session store.",
+          "provides": [
+            "RoomRepository",
+            "BookingRepository",
+            "UserRepository",
+            "SessionStore"
+          ],
+          "requires": [
+            "Database"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-015",
+        "fields": {
+          "component": "$cmp_CMP_004"
+        },
+        "reason": "CLS-015 belongs to Persistence"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-015",
+        "fields": {
+          "component": "$cmp_CMP_004"
+        },
+        "reason": "CLS-015 belongs to Persistence"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-017",
+        "fields": {
+          "component": "$cmp_CMP_004"
+        },
+        "reason": "CLS-017 belongs to Persistence"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-018",
+        "fields": {
+          "component": "$cmp_CMP_004"
+        },
+        "reason": "CLS-018 belongs to Persistence"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-008",
+        "fields": {
+          "name": "Database",
+          "description": "Server-side SQLite database file.",
+          "provides": [
+            "Database"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_001",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "DB_PATH": "/data/app.db",
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "curl -fsS http://localhost:8000/health || exit 1"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_002",
+        "fields": {
+          "name": "sqlite",
+          "kind": "database",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_003",
+        "fields": {
+          "name": "browser",
+          "kind": "device",
+          "parent": null,
+          "image": null,
+          "ports": [],
+          "env": {},
+          "healthcheck": null
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "$nod_NOD_002",
+        "fields": {
+          "parent": "$nod_NOD_001"
+        },
+        "reason": "nested node"
+      },
+      {
+        "op": "add",
+        "kind": "deploy_artifact",
+        "id": "$art_ART_001",
+        "fields": {
+          "name": "room-booking-app",
+          "node": "$nod_NOD_001",
+          "manifests": [
+            "CMP-004",
+            "$cmp_CMP_002",
+            "$cmp_CMP_003",
+            "$cmp_CMP_004"
           ]
         },
-        "reason": "scenario of UC-004"
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "CMP-004",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking-app deploys CMP-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_002",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking-app deploys CMP-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_003",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking-app deploys CMP-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_001",
+        "fields": {
+          "target": "$cmp_CMP_004",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "room-booking-app deploys CMP-004"
+      },
+      {
+        "op": "add",
+        "kind": "deploy_artifact",
+        "id": "$art_ART_002",
+        "fields": {
+          "name": "app.db",
+          "node": "$nod_NOD_002",
+          "manifests": [
+            "CMP-008"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$art_ART_002",
+        "fields": {
+          "target": "CMP-008",
+          "type": "deploys",
+          "origin": "llm"
+        },
+        "reason": "app.db deploys CMP-005"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NOD-003-NOD-001",
+          "a": "$nod_NOD_003",
+          "b": "$nod_NOD_001",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "NOD-001-NOD-002",
+          "a": "$nod_NOD_001",
+          "b": "$nod_NOD_002",
+          "protocol": "file",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "CMP-004",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "CMP-005",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "CMP-006",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-003",
+        "fields": {
+          "target": "CMP-007",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "ART-004",
+        "fields": {
+          "target": "CMP-008",
+          "type": "deploys"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-006",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "component",
+        "id": "CMP-007",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-005",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "deploy_artifact",
+        "id": "ART-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "deploy_artifact",
+        "id": "ART-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Sequence diagrams: 1 element(s) changed",
+    "summary": "Components & deployment: 43 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$msg_0_0": "MSG-050",
-    "$msg_0_1": "MSG-051",
-    "$msg_0_2": "MSG-052",
-    "$msg_0_4": "MSG-053",
-    "$msg_0_5": "MSG-054",
-    "$msg_0_12": "MSG-055",
-    "$msg_0_14": "MSG-056",
-    "$msg_0_16": "MSG-057",
-    "$msg_0_18": "MSG-058",
-    "$msg_0_20": "MSG-059",
-    "$msg_0_22": "MSG-060",
-    "$msg_0_26": "MSG-061",
-    "$msg_0_28": "MSG-062",
-    "$msg_0_29": "MSG-063",
-    "$msg_0_30": "MSG-064",
-    "$msg_0_34": "MSG-065"
+    "$cmp_CMP_002": "CMP-009",
+    "$cmp_CMP_003": "CMP-010",
+    "$cmp_CMP_004": "CMP-011",
+    "$nod_NOD_001": "NOD-006",
+    "$nod_NOD_002": "NOD-007",
+    "$nod_NOD_003": "NOD-008",
+    "$art_ART_001": "ART-005",
+    "$art_ART_002": "ART-006",
+    "$cpa_0": "CPA-004",
+    "$cpa_1": "CPA-005"
   }
 }

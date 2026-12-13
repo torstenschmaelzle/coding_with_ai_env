@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_factory_creates_default_client_when_none_given",
+          "verifies": [
+            "REQ-013"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-025"
+        },
+        "reason": "catches the seeded fault app/app_factory.py:36 (OP-026): client is not None → client is None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-013"
+      }
+    ],
+    "summary": "strength test for REQ-013",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-102"
+  }
+}

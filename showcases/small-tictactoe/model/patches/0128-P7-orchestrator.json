@@ -6,66 +6,52 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-006",
+        "id": "CR-005",
         "fields": {
-          "marks": {
-            "03-code/app/board.py": "changed",
-            "03-code/app/cell.py": "changed",
-            "03-code/app/game.py": "changed",
-            "03-code/app/game_controller.py": "changed",
-            "03-code/app/game_repository.py": "changed",
-            "03-code/app/game_service.py": "changed",
-            "03-code/app/invalid_move_error.py": "changed",
-            "03-code/app/main.py": "changed",
-            "03-code/app/page_renderer.py": "changed",
-            "03-code/app/page_response.py": "changed",
-            "03-code/app/score.py": "new",
-            "04-tests/test_req_001.py": "changed",
-            "04-tests/test_req_002.py": "suspect",
-            "04-tests/test_req_003.py": "suspect",
-            "04-tests/test_req_004.py": "changed",
-            "04-tests/test_req_005.py": "changed",
-            "04-tests/test_req_006.py": "changed",
-            "04-tests/test_req_007.py": "changed",
-            "04-tests/test_req_008.py": "changed",
-            "04-tests/test_req_009.py": "changed",
-            "04-tests/test_req_010.py": "suspect",
-            "04-tests/test_req_011.py": "changed",
-            "04-tests/test_req_012.py": "changed",
-            "04-tests/test_req_013.py": "changed",
-            "04-tests/test_req_014.py": "changed",
-            "04-tests/test_req_015.py": "changed",
-            "04-tests/test_req_016.py": "changed",
-            "04-tests/test_req_017.py": "suspect",
-            "04-tests/test_req_018.py": "suspect",
-            "CLS-001": "changed",
-            "CLS-002": "suspect",
-            "CLS-004": "changed",
-            "CLS-006": "changed",
-            "CLS-009": "changed",
-            "CMP-001": "changed",
-            "DOM-002": "suspect",
-            "NOD-003": "changed",
-            "NOD-004": "changed",
-            "REQ-001": "changed",
-            "REQ-010": "removed",
-            "REQ-014": "changed",
-            "REQ-015": "changed",
-            "REQ-016": "changed",
-            "SEQ-001": "changed",
-            "SEQ-002": "new",
-            "SEQ-003": "new",
-            "SM-003": "changed",
-            "UC-001": "changed",
-            "UC-002": "changed",
-            "UC-003": "changed",
-            "UC-004": "changed"
-          }
+          "state": "closed",
+          "history": [
+            {
+              "ts": "2026-12-12T22:11:08+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T22:11:59+00:00",
+              "state": "fixing",
+              "note": "change set: 6 changed, 2 new, 1 removed"
+            },
+            {
+              "ts": "2026-12-12T22:12:43+00:00",
+              "state": "fixing",
+              "note": "marks cleared: DAS-001, CLS-004, ASC-001, ASC-002, ASC-003, SM-001 — the DesignAgent re-checked them: they still fit"
+            },
+            {
+              "ts": "2026-12-12T22:13:40+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F2, F3, F4, F5"
+            },
+            {
+              "ts": "2026-12-12T22:15:41+00:00",
+              "state": "fixing",
+              "note": "P3 round 2: findings F1, F2, F3, F5, F6, F7"
+            },
+            {
+              "ts": "2026-12-12T22:25:18+00:00",
+              "state": "fixing",
+              "note": "P3 round 3: findings F1, F2, F3, F5"
+            },
+            {
+              "ts": "2026-12-12T22:46:29+00:00",
+              "state": "closed",
+              "note": "deployed and passing (b85b273)"
+            }
+          ],
+          "commit": "b85b273f9c4d3c8f909779d043dc9bd4027601c6"
         },
-        "reason": "what the ticket touched"
+        "reason": "deployed and passing (b85b273)"
       }
     ],
-    "summary": "CR-006: marks",
+    "summary": "CR-005 → closed",
     "provenance": "LIVE"
   },
   "resolved": {}

@@ -1,0 +1,1 @@
+{"requirement": {"open": {"kind": "requirement", "text": "Show a score: the page shows how many games X has won, O has won and how many ended in a draw since the server started, as the line 'Score: X 1 · O 0 · Draws 0'. Starting a new game keeps the score; a server restart clears it. This replaces the current 'no score' requirement and its business rule."}}}

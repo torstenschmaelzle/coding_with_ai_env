@@ -1,0 +1,110 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Web Application",
+          "description": "HTTP routes, page rendering and the DTOs shown on the pages.",
+          "provides": [
+            "HTTP API (16 routes)",
+            "HTML pages"
+          ],
+          "requires": [
+            "AuthService",
+            "BookingService",
+            "RoomService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-008",
+        "fields": {
+          "name": "Database",
+          "description": "The SQLite file that keeps rooms, bookings and accounts across restarts.",
+          "provides": [
+            "Database"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-010",
+        "fields": {
+          "name": "Application Services",
+          "description": "The services that own the business rules and the injectable clock.",
+          "provides": [
+            "AuthService",
+            "BookingService",
+            "RoomService",
+            "Clock",
+            "SystemClock"
+          ],
+          "requires": [
+            "RoomRepository",
+            "BookingRepository",
+            "UserRepository",
+            "SessionStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-011",
+        "fields": {
+          "name": "Persistence",
+          "description": "Repositories and the session store on top of SQLite.",
+          "provides": [
+            "RoomRepository",
+            "BookingRepository",
+            "UserRepository",
+            "SessionStore"
+          ],
+          "requires": [
+            "Database"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-006",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "DATABASE_PATH": "/data/app.db",
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

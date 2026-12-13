@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "After a game has been won or drawn, a move without a cell value or with a malfor",
+          "kind": "bug",
+          "text": "After a game has been won or drawn, a move without a cell value or with a malformed one is answered with 'Invalid cell' instead of 'The game is over'. Reproduce: play X 4, O 0, X 3, O 1, X 8, O 2 (O wins), then POST /move with no cell field (or cell=abc): the page shows 'Invalid cell'. REQ-004 says that once the game is won or drawn any further move is refused with the message 'The game is over'; only 'New game' changes the board. A move on a finished game must always get 'The game is over', whatever its cell value; on a game in progress a malformed value still gets 'Invalid cell'.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [
+            "REQ-004"
+          ],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T22:10:00+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: After a game has been won or drawn, a move without a cell va",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-004"
+  }
+}

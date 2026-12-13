@@ -1,0 +1,1 @@
+{"design": {"open": {"kind": "design", "text": "Rename the class GameRepository to GameStore: it only holds the one shared game in memory and the name 'Repository' wrongly suggests persistent storage. Keep its operations and behaviour unchanged."}}}

@@ -1,6 +1,6 @@
-# Running St. Gallen departure board
+# Running St. Gallen Departure Board
 
-Generated in P6 from the deployment view (ART-003, NOD-011). Kind: **web**.
+Generated in P6 from the deployment view (ART-001, NOD-002). Kind: **web**.
 
 ## With Docker
 

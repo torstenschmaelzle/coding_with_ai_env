@@ -1,100 +1,90 @@
-"""TransportClient: Calls the Swiss transport API for one stop with a 5 s timeout and turns every failure into a TransportError."""
+"""TransportClient: Fetches the stationboard of a stop from the Swiss transport API with a 5 s timeout."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
-import os
-from datetime import datetime, timezone, timedelta
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import httpx
+from app.board_snapshot import BoardSnapshot
 from app.departure import Departure
 from app.transport_error import TransportError
 
 if TYPE_CHECKING:
-    from app.departure import Departure
+    from app.board_snapshot import BoardSnapshot
 
 
-def _parse_dt(s: str) -> datetime:
-    if s.endswith("Z"):
-        s = s[:-1] + "+00:00"
-    dt = datetime.fromisoformat(s)
-    if dt.tzinfo is None:
-        dt = dt.replace(tzinfo=timezone.utc)
-    return dt
+DEFAULT_BASE_URL = "https://transport.opendata.ch/v1"
 
 
-class TransportClient:  # trace: CLS-013
-    """Calls the Swiss transport API for one stop with a 5 s timeout and turns every failure into a TransportError."""
+DEFAULT_TIMEOUT = 5.0
 
-    def __init__(self, base_url: str | None = None, timeout_seconds: int | None = None) -> None:
-        if base_url is None:
-            base_url = os.environ.get("TRANSPORT_API_BASE_URL", "https://transport.opendata.ch/v1")
-        self.base_url = base_url.rstrip("/")  # trace: ATT-043
-        self.timeout_seconds = timeout_seconds if timeout_seconds is not None else 5  # trace: ATT-044
 
-    def fetch_departures(self, stop_id: str) -> list[Departure]:  # trace: OP-022
-        """fetch_departures (rules: BR-004)."""
+TZ = ZoneInfo("Europe/Zurich")
+
+
+class TransportClient:  # trace: CLS-005
+    """Fetches the stationboard of a stop from the Swiss transport API with a 5 s timeout."""
+
+    def __init__(self, base_url: str | None = None, timeout_seconds: float | None = None) -> None:  # trace: OP-021
+        self.base_url = base_url if base_url is not None else DEFAULT_BASE_URL  # trace: ATT-014
+        self.timeout_seconds = timeout_seconds if timeout_seconds is not None else DEFAULT_TIMEOUT  # trace: ATT-015
+
+    def fetch_stationboard(self, stop_id: str) -> BoardSnapshot:  # trace: OP-005
+        """fetch_stationboard (rules: BR-005, BR-007)."""
         url = f"{self.base_url}/stationboard"
         params = {"station": stop_id, "limit": 20}
         try:
-            resp = httpx.get(url, params=params, timeout=self.timeout_seconds)
-            if resp.status_code < 200 or resp.status_code >= 300:
-                raise TransportError("Transport API unavailable")
-            data = resp.json()
-        except TransportError:
-            raise
-        except Exception:
-            raise TransportError("Transport API unavailable")
-        return self._parse(data)
+            response = httpx.get(url, params=params, timeout=self.timeout_seconds)
+            response.raise_for_status()
+            data = response.json()
+        except Exception as e:
+            raise TransportError(f"Transport API error: {e}") from e
 
-    def _parse(self, data) -> list[Departure]:
-        if isinstance(data, list):
-            items = data
-        elif isinstance(data, dict):
-            if "stationboard" in data:
-                items = data["stationboard"]
-            elif "departures" in data:
-                items = data["departures"]
-            else:
-                items = []
-        else:
-            raise TransportError("Transport API unavailable")
-        deps = []
-        for item in items:
+        if not isinstance(data, dict):
+            data = {}
+        station = data.get("station") or {}
+        if not isinstance(station, dict):
+            station = {}
+        station_name = station.get("name") or ""
+        stationboard = data.get("stationboard") or []
+        if not isinstance(stationboard, list):
+            stationboard = []
+        departures = []
+        for entry in stationboard:
+            if not isinstance(entry, dict):
+                continue
+            line = entry.get("name", "") or entry.get("number", "")
+            destination = entry.get("to", "") or ""
+            stop = entry.get("stop") or {}
+            if not isinstance(stop, dict):
+                stop = {}
+            departure_str = stop.get("departure") or stop.get("departureTimestamp")
+            if not departure_str:
+                continue
             try:
-                deps.append(self._parse_item(item))
-            except Exception:
-                raise TransportError("Transport API unavailable")
-        return deps
-
-    def _parse_item(self, item: dict) -> Departure:
-        stop = item.get("stop") if isinstance(item.get("stop"), dict) else {}
-        scheduled_str = (
-            stop.get("departure") or stop.get("scheduled")
-            or item.get("departure") or item.get("scheduled") or item.get("scheduled_time")
-        )
-        expected_str = (
-            stop.get("expected")
-            or item.get("expected") or item.get("expected_time")
-        )
-        if scheduled_str is None and expected_str is None:
-            raise ValueError("missing times")
-        scheduled = _parse_dt(scheduled_str) if scheduled_str else _parse_dt(expected_str)
-        delay = stop.get("delay")
-        if delay is None:
-            delay = item.get("delay", item.get("delay_minutes", 0))
-        delay = int(delay or 0)
-        expected = _parse_dt(expected_str) if expected_str else scheduled + timedelta(minutes=delay)
-        line = str(item.get("name") or item.get("number") or item.get("line") or "")
-        destination = str(item.get("to") or item.get("destination") or "")
-        platform = str(stop.get("platform") or item.get("platform") or "")
-        category = str(item.get("category") or "")
-        return Departure(
-            line=line,
-            destination=destination,
-            expected_time=expected,
-            scheduled_time=scheduled,
-            delay_minutes=delay,
-            platform=platform,
-            category=category,
-            countdown_minutes=0,
+                scheduled = datetime.fromisoformat(departure_str)
+                if scheduled.tzinfo is not None:
+                    scheduled = scheduled.astimezone(TZ).replace(tzinfo=None)
+            except (ValueError, TypeError):
+                continue
+            platform = stop.get("platform")
+            if platform is not None:
+                platform = str(platform)
+                if platform == "":
+                    platform = None
+            departures.append(Departure(
+                line=line,
+                destination=destination,
+                scheduled_time=scheduled,
+                countdown_minutes=0,
+                platform=platform,
+            ))
+        return BoardSnapshot(
+            stop_id=stop_id,
+            station_name=station_name,
+            stale=False,
+            fetched_at=None,
+            error=None,
+            departures=departures,
         )

@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_late_cancellation_returns_200",
+          "verifies": [
+            "REQ-015"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-041"
+        },
+        "reason": "catches the seeded fault app/booking_controller.py:52 (OP-088): 200 → 201"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-015"
+      }
+    ],
+    "summary": "strength test for REQ-015",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-099"
+  }
+}

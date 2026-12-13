@@ -8,42 +8,31 @@
         "kind": "use_case",
         "id": "UC-001",
         "fields": {
-          "name": "View game page",
-          "description": "A visitor opens the single shared game page and sees the board, whose turn it is, the game status and the New game button.",
+          "name": "View the game board",
+          "description": "The player opens the page and sees the single shared 3x3 board, the status line and the 'New game' button.",
           "primary_actor": "ACT-001",
           "secondary_actors": [],
-          "pre": "The server is running and has a current game (loaded or freshly created).",
-          "post": "The page shows the nine cells, the turn or the final status, and the New game button; no other page is linked.",
+          "pre": "The web app is running.",
+          "post": "The page shows the nine cells of the one global game, the status line and the 'New game' button.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player requests GET / in the browser."
+              "text": "The player sends GET / to the app."
             },
             {
               "n": "2",
-              "text": "GameController asks GameService for the current game."
+              "text": "The controller asks the service for the one global game."
             },
             {
               "n": "3",
-              "text": "GameService loads the game from GameRepository."
+              "text": "The service returns the game from the in-memory repository, creating an empty game if none exists yet."
             },
             {
               "n": "4",
-              "text": "The page renders nine cell buttons in a 3x3 grid, the turn text ('X's turn' or 'O's turn') or the final status, and the New game button."
+              "text": "The controller renders the nine cells, the status line ('X's turn', 'O's turn', 'X wins', 'O wins' or 'Draw') and the 'New game' button."
             }
           ],
-          "alt_flows": {
-            "game already finished": [
-              {
-                "n": "1",
-                "text": "The status area shows 'X wins!', 'O wins!' or 'Draw' instead of whose turn it is."
-              },
-              {
-                "n": "2",
-                "text": "The board is rendered unchanged and the New game button is still shown."
-              }
-            ]
-          },
+          "alt_flows": {},
           "includes": []
         },
         "reason": "use case derived from requirements"
@@ -53,209 +42,160 @@
         "kind": "trace",
         "id": "UC-001",
         "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View the game board realises REQ-009"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Place a mark on a cell",
+          "description": "The player whose turn it is clicks an empty cell; the mark is placed, the turn passes, and a win or a draw ends the game.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The game is in progress (status X_TURN or O_TURN).",
+          "post": "The chosen cell holds the mark of the player who moved and the status line shows the next turn, the winner or 'Draw'.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player sends POST /move with the cell index 0-8."
+            },
+            {
+              "n": "2",
+              "text": "The controller passes the raw cell value to the service."
+            },
+            {
+              "n": "3",
+              "text": "The service parses and range-checks the value, then asks the game to place the mark of the player whose turn it is."
+            },
+            {
+              "n": "4",
+              "text": "The game checks that the cell is empty, places the mark and checks for a winning line or a full board."
+            },
+            {
+              "n": "5",
+              "text": "The service stores the game and returns it; the controller re-renders the page with the new board and status line."
+            }
+          ],
+          "alt_flows": {
+            "Cell already taken": [
+              {
+                "n": "1",
+                "text": "The game finds the cell occupied and raises MoveError('That cell is already taken')."
+              },
+              {
+                "n": "2",
+                "text": "The board and the turn stay unchanged; the controller re-renders the page with the message 'That cell is already taken'."
+              }
+            ],
+            "Game already over": [
+              {
+                "n": "1",
+                "text": "The game sees that the status is X_WINS, O_WINS or DRAW and raises MoveError('The game is over')."
+              },
+              {
+                "n": "2",
+                "text": "The board and the result stay unchanged; the controller re-renders the page with the message 'The game is over'."
+              }
+            ],
+            "Invalid cell value": [
+              {
+                "n": "1",
+                "text": "The service cannot parse the cell value, or it is outside 0-8, and raises MoveError('Invalid cell')."
+              },
+              {
+                "n": "2",
+                "text": "The board and the turn stay unchanged; the controller re-renders the page with the message 'Invalid cell'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
           "target": "REQ-011",
           "type": "realises",
           "origin": "llm"
         },
-        "reason": "View game page realises REQ-011"
-      },
-      {
-        "op": "update",
-        "kind": "use_case",
-        "id": "UC-002",
-        "fields": {
-          "name": "Place mark on cell",
-          "description": "A player places their mark in an empty cell; the move is validated, stored, the turn switches and the page re-renders.",
-          "primary_actor": "ACT-001",
-          "secondary_actors": [
-            "ACT-002"
-          ],
-          "pre": "A game is in progress and it is the player's turn.",
-          "post": "The mark is stored in the cell, the turn has switched (or the game has ended) and the game is persisted.",
-          "main_flow": [
-            {
-              "n": "1",
-              "text": "Player clicks an empty cell button, which posts the cell number and the player's mark to POST /move."
-            },
-            {
-              "n": "2",
-              "text": "GameController passes the move to GameService."
-            },
-            {
-              "n": "3",
-              "text": "GameService loads the current game and validates the move: game not over, cell within 1-9, cell empty, player to move."
-            },
-            {
-              "n": "4",
-              "text": "The mark is placed in the cell, the turn switches and the game status is evaluated."
-            },
-            {
-              "n": "5",
-              "text": "GameService saves the game and GameController re-renders the page with the new board and the next turn."
-            }
-          ],
-          "alt_flows": {
-            "cell already taken": [
-              {
-                "n": "1",
-                "text": "GameService raises InvalidMoveError 'That cell is already taken'."
-              },
-              {
-                "n": "2",
-                "text": "GameController re-renders the unchanged board with the message and HTTP 200."
-              }
-            ],
-            "out of turn": [
-              {
-                "n": "1",
-                "text": "GameService raises InvalidMoveError 'Not your turn'."
-              },
-              {
-                "n": "2",
-                "text": "A browser form post re-renders the unchanged board with the message and HTTP 200; an API request gets HTTP 400."
-              }
-            ],
-            "cell outside 1-9": [
-              {
-                "n": "1",
-                "text": "GameService raises InvalidMoveError 'Invalid cell'."
-              },
-              {
-                "n": "2",
-                "text": "A browser form post re-renders the unchanged board with the message and HTTP 200; an API request gets HTTP 400."
-              }
-            ],
-            "game already over": [
-              {
-                "n": "1",
-                "text": "GameService raises InvalidMoveError because the board is locked."
-              },
-              {
-                "n": "2",
-                "text": "The board is re-rendered unchanged with the final status and HTTP 200."
-              }
-            ]
-          },
-          "includes": []
-        },
-        "reason": "use case derived from requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "UC-002",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Place mark on cell realises REQ-013"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "UC-002",
-        "fields": {
-          "target": "REQ-014",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Place mark on cell realises REQ-014"
+        "reason": "Place a mark on a cell realises REQ-011"
       },
       {
         "op": "update",
         "kind": "use_case",
         "id": "UC-003",
         "fields": {
-          "name": "Start new game",
-          "description": "A player presses the New game button; the board is cleared, X starts and the fresh game is persisted.",
+          "name": "Start a new game",
+          "description": "The player presses 'New game'; the board is emptied, X moves first and every message is cleared.",
           "primary_actor": "ACT-001",
           "secondary_actors": [],
-          "pre": "The server is running; a game may be in progress or finished.",
-          "post": "All nine cells are empty, it is X's turn and the fresh game is stored in the JSON file.",
+          "pre": "The web app is running; a game may be in progress or finished.",
+          "post": "All nine cells are empty, the status line reads 'X's turn' and no message is shown.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player presses the New game button, which posts to POST /new."
+              "text": "The player sends POST /new-game."
             },
             {
               "n": "2",
-              "text": "GameController asks GameService for a new game."
+              "text": "The controller asks the service to start a new game."
             },
             {
               "n": "3",
-              "text": "GameService creates a fresh Game, clears the board and sets the turn to X."
+              "text": "The service takes the stored game and resets it."
             },
             {
               "n": "4",
-              "text": "GameService saves the fresh game through GameRepository."
-            },
-            {
-              "n": "5",
-              "text": "GameController re-renders the page with an empty board and 'X's turn'."
+              "text": "The controller re-renders the page with nine empty cells and the status line 'X's turn'."
             }
           ],
-          "alt_flows": {
-            "save fails": [
-              {
-                "n": "1",
-                "text": "The page is still re-rendered with the empty board and 'X's turn'; the error is logged."
-              }
-            ]
-          },
+          "alt_flows": {},
           "includes": []
         },
         "reason": "use case derived from requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "UC-003",
-        "fields": {
-          "target": "REQ-014",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "Start new game realises REQ-014"
       },
       {
         "op": "update",
         "kind": "use_case",
         "id": "UC-004",
         "fields": {
-          "name": "Restore saved game on startup",
-          "description": "When the server starts it loads the saved game from the JSON file, or starts a fresh game and overwrites a missing, empty or unreadable file.",
-          "primary_actor": "ACT-003",
+          "name": "See the game result",
+          "description": "After a move the status line names the winner or reports a draw, and the finished board stays visible.",
+          "primary_actor": "ACT-001",
           "secondary_actors": [],
-          "pre": "The server process is starting.",
-          "post": "A valid current game is available and the JSON file holds it.",
+          "pre": "A move has just been accepted.",
+          "post": "The status line reads 'X wins', 'O wins' or 'Draw' and no further move is accepted until 'New game'.",
           "main_flow": [
             {
               "n": "1",
-              "text": "The server starts and GameService.load_or_create is called."
+              "text": "The player sends POST /move with an empty cell."
             },
             {
               "n": "2",
-              "text": "GameRepository.load reads the JSON file."
+              "text": "The game places the mark and checks the eight lines and the number of filled cells."
             },
             {
               "n": "3",
-              "text": "The loaded game is returned and used for all later requests."
+              "text": "The game sets the status to X_WINS, O_WINS or DRAW when the move ends the game."
+            },
+            {
+              "n": "4",
+              "text": "The controller renders the finished board and the status line naming the winner or the draw."
             }
           ],
           "alt_flows": {
-            "file missing, empty or unreadable": [
+            "No line and board not full": [
               {
                 "n": "1",
-                "text": "GameRepository.load fails or returns nothing."
-              },
-              {
-                "n": "2",
-                "text": "GameService creates a fresh Game with an empty board and X to move."
-              },
-              {
-                "n": "3",
-                "text": "GameService calls GameRepository.save to overwrite the bad file."
+                "text": "The game keeps the status on the other player's turn and the page shows whose turn it is."
               }
             ]
           },
@@ -266,9 +206,19 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "UC-001",
+        "id": "UC-003",
         "fields": {
-          "target": "REQ-013",
+          "target": "REQ-009",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-004",
           "type": "realises"
         },
         "reason": "no longer in the view"

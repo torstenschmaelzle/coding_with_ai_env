@@ -1,0 +1,52 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Game",
+          "description": "The single game being played: its nine cells, whose turn it is and whether it is still running or finished.",
+          "attributes": [
+            "board of nine cells",
+            "whose turn it is",
+            "status (X_TURN/O_TURN/X_WINS/O_WINS/DRAW)"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-001"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Score",
+          "description": "The tally of finished games since the server started.",
+          "attributes": [
+            "games X has won",
+            "games O has won",
+            "drawn games"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

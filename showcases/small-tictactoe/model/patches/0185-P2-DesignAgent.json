@@ -1,0 +1,169 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "state_machine",
+        "id": "SM-001",
+        "fields": {
+          "name": "Game status",
+          "context_class": "CLS-001",
+          "status_enum": "ENM-001",
+          "states": [
+            {
+              "id": "STA-001",
+              "name": "X_TURN",
+              "literal": "X_TURN"
+            },
+            {
+              "id": "STA-002",
+              "name": "O_TURN",
+              "literal": "O_TURN"
+            },
+            {
+              "id": "STA-003",
+              "name": "X_WINS",
+              "literal": "X_WINS"
+            },
+            {
+              "id": "STA-004",
+              "name": "O_WINS",
+              "literal": "O_WINS"
+            },
+            {
+              "id": "STA-005",
+              "name": "DRAW",
+              "literal": "DRAW"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "TRN-001",
+              "source": "STA-001",
+              "target": "STA-002",
+              "trigger": "place_mark, no line and board not full",
+              "guard_rule": "BR-003",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-002",
+              "source": "STA-001",
+              "target": "STA-003",
+              "trigger": "place_mark completes a line for X",
+              "guard_rule": "BR-001",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-003",
+              "source": "STA-001",
+              "target": "STA-005",
+              "trigger": "place_mark fills the ninth cell without a line",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-004",
+              "source": "STA-002",
+              "target": "STA-001",
+              "trigger": "place_mark, no line and board not full",
+              "guard_rule": "BR-003",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-005",
+              "source": "STA-002",
+              "target": "STA-004",
+              "trigger": "place_mark completes a line for O",
+              "guard_rule": "BR-001",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-006",
+              "source": "STA-002",
+              "target": "STA-005",
+              "trigger": "place_mark fills the ninth cell without a line",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-007",
+              "source": "STA-003",
+              "target": "STA-001",
+              "trigger": "new_game",
+              "guard_rule": "BR-006",
+              "effect_op": "OP-002"
+            },
+            {
+              "id": "TRN-008",
+              "source": "STA-004",
+              "target": "STA-001",
+              "trigger": "new_game",
+              "guard_rule": "BR-006",
+              "effect_op": "OP-002"
+            },
+            {
+              "id": "TRN-009",
+              "source": "STA-005",
+              "target": "STA-001",
+              "trigger": "new_game",
+              "guard_rule": "BR-006",
+              "effect_op": "OP-002"
+            },
+            {
+              "id": "TRN-010",
+              "source": "STA-003",
+              "target": "STA-003",
+              "trigger": "place_mark refused with MoveError('The game is over')",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-011",
+              "source": "STA-004",
+              "target": "STA-004",
+              "trigger": "place_mark refused with MoveError('The game is over')",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-012",
+              "source": "STA-005",
+              "target": "STA-005",
+              "trigger": "place_mark refused with MoveError('The game is over')",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-001"
+            },
+            {
+              "id": "TRN-013",
+              "source": "STA-001",
+              "target": "STA-001",
+              "trigger": "new_game",
+              "guard_rule": "BR-006",
+              "effect_op": "OP-002"
+            },
+            {
+              "id": "TRN-014",
+              "source": "STA-002",
+              "target": "STA-001",
+              "trigger": "new_game",
+              "guard_rule": "BR-006",
+              "effect_op": "OP-002"
+            }
+          ],
+          "initial": "STA-001",
+          "finals": [
+            "STA-003",
+            "STA-004",
+            "STA-005"
+          ]
+        },
+        "reason": "lifecycle of CLS-001"
+      }
+    ],
+    "summary": "State machines: 1 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

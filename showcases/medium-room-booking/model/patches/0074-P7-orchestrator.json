@@ -1,0 +1,43 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-12T23:22:00+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T23:22:16+00:00",
+              "state": "reproduced",
+              "note": "TST-080 fails: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x10d8fc1a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_"
+            },
+            {
+              "ts": "2026-12-12T23:22:20+00:00",
+              "state": "fixing",
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-12T23:23:43+00:00",
+              "state": "reproduced",
+              "note": "regression test corrected (The test logged in with password 'staff123', but the seeded staff account is staff1/staff1pw (AC-007), so the request was never authenticated and the bug check could not be reached. This is a setup error (wrong credentials), not a change to what the test checks: the assertion about the empty capacit): TST-080 now fails with: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x1095b81a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_tst080_empty_capacity_rerenders_staff_rooms_wit(client):\n        \"\"\"TST-080: reproduces CR-004.\"\"\"\n "
+            }
+          ],
+          "evidence": "assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x1095b81a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_tst080_empty_capacity_rerenders_staff_rooms_wit(client):\n        \"\"\"TST-080: reproduces CR-004.\"\"\"\n        login = client.post(\"/login\", data={\"username\": \"staff1\", \"password\": \"staff1pw\"})\n        assert login.status_code == 200\n        r = client.post(\"/staff/rooms\", data={\"name\": \"Delta\", \"capacity\": \"\", \"location\": \"\"})\n>       assert r.status_code == 200 and \"Capacity must be an integer between 1 and 50\" in r.text  # bug check\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert (422 == 200)\nE        +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-fix/.env-testbeds/r3-room-booking/projects/hsg-room-booking-bcafdf/04-tests/regression/test_cr_004.py:12: AssertionError"
+        },
+        "reason": "regression test corrected (The test logged in with password 'staff123', but the seeded staff account is staff1/staff1pw (AC-007), so the request was never authenticated and the bug check could not be reached. This is a setup error (wrong credentials), not a change to what the test checks: the assertion about the empty capacit): TST-080 now fails with: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x1095b81a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_tst080_empty_capacity_rerenders_staff_rooms_wit(client):\n        \"\"\"TST-080: reproduces CR-004.\"\"\"\n "
+      }
+    ],
+    "summary": "CR-004 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

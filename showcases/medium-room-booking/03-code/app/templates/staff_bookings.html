@@ -1,25 +1,48 @@
-{% extends "base.html" %}
-{% block content %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>All bookings</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+<header>
 <h1>All bookings</h1>
-{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+<div>
+<span class="muted">Logged in as {{ user.username }}</span>
+<form method="post" action="/logout" class="inline"><button type="submit" class="secondary">Log out</button></form>
+</div>
+</header>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
+<section class="card">
+{% if bookings %}
 <table>
-<thead><tr><th>User</th><th>Room</th><th>Time</th><th>Status</th><th></th></tr></thead>
+<thead><tr><th>Student</th><th>Room</th><th>Date</th><th>Start</th><th>End</th><th>Status</th><th></th></tr></thead>
 <tbody>
 {% for b in bookings %}
 <tr>
-  <td>{{ accounts[b.account_id] }}</td>
-  <td>{{ rooms[b.room_id].name }}</td>
-  <td>{{ b.start.strftime('%Y-%m-%d %H:%M') }}-{{ b.end.strftime('%H:%M') }}</td>
-  <td>{{ b.status.value }}</td>
-  <td>
-    {% if b.status.value == 'active' %}
-    <form method="post" action="/staff/bookings/{{ b.id }}/cancel"><button type="submit">Cancel</button></form>
-    {% endif %}
-  </td>
+<td>{{ b.student_username }}</td>
+<td>{{ b.room_name }}</td>
+<td>{{ b.date.isoformat() }}</td>
+<td>{{ b.start_time.strftime('%H:%M') }}</td>
+<td>{{ b.end_time.strftime('%H:%M') }}</td>
+<td>{{ b.status.value }}</td>
+<td>
+<form method="post" action="/staff/bookings/{{ b.id }}/cancel" class="inline">
+<button type="submit" class="danger">Cancel</button>
+</form>
+</td>
 </tr>
 {% endfor %}
 </tbody>
 </table>
-<form method="post" action="/logout"><button type="submit">Log out</button></form>
-{% endblock %}
+{% else %}
+<p>No bookings.</p>
+{% endif %}
+</section>
+<p><a href="/staff/rooms">Manage rooms</a></p>
+</main>
+</body>
+</html>

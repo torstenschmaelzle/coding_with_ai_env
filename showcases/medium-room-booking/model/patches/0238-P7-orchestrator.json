@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-007",
+        "fields": {
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T00:18:32+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T00:18:32+00:00",
+              "state": "open",
+              "note": "the ChangeAnalyst thinks this is a design change"
+            }
+          ],
+          "suggested_kind": "design",
+          "suggestion": "The behaviour and messages stay the same, but the refactor adds a private helper operation to BookingService and changes validate_slot to delegate to is_within_opening_hours. That is a structural change to the design class view, so it starts earlier than code."
+        },
+        "reason": "the ChangeAnalyst thinks this is a design change"
+      }
+    ],
+    "summary": "CR-007 → open",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

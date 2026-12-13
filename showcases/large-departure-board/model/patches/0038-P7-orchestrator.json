@@ -8,24 +8,26 @@
         "kind": "change_request",
         "id": "CR-003",
         "fields": {
-          "state": "fixing",
-          "history": [
-            {
-              "ts": "2026-12-12T14:08:07+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T14:08:07+00:00",
-              "state": "fixing",
-              "note": "P3 round 3: findings F1, F2, F3, F4, F5"
-            }
-          ]
+          "marks": {
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-004": "changed",
+            "UC-005": "changed",
+            "CLS-007": "changed",
+            "CLS-010": "changed",
+            "CLS-011": "new",
+            "ASC-012": "changed",
+            "SEQ-001": "changed",
+            "CMP-001": "changed",
+            "CMP-002": "changed",
+            "NOD-002": "changed"
+          }
         },
-        "reason": "P3 round 3: findings F1, F2, F3, F4, F5"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-003 → fixing",
+    "summary": "CR-003: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

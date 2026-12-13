@@ -1,1 +1,1 @@
-"""HSG room booking — generated from the design model."""
+"""HSG Room Booking — generated from the design model."""

@@ -1,0 +1,516 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-001",
+        "fields": {
+          "name": "Log in",
+          "description": "A student or staff member authenticates with username and password and is sent to the home page for their role.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The visitor is not logged in.",
+          "post": "A server-side session exists and the user is on the role's home page, or the login page is shown with an error.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The visitor requests GET /login."
+            },
+            {
+              "n": "2",
+              "text": "The system renders the login page with username and password fields."
+            },
+            {
+              "n": "3",
+              "text": "The visitor submits username and password with POST /login."
+            },
+            {
+              "n": "4",
+              "text": "The system checks the credentials against the seeded accounts."
+            },
+            {
+              "n": "5",
+              "text": "The system creates a server-side session and redirects to /search for a student or /staff/rooms for staff."
+            }
+          ],
+          "alt_flows": {
+            "Invalid credentials": [
+              {
+                "n": "1",
+                "text": "The system re-renders the login page with HTTP 200, the error 'Invalid username or password' and the username kept."
+              }
+            ],
+            "Already logged in": [
+              {
+                "n": "1",
+                "text": "GET / redirects to the role's home page."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Log in realises REQ-005"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Log out",
+          "description": "A logged-in user ends the server-side session.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-002"
+          ],
+          "pre": "The user is logged in.",
+          "post": "The session is gone and the user is on the login page.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The user submits POST /logout."
+            },
+            {
+              "n": "2",
+              "text": "The system deletes the server-side session."
+            },
+            {
+              "n": "3",
+              "text": "The system redirects to /login."
+            }
+          ],
+          "alt_flows": {
+            "No session": [
+              {
+                "n": "1",
+                "text": "The system redirects to /login."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Search free rooms",
+          "description": "A student searches active rooms that are free for a requested date, start time and duration.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in.",
+          "post": "The search page lists the free active rooms sorted by name, or shows a validation error.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens GET /search."
+            },
+            {
+              "n": "2",
+              "text": "The system shows the date, start time and duration form."
+            },
+            {
+              "n": "3",
+              "text": "The student submits date, start time and duration."
+            },
+            {
+              "n": "4",
+              "text": "The system validates the duration and the 30-minute slot boundary."
+            },
+            {
+              "n": "5",
+              "text": "The system lists active rooms that are free for the whole slot, sorted by name, each with a Book button."
+            }
+          ],
+          "alt_flows": {
+            "Invalid duration": [
+              {
+                "n": "1",
+                "text": "The system re-renders the page with HTTP 200, the error 'Duration must be a multiple of 30 between 30 and 120 minutes' and the entered values kept."
+              }
+            ],
+            "Invalid start time": [
+              {
+                "n": "1",
+                "text": "The system re-renders the page with HTTP 200, the error 'Start and end must be on 30-minute slot boundaries' and the entered values kept."
+              }
+            ],
+            "No free rooms": [
+              {
+                "n": "1",
+                "text": "The system shows an empty result list."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-024",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Search free rooms realises REQ-024"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-009",
+        "fields": {
+          "name": "Book a room",
+          "description": "A student books an active room for a valid slot, subject to opening hours, booking window, room overlap and student limits.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in and has selected a room and slot.",
+          "post": "An active booking exists and the student is on /my-bookings, or the booking form is re-rendered with an error.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student submits POST /book with room, date, start time and duration."
+            },
+            {
+              "n": "2",
+              "text": "The system checks that the user is a student."
+            },
+            {
+              "n": "3",
+              "text": "The system validates the slot against the maximum length, opening hours, slot grid and booking window."
+            },
+            {
+              "n": "4",
+              "text": "The system checks that the room exists, is active and has no overlapping active booking."
+            },
+            {
+              "n": "5",
+              "text": "The system checks that the student has no overlapping active booking and fewer than 2 active bookings on that day."
+            },
+            {
+              "n": "6",
+              "text": "The system saves the active booking."
+            },
+            {
+              "n": "7",
+              "text": "The system redirects to /my-bookings."
+            }
+          ],
+          "alt_flows": {
+            "Duration over 2 hours": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and 'A booking may last at most 2 hours'."
+              }
+            ],
+            "Outside opening hours": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and the weekday or weekend opening-hours error."
+              }
+            ],
+            "Not on slot boundary": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and 'Start and end must be on 30-minute slot boundaries'."
+              }
+            ],
+            "Past or too far ahead": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and the future or 14-day error."
+              }
+            ],
+            "Room not found or inactive": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and 'Room not found' or 'Room is not available'."
+              }
+            ],
+            "Room overlap": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and 'This room is already booked for the selected time'."
+              }
+            ],
+            "Student overlap or daily limit": [
+              {
+                "n": "1",
+                "text": "The system re-renders the booking form with HTTP 200 and the student overlap or 2-active-bookings error."
+              }
+            ]
+          },
+          "includes": [
+            "UC-003"
+          ]
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-009",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Book a room realises REQ-005"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-010",
+        "fields": {
+          "name": "View my bookings",
+          "description": "A student sees their active future bookings sorted by date and start time.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in.",
+          "post": "The page lists the student's active future bookings with Cancel buttons.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student opens GET /my-bookings."
+            },
+            {
+              "n": "2",
+              "text": "The system checks that the user is a student."
+            },
+            {
+              "n": "3",
+              "text": "The system loads the student's active bookings whose end time is in the future."
+            },
+            {
+              "n": "4",
+              "text": "The system sorts them by date and start time."
+            },
+            {
+              "n": "5",
+              "text": "The system renders the list with a Cancel button per booking."
+            }
+          ],
+          "alt_flows": {
+            "No bookings": [
+              {
+                "n": "1",
+                "text": "The page shows an empty list."
+              }
+            ],
+            "Not logged in": [
+              {
+                "n": "1",
+                "text": "The system redirects to /login."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-011",
+        "fields": {
+          "name": "Cancel own booking",
+          "description": "A student cancels an own active booking at least 2 hours before its start.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The student is logged in and owns an active booking.",
+          "post": "The booking has status cancelled and is gone from /my-bookings, or the error is shown.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The student submits POST /cancel for a booking."
+            },
+            {
+              "n": "2",
+              "text": "The system checks that the user is a student."
+            },
+            {
+              "n": "3",
+              "text": "The system loads the booking and checks that it belongs to the student."
+            },
+            {
+              "n": "4",
+              "text": "The system checks that the current time is at least 2 hours before the booking start."
+            },
+            {
+              "n": "5",
+              "text": "The system marks the booking cancelled."
+            },
+            {
+              "n": "6",
+              "text": "The system redirects to /my-bookings."
+            }
+          ],
+          "alt_flows": {
+            "Late cancellation": [
+              {
+                "n": "1",
+                "text": "The system re-renders /my-bookings with HTTP 200 and 'Cancellation is only possible at least 2 hours before the start'."
+              }
+            ],
+            "Booking not found": [
+              {
+                "n": "1",
+                "text": "The system re-renders /my-bookings with HTTP 200 and 'Booking not found'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-012",
+        "fields": {
+          "name": "Manage rooms",
+          "description": "Staff list, add, edit, deactivate and reactivate rooms.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [],
+          "pre": "The staff member is logged in.",
+          "post": "The room list reflects the change, or the form is re-rendered with an error.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff member opens GET /staff/rooms."
+            },
+            {
+              "n": "2",
+              "text": "The system lists all rooms with name, capacity, location and active flag."
+            },
+            {
+              "n": "3",
+              "text": "The staff member submits an add, edit, deactivate or reactivate action."
+            },
+            {
+              "n": "4",
+              "text": "The system validates the room fields and name uniqueness."
+            },
+            {
+              "n": "5",
+              "text": "The system saves the room change."
+            },
+            {
+              "n": "6",
+              "text": "The system redirects to /staff/rooms."
+            }
+          ],
+          "alt_flows": {
+            "Invalid fields": [
+              {
+                "n": "1",
+                "text": "The system re-renders /staff/rooms with HTTP 200 and the field error, keeping the entered values."
+              }
+            ],
+            "Duplicate name": [
+              {
+                "n": "1",
+                "text": "The system re-renders /staff/rooms with HTTP 200 and 'Room name already exists'."
+              }
+            ],
+            "Room not found": [
+              {
+                "n": "1",
+                "text": "The system re-renders /staff/rooms with HTTP 200 and 'Room not found'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-013",
+        "fields": {
+          "name": "View and cancel any booking",
+          "description": "Staff see all future bookings including cancelled ones and can cancel any booking whose start is still in the future.",
+          "primary_actor": "ACT-002",
+          "secondary_actors": [
+            "ACT-003"
+          ],
+          "pre": "The staff member is logged in.",
+          "post": "The staff bookings page reflects the cancellation, or the error is shown.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The staff member opens GET /staff/bookings."
+            },
+            {
+              "n": "2",
+              "text": "The system lists all bookings whose end time is in the future, including cancelled ones."
+            },
+            {
+              "n": "3",
+              "text": "The staff member submits POST /staff/bookings/{booking_id}/cancel."
+            },
+            {
+              "n": "4",
+              "text": "The system checks that the booking start is still in the future."
+            },
+            {
+              "n": "5",
+              "text": "The system marks the booking cancelled."
+            },
+            {
+              "n": "6",
+              "text": "The system redirects to /staff/bookings."
+            }
+          ],
+          "alt_flows": {
+            "Start in the past": [
+              {
+                "n": "1",
+                "text": "The system re-renders /staff/bookings with HTTP 200 and an error."
+              }
+            ],
+            "Booking not found": [
+              {
+                "n": "1",
+                "text": "The system re-renders /staff/bookings with HTTP 200 and 'Booking not found'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      }
+    ],
+    "summary": "Use cases: 8 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

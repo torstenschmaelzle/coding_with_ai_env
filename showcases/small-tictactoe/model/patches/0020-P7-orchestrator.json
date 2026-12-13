@@ -11,18 +11,18 @@
           "state": "fixing",
           "history": [
             {
-              "ts": "2026-12-12T13:22:41+00:00",
+              "ts": "2026-12-12T21:56:36+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T13:22:41+00:00",
+              "ts": "2026-12-12T21:56:36+00:00",
               "state": "fixing",
-              "note": "P3 round 2: findings F1, F2, F4, F5, F6"
+              "note": "P3 round 2: findings F1, F2, F3, F5"
             }
           ]
         },
-        "reason": "P3 round 2: findings F1, F2, F4, F5, F6"
+        "reason": "P3 round 2: findings F1, F2, F3, F5"
       }
     ],
     "summary": "CR-002 → fixing",

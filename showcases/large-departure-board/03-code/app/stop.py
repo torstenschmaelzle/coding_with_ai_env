@@ -1,4 +1,4 @@
-"""Stop: A built-in St. Gallen stop with its id and display name."""
+"""Stop: A stop with its id and station name."""
 
 from __future__ import annotations
 
@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 
 @dataclass
 class Stop:  # trace: CLS-001
-    """A built-in St. Gallen stop with its id and display name."""
+    """A stop with its id and station name."""
 
-    id: str  # trace: ATT-025
-    name: str  # trace: ATT-026
+    stop_id: str  # trace: ATT-001
+    name: str  # trace: ATT-002

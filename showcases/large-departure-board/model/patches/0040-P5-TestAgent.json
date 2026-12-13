@@ -1,0 +1,882 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "name": "test_start_page_heading",
+          "verifies": [
+            "REQ-001",
+            "AC-001"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-001",
+          "oracle_quote": "Given the web app is running with a fake transport client, when a client sends GET /, then the response status is 200 and the HTML contains the heading 'St. Gallen Departure Board'"
+        },
+        "reason": "verifies AC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "name": "test_start_page_link",
+          "verifies": [
+            "REQ-001",
+            "AC-002"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-002",
+          "oracle_quote": "Given the web app is running with a fake transport client, when a client sends GET /, then the HTML contains a link with href '/board/8506302' and link text 'St. Gallen'"
+        },
+        "reason": "verifies AC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "name": "test_view_start_page_system",
+          "verifies": [
+            "REQ-001",
+            "UC-001"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-001",
+          "oracle_quote": "UC-001 View start page, main flow: Viewer sends GET /. / BoardController renders the start page with the heading 'St. Gallen Departure Board'. / The page contains a link with href '/board/8506302' and text 'St. Gallen'. / Viewer sees the start page.. Post-condition: The start page with the heading and the St. Gallen link is shown.."
+        },
+        "reason": "verifies UC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "name": "test_board_page_two_rows",
+          "verifies": [
+            "REQ-002",
+            "AC-003"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-003",
+          "oracle_quote": "Given the server clock is 12:02 Europe/Zurich and the fake client returns station name 'St. Gallen' with departures S1 to Wil at 12:05 and B to Teufen at 12:07, when a client sends GET /board/8506302, then the response status is 200, the HTML contains 'St. Gallen' and exactly two elements with class 'departure-row'"
+        },
+        "reason": "verifies AC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "name": "test_board_first_row_content",
+          "verifies": [
+            "REQ-002",
+            "AC-004"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-004",
+          "oracle_quote": "Given the same fake response and server clock 12:02, when a client sends GET /board/8506302, then the first element with class 'departure-row' contains 'S1', 'Wil', '12:05' and '3', and contains no element with class 'platform'"
+        },
+        "reason": "verifies AC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "name": "test_view_board_system",
+          "verifies": [
+            "REQ-002",
+            "UC-002"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-002",
+          "oracle_quote": "UC-002 View departure board for a stop, main flow: Viewer sends GET /board/{stop_id}. / BoardController asks BoardService for the board of the stop. / BoardService validates the stop id, reads the current time from the Clock and looks the stop up in the BoardCache. / On a cache miss BoardService fetches the stationboard from the Transport API with a 5 second timeout. / BoardService filters the departures to the next 60 minutes, keeps at most 10, computes the countdown minutes and stores the snapshot in the cache. / BoardController renders the HTML page with one 'departure-row' per departure and the polling attributes. / Viewer sees the board.. Post-condition: An HTML board page is shown with at most 10 departure rows, or a stale, unavailable or empty-window message.."
+        },
+        "reason": "verifies UC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "name": "test_unknown_stop_non_digit",
+          "verifies": [
+            "REQ-003",
+            "AC-005"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-005",
+          "oracle_quote": "Given a fake client that records every call, when a client sends GET /board/abc, then the response status is 404, the HTML contains 'Unknown stop', and the fake client recorded zero calls"
+        },
+        "reason": "verifies AC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "name": "test_unknown_stop_empty_stationboard",
+          "verifies": [
+            "REQ-003",
+            "AC-006"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-006",
+          "oracle_quote": "Given the fake client returns status 200 with an empty stationboard and no station name, when a client sends GET /board/9999999, then the response status is 404 and the HTML contains 'Unknown stop'"
+        },
+        "reason": "verifies AC-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_2",
+        "fields": {
+          "name": "test_board_unavailable_no_data",
+          "verifies": [
+            "REQ-003",
+            "AC-007"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-007",
+          "oracle_quote": "Given the fake client raises a timeout and no data was ever fetched for the stop, when a client sends GET /board/8506302, then the response status is 200 and the HTML contains 'Departures unavailable'"
+        },
+        "reason": "verifies AC-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_2",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_3",
+        "fields": {
+          "name": "test_view_board_json_system",
+          "verifies": [
+            "REQ-003",
+            "UC-003"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-003",
+          "oracle_quote": "UC-003 View board data as JSON, main flow: Viewer sends GET /api/board/{stop_id}. / BoardController asks BoardService for the board of the stop. / BoardService validates the stop id, reads the clock and serves the snapshot from the cache or from the Transport API. / BoardService filters the departures to the next 60 minutes, keeps at most 10 and computes the countdown minutes. / BoardController returns the JSON document with last_updated as HH:MM Europe/Zurich or null.. Post-condition: A JSON document with stop_id, station_name, departures, stale, last_updated and error is returned.."
+        },
+        "reason": "verifies UC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_3",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_board_json_fields",
+          "verifies": [
+            "REQ-004",
+            "AC-008"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-008",
+          "oracle_quote": "Given the server clock is 12:02 Europe/Zurich and the fake client returns station name 'St. Gallen' with two departures, when a client sends GET /api/board/8506302, then the response status is 200 and the JSON has station_name 'St. Gallen', two entries in departures each with keys line, destination, time and countdown_minutes, stale false, error null and last_updated '12:02'"
+        },
+        "reason": "verifies AC-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "name": "test_board_json_unknown_stop",
+          "verifies": [
+            "REQ-004",
+            "AC-009"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-009",
+          "oracle_quote": "Given a fake client that records every call, when a client sends GET /api/board/abc, then the response status is 404, the JSON field 'detail' equals 'Unknown stop', and the fake client recorded zero calls"
+        },
+        "reason": "verifies AC-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "name": "test_filter_window_and_countdown",
+          "verifies": [
+            "REQ-005",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given the server clock is 12:00 Europe/Zurich and the fake client returns departures at 11:59, 12:00, 12:30, 13:00 and 13:01, when a client sends GET /api/board/8506302, then the returned departures have times '12:00', '12:30', '13:00' with countdown_minutes 0, 30 and 60"
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "name": "test_max_ten_earliest",
+          "verifies": [
+            "REQ-005",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given the server clock is 12:00 Europe/Zurich and the fake client returns 12 departures all between 12:01 and 12:59, when a client sends GET /api/board/8506302, then exactly 10 departures are returned and they are the 10 earliest by scheduled time"
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "name": "test_cache_within_ttl",
+          "verifies": [
+            "REQ-006",
+            "AC-012"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-012",
+          "oracle_quote": "Given a fake client that counts calls and an injectable clock at 12:00:00, when a client sends GET /api/board/8506302 twice, at 12:00:00 and 12:00:19, then the fake client recorded exactly one call and both responses have the same departures"
+        },
+        "reason": "verifies AC-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "name": "test_cache_expires_after_ttl",
+          "verifies": [
+            "REQ-006",
+            "AC-013"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-013",
+          "oracle_quote": "Given the same fake client and a cache filled at 12:00:00, when a client sends GET /api/board/8506302 at 12:00:21, then the fake client recorded a second call"
+        },
+        "reason": "verifies AC-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "name": "test_stale_json_after_failure",
+          "verifies": [
+            "REQ-007",
+            "AC-014"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-014",
+          "oracle_quote": "Given a successful fetch at 12:00 Europe/Zurich returned departure S1 to Wil at 12:05, the cache has expired and the fake client now raises a timeout, when a client sends GET /api/board/8506302, then the response status is 200, stale is true, last_updated is '12:00' and departures still contains line 'S1'"
+        },
+        "reason": "verifies AC-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "name": "test_stale_html_message",
+          "verifies": [
+            "REQ-007",
+            "AC-015"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-015",
+          "oracle_quote": "Given the same stale state, when a client sends GET /board/8506302, then the HTML contains 'stale — last updated 12:00'"
+        },
+        "reason": "verifies AC-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "name": "test_stale_retained_after_24h",
+          "verifies": [
+            "REQ-007",
+            "AC-016"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-016",
+          "oracle_quote": "Given the fake client keeps raising timeouts for 24 hours after the successful fetch at 12:00, when a client sends GET /api/board/8506302, then the response status is 200, stale is true and departures still contains line 'S1'"
+        },
+        "reason": "verifies AC-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_2",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_3",
+        "fields": {
+          "name": "test_view_board_unavailable_system",
+          "verifies": [
+            "REQ-007",
+            "UC-004"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-004",
+          "oracle_quote": "UC-004 View board while the transport API is unavailable, main flow: Viewer requests a board page or the board JSON. / BoardService calls the Transport API with a 5 second timeout and the call fails. / BoardService reads the last successful snapshot for the stop from the cache. / BoardService returns the stale snapshot with stale true and its last_updated time. / The page shows 'stale — last updated HH:MM' and the JSON has stale true.. Post-condition: The board shows stale data with its last_updated time, or 'Departures unavailable'.."
+        },
+        "reason": "verifies UC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_3",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "name": "test_empty_cache_error_json",
+          "verifies": [
+            "REQ-008",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given an empty cache and a fake client that raises a timeout, when a client sends GET /api/board/8506302, then the response status is 200, departures is an empty list, stale is false, error is not null and last_updated is null"
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "name": "test_empty_cache_error_html",
+          "verifies": [
+            "REQ-008",
+            "AC-018"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-018",
+          "oracle_quote": "Given an empty cache and a fake client that raises a timeout, when a client sends GET /board/8506302, then the HTML contains 'Departures unavailable'"
+        },
+        "reason": "verifies AC-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_transport_timeout_is_five_seconds",
+          "verifies": [
+            "REQ-009",
+            "AC-019"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-019",
+          "oracle_quote": "Given a fake client that records the timeout of each call and an empty cache, when a client sends GET /api/board/8506302, then the recorded timeout of the transport API call equals 5.0 seconds"
+        },
+        "reason": "verifies AC-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "name": "test_empty_window_message",
+          "verifies": [
+            "REQ-010",
+            "AC-020"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-020",
+          "oracle_quote": "Given the server clock is 12:00 Europe/Zurich and the fake client returns one departure at 13:30, when a client sends GET /board/8506302, then the HTML contains 'No departures in the next 60 minutes' and zero elements with class 'departure-row'"
+        },
+        "reason": "verifies AC-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "name": "test_polling_attributes",
+          "verifies": [
+            "REQ-011",
+            "AC-021"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-021",
+          "oracle_quote": "Given the fake client returns a valid stationboard for stop 8506302, when a client sends GET /board/8506302, then the HTML contains an element with data-poll-interval='30000' and data-endpoint='/api/board/8506302'"
+        },
+        "reason": "verifies AC-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "name": "test_refresh_board_system",
+          "verifies": [
+            "REQ-011",
+            "UC-005"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-005",
+          "oracle_quote": "UC-005 Refresh departure board automatically, main flow: The board page carries an element with data-poll-interval='30000' and data-endpoint='/api/board/{stop_id}'. / The browser waits 30 seconds. / The browser sends GET /api/board/{stop_id}. / The browser replaces the departure list with the returned JSON.. Post-condition: The departure list is replaced without a page reload.."
+        },
+        "reason": "verifies UC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_public_board_access",
+          "verifies": [
+            "REQ-012",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given a request without credentials and a fake client returning a valid stationboard, when a client sends GET /board/8506302, then the response status is 200"
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_post_board_not_allowed",
+          "verifies": [
+            "REQ-012",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given a request without credentials, when a client sends POST /board/8506302, then the response status is 405"
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "name": "test_fresh_app_cache_empty",
+          "verifies": [
+            "REQ-013",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given a freshly created app instance with a fake client that counts calls, when a client sends GET /api/board/8506302, then the fake client recorded one call, showing the cache starts empty"
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "name": "test_no_state_survives_new_instance",
+          "verifies": [
+            "REQ-013",
+            "AC-025"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-025",
+          "oracle_quote": "Given an app instance that already served GET /api/board/8506302 successfully, when a new app instance is created and a client sends GET /api/board/8506302, then the fake client of the new instance recorded one call, showing no state survived"
+        },
+        "reason": "verifies AC-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      }
+    ],
+    "summary": "30 test(s) for 13 requirement(s)",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$tst_req_001_0": "TST-001",
+    "$tst_req_001_1": "TST-002",
+    "$tst_req_001_2": "TST-003",
+    "$tst_req_002_0": "TST-004",
+    "$tst_req_002_1": "TST-005",
+    "$tst_req_002_2": "TST-006",
+    "$tst_req_003_0": "TST-007",
+    "$tst_req_003_1": "TST-008",
+    "$tst_req_003_2": "TST-009",
+    "$tst_req_003_3": "TST-010",
+    "$tst_req_004_0": "TST-011",
+    "$tst_req_004_1": "TST-012",
+    "$tst_req_005_0": "TST-013",
+    "$tst_req_005_1": "TST-014",
+    "$tst_req_006_0": "TST-015",
+    "$tst_req_006_1": "TST-016",
+    "$tst_req_007_0": "TST-017",
+    "$tst_req_007_1": "TST-018",
+    "$tst_req_007_2": "TST-019",
+    "$tst_req_007_3": "TST-020",
+    "$tst_req_008_0": "TST-021",
+    "$tst_req_008_1": "TST-022",
+    "$tst_req_009_0": "TST-023",
+    "$tst_req_010_0": "TST-024",
+    "$tst_req_011_0": "TST-025",
+    "$tst_req_011_1": "TST-026",
+    "$tst_req_012_0": "TST-027",
+    "$tst_req_012_1": "TST-028",
+    "$tst_req_013_0": "TST-029",
+    "$tst_req_013_1": "TST-030"
+  }
+}

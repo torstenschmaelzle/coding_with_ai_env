@@ -5,103 +5,192 @@
     "ops": [
       {
         "op": "update",
-        "kind": "state_machine",
-        "id": "SM-003",
+        "kind": "use_case",
+        "id": "UC-001",
         "fields": {
-          "name": "Game status",
-          "context_class": "CLS-001",
-          "status_enum": "ENM-002",
-          "states": [
+          "name": "View the game board",
+          "description": "A visitor opens the page and sees the single shared board, whose turn it is or the result, the score line and the 'New game' button.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The server is running.",
+          "post": "The page shows the nine cells, the status line, the score line 'Score: X n · O n · Draws n' and the 'New game' button.",
+          "main_flow": [
             {
-              "id": "STA-009",
-              "name": "IN_PROGRESS",
-              "literal": "IN_PROGRESS"
+              "n": "1",
+              "text": "The player sends GET /."
             },
             {
-              "id": "STA-010",
-              "name": "X_WINS",
-              "literal": "X_WINS"
+              "n": "2",
+              "text": "The controller asks the service for the single game and the score."
             },
             {
-              "id": "STA-011",
-              "name": "O_WINS",
-              "literal": "O_WINS"
+              "n": "3",
+              "text": "The page renders the nine cells with their marks."
             },
             {
-              "id": "STA-012",
-              "name": "DRAW",
-              "literal": "DRAW"
+              "n": "4",
+              "text": "The page renders the status line: whose turn it is, 'X wins', 'O wins' or 'Draw'."
+            },
+            {
+              "n": "5",
+              "text": "The page renders the score line 'Score: X n · O n · Draws n' and the 'New game' button."
             }
           ],
-          "transitions": [
-            {
-              "id": "TRN-015",
-              "source": "STA-009",
-              "target": "STA-010",
-              "trigger": "X places a mark completing a line",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-004"
-            },
-            {
-              "id": "TRN-016",
-              "source": "STA-009",
-              "target": "STA-011",
-              "trigger": "O places a mark completing a line",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-004"
-            },
-            {
-              "id": "TRN-017",
-              "source": "STA-009",
-              "target": "STA-012",
-              "trigger": "ninth cell filled with no line",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-004"
-            },
-            {
-              "id": "TRN-018",
-              "source": "STA-010",
-              "target": "STA-009",
-              "trigger": "New game",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-005"
-            },
-            {
-              "id": "TRN-019",
-              "source": "STA-011",
-              "target": "STA-009",
-              "trigger": "New game",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-005"
-            },
-            {
-              "id": "TRN-020",
-              "source": "STA-012",
-              "target": "STA-009",
-              "trigger": "New game",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-005"
-            },
-            {
-              "id": "TRN-021",
-              "source": "STA-009",
-              "target": "STA-009",
-              "trigger": "New game",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-005"
-            }
-          ],
-          "initial": "STA-009",
-          "finals": [
-            "STA-010",
-            "STA-011",
-            "STA-012"
-          ]
+          "alt_flows": {},
+          "includes": []
         },
-        "reason": "lifecycle of CLS-001"
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-001",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "View the game board realises REQ-013"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-002",
+        "fields": {
+          "name": "Place a mark on a cell",
+          "description": "The player whose turn it is clicks an empty cell; the mark is placed, the turn passes, and a win or a draw ends the game and updates the score.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The game is neither won nor drawn.",
+          "post": "The cell holds the mark of the player who moved, the turn has passed, and if the game ended the score line counts the result.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player clicks an empty cell, which posts cell=0-8 to /move."
+            },
+            {
+              "n": "2",
+              "text": "The service validates the cell value."
+            },
+            {
+              "n": "3",
+              "text": "The game places the mark of the player whose turn it is in that empty cell."
+            },
+            {
+              "n": "4",
+              "text": "The game checks for a line or a full board; if the game ends, the service increments the winner's count or the Draws count."
+            },
+            {
+              "n": "5",
+              "text": "The page shows the updated board, the status line and the updated score line."
+            }
+          ],
+          "alt_flows": {
+            "cell already taken": [
+              {
+                "n": "1",
+                "text": "The player posts a cell that already holds a mark."
+              },
+              {
+                "n": "2",
+                "text": "The game refuses the move and leaves the board and the turn unchanged."
+              },
+              {
+                "n": "3",
+                "text": "The page shows the message 'That cell is already taken'."
+              }
+            ],
+            "game already over": [
+              {
+                "n": "1",
+                "text": "The player posts a cell after a win or a draw."
+              },
+              {
+                "n": "2",
+                "text": "The game refuses the move and leaves the board and the result unchanged."
+              },
+              {
+                "n": "3",
+                "text": "The page shows the message 'The game is over'."
+              }
+            ],
+            "invalid cell value": [
+              {
+                "n": "1",
+                "text": "The player posts a missing, non-integer or out-of-range cell value."
+              },
+              {
+                "n": "2",
+                "text": "The service refuses the move before touching the game."
+              },
+              {
+                "n": "3",
+                "text": "The page is re-rendered unchanged with the message 'Invalid cell'."
+              }
+            ]
+          },
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Place a mark on a cell realises REQ-014"
+      },
+      {
+        "op": "update",
+        "kind": "use_case",
+        "id": "UC-003",
+        "fields": {
+          "name": "Start a new game",
+          "description": "The player clears the board for a new game; the score of the games played so far is kept.",
+          "primary_actor": "ACT-001",
+          "secondary_actors": [],
+          "pre": "The page is shown with the 'New game' button.",
+          "post": "All nine cells are empty, X is to move, no message is shown and the score line is unchanged.",
+          "main_flow": [
+            {
+              "n": "1",
+              "text": "The player clicks 'New game', which posts to /new-game."
+            },
+            {
+              "n": "2",
+              "text": "The service resets the single game: nine empty cells, X to move, no message."
+            },
+            {
+              "n": "3",
+              "text": "The service leaves the score untouched."
+            },
+            {
+              "n": "4",
+              "text": "The page shows the empty board, the status line 'X's turn' and the unchanged score line."
+            }
+          ],
+          "alt_flows": {},
+          "includes": []
+        },
+        "reason": "use case derived from requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Start a new game realises REQ-009"
       }
     ],
-    "summary": "State machines: 1 element(s) changed",
+    "summary": "Use cases: 3 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

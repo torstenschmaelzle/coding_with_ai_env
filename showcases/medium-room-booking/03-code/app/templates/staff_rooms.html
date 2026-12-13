@@ -1,39 +1,69 @@
-{% extends "base.html" %}
-{% block content %}
-<h1>Room management</h1>
-{% if flash %}<p class="flash">{{ flash }}</p>{% endif %}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Manage rooms</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<main>
+<header>
+<h1>Manage rooms</h1>
+<div>
+<span class="muted">Logged in as {{ user.username }}</span>
+<form method="post" action="/logout" class="inline"><button type="submit" class="secondary">Log out</button></form>
+</div>
+</header>
 {% if error %}<p class="error">{{ error }}</p>{% endif %}
-<h2>Create room</h2>
+<section class="card">
+<h2>Add a room</h2>
 <form method="post" action="/staff/rooms">
-  <label for="name">Name</label>
-  <input id="name" name="name" value="{{ form.name|default('') }}">
-  <label for="capacity">Capacity</label>
-  <input id="capacity" name="capacity" type="number" value="{{ form.capacity|default('') }}">
-  <label for="location">Location</label>
-  <input id="location" name="location" value="{{ form.location|default('') }}">
-  <label for="description">Description</label>
-  <input id="description" name="description" value="{{ form.description|default('') }}">
-  <button type="submit">Create room</button>
+<div class="row">
+<div><label for="add_name">Name</label><input id="add_name" name="name" value="{{ form_name }}" required></div>
+<div><label for="add_capacity">Capacity</label><input id="add_capacity" name="capacity" type="number" min="1" max="50" value="{{ form_capacity }}"></div>
+<div><label for="add_location">Location</label><input id="add_location" name="location" value="{{ form_location }}"></div>
+</div>
+<button type="submit">Add room</button>
 </form>
-<h2>Rooms</h2>
-<ul>
-{% for r in rooms %}
-<li>
-  <strong>{{ r.name }}</strong> — capacity {{ r.capacity }}, {{ r.location }}, {{ r.description }}, status {{ r.status.value }}
-  <form method="post" action="/staff/rooms/{{ r.id }}/edit">
-    <label>Name <input name="name" value="{{ r.name }}"></label>
-    <label>Capacity <input name="capacity" type="number" value="{{ r.capacity }}"></label>
-    <label>Location <input name="location" value="{{ r.location }}"></label>
-    <label>Description <input name="description" value="{{ r.description }}"></label>
-    <button type="submit">Save</button>
-  </form>
-  {% if r.status.value == 'active' %}
-  <form method="post" action="/staff/rooms/{{ r.id }}/deactivate"><button type="submit">Deactivate</button></form>
-  {% else %}
-  <form method="post" action="/staff/rooms/{{ r.id }}/reactivate"><button type="submit">Reactivate</button></form>
-  {% endif %}
-</li>
+</section>
+<section class="card">
+<h2>All rooms</h2>
+<table>
+<thead><tr><th>Name</th><th>Capacity</th><th>Location</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody>
+{% for room in rooms %}
+<tr>
+<td>{{ room.name }}</td>
+<td>{{ room.capacity }}</td>
+<td>{{ room.location or '' }}</td>
+<td>{{ 'active' if room.active else 'inactive' }}</td>
+<td>
+<form method="post" action="/staff/rooms/{{ room.id }}">
+<label for="name_{{ room.id }}">Name</label>
+<input id="name_{{ room.id }}" name="name" value="{{ room.name }}">
+<label for="cap_{{ room.id }}">Capacity</label>
+<input id="cap_{{ room.id }}" name="capacity" type="number" min="1" max="50" value="{{ room.capacity }}">
+<label for="loc_{{ room.id }}">Location</label>
+<input id="loc_{{ room.id }}" name="location" value="{{ room.location or '' }}">
+<button type="submit" class="secondary">Edit</button>
+</form>
+{% if room.active %}
+<form method="post" action="/staff/rooms/{{ room.id }}/deactivate" class="inline">
+<button type="submit" class="danger">Deactivate</button>
+</form>
+{% else %}
+<form method="post" action="/staff/rooms/{{ room.id }}/reactivate" class="inline">
+<button type="submit">Reactivate</button>
+</form>
+{% endif %}
+</td>
+</tr>
 {% endfor %}
-</ul>
-<form method="post" action="/logout"><button type="submit">Log out</button></form>
-{% endblock %}
+</tbody>
+</table>
+</section>
+<p><a href="/staff/bookings">All bookings</a></p>
+</main>
+</body>
+</html>

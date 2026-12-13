@@ -5,180 +5,1402 @@
     "ops": [
       {
         "op": "add",
-        "kind": "domain_concept",
-        "id": "$dom_D1",
+        "kind": "design_class",
+        "id": "$cls_C1",
         "fields": {
           "name": "Stop",
-          "description": "A public transport stop in St. Gallen that a board can be opened for.",
+          "description": "A stop with its id and station name.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-001",
           "attributes": [
-            "stop id",
-            "display name",
-            "query name for the transport API"
-          ]
+            {
+              "id": "$att_C1_0",
+              "name": "stop_id",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C1_1",
+              "name": "name",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
         },
-        "reason": "concept of the domain"
+        "reason": "class of the design"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D1",
-        "fields": {
-          "target": "REQ-001",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Stop is needed by REQ-001"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D1",
-        "fields": {
-          "target": "REQ-016",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Stop is needed by REQ-016"
-      },
-      {
-        "op": "add",
-        "kind": "domain_concept",
-        "id": "$dom_D2",
-        "fields": {
-          "name": "Departure",
-          "description": "One upcoming departure of a stop as reported by the transport API.",
-          "attributes": [
-            "line",
-            "destination",
-            "expected time",
-            "platform"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D2",
-        "fields": {
-          "target": "REQ-004",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Departure is needed by REQ-004"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D2",
-        "fields": {
-          "target": "REQ-005",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Departure is needed by REQ-005"
-      },
-      {
-        "op": "add",
-        "kind": "domain_concept",
-        "id": "$dom_D3",
-        "fields": {
-          "name": "Board",
-          "description": "The departure board of one stop: its departures, when they were last fetched and whether they are stale.",
-          "attributes": [
-            "stop",
-            "departures",
-            "last updated",
-            "stale"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D3",
+        "id": "$cls_C1",
         "fields": {
           "target": "REQ-002",
-          "type": "refines",
+          "type": "realises",
           "origin": "llm"
         },
-        "reason": "Board is needed by REQ-002"
+        "reason": "Stop implements behaviour of REQ-002"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_D3",
+        "id": "$cls_C1",
         "fields": {
-          "target": "REQ-006",
-          "type": "refines",
+          "target": "REQ-003",
+          "type": "realises",
           "origin": "llm"
         },
-        "reason": "Board is needed by REQ-006"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_D3",
-        "fields": {
-          "target": "REQ-008",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Board is needed by REQ-008"
+        "reason": "Stop implements behaviour of REQ-003"
       },
       {
         "op": "add",
-        "kind": "domain_association",
-        "id": "$das_0",
+        "kind": "design_class",
+        "id": "$cls_C2",
+        "fields": {
+          "name": "Departure",
+          "description": "One departure row of a board.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-002",
+          "attributes": [
+            {
+              "id": "$att_C2_0",
+              "name": "line",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C2_1",
+              "name": "destination",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C2_2",
+              "name": "scheduled_time",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C2_3",
+              "name": "countdown_minutes",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Departure implements behaviour of REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C2",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Departure implements behaviour of REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C3",
+        "fields": {
+          "name": "BoardSnapshot",
+          "description": "The departures of one stop as of one fetch, plus staleness and error information.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-003",
+          "attributes": [
+            {
+              "id": "$att_C3_0",
+              "name": "station_name",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C3_1",
+              "name": "fetched_at",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C3_2",
+              "name": "stale",
+              "type": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C3_3",
+              "name": "error",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": "optional"
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "$att_C3_4",
+              "name": "departures",
+              "type": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "list"
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardSnapshot implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardSnapshot implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardSnapshot implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C3",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardSnapshot implements behaviour of REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C4",
+        "fields": {
+          "name": "BoardService",
+          "description": "Owns the board rules: validation, cache use, fetching, window filtering, countdown and stale fallback.",
+          "stereotype": "service",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C4_0",
+              "name": "cache",
+              "type": {
+                "name": "C6",
+                "ref": "$cls_C6",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C4_1",
+              "name": "client",
+              "type": {
+                "name": "C5",
+                "ref": "$cls_C5",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_C4_0",
+              "name": "get_board",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-005",
+                "BR-006",
+                "BR-007"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_1",
+              "name": "validate_stop_id",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C4_2",
+              "name": "filter_departures",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "departures",
+                  "type": {
+                    "name": "C2",
+                    "ref": "$cls_C2",
+                    "collection": "list"
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C2",
+                "ref": "$cls_C2",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "$op_C4_3",
+              "name": "countdown_minutes",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "scheduled_time",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C4",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.validate_stop_id realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_2",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.filter_departures realises REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_2",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.filter_departures realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C4_3",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.countdown_minutes realises REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C5",
+        "fields": {
+          "name": "TransportClient",
+          "description": "Adapter to the public Swiss transport API; every call uses a 5 second timeout and returns None on error or timeout.",
+          "stereotype": "repository",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C5_0",
+              "name": "base_url",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C5_1",
+              "name": "timeout_seconds",
+              "type": {
+                "name": "float",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_C5_0",
+              "name": "fetch_stationboard",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "optional"
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C5",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient implements behaviour of REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C5",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient implements behaviour of REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_0",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient.fetch_stationboard realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C5_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient.fetch_stationboard realises REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C6",
+        "fields": {
+          "name": "BoardCache",
+          "description": "In-process memory store of the last successful snapshot per stop, with a 20 second TTL and indefinite stale retention.",
+          "stereotype": "repository",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C6_0",
+              "name": "entries",
+              "type": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "list"
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "$att_C6_1",
+              "name": "ttl_seconds",
+              "type": {
+                "name": "float",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_C6_0",
+              "name": "get",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-004"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "$op_C6_1",
+              "name": "put",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-004"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "snapshot",
+                  "type": {
+                    "name": "C3",
+                    "ref": "$cls_C3",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": null
+            },
+            {
+              "id": "$op_C6_2",
+              "name": "get_last_success",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-006"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "C3",
+                "ref": "$cls_C3",
+                "collection": "optional"
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache implements behaviour of REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache implements behaviour of REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C6",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.get realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.get realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.put realises REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.put realises REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_2",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.get_last_success realises REQ-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C6_2",
+        "fields": {
+          "target": "REQ-008",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.get_last_success realises REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C7",
+        "fields": {
+          "name": "BoardController",
+          "description": "HTTP endpoints: the start page, the server-rendered board page and the board JSON.",
+          "stereotype": "controller",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C7_0",
+              "name": "service",
+              "type": {
+                "name": "C4",
+                "ref": "$cls_C4",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_C7_0",
+              "name": "show_start_page",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /",
+              "params": [],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C7_1",
+              "name": "show_board",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-007"
+              ],
+              "route": "GET /board/{stop_id}",
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_C7_2",
+              "name": "board_json",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-007"
+              ],
+              "route": "GET /api/board/{stop_id}",
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C7",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController implements behaviour of REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_0",
+        "fields": {
+          "target": "REQ-001",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_start_page realises REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_board realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_board realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_board realises REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_board realises REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_board realises REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_2",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.board_json realises REQ-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_2",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.board_json realises REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_C7_2",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.board_json realises REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "design_class",
+        "id": "$cls_C8",
+        "fields": {
+          "name": "UnknownStopError",
+          "description": "Raised when the stop id is not all digits or the API returns an empty stationboard without a station name.",
+          "stereotype": null,
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "$att_C8_0",
+              "name": "message",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$cls_C8",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "UnknownStopError implements behaviour of REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_0",
+        "fields": {
+          "name": "delegates to",
+          "kind": "dependency",
+          "source": "$cls_C7",
+          "target": "$cls_C4",
+          "label": "delegates to",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_1",
+        "fields": {
+          "name": "reads and writes",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C6",
+          "label": "reads and writes",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_2",
+        "fields": {
+          "name": "fetches from",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C5",
+          "label": "fetches from",
+          "mult_source": "1",
+          "mult_target": "1"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_3",
+        "fields": {
+          "name": "raises",
+          "kind": "dependency",
+          "source": "$cls_C4",
+          "target": "$cls_C8",
+          "label": "raises",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_4",
+        "fields": {
+          "name": "contains",
+          "kind": "aggregation",
+          "source": "$cls_C3",
+          "target": "$cls_C2",
+          "label": "contains",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between classes"
+      },
+      {
+        "op": "add",
+        "kind": "association",
+        "id": "$asc_5",
         "fields": {
           "name": "has upcoming",
-          "source": "$dom_D1",
-          "target": "$dom_D2",
+          "kind": "association",
+          "source": "$cls_C1",
+          "target": "$cls_C2",
           "label": "has upcoming",
           "mult_source": "1",
           "mult_target": "0..*"
         },
-        "reason": "relationship between concepts"
+        "reason": "relationship between classes"
       },
       {
         "op": "add",
-        "kind": "domain_association",
-        "id": "$das_1",
+        "kind": "association",
+        "id": "$asc_6",
         "fields": {
-          "name": "shows",
-          "source": "$dom_D3",
-          "target": "$dom_D1",
-          "label": "shows",
+          "name": "is described by",
+          "kind": "association",
+          "source": "$cls_C1",
+          "target": "$cls_C3",
+          "label": "is described by",
           "mult_source": "1",
-          "mult_target": "1"
+          "mult_target": "0..1"
         },
-        "reason": "relationship between concepts"
-      },
-      {
-        "op": "add",
-        "kind": "domain_association",
-        "id": "$das_2",
-        "fields": {
-          "name": "lists",
-          "source": "$dom_D3",
-          "target": "$dom_D2",
-          "label": "lists",
-          "mult_source": "1",
-          "mult_target": "0..*"
-        },
-        "reason": "relationship between concepts"
+        "reason": "relationship between classes"
       }
     ],
-    "summary": "Domain model: 6 element(s)",
+    "summary": "Design classes: 15 element(s)",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$dom_D1": "DOM-001",
-    "$dom_D2": "DOM-002",
-    "$dom_D3": "DOM-003",
-    "$das_0": "DAS-001",
-    "$das_1": "DAS-002",
-    "$das_2": "DAS-003"
+    "$cls_C1": "CLS-001",
+    "$att_C1_0": "ATT-001",
+    "$att_C1_1": "ATT-002",
+    "$cls_C2": "CLS-002",
+    "$att_C2_0": "ATT-003",
+    "$att_C2_1": "ATT-004",
+    "$att_C2_2": "ATT-005",
+    "$att_C2_3": "ATT-006",
+    "$cls_C3": "CLS-003",
+    "$att_C3_0": "ATT-007",
+    "$att_C3_1": "ATT-008",
+    "$att_C3_2": "ATT-009",
+    "$att_C3_3": "ATT-010",
+    "$att_C3_4": "ATT-011",
+    "$cls_C4": "CLS-004",
+    "$att_C4_0": "ATT-012",
+    "$att_C4_1": "ATT-013",
+    "$op_C4_0": "OP-001",
+    "$op_C4_1": "OP-002",
+    "$op_C4_2": "OP-003",
+    "$op_C4_3": "OP-004",
+    "$cls_C5": "CLS-005",
+    "$att_C5_0": "ATT-014",
+    "$att_C5_1": "ATT-015",
+    "$op_C5_0": "OP-005",
+    "$cls_C6": "CLS-006",
+    "$att_C6_0": "ATT-016",
+    "$att_C6_1": "ATT-017",
+    "$op_C6_0": "OP-006",
+    "$op_C6_1": "OP-007",
+    "$op_C6_2": "OP-008",
+    "$cls_C7": "CLS-007",
+    "$att_C7_0": "ATT-018",
+    "$op_C7_0": "OP-009",
+    "$op_C7_1": "OP-010",
+    "$op_C7_2": "OP-011",
+    "$cls_C8": "CLS-008",
+    "$att_C8_0": "ATT-019",
+    "$asc_0": "ASC-001",
+    "$asc_1": "ASC-002",
+    "$asc_2": "ASC-003",
+    "$asc_3": "ASC-004",
+    "$asc_4": "ASC-005",
+    "$asc_5": "ASC-006",
+    "$asc_6": "ASC-007"
   }
 }

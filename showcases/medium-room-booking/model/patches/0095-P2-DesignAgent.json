@@ -6,29 +6,14 @@
       {
         "op": "update",
         "kind": "domain_concept",
-        "id": "DOM-001",
-        "fields": {
-          "name": "Account",
-          "description": "A person who may log in, either a student or a staff member.",
-          "attributes": [
-            "username",
-            "password",
-            "role"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "update",
-        "kind": "domain_concept",
         "id": "DOM-002",
         "fields": {
-          "name": "Room",
-          "description": "A group study room that can be booked and that staff manage.",
+          "name": "Booking",
+          "description": "A reservation of one room by one student for one time slot on one day.",
           "attributes": [
-            "name",
-            "capacity",
-            "location",
+            "date",
+            "startTime",
+            "endTime",
             "status"
           ]
         },
@@ -37,31 +22,56 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "DOM-002",
+        "id": "DOM-005",
         "fields": {
-          "target": "REQ-018",
+          "target": "REQ-022",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Room is needed by REQ-018"
+        "reason": "Staff is needed by REQ-022"
       },
       {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-003",
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
         "fields": {
-          "name": "Booking",
-          "description": "A reservation of a room by an account for a time slot.",
-          "attributes": [
-            "start",
-            "end",
-            "status"
-          ]
+          "target": "REQ-018",
+          "type": "refines"
         },
-        "reason": "concept of the domain"
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-019",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-021",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-005",
+        "fields": {
+          "target": "REQ-021",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 3 element(s) changed",
+    "summary": "Domain model: 1 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

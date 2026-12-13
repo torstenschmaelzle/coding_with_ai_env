@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_get_last_success_ignores_errors",
+          "verifies": [
+            "REQ-013"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/board_cache.py:40 (OP-008): e.error is None → e.error is not None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-013"
+      }
+    ],
+    "summary": "strength test for REQ-013",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-076"
+  }
+}

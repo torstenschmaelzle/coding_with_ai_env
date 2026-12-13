@@ -8,7 +8,7 @@
         "kind": "sequence",
         "id": "SEQ-001",
         "fields": {
-          "name": "Place mark on an empty cell",
+          "name": "Place a mark on an empty cell",
           "use_case": "UC-002",
           "scenario": "main",
           "participants": [
@@ -18,15 +18,15 @@
             },
             {
               "id": "PAR-002",
-              "ref": "CLS-006"
+              "ref": "CLS-005"
             },
             {
               "id": "PAR-003",
-              "ref": "CLS-004"
+              "ref": "CLS-003"
             },
             {
               "id": "PAR-004",
-              "ref": "CLS-005"
+              "ref": "CLS-004"
             },
             {
               "id": "PAR-005",
@@ -34,21 +34,17 @@
             },
             {
               "id": "PAR-006",
-              "ref": "CLS-003"
-            },
-            {
-              "id": "$par_0_PAR_007",
-              "ref": "CLS-009"
+              "ref": "CLS-002"
             }
           ],
           "messages": [
             {
-              "id": "$msg_0_0",
+              "id": "MSG-001",
               "source": "PAR-001",
               "target": "PAR-002",
-              "op_ref": "OP-018",
+              "op_ref": "OP-013",
               "kind": "sync",
-              "args": "cell=1, player=X, is_api=False",
+              "args": "cell='4'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -57,9 +53,9 @@
               "id": "MSG-002",
               "source": "PAR-002",
               "target": "PAR-003",
-              "op_ref": "OP-012",
+              "op_ref": "OP-007",
               "kind": "sync",
-              "args": "cell=1, player=X",
+              "args": "cell_value='4'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -68,166 +64,210 @@
               "id": "MSG-003",
               "source": "PAR-003",
               "target": "PAR-004",
-              "op_ref": "OP-015",
-              "kind": "sync",
-              "args": "",
-              "rule_ref": "BR-007",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-004",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "game",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-024",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-020",
-              "kind": "self",
-              "args": "game, cell=1, player=X",
-              "rule_ref": "BR-002",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-021",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "InvalidMoveError: That cell is already taken",
-              "rule_ref": "BR-002",
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "$msg_0_6",
-              "source": "PAR-002",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "self",
-              "args": "catch",
-              "rule_ref": null,
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "$msg_0_7",
-              "source": "PAR-002",
-              "target": "PAR-003",
-              "op_ref": "OP-011",
+              "op_ref": "OP-009",
               "kind": "sync",
               "args": "",
               "rule_ref": null,
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "$msg_0_8",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-015",
-              "kind": "sync",
-              "args": "",
-              "rule_ref": "BR-007",
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "$msg_0_9",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "game",
-              "rule_ref": null,
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "MSG-031",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "game",
-              "rule_ref": null,
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "$msg_0_11",
-              "source": "PAR-002",
-              "target": "$par_0_PAR_007",
-              "op_ref": "OP-022",
-              "kind": "sync",
-              "args": "game, message='That cell is already taken', status_code=200",
-              "rule_ref": null,
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
-            },
-            {
-              "id": "$msg_0_12",
-              "source": "$par_0_PAR_007",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "PageResponse",
-              "rule_ref": null,
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
+              "alt_group": null,
+              "alt_guard": null
             },
             {
               "id": "MSG-022",
-              "source": "PAR-002",
-              "target": "PAR-001",
+              "source": "PAR-004",
+              "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "HTML page: board unchanged, 'That cell is already taken', HTTP 200",
-              "rule_ref": "BR-008",
-              "alt_group": "taken cell",
-              "alt_guard": "cell is not empty"
+              "args": "game (created and stored if none existed)",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-011",
+              "id": "MSG-005",
               "source": "PAR-003",
-              "target": "PAR-006",
-              "op_ref": "OP-010",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
               "kind": "sync",
-              "args": "mark=X",
-              "rule_ref": "BR-002",
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
+              "args": "cell_index=4",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
             },
             {
-              "id": "MSG-012",
+              "id": "MSG-006",
+              "source": "PAR-005",
+              "target": "PAR-006",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-007",
               "source": "PAR-006",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-008",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": "OP-003",
+              "kind": "self",
+              "args": "",
+              "rule_ref": "BR-001",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "self",
+              "args": "status := X_WINS",
+              "rule_ref": "BR-001",
+              "alt_group": "win",
+              "alt_guard": "winning_mark() returns 'X'"
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "self",
+              "args": "status := O_WINS",
+              "rule_ref": "BR-001",
+              "alt_group": "win",
+              "alt_guard": "winning_mark() returns 'O'"
+            },
+            {
+              "id": "MSG-024",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "",
+              "rule_ref": "BR-002",
+              "alt_group": "no_line",
+              "alt_guard": "winning_mark() returns None"
+            },
+            {
+              "id": "MSG-026",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "self",
+              "args": "status := DRAW",
+              "rule_ref": "BR-002",
+              "alt_group": "draw",
+              "alt_guard": "no line and is_full() returns True"
+            },
+            {
+              "id": "$msg_0_12",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "self",
+              "args": "status := O_TURN",
+              "rule_ref": "BR-003",
+              "alt_group": "continue",
+              "alt_guard": "no line, board not full and status was X_TURN"
+            },
+            {
+              "id": "$msg_0_13",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "self",
+              "args": "status := X_TURN",
+              "rule_ref": "BR-003",
+              "alt_group": "continue",
+              "alt_guard": "no line, board not full and status was O_TURN"
+            },
+            {
+              "id": "$msg_0_14",
+              "source": "PAR-005",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
               "args": "None",
               "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-010",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-011",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-012",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
             },
             {
               "id": "MSG-013",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page: 'X' in cell 4, status line 'O's turn'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-017",
               "source": "PAR-003",
-              "target": "PAR-005",
-              "op_ref": "OP-003",
-              "kind": "sync",
-              "args": "",
-              "rule_ref": "BR-001",
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: Invalid cell",
+              "rule_ref": null,
+              "alt_group": "invalid_cell",
+              "alt_guard": "cell value missing, not an integer or outside 0-8"
+            },
+            {
+              "id": "MSG-018",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page unchanged with message 'Invalid cell'",
+              "rule_ref": null,
+              "alt_group": "invalid_cell",
+              "alt_guard": null
             },
             {
               "id": "MSG-014",
@@ -235,98 +275,65 @@
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "None",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
+              "args": "MoveError: That cell is already taken",
+              "rule_ref": "BR-004",
+              "alt_group": "occupied",
+              "alt_guard": "cell 4 already holds a mark"
             },
             {
               "id": "MSG-015",
               "source": "PAR-003",
-              "target": "PAR-005",
-              "op_ref": "OP-004",
-              "kind": "sync",
-              "args": "",
-              "rule_ref": "BR-003",
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: That cell is already taken",
+              "rule_ref": "BR-004",
+              "alt_group": "occupied",
+              "alt_guard": null
             },
             {
               "id": "MSG-016",
-              "source": "PAR-005",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "IN_PROGRESS",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
-            },
-            {
-              "id": "MSG-029",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-016",
-              "kind": "sync",
-              "args": "game",
-              "rule_ref": "BR-007",
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
-            },
-            {
-              "id": "MSG-030",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "None",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
-            },
-            {
-              "id": "$msg_0_22",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "game",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
-            },
-            {
-              "id": "$msg_0_23",
-              "source": "PAR-002",
-              "target": "$par_0_PAR_007",
-              "op_ref": "OP-022",
-              "kind": "sync",
-              "args": "game, message='', status_code=200",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
-            },
-            {
-              "id": "$msg_0_24",
-              "source": "$par_0_PAR_007",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "PageResponse",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
-            },
-            {
-              "id": "$msg_0_25",
               "source": "PAR-002",
               "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "HTML page: cell 1 shows X, 'O's turn' (or winner/draw), HTTP 200",
-              "rule_ref": null,
-              "alt_group": "success",
-              "alt_guard": "cell is empty"
+              "args": "HTML page unchanged with message 'That cell is already taken'",
+              "rule_ref": "BR-004",
+              "alt_group": "occupied",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-019",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: The game is over",
+              "rule_ref": "BR-005",
+              "alt_group": "game_over",
+              "alt_guard": "status is X_WINS, O_WINS or DRAW"
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: The game is over",
+              "rule_ref": "BR-005",
+              "alt_group": "game_over",
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-021",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "HTML page unchanged with message 'The game is over'",
+              "rule_ref": "BR-005",
+              "alt_group": "game_over",
+              "alt_guard": null
             }
           ]
         },
@@ -337,17 +344,10 @@
     "provenance": "LIVE"
   },
   "resolved": {
-    "$par_0_PAR_007": "PAR-007",
-    "$msg_0_0": "MSG-033",
-    "$msg_0_6": "MSG-034",
-    "$msg_0_7": "MSG-035",
-    "$msg_0_8": "MSG-036",
-    "$msg_0_9": "MSG-037",
-    "$msg_0_11": "MSG-038",
-    "$msg_0_12": "MSG-039",
-    "$msg_0_22": "MSG-040",
-    "$msg_0_23": "MSG-041",
-    "$msg_0_24": "MSG-042",
-    "$msg_0_25": "MSG-043"
+    "$msg_0_8": "MSG-027",
+    "$msg_0_9": "MSG-028",
+    "$msg_0_12": "MSG-029",
+    "$msg_0_13": "MSG-030",
+    "$msg_0_14": "MSG-031"
   }
 }

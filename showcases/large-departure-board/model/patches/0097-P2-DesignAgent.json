@@ -1,0 +1,1558 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Stop implements behaviour of REQ-004"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "name": "Departure",
+          "description": "A scheduled departure; platform stays raw as reported by the transport API.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-002",
+          "attributes": [
+            {
+              "id": "ATT-003",
+              "name": "line",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-004",
+              "name": "destination",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-005",
+              "name": "scheduled_time",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-006",
+              "name": "countdown_minutes",
+              "type": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-024",
+              "name": "platform",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": "optional"
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "name": "BoardSnapshot",
+          "description": "Board data for a stop; departures keep raw platform values and countdowns are recomputed by BoardService.build_response.",
+          "stereotype": "entity",
+          "realises_concept": "DOM-003",
+          "attributes": [
+            {
+              "id": "ATT-020",
+              "name": "stop_id",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-007",
+              "name": "station_name",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": "optional"
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-008",
+              "name": "fetched_at",
+              "type": {
+                "name": "datetime",
+                "ref": null,
+                "collection": "optional"
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-009",
+              "name": "stale",
+              "type": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-010",
+              "name": "error",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": "optional"
+              },
+              "visibility": "+"
+            },
+            {
+              "id": "ATT-011",
+              "name": "departures",
+              "type": {
+                "name": "Departure",
+                "ref": "CLS-002",
+                "collection": "list"
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-003",
+        "fields": {
+          "target": "REQ-006",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardSnapshot implements behaviour of REQ-006"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-004",
+        "fields": {
+          "name": "BoardService",
+          "description": "Owns the board rules; build_response only recomputes countdown_minutes for every departure and returns the snapshot.",
+          "stereotype": "service",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-012",
+              "name": "cache",
+              "type": {
+                "name": "BoardCache",
+                "ref": "CLS-006",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-013",
+              "name": "client",
+              "type": {
+                "name": "TransportClient",
+                "ref": "CLS-005",
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-022",
+              "name": "clock",
+              "type": {
+                "name": "Clock",
+                "ref": "CLS-010",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-001",
+              "name": "get_board",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002",
+                "BR-003",
+                "BR-004",
+                "BR-005",
+                "BR-006",
+                "BR-007"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "BoardSnapshot",
+                "ref": "CLS-003",
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-002",
+              "name": "validate_stop_id",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "bool",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-014",
+              "name": "select_departures",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-001",
+                "BR-002"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "departures",
+                  "type": {
+                    "name": "Departure",
+                    "ref": "CLS-002",
+                    "collection": "list"
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "Departure",
+                "ref": "CLS-002",
+                "collection": "list"
+              }
+            },
+            {
+              "id": "OP-004",
+              "name": "countdown_minutes",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "scheduled_time",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "int",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-017",
+              "name": "build_response",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-003"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "snapshot",
+                  "type": {
+                    "name": "BoardSnapshot",
+                    "ref": "CLS-003",
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "BoardSnapshot",
+                "ref": "CLS-003",
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-004",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService implements behaviour of REQ-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-001",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardService.get_board realises REQ-013"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-005",
+        "fields": {
+          "name": "TransportClient",
+          "description": "Fetches stationboards from the Swiss transport API; timeout_seconds is initialised to 5.0.",
+          "stereotype": "repository",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-014",
+              "name": "base_url",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-015",
+              "name": "timeout_seconds",
+              "type": {
+                "name": "float",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "$op_CLS_005_0",
+              "name": "__init__",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "base_url",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "timeout_seconds",
+                  "type": {
+                    "name": "float",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-005",
+              "name": "fetch_stationboard",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-005"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "BoardSnapshot",
+                "ref": "CLS-003",
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-005",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient implements behaviour of REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-005",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient implements behaviour of REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_CLS_005_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient.__init__ realises REQ-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-005",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient.fetch_stationboard realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-005",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "TransportClient.fetch_stationboard realises REQ-004"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-006",
+        "fields": {
+          "name": "BoardCache",
+          "description": "In-memory cache of board snapshots with a 20-second TTL and last-successful retention.",
+          "stereotype": "repository",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-016",
+              "name": "entries",
+              "type": {
+                "name": "BoardSnapshot",
+                "ref": "CLS-003",
+                "collection": "list"
+              },
+              "visibility": "-"
+            },
+            {
+              "id": "ATT-017",
+              "name": "ttl_seconds",
+              "type": {
+                "name": "float",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-006",
+              "name": "get",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-004"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "BoardSnapshot",
+                "ref": "CLS-003",
+                "collection": "optional"
+              }
+            },
+            {
+              "id": "OP-007",
+              "name": "put",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-004"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "snapshot",
+                  "type": {
+                    "name": "BoardSnapshot",
+                    "ref": "CLS-003",
+                    "collection": null
+                  }
+                },
+                {
+                  "name": "now",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-008",
+              "name": "get_last_success",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-006"
+              ],
+              "route": null,
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "BoardSnapshot",
+                "ref": "CLS-003",
+                "collection": "optional"
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-007",
+        "fields": {
+          "target": "REQ-013",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardCache.put realises REQ-013"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-007",
+        "fields": {
+          "name": "BoardController",
+          "description": "HTTP controller for pages and JSON; HTML-only formatting of times and platforms happens here.",
+          "stereotype": "controller",
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-018",
+              "name": "service",
+              "type": {
+                "name": "BoardService",
+                "ref": "CLS-004",
+                "collection": null
+              },
+              "visibility": "-"
+            }
+          ],
+          "operations": [
+            {
+              "id": "OP-009",
+              "name": "show_start_page",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [],
+              "route": "GET /",
+              "params": [],
+              "returns": {
+                "name": "HTMLResponse",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-010",
+              "name": "show_board",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007"
+              ],
+              "route": "GET /board/{stop_id}",
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "HTMLResponse",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-011",
+              "name": "board_json",
+              "visibility": "+",
+              "static": false,
+              "rule_refs": [
+                "BR-007"
+              ],
+              "route": "GET /api/board/{stop_id}",
+              "params": [
+                {
+                  "name": "stop_id",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "JSONResponse",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-019",
+              "name": "to_json",
+              "visibility": "-",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "snapshot",
+                  "type": {
+                    "name": "BoardSnapshot",
+                    "ref": "CLS-003",
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "dict",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "OP-020",
+              "name": "ensure_get_method",
+              "visibility": "-",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "method",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "None",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_CLS_007_5",
+              "name": "format_time",
+              "visibility": "-",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "dt",
+                  "type": {
+                    "name": "datetime",
+                    "ref": null,
+                    "collection": null
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            },
+            {
+              "id": "$op_CLS_007_6",
+              "name": "format_platform",
+              "visibility": "-",
+              "static": false,
+              "rule_refs": [],
+              "route": null,
+              "params": [
+                {
+                  "name": "platform",
+                  "type": {
+                    "name": "str",
+                    "ref": null,
+                    "collection": "optional"
+                  }
+                }
+              ],
+              "returns": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              }
+            }
+          ],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-009",
+        "fields": {
+          "target": "REQ-012",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.show_start_page realises REQ-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_CLS_007_5",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.format_time realises REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$op_CLS_007_6",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "BoardController.format_platform realises REQ-002"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-008",
+        "fields": {
+          "name": "UnknownStopError",
+          "description": "Raised when a stop id is invalid or the API returns no stationboard and no station name.",
+          "stereotype": null,
+          "realises_concept": null,
+          "attributes": [
+            {
+              "id": "ATT-019",
+              "name": "message",
+              "type": {
+                "name": "str",
+                "ref": null,
+                "collection": null
+              },
+              "visibility": "+"
+            }
+          ],
+          "operations": [],
+          "generalises": [],
+          "technical": false
+        },
+        "reason": "class of the design"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-010",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Clock implements behaviour of REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-012",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "Clock.now realises REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "CLS-011",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "SystemClock implements behaviour of REQ-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "OP-013",
+        "fields": {
+          "target": "REQ-005",
+          "type": "realises",
+          "origin": "llm"
+        },
+        "reason": "SystemClock.now realises REQ-005"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "CLS-005",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-005",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-015",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-015",
+        "fields": {
+          "target": "REQ-004",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-016",
+        "fields": {
+          "target": "REQ-002",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "OP-018",
+        "fields": {
+          "target": "REQ-007",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "CLS-001",
+        "fields": {
+          "target": "REQ-003",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "update",
+        "kind": "sequence",
+        "id": "SEQ-001",
+        "fields": {
+          "messages": [
+            {
+              "id": "MSG-058",
+              "source": "PAR-001",
+              "target": "PAR-002",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-109",
+              "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-020",
+              "kind": "self",
+              "args": "method='GET'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-003",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-002",
+              "kind": "self",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-007",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-102",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "stop_id invalid",
+              "alt_guard": "stop_id is not all digits"
+            },
+            {
+              "id": "MSG-103",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 'Unknown stop'",
+              "rule_ref": "BR-007",
+              "alt_group": "stop_id invalid",
+              "alt_guard": "stop_id is not all digits"
+            },
+            {
+              "id": "MSG-028",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-012",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-006",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "datetime 12:02 Europe/Zurich",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-030",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-006",
+              "kind": "sync",
+              "args": "stop_id='8506302', now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-075",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot copy (stale=False, fetched_at=12:00, departures=[S1 to Wil 12:05 platform '3'])",
+              "rule_ref": "BR-004",
+              "alt_group": "cache hit",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-098",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-017",
+              "kind": "self",
+              "args": "snapshot, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": "cache hit",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-105",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "scheduled_time=12:05",
+              "rule_ref": null,
+              "alt_group": "cache hit",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-106",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "platform='3'",
+              "rule_ref": null,
+              "alt_group": "cache hit",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-079",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:00, departures=[S1 12:05 countdown 3 platform 'Pl. 3'])",
+              "rule_ref": "BR-004",
+              "alt_group": "cache hit",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-110",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with departure rows, 'Pl. 3', data-poll-interval='30000' and data-endpoint='/api/board/8506302'",
+              "rule_ref": "BR-004",
+              "alt_group": "cache hit",
+              "alt_guard": "entry younger than 20 s"
+            },
+            {
+              "id": "MSG-108",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": "cache miss",
+              "alt_guard": "no entry or entry expired"
+            },
+            {
+              "id": "MSG-008",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-016",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "TransportError: timeout after 5 s",
+              "rule_ref": "BR-005",
+              "alt_group": "transport error",
+              "alt_guard": "TransportClient raises TransportError"
+            },
+            {
+              "id": "MSG-017",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-008",
+              "kind": "sync",
+              "args": "stop_id='8506302'",
+              "rule_ref": "BR-006",
+              "alt_group": "transport error",
+              "alt_guard": "TransportClient raises TransportError"
+            },
+            {
+              "id": "MSG-080",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot copy (stale=True, fetched_at=12:00, departures=[S1 to Wil 12:05 platform '3'])",
+              "rule_ref": "BR-006",
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-111",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-017",
+              "kind": "self",
+              "args": "snapshot, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-112",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "scheduled_time=12:05",
+              "rule_ref": null,
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-113",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "platform='3'",
+              "rule_ref": null,
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-084",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "fetched_at=12:00",
+              "rule_ref": "BR-006",
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-085",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=True, fetched_at=12:00, departures=[S1 12:05 countdown 3 platform 'Pl. 3'])",
+              "rule_ref": "BR-006",
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-114",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'stale — last updated 12:00', data-poll-interval='30000' and data-endpoint='/api/board/8506302'",
+              "rule_ref": "BR-006",
+              "alt_group": "stale available",
+              "alt_guard": "last successful snapshot exists"
+            },
+            {
+              "id": "MSG-115",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-006",
+              "alt_group": "no stale",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-087",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, station_name=None, error='Departures unavailable', departures=[], fetched_at=None)",
+              "rule_ref": "BR-006",
+              "alt_group": "no stale",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-116",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with heading 'Stop 8506302' and 'Departures unavailable', data-poll-interval='30000' and data-endpoint='/api/board/8506302'",
+              "rule_ref": "BR-006",
+              "alt_group": "no stale",
+              "alt_guard": "get_last_success returns None"
+            },
+            {
+              "id": "MSG-066",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stop_id='8506302', station_name='St. Gallen', departures=[S1 to Wil 12:05 platform '3', B to Teufen 12:07 platform '1'])",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-117",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "UnknownStopError: Unknown stop",
+              "rule_ref": "BR-007",
+              "alt_group": "empty stationboard",
+              "alt_guard": "stationboard empty and no station name"
+            },
+            {
+              "id": "MSG-118",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "404 'Unknown stop'",
+              "rule_ref": "BR-007",
+              "alt_group": "empty stationboard",
+              "alt_guard": "stationboard empty and no station name"
+            },
+            {
+              "id": "MSG-091",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-014",
+              "kind": "self",
+              "args": "departures, now=12:02",
+              "rule_ref": "BR-001",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-107",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "stop_id='8506302', snapshot, now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": "empty window",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-119",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": "empty window",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-040",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[])",
+              "rule_ref": "BR-001",
+              "alt_group": "empty window",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-120",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 'No departures in the next 60 minutes' and zero departure rows, data-poll-interval='30000' and data-endpoint='/api/board/8506302'",
+              "rule_ref": "BR-001",
+              "alt_group": "empty window",
+              "alt_guard": "filtered departures empty"
+            },
+            {
+              "id": "MSG-070",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "scheduled_time=12:05, now=12:02",
+              "rule_ref": "BR-003",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-121",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "scheduled_time=12:05",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-122",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "self",
+              "args": "platform='3'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-123",
+              "source": "PAR-003",
+              "target": "PAR-004",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "stop_id='8506302', snapshot, now=12:02",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-124",
+              "source": "PAR-004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-097",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "BoardSnapshot(stale=False, fetched_at=12:02, departures=[S1 12:05 countdown 3 platform 'Pl. 3', B 12:07 countdown 5 platform 'Pl. 1'])",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-125",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 HTML board page with 2 departure rows, 'Pl. 3' and 'Pl. 1', data-poll-interval='30000' and data-endpoint='/api/board/8506302'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "referred to an element that was removed"
+      }
+    ],
+    "summary": "Design classes: 8 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$op_CLS_005_0": "OP-021",
+    "$op_CLS_007_5": "OP-022",
+    "$op_CLS_007_6": "OP-023"
+  }
+}

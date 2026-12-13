@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_game_service_get_instance_returns_instance",
+          "verifies": [
+            "REQ-013"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-015"
+        },
+        "reason": "catches the seeded fault FAULT app/game_service.py:77 (OP-021): GameService._instance is None → GameService._instance is not None"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-013"
+      }
+    ],
+    "summary": "strength test for REQ-013",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-064"
+  }
+}

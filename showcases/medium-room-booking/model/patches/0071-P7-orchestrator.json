@@ -1,0 +1,34 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-004",
+        "fields": {
+          "state": "reproduced",
+          "history": [
+            {
+              "ts": "2026-12-12T23:22:00+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-12T23:22:16+00:00",
+              "state": "reproduced",
+              "note": "TST-080 fails: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x10d8fc1a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_"
+            }
+          ],
+          "regression_test": "TST-080",
+          "evidence": "assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x10d8fc1a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_tst080_empty_capacity_rerenders_staff_rooms_wit(client):\n        \"\"\"TST-080: reproduces CR-004.\"\"\"\n        client.post(\"/login\", data={\"username\": \"staff1\", \"password\": \"staff123\"})\n        r = client.post(\"/staff/rooms\", data={\"name\": \"Delta\", \"capacity\": \"\", \"location\": \"\"})\n>       assert r.status_code == 200 and \"Capacity must be an integer between 1 and 50\" in r.text  # bug check\n        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^\nE       assert (422 == 200)\nE        +  where 422 = <Response [422 Unprocessable Content]>.status_code\n\n/Users/torstenschmaelzle/Documents/coding_with_ai_env-fix/.env-testbeds/r3-room-booking/projects/hsg-room-booking-bcafdf/04-tests/regression/test_cr_004.py:11: AssertionError"
+        },
+        "reason": "TST-080 fails: assert (422 == 200)\n +  where 422 = <Response [422 Unprocessable Content]>.status_code\nclient = <starlette.testclient.TestClient object at 0x10d8fc1a0>\n\n    @pytest.mark.trace(\"TST-080\")\n    def test_"
+      }
+    ],
+    "summary": "CR-004 → reproduced",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

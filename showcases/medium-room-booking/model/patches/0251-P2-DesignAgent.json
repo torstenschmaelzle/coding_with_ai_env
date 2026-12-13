@@ -1,0 +1,84 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Web Application",
+          "description": "HTTP controllers, DTOs and page rendering.",
+          "provides": [
+            "HTTP API (17 routes)",
+            "HTML pages",
+            "RoomDTO",
+            "BookingDTO",
+            "ControllerResult",
+            "ControllerResultKind",
+            "AuthController",
+            "BookingController",
+            "StaffController",
+            "SearchController",
+            "HealthController",
+            "LoginResult"
+          ],
+          "requires": [
+            "AuthService",
+            "BookingService",
+            "RoomService",
+            "Clock",
+            "RoomRepository",
+            "BookingRepository",
+            "UserRepository",
+            "SessionStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-009",
+        "fields": {
+          "name": "Domain Model",
+          "description": "Entities, enums and domain errors.",
+          "provides": [
+            "entities",
+            "BookingStatus",
+            "Role",
+            "ValidationError",
+            "NotFoundError",
+            "UnauthenticatedError",
+            "ForbiddenError"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-011",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {},
+          "healthcheck": "curl -f http://localhost:8000/health || exit 1"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -4,471 +4,265 @@
     "phase": "P2",
     "ops": [
       {
-        "op": "update",
-        "kind": "sequence",
-        "id": "SEQ-001",
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_CON_001",
         "fields": {
-          "name": "Book a room - main flow",
-          "use_case": "UC-004",
-          "scenario": "main",
-          "participants": [
-            {
-              "id": "PAR-001",
-              "ref": "ACT-001"
-            },
-            {
-              "id": "PAR-002",
-              "ref": "CLS-006"
-            },
-            {
-              "id": "PAR-003",
-              "ref": "CLS-004"
-            },
-            {
-              "id": "PAR-004",
-              "ref": "CLS-005"
-            }
-          ],
-          "messages": [
-            {
-              "id": "MSG-001",
-              "source": "PAR-001",
-              "target": "PAR-002",
-              "op_ref": "OP-049",
-              "kind": "sync",
-              "args": "session_token, room_id=1, date=2025-06-02, start=10:00, duration=60",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-002",
-              "source": "PAR-002",
-              "target": "PAR-003",
-              "op_ref": "OP-008",
-              "kind": "sync",
-              "args": "session_token, room_id, date, start, duration",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-003",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-021",
-              "kind": "sync",
-              "args": "session_token",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_3",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Optional[Account]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-005",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-024",
-              "kind": "sync",
-              "args": "room_id",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_5",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Optional[Room]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-007",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-006",
-              "kind": "self",
-              "args": "",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_7",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: This room is not free for the selected time.",
-              "rule_ref": "BR-015",
-              "alt_group": "room bookable",
-              "alt_guard": "room is None or room.status is inactive"
-            },
-            {
-              "id": "MSG-009",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "room bookable",
-              "alt_guard": "room is None or room.status is inactive"
-            },
-            {
-              "id": "$msg_0_9",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: A booking must last at least 30 minutes.",
-              "rule_ref": "BR-002",
-              "alt_group": "length",
-              "alt_guard": "duration < 30"
-            },
-            {
-              "id": "$msg_0_10",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "length",
-              "alt_guard": "duration < 30"
-            },
-            {
-              "id": "MSG-008",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: A booking may last at most 2 hours.",
-              "rule_ref": "BR-001",
-              "alt_group": "length",
-              "alt_guard": "duration > 120"
-            },
-            {
-              "id": "$msg_0_12",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "length",
-              "alt_guard": "duration > 120"
-            },
-            {
-              "id": "$msg_0_13",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Bookings must start and end on :00 or :30.",
-              "rule_ref": "BR-003",
-              "alt_group": "granularity",
-              "alt_guard": "start.minute not in (0, 30) or end.minute not in (0, 30)"
-            },
-            {
-              "id": "$msg_0_14",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "granularity",
-              "alt_guard": "start.minute not in (0, 30) or end.minute not in (0, 30)"
-            },
-            {
-              "id": "$msg_0_15",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: The booking must start in the future.",
-              "rule_ref": "BR-005",
-              "alt_group": "window",
-              "alt_guard": "start_dt <= now()"
-            },
-            {
-              "id": "$msg_0_16",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "window",
-              "alt_guard": "start_dt <= now()"
-            },
-            {
-              "id": "$msg_0_17",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Bookings must be between 08:00 and 22:00.",
-              "rule_ref": "BR-004",
-              "alt_group": "window",
-              "alt_guard": "start_dt.time() < 08:00 or end_dt.time() > 22:00"
-            },
-            {
-              "id": "$msg_0_18",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "window",
-              "alt_guard": "start_dt.time() < 08:00 or end_dt.time() > 22:00"
-            },
-            {
-              "id": "$msg_0_19",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: Bookings can be made at most 14 days ahead.",
-              "rule_ref": "BR-005",
-              "alt_group": "window",
-              "alt_guard": "start_dt.date() > now().date() + 14 days"
-            },
-            {
-              "id": "$msg_0_20",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "window",
-              "alt_guard": "start_dt.date() > now().date() + 14 days"
-            },
-            {
-              "id": "MSG-010",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-028",
-              "kind": "sync",
-              "args": "account.id",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_22",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[Booking]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_23",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: You already have a booking that overlaps this time.",
-              "rule_ref": "BR-006",
-              "alt_group": "overlap",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in account_bookings)"
-            },
-            {
-              "id": "$msg_0_24",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "overlap",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in account_bookings)"
-            },
-            {
-              "id": "MSG-012",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-029",
-              "kind": "sync",
-              "args": "room_id",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_26",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[Booking]",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_27",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: This room is not free for the selected time.",
-              "rule_ref": "BR-007",
-              "alt_group": "overlap",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in room_bookings)"
-            },
-            {
-              "id": "$msg_0_28",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "overlap",
-              "alt_guard": "any(b.start < end_dt and b.end > start_dt for b in room_bookings)"
-            },
-            {
-              "id": "MSG-014",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-035",
-              "kind": "sync",
-              "args": "account.id, date",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-015",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "int",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_31",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "ValidationError: You can have at most 2 active bookings per day.",
-              "rule_ref": "BR-008",
-              "alt_group": "daily limit",
-              "alt_guard": "count >= 2"
-            },
-            {
-              "id": "$msg_0_32",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
-              "rule_ref": null,
-              "alt_group": "daily limit",
-              "alt_guard": "count >= 2"
-            },
-            {
-              "id": "MSG-016",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-032",
-              "kind": "sync",
-              "args": "account.id, room_id, start_dt, end_dt",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_34",
-              "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Booking",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_35",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "Booking",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-019",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "redirect /my-bookings",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            }
+          "name": "Student",
+          "description": "A user who can search for and book rooms.",
+          "attributes": [
+            "username",
+            "passwordHash",
+            "role"
           ]
         },
-        "reason": "scenario of UC-004"
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_CON_001",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Student is needed by REQ-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_CON_001",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Student is needed by REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "domain_concept",
+        "id": "$dom_CON_002",
+        "fields": {
+          "name": "Staff",
+          "description": "A user who manages rooms and bookings.",
+          "attributes": [
+            "username",
+            "passwordHash",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_CON_002",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Staff is needed by REQ-001"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Room",
+          "description": "A bookable room with a name, capacity and location.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "active"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Booking",
+          "description": "A reservation of a room for a time slot on a date.",
+          "attributes": [
+            "date",
+            "startTime",
+            "endTime",
+            "status"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-007",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Booking is needed by REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_0",
+        "fields": {
+          "name": "makes",
+          "source": "$dom_CON_001",
+          "target": "DOM-002",
+          "label": "makes",
+          "mult_source": "1",
+          "mult_target": "*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "update",
+        "kind": "domain_association",
+        "id": "DAS-002",
+        "fields": {
+          "name": "has",
+          "source": "DOM-001",
+          "target": "DOM-002",
+          "label": "has",
+          "mult_source": "1",
+          "mult_target": "*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_2",
+        "fields": {
+          "name": "manages",
+          "source": "$dom_CON_002",
+          "target": "DOM-001",
+          "label": "manages",
+          "mult_source": "1",
+          "mult_target": "*"
+        },
+        "reason": "relationship between concepts"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-017",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-020",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-005",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-021",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "remove",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "domain_association",
+        "id": "DAS-001",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "realises_concept": null
+        },
+        "reason": "referred to an element that was removed"
       }
     ],
-    "summary": "Sequence diagrams: 1 element(s) changed",
+    "summary": "Domain model: 10 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$msg_0_3": "MSG-026",
-    "$msg_0_5": "MSG-027",
-    "$msg_0_7": "MSG-028",
-    "$msg_0_9": "MSG-029",
-    "$msg_0_10": "MSG-030",
-    "$msg_0_12": "MSG-031",
-    "$msg_0_13": "MSG-032",
-    "$msg_0_14": "MSG-033",
-    "$msg_0_15": "MSG-034",
-    "$msg_0_16": "MSG-035",
-    "$msg_0_17": "MSG-036",
-    "$msg_0_18": "MSG-037",
-    "$msg_0_19": "MSG-038",
-    "$msg_0_20": "MSG-039",
-    "$msg_0_22": "MSG-040",
-    "$msg_0_23": "MSG-041",
-    "$msg_0_24": "MSG-042",
-    "$msg_0_26": "MSG-043",
-    "$msg_0_27": "MSG-044",
-    "$msg_0_28": "MSG-045",
-    "$msg_0_31": "MSG-046",
-    "$msg_0_32": "MSG-047",
-    "$msg_0_34": "MSG-048",
-    "$msg_0_35": "MSG-049"
+    "$dom_CON_001": "DOM-004",
+    "$dom_CON_002": "DOM-005",
+    "$das_0": "DAS-003",
+    "$das_2": "DAS-004"
   }
 }

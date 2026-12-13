@@ -1,0 +1,99 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP layer: start page, HTML board page and board JSON.",
+          "provides": [
+            "HTTP API (3 routes)",
+            "GET /",
+            "GET /board/{stop_id}",
+            "GET /api/board/{stop_id}"
+          ],
+          "requires": [
+            "BoardService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules, in-memory cache, clock and the board entities.",
+          "provides": [
+            "BoardService",
+            "BoardCache",
+            "Clock",
+            "SystemClock",
+            "Stop",
+            "Departure",
+            "BoardSnapshot",
+            "UnknownStopError",
+            "TransportError"
+          ],
+          "requires": [
+            "TransportClient"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-011",
+        "fields": {
+          "component": "CMP-002"
+        },
+        "reason": "CLS-011 belongs to Board Core"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Swiss Transport API",
+          "description": "Public transport stationboard API.",
+          "provides": [
+            "stationboard data"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "Board Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -6,26 +6,31 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-003",
+        "id": "CR-001",
         "fields": {
-          "state": "fixing",
+          "state": "closed",
           "history": [
             {
-              "ts": "2026-12-12T14:02:58+00:00",
+              "ts": "2026-12-12T23:02:25+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T14:02:58+00:00",
+              "ts": "2026-12-12T23:02:25+00:00",
               "state": "fixing",
-              "note": "P3 round 3: findings F1, F2, F4, F5"
+              "note": "P3 round 1: findings F1, F2, F3, F4, F5, F6, F7"
+            },
+            {
+              "ts": "2026-12-12T23:06:12+00:00",
+              "state": "closed",
+              "note": "applied in P3 and approved in P2"
             }
           ]
         },
-        "reason": "P3 round 3: findings F1, F2, F4, F5"
+        "reason": "applied in P3 and approved in P2"
       }
     ],
-    "summary": "CR-003 → fixing",
+    "summary": "CR-001 → closed",
     "provenance": "LIVE"
   },
   "resolved": {}

@@ -8,34 +8,33 @@
         "kind": "change_request",
         "id": "CR-005",
         "fields": {
-          "state": "fixing",
-          "history": [
-            {
-              "ts": "2026-12-12T14:21:42+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T14:21:42+00:00",
-              "state": "fixing",
-              "note": "change request on class"
-            },
-            {
-              "ts": "2026-12-12T14:38:08+00:00",
-              "state": "fixing",
-              "note": "P3 round 1: findings F1, F2, F3, F4, F5"
-            },
-            {
-              "ts": "2026-12-12T14:41:31+00:00",
-              "state": "fixing",
-              "note": "P3 round 2: findings F1, F2, F3, F4, F5"
-            }
-          ]
+          "marks": {
+            "BR-002": "changed",
+            "REQ-010": "changed",
+            "CLS-017": "suspect",
+            "CLS-019": "suspect",
+            "SEQ-002": "suspect",
+            "CLS-029": "suspect",
+            "UC-009": "suspect",
+            "ASC-016": "suspect",
+            "ASC-020": "suspect",
+            "ASC-034": "suspect",
+            "ASC-021": "suspect",
+            "ASC-023": "suspect",
+            "ASC-024": "suspect",
+            "ASC-025": "suspect",
+            "ASC-026": "suspect",
+            "03-code/app/booking_service.py": "suspect",
+            "03-code/app/search_controller.py": "suspect",
+            "03-code/app/validation_error.py": "suspect",
+            "04-tests/test_req_010.py": "suspect",
+            "04-tests/test_req_008.py": "suspect"
+          }
         },
-        "reason": "P3 round 2: findings F1, F2, F3, F4, F5"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-005 → fixing",
+    "summary": "CR-005: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

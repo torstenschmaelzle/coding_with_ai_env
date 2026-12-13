@@ -1,0 +1,82 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-003",
+        "fields": {
+          "marks": {
+            "ASC-027": "removed",
+            "ASC-034": "new",
+            "ASC-035": "new",
+            "ASC-036": "new",
+            "ASC-037": "new",
+            "CLS-002": "changed",
+            "CLS-003": "changed",
+            "CLS-012": "changed",
+            "CLS-014": "changed",
+            "CLS-015": "changed",
+            "CLS-018": "changed",
+            "CLS-019": "changed",
+            "CLS-020": "changed",
+            "CLS-021": "changed",
+            "CLS-022": "changed",
+            "CLS-026": "changed",
+            "CLS-027": "changed",
+            "CLS-031": "new",
+            "CMP-010": "changed",
+            "NOD-006": "changed",
+            "SEQ-002": "changed",
+            "UC-001": "changed",
+            "UC-002": "changed",
+            "UC-003": "changed",
+            "UC-009": "changed",
+            "UC-010": "changed",
+            "UC-011": "changed",
+            "UC-012": "changed",
+            "UC-013": "changed"
+          },
+          "impact_summary": "29 element(s) in 4 view(s) changed; 0 code file(s) and 0 test module(s) marked; 120 untouched",
+          "impact": [
+            "ASC-027",
+            "ASC-034",
+            "ASC-035",
+            "ASC-036",
+            "ASC-037",
+            "CLS-002",
+            "CLS-003",
+            "CLS-012",
+            "CLS-014",
+            "CLS-015",
+            "CLS-018",
+            "CLS-019",
+            "CLS-020",
+            "CLS-021",
+            "CLS-022",
+            "CLS-026",
+            "CLS-027",
+            "CLS-031",
+            "CMP-010",
+            "NOD-006",
+            "SEQ-002",
+            "UC-001",
+            "UC-002",
+            "UC-003",
+            "UC-009",
+            "UC-010",
+            "UC-011",
+            "UC-012",
+            "UC-013"
+          ]
+        },
+        "reason": "what the ticket touched"
+      }
+    ],
+    "summary": "CR-003: marks",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

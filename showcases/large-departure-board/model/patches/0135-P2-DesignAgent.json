@@ -1,0 +1,67 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Stop",
+          "description": "A public transport stop whose departures are shown on a board.",
+          "attributes": [
+            "stop id",
+            "station name"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-003",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Stop is needed by REQ-003"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Departure",
+          "description": "One scheduled departure of a line towards a destination.",
+          "attributes": [
+            "line",
+            "destination",
+            "scheduled time",
+            "platform"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "BoardSnapshot",
+          "description": "What the board knows about a stop at a moment: its departures, when they were fetched and whether they are stale.",
+          "attributes": [
+            "fetched at",
+            "stale",
+            "error message"
+          ]
+        },
+        "reason": "concept of the domain"
+      }
+    ],
+    "summary": "Domain model: 3 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

@@ -1,0 +1,33 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Departure is needed by REQ-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "BoardSnapshot is needed by REQ-004"
+      }
+    ],
+    "summary": "Domain model: nothing needed to change",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

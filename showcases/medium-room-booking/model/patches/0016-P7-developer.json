@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- missing_element in classes: WebController.login has no operation to look up the user or verify the password; BookingService has no authenticate operation and WebController does not depend on Repository, so POST /login cannot check the seeded credentials. → Add BookingService.authenticate(username, password) using Repository.find_user_by_username, or give WebController a Repository dependency and call find_user_by_username in login. (about CLS-006, OP-027, CLS-004, CLS-005, OP-014, REQ-003)\n- inconsistency in classes: SEQ-001 constructs Booking with room and user, but CLS-002 has no room_id/user_id fields or associations; my-bookings and staff-bookings need the room and student username. → Add room_id and user_id fields (or associations) to CLS-002 and update MSG-022 to pass them. (about CLS-002, SEQ-001, MSG-022, DOM-002, DAS-001, DAS-002, REQ-014, REQ-021)\n- missing_element in sequences: After find_room_by_name, SEQ-001 only handles room is None; it never checks room.active, so an inactive room can be booked, violating AC-053. → Add an alt after the room lookup: if not room.active, raise ValidationError 'Room is not available' before validate_slot. (about SEQ-001, CLS-004, OP-002, REQ-020)\n- inconsistency in sequences: SEQ-001 calls Repository.list_bookings_for_user directly and only has an alt for room overlap; it never invokes BookingService.check_student_limits, so student overlap and the daily limit are not enforced in the sequence. → Replace MSG-011 with a call to BookingService.check_student_limits(user, date, start_time, end_time) and add an alt for its ValidationError. (about SEQ-001, MSG-011, CLS-004, OP-013, REQ-013)\n- missing_element in sequences: SEQ-001 calls validate_slot but shows no alt for its ValidationError; the sequence only handles room-not-found and room-overlap, so the duration, opening-hours, past-start and 14-day rejections are not represented. → Add an alt after MSG-020 for validate_slot failures, returning the appropriate ValidationError messages for REQ-009, REQ-010 and REQ-011. (about SEQ-001, MSG-020, CLS-004, OP-011, REQ-009, REQ-010, REQ-011)\n- missing_element in classes: WebController methods take session_token but no operation enforces the required role; root also needs role-based redirect. The design has no require_role/authorize operation. → Add WebController.require_role(session_token, Role) (or equivalent) and call it from each protected route, using SessionStore.get_user. (about CLS-006, CLS-007, OP-025, OP-029, OP-031, OP-033, OP-038, REQ-005)\n- naming in classes: BookingService.list_all_bookings() suggests all bookings, but REQ-021 requires only bookings whose end time is still in the future, including cancelled ones; Repository already has list_future_bookings(now). → Rename OP-005 to list_future_bookings() and specify that it uses Clock.now() and includes cancelled bookings. (about CLS-004, OP-005, CLS-005, OP-023, REQ-021)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T23:02:25+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- m",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-001"
+  }
+}

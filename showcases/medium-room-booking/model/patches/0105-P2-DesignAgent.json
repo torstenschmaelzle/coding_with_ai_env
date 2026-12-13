@@ -1,0 +1,63 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-001",
+        "fields": {
+          "name": "Room",
+          "description": "A group study room that students can book and staff maintain.",
+          "attributes": [
+            "name",
+            "capacity",
+            "location",
+            "active"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-005",
+        "fields": {
+          "name": "Staff",
+          "description": "A person who maintains the room list and oversees all bookings.",
+          "attributes": [
+            "username",
+            "passwordHash",
+            "role"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-005",
+        "fields": {
+          "target": "REQ-021",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Staff is needed by REQ-021"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-005",
+        "fields": {
+          "target": "REQ-022",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      }
+    ],
+    "summary": "Domain model: 2 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

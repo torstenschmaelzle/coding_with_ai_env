@@ -6,36 +6,58 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-006",
+        "id": "CR-005",
         "fields": {
-          "state": "fixing",
+          "marks": {
+            "03-code/app/game.py": "suspect",
+            "03-code/app/game_controller.py": "suspect",
+            "03-code/app/game_repository.py": "suspect",
+            "03-code/app/game_service.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_010.py": "suspect",
+            "04-tests/test_req_011.py": "suspect",
+            "04-tests/test_req_013.py": "suspect",
+            "ASC-004": "suspect",
+            "BR-006": "changed",
+            "BR-007": "new",
+            "CLS-001": "suspect",
+            "CLS-003": "suspect",
+            "CLS-005": "suspect",
+            "DOM-001": "suspect",
+            "REQ-001": "changed",
+            "REQ-008": "changed",
+            "REQ-010": "changed",
+            "REQ-011": "changed",
+            "REQ-012": "removed",
+            "REQ-013": "changed",
+            "REQ-014": "new",
+            "SEQ-001": "suspect",
+            "UC-001": "suspect",
+            "UC-003": "suspect"
+          },
           "history": [
             {
-              "ts": "2026-12-12T13:59:37+00:00",
+              "ts": "2026-12-12T22:11:08+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T14:01:21+00:00",
+              "ts": "2026-12-12T22:11:59+00:00",
               "state": "fixing",
-              "note": "change set: 4 changed, 0 new, 1 removed"
+              "note": "change set: 6 changed, 2 new, 1 removed"
             },
             {
-              "ts": "2026-12-12T14:02:25+00:00",
+              "ts": "2026-12-12T22:12:43+00:00",
               "state": "fixing",
-              "note": "marks cleared: DAS-001, DAS-002, CLS-005, CLS-008, ASC-001, ASC-002, ASC-003, ASC-004, ASC-005, ASC-006, ASC-007, ASC-008, ASC-009, ASC-010 — the DesignAgent re-checked them: they still fit"
-            },
-            {
-              "ts": "2026-12-12T14:03:52+00:00",
-              "state": "fixing",
-              "note": "P3 round 1: findings F1, F2, F4"
+              "note": "marks cleared: DAS-001, CLS-004, ASC-001, ASC-002, ASC-003, SM-001 — the DesignAgent re-checked them: they still fit"
             }
           ]
         },
-        "reason": "P3 round 1: findings F1, F2, F4"
+        "reason": "the DesignAgent re-checked them: they still fit"
       }
     ],
-    "summary": "CR-006 → fixing",
+    "summary": "CR-005: marks cleared",
     "provenance": "LIVE"
   },
   "resolved": {}

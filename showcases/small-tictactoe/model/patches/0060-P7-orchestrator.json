@@ -6,33 +6,42 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-006",
+        "id": "CR-004",
         "fields": {
-          "state": "fixing",
+          "state": "closed",
           "history": [
             {
-              "ts": "2026-12-12T13:59:37+00:00",
+              "ts": "2026-12-12T22:10:00+00:00",
               "state": "open",
               "note": "opened by developer"
             },
             {
-              "ts": "2026-12-12T14:01:21+00:00",
+              "ts": "2026-12-12T22:10:09+00:00",
+              "state": "reproduced",
+              "note": "TST-033 fails: AssertionError: assert 'The game is over' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe O wins Invalid cell O O O X X X New game\nclient = <starlette.testclient.TestClient object at 0x"
+            },
+            {
+              "ts": "2026-12-12T22:10:11+00:00",
               "state": "fixing",
-              "note": "change set: 4 changed, 0 new, 1 removed"
+              "note": "fix attempt 1 of 3"
+            },
+            {
+              "ts": "2026-12-12T22:10:20+00:00",
+              "state": "verified",
+              "note": "TST-033 passes and no other test broke; changed app/game_service.py"
+            },
+            {
+              "ts": "2026-12-12T22:10:51+00:00",
+              "state": "closed",
+              "note": "deployed and passing (2b93ac3)"
             }
           ],
-          "seeds": [
-            "REQ-001",
-            "REQ-014",
-            "REQ-015",
-            "REQ-016"
-          ],
-          "fundamental": false
+          "commit": "2b93ac3748945b859f28996c7e66b889a1fcc6b0"
         },
-        "reason": "change set: 4 changed, 0 new, 1 removed"
+        "reason": "deployed and passing (2b93ac3)"
       }
     ],
-    "summary": "CR-006 → fixing",
+    "summary": "CR-004 → closed",
     "provenance": "LIVE"
   },
   "resolved": {}

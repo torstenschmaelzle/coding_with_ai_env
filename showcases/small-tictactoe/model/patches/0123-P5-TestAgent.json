@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_cell_zero_is_valid",
+          "verifies": [
+            "REQ-007"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": ""
+        },
+        "reason": "catches the seeded fault FAULT app/game.py:56 (OP-001): 0 <= cell_index < BOARD_SIZE → 0 < cell_index < BOARD_SIZE"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-007"
+      }
+    ],
+    "summary": "strength test for REQ-007",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-047"
+  }
+}

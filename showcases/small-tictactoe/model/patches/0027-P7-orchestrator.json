@@ -9,32 +9,19 @@
         "id": "CR-002",
         "fields": {
           "marks": {
-            "CMP-001": "changed",
             "CMP-002": "changed",
+            "CMP-001": "changed",
             "UC-001": "changed",
             "UC-002": "changed",
             "UC-003": "changed",
             "UC-004": "changed",
-            "DOM-001": "changed",
             "CLS-001": "changed",
-            "CLS-002": "changed",
             "CLS-003": "changed",
             "CLS-004": "changed",
             "CLS-005": "changed",
-            "CLS-006": "changed",
-            "ASC-005": "changed",
-            "ASC-006": "changed",
             "SEQ-001": "changed",
-            "SM-002": "new",
-            "SM-001": "removed",
-            "CLS-007": "changed",
-            "CMP-003": "changed",
-            "CMP-004": "changed",
-            "NOD-003": "changed",
-            "NOD-004": "changed",
-            "CPA-003": "new",
-            "CPA-004": "new",
-            "CPA-005": "new"
+            "CLS-006": "changed",
+            "NOD-002": "changed"
           }
         },
         "reason": "what the ticket touched"

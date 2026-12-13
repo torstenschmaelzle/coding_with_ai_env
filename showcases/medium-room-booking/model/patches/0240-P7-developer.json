@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Remove two duplications inside app/booking_service.py; the behaviour, every mess",
+          "kind": "code",
+          "text": "Remove two duplications inside app/booking_service.py; the behaviour, every message and every call between operations stay exactly the same. (1) The end of a booking is computed twice the same way, in validate_slot and in create_booking (datetime.combine(date, start_time) + timedelta(minutes=duration_minutes)): move it into one private helper _booking_end(date, start_time, duration_minutes) used in both places. (2) create_booking checks duration_minutes > 120 with 'A booking may last at most 2 hours' itself and then calls validate_slot, which makes exactly that check first: remove the copy in create_booking.",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-13T00:19:36+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Remove two duplications inside app/booking_service.py; the b",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-008"
+  }
+}

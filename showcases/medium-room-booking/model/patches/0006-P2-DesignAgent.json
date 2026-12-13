@@ -9,8 +9,8 @@
         "id": "$sm_0",
         "fields": {
           "name": "Booking lifecycle",
-          "context_class": "CLS-003",
-          "status_enum": "ENM-003",
+          "context_class": "CLS-002",
+          "status_enum": "ENM-001",
           "states": [
             {
               "id": "$sta_0_active",
@@ -28,16 +28,16 @@
               "id": "$trn_0_0",
               "source": "$sta_0_active",
               "target": "$sta_0_cancelled",
-              "trigger": "cancel_own_booking",
-              "guard_rule": "BR-009",
+              "trigger": "student cancels at least 2 hours before the start",
+              "guard_rule": "BR-006",
               "effect_op": null
             },
             {
               "id": "$trn_0_1",
               "source": "$sta_0_active",
               "target": "$sta_0_cancelled",
-              "trigger": "cancel_any_booking",
-              "guard_rule": "BR-010",
+              "trigger": "staff cancels while the start is still in the future",
+              "guard_rule": "BR-007",
               "effect_op": null
             }
           ],
@@ -46,53 +46,10 @@
             "$sta_0_cancelled"
           ]
         },
-        "reason": "lifecycle of CLS-003"
-      },
-      {
-        "op": "add",
-        "kind": "state_machine",
-        "id": "$sm_1",
-        "fields": {
-          "name": "Room lifecycle",
-          "context_class": "CLS-002",
-          "status_enum": "ENM-002",
-          "states": [
-            {
-              "id": "$sta_1_active",
-              "name": "active",
-              "literal": "active"
-            },
-            {
-              "id": "$sta_1_inactive",
-              "name": "inactive",
-              "literal": "inactive"
-            }
-          ],
-          "transitions": [
-            {
-              "id": "$trn_1_0",
-              "source": "$sta_1_active",
-              "target": "$sta_1_inactive",
-              "trigger": "deactivate_room",
-              "guard_rule": null,
-              "effect_op": null
-            },
-            {
-              "id": "$trn_1_1",
-              "source": "$sta_1_inactive",
-              "target": "$sta_1_active",
-              "trigger": "reactivate_room",
-              "guard_rule": null,
-              "effect_op": null
-            }
-          ],
-          "initial": "$sta_1_active",
-          "finals": []
-        },
         "reason": "lifecycle of CLS-002"
       }
     ],
-    "summary": "State machines: 2 element(s)",
+    "summary": "State machines: 1 element(s)",
     "provenance": "LIVE"
   },
   "resolved": {
@@ -100,11 +57,6 @@
     "$sta_0_active": "STA-001",
     "$sta_0_cancelled": "STA-002",
     "$trn_0_0": "TRN-001",
-    "$trn_0_1": "TRN-002",
-    "$sm_1": "SM-002",
-    "$sta_1_active": "STA-003",
-    "$sta_1_inactive": "STA-004",
-    "$trn_1_0": "TRN-003",
-    "$trn_1_1": "TRN-004"
+    "$trn_0_1": "TRN-002"
   }
 }

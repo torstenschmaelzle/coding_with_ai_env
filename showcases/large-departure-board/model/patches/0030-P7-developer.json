@@ -1,0 +1,36 @@
+{
+  "patch": {
+    "agent": "developer",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "change_request",
+        "id": "$t",
+        "fields": {
+          "name": "Apply these design review findings (P3), and only these:",
+          "kind": "design",
+          "text": "Apply these design review findings (P3), and only these:\n- inconsistency in sequences: None of the alt branches in SEQ-001 terminate: after the cache-hit branch returns MSG-033 to the viewer, after the stale branch returns MSG-020, after the unavailable branch returns MSG-022 and after the empty-window branch returns MSG-041, the interaction simply continues with MSG-008 fetch_stationboard and the success path MSG-026/MSG-014. Read literally, a cache hit still calls the transport API (breaking AC-012) and an error still ends in a 200 board with departures (breaking AC-014/AC-017). → End every terminal branch of the alt blocks in SEQ-001 with an explicit return/stop (after MSG-033, MSG-020, MSG-022 and MSG-041) so control never falls through to MSG-008 fetch_stationboard or to MSG-026/MSG-014. (about SEQ-001, MSG-033, MSG-020, MSG-022, MSG-041, MSG-008, MSG-026, REQ-006, REQ-007, REQ-008, REQ-010)\n- inconsistency in sequences: On the cache-hit path the cached snapshot is returned unchanged (MSG-031 -> MSG-032) yet MSG-032 shows countdown 3 for a departure at 12:05 with fetched_at=12:00, which would have been computed as 5 at fetch time. The design never says whether countdown_minutes is frozen in the cached Departure or recomputed per request, so the board can show a countdown that is up to 20 s (or, for stale data, hours) out of date. → Decide that BoardCache stores scheduled times only and add a countdown_minutes (OP-004) recomputation step on the cache-hit path of SEQ-001 before MSG-032, or state explicitly that the cached countdown is served as-is and make MSG-032 consistent with fetched_at=12:00. (about SEQ-001, MSG-031, MSG-032, OP-004, CLS-002, REQ-005, REQ-006)\n- missing_element in classes: CLS-010 Clock is declared as an interface with OP-012 now() and CMP-002 claims to provide it, but no class in the design implements it. The injectable clock required by AC-012 therefore has no concrete instance to inject, and the app cannot be wired with a real clock. → Add a SystemClock class implementing CLS-010 (returning datetime.now(Europe/Zurich)) and assign it to CMP-002, so BoardService can be constructed with a real clock in production and a fake one in tests. (about CLS-010, OP-012, CMP-002, ASC-011, REQ-006)\n- inconsistency in sequences: The alt 'stationboard empty and no station name' (MSG-023 -> MSG-037) is drawn before the successful response MSG-026 that carries the stationboard it is supposed to inspect. As ordered, the empty-stationboard check is evaluated before any stationboard has been received, so the 404 for AC-006 cannot be triggered by the response. → Move the 'stationboard empty and no station name' alt in SEQ-001 to after MSG-026, so the check is applied to the BoardSnapshot returned by fetch_stationboard. (about SEQ-001, MSG-023, MSG-026, REQ-003)\n- unclear_responsibility in classes: CLS-007 BoardController carries its own clock field ATT-023, but none of its operations (OP-009, OP-010, OP-011) reads it — all time handling happens in CLS-004 via ATT-022/ASC-011. ASC-012 is labelled 'injects the clock into the service', which describes a construction-time action rather than a runtime dependency, leaving it unclear who owns the clock. → Remove ATT-023 from CLS-007 and either drop ASC-012 or relabel it as a construction-time wiring dependency ('creates BoardService with a Clock'), keeping ASC-011 as the only runtime clock dependency. (about CLS-007, ATT-023, ASC-012, CLS-004, REQ-006)",
+          "target": null,
+          "source": "developer",
+          "evidence": "",
+          "seeds": [],
+          "state": "open",
+          "history": [
+            {
+              "ts": "2026-12-12T21:26:32+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            }
+          ]
+        },
+        "reason": "opened by developer"
+      }
+    ],
+    "summary": "ticket: Apply these design review findings (P3), and only these:\n- i",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$t": "CR-003"
+  }
+}

@@ -8,13 +8,32 @@
         "kind": "component",
         "id": "CMP-001",
         "fields": {
-          "name": "Web UI",
-          "description": "HTTP controller and page rendering; contains GameController, PageResponse and InvalidMoveError.",
+          "name": "Web Interface",
+          "description": "Browser-facing controller and page rendering.",
           "provides": [
-            "HTTP API: GET /, POST /move, POST /new"
+            "HTTP GET /",
+            "HTTP POST /move",
+            "HTTP POST /new-game"
           ],
           "requires": [
             "GameService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "Game rules, entities and the move error.",
+          "provides": [
+            "GameService"
+          ],
+          "requires": [
+            "GameRepository"
           ],
           "external": false
         },
@@ -23,55 +42,21 @@
       {
         "op": "update",
         "kind": "design_class",
-        "id": "CLS-007",
+        "id": "CLS-006",
         "fields": {
-          "component": "CMP-001"
+          "component": "CMP-002"
         },
-        "reason": "CLS-007 belongs to Web UI"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-002",
-        "fields": {
-          "name": "Game Logic",
-          "description": "Game rules and state transitions; contains GameService.",
-          "provides": [
-            "GameService"
-          ],
-          "requires": [
-            "GameRepository"
-          ],
-          "external": false
-        },
-        "reason": "building block"
+        "reason": "CLS-006 belongs to Game Logic"
       },
       {
         "op": "update",
         "kind": "component",
         "id": "CMP-003",
         "fields": {
-          "name": "Persistence",
-          "description": "JSON file persistence; contains GameRepository.",
+          "name": "In-Memory Store",
+          "description": "Module-level singleton repository holding the single game in memory.",
           "provides": [
             "GameRepository"
-          ],
-          "requires": [
-            "file system"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-004",
-        "fields": {
-          "name": "Domain Model",
-          "description": "Game, Board and Cell entities; contains Game, Board and Cell.",
-          "provides": [
-            "Game, Board, Cell"
           ],
           "requires": [],
           "external": false
@@ -81,86 +66,23 @@
       {
         "op": "update",
         "kind": "node",
-        "id": "NOD-003",
+        "id": "NOD-002",
         "fields": {
-          "name": "Web Container",
+          "name": "Web App Container",
           "kind": "container",
           "parent": null,
           "image": "python:3.12-slim",
           "ports": [
             "8000:8000"
           ],
-          "env": {
-            "GAME_FILE": "/data/game.json"
-          },
-          "healthcheck": "curl -f http://localhost:8000/"
+          "env": {},
+          "healthcheck": "/health"
         },
         "reason": "where it runs"
-      },
-      {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-003",
-        "fields": {
-          "parent": "NOD-002"
-        },
-        "reason": "nested node"
-      },
-      {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-004",
-        "fields": {
-          "parent": "NOD-002"
-        },
-        "reason": "nested node"
-      },
-      {
-        "op": "add",
-        "kind": "comm_path",
-        "id": "$cpa_2",
-        "fields": {
-          "name": "CMP-001-CMP-002",
-          "a": "CMP-001",
-          "b": "CMP-002",
-          "protocol": "method call",
-          "port": null
-        },
-        "reason": "communication path"
-      },
-      {
-        "op": "add",
-        "kind": "comm_path",
-        "id": "$cpa_3",
-        "fields": {
-          "name": "CMP-002-CMP-003",
-          "a": "CMP-002",
-          "b": "CMP-003",
-          "protocol": "method call",
-          "port": null
-        },
-        "reason": "communication path"
-      },
-      {
-        "op": "add",
-        "kind": "comm_path",
-        "id": "$cpa_4",
-        "fields": {
-          "name": "CMP-003-NOD-004",
-          "a": "CMP-003",
-          "b": "NOD-004",
-          "protocol": "file I/O",
-          "port": null
-        },
-        "reason": "communication path"
       }
     ],
-    "summary": "Components & deployment: 11 element(s) changed",
+    "summary": "Components & deployment: 5 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {
-    "$cpa_2": "CPA-003",
-    "$cpa_3": "CPA-004",
-    "$cpa_4": "CPA-005"
-  }
+  "resolved": {}
 }

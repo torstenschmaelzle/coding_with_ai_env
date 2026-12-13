@@ -5,201 +5,121 @@
     "ops": [
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-001",
+        "kind": "domain_concept",
+        "id": "DOM-001",
         "fields": {
-          "name": "Web UI",
-          "description": "HTTP routes GET /, POST /move, POST /new and the HTML page rendering including the score line.",
-          "provides": [
-            "HTTP routes GET /, POST /move, POST /new",
-            "HTML rendering"
-          ],
-          "requires": [
-            "GameService"
-          ],
-          "external": false
+          "name": "Game",
+          "description": "One play of tic-tac-toe on a board of nine cells, from the first move until a win or a draw.",
+          "attributes": [
+            "board of nine cells",
+            "whose turn it is",
+            "result"
+          ]
         },
-        "reason": "building block"
+        "reason": "concept of the domain"
       },
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-002",
+        "kind": "domain_concept",
+        "id": "DOM-002",
         "fields": {
-          "name": "Game Logic",
-          "description": "Move validation, turn switching, win/draw detection, score counting and the invalid-move error.",
-          "provides": [
-            "GameService"
-          ],
-          "requires": [
-            "GameRepository",
-            "Game, Board, Cell, Score"
-          ],
-          "external": false
+          "name": "Cell",
+          "description": "One square of the board, holding the mark of a player or nothing.",
+          "attributes": [
+            "position 0-8",
+            "mark X or O or empty"
+          ]
         },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-007",
-        "fields": {
-          "component": "CMP-002"
-        },
-        "reason": "CLS-007 belongs to Game Logic"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-003",
-        "fields": {
-          "name": "Persistence",
-          "description": "Loads and saves the single game together with its running score as JSON.",
-          "provides": [
-            "GameRepository"
-          ],
-          "requires": [
-            "file storage"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-004",
-        "fields": {
-          "name": "Domain Model",
-          "description": "The game, its board and cells, and the running score.",
-          "provides": [
-            "Game, Board, Cell, Score"
-          ],
-          "requires": [],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-010",
-        "fields": {
-          "component": "CMP-004"
-        },
-        "reason": "CLS-010 belongs to Domain Model"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-005",
-        "fields": {
-          "name": "File System",
-          "description": "The mounted volume that holds game.json.",
-          "provides": [
-            "file storage"
-          ],
-          "requires": [],
-          "external": true
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-003",
-        "fields": {
-          "name": "Web Container",
-          "kind": "container",
-          "parent": null,
-          "image": "python:3.12-slim",
-          "ports": [
-            "8000:8000"
-          ],
-          "env": {
-            "GAME_FILE": "/data/game.json"
-          },
-          "healthcheck": "CMD python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\""
-        },
-        "reason": "where it runs"
-      },
-      {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-003",
-        "fields": {
-          "parent": "NOD-002"
-        },
-        "reason": "nested node"
-      },
-      {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-004",
-        "fields": {
-          "parent": "NOD-002"
-        },
-        "reason": "nested node"
+        "reason": "concept of the domain"
       },
       {
         "op": "add",
-        "kind": "deploy_artifact",
-        "id": "$art_ART_002",
+        "kind": "domain_concept",
+        "id": "$dom_DOM_003",
         "fields": {
-          "name": "game.json (current game and running score)",
-          "node": "NOD-004",
-          "manifests": [
-            "CMP-003"
+          "name": "Score",
+          "description": "The tally of finished games since the server started: how many X won, how many O won and how many were drawn.",
+          "attributes": [
+            "games X has won",
+            "games O has won",
+            "drawn games"
           ]
         },
-        "reason": "deployable unit"
+        "reason": "concept of the domain"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_ART_002",
+        "id": "$dom_DOM_003",
         "fields": {
-          "target": "CMP-003",
-          "type": "deploys",
+          "target": "REQ-010",
+          "type": "refines",
           "origin": "llm"
         },
-        "reason": "game.json (current game and running score) deploys CMP-003"
+        "reason": "Score is needed by REQ-010"
       },
       {
-        "op": "update",
-        "kind": "comm_path",
-        "id": "CPA-002",
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_DOM_003",
         "fields": {
-          "name": "NOD-003-NOD-004",
-          "a": "NOD-003",
-          "b": "NOD-004",
-          "protocol": "file I/O",
-          "port": null
+          "target": "REQ-011",
+          "type": "refines",
+          "origin": "llm"
         },
-        "reason": "communication path"
+        "reason": "Score is needed by REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$dom_DOM_003",
+        "fields": {
+          "target": "REQ-014",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Score is needed by REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "domain_association",
+        "id": "$das_1",
+        "fields": {
+          "name": "counts the results of",
+          "source": "$dom_DOM_003",
+          "target": "DOM-001",
+          "label": "counts the results of",
+          "mult_source": "1",
+          "mult_target": "0..*"
+        },
+        "reason": "relationship between concepts"
       },
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "ART-002",
+        "id": "DOM-001",
         "fields": {
-          "target": "CMP-003",
-          "type": "deploys"
+          "target": "REQ-001",
+          "type": "refines"
         },
         "reason": "no longer in the view"
       },
       {
-        "op": "remove",
-        "kind": "deploy_artifact",
-        "id": "ART-002",
-        "fields": {},
-        "reason": "not part of the revised view"
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-011",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
       }
     ],
-    "summary": "Components & deployment: 13 element(s) changed",
+    "summary": "Domain model: 4 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$art_ART_002": "ART-003"
+    "$dom_DOM_003": "DOM-003",
+    "$das_1": "DAS-002"
   }
 }

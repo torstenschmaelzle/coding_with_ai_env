@@ -1,0 +1,94 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP endpoints and rendering of the start page, the board page and the board JSON.",
+          "provides": [
+            "GET /",
+            "GET /board/{stop_id}",
+            "GET /api/board/{stop_id}",
+            "BoardController",
+            "BoardPresenter"
+          ],
+          "requires": [
+            "BoardService",
+            "BoardSnapshot"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Board rules, in-memory cache, clock and the object graph factory.",
+          "provides": [
+            "BoardService",
+            "BoardCache",
+            "Clock",
+            "SystemClock",
+            "Stop",
+            "Departure",
+            "BoardSnapshot",
+            "UnknownStopError",
+            "TransportError",
+            "AppFactory"
+          ],
+          "requires": [
+            "TransportClient"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Swiss Transport API",
+          "description": "Public transport API that returns stationboard data.",
+          "provides": [
+            "stationboard data"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "Board Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "TZ": "Europe/Zurich",
+            "TRANSPORT_API_BASE_URL": "https://transport.opendata.ch/v1"
+          },
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

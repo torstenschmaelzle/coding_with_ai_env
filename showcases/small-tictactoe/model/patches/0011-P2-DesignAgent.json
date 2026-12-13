@@ -9,24 +9,11 @@
         "id": "DOM-001",
         "fields": {
           "name": "Game",
-          "description": "The single shared tic-tac-toe game: whose turn it is, whether it is still running and who won.",
+          "description": "The one tic-tac-toe game on the server: its nine cells, whose turn it is and how it ended.",
           "attributes": [
-            "current turn (X or O)",
-            "status (in progress, won or drawn)",
-            "winner (X, O or none)"
-          ]
-        },
-        "reason": "concept of the domain"
-      },
-      {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-002",
-        "fields": {
-          "name": "Board",
-          "description": "The 3x3 playing field made of nine cells.",
-          "attributes": [
-            "nine cells"
+            "board of nine cells",
+            "whose turn it is",
+            "result"
           ]
         },
         "reason": "concept of the domain"
@@ -34,24 +21,46 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "DOM-002",
+        "id": "DOM-001",
         "fields": {
-          "target": "REQ-008",
+          "target": "REQ-002",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Board is needed by REQ-008"
+        "reason": "Game is needed by REQ-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-006",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-007",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-007"
       },
       {
         "op": "update",
         "kind": "domain_concept",
-        "id": "DOM-003",
+        "id": "DOM-002",
         "fields": {
           "name": "Cell",
-          "description": "One square of the board, identified by its position and holding a mark or nothing.",
+          "description": "One square of the board, identified by its position and holding X, O or nothing.",
           "attributes": [
-            "position 1 to 9",
-            "mark (X, O or empty)"
+            "position 0-8",
+            "mark X or O or empty"
           ]
         },
         "reason": "concept of the domain"
@@ -59,15 +68,15 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "DOM-002",
+        "id": "DOM-001",
         "fields": {
-          "target": "REQ-003",
+          "target": "REQ-013",
           "type": "refines"
         },
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 3 element(s) changed",
+    "summary": "Domain model: 2 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

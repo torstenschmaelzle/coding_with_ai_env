@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_booking_duration_exactly_120_minutes_is_allowed",
+          "name": "test_clock_used_for_listing_future_bookings_boundary",
           "verifies": [
-            "REQ-021"
+            "REQ-024"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": "BR-002"
+          "oracle_quote": ""
         },
-        "reason": "catches the seeded fault app/booking_service.py:100 (OP-008): dur > 120 → dur >= 120"
+        "reason": "catches the seeded fault FAULT app/booking_service.py:72 (OP-059): datetime.combine(b.date, b.end_time) > now → datetime.combine(b.date, b.end_time) >= now"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-021",
+          "target": "REQ-024",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-021"
+        "reason": "strength test for REQ-024"
       }
     ],
-    "summary": "strength test for REQ-021",
+    "summary": "strength test for REQ-024",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-136"
+    "$k": "TST-092"
   }
 }

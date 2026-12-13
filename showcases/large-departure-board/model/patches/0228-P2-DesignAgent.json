@@ -1,0 +1,108 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web UI",
+          "description": "HTTP routes, HTML rendering and JSON presentation.",
+          "provides": [
+            "GET /",
+            "GET /board/{stop_id}",
+            "GET /api/board/{stop_id}",
+            "BoardController",
+            "BoardPresenter"
+          ],
+          "requires": [
+            "BoardService",
+            "BoardSnapshot"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Board Core",
+          "description": "Domain entities, board rules, cache, clock and composition root.",
+          "provides": [
+            "BoardService",
+            "BoardCache",
+            "Clock",
+            "SystemClock",
+            "Stop",
+            "Departure",
+            "BoardSnapshot",
+            "UnknownStopError",
+            "TransportError",
+            "AppFactory"
+          ],
+          "requires": [
+            "TransportClient"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Transport Adapter",
+          "description": "HTTP client for the Swiss transport API with timeout and error mapping.",
+          "provides": [
+            "TransportClient"
+          ],
+          "requires": [
+            "HTTPS to the transport API"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-004",
+        "fields": {
+          "name": "Swiss Transport API",
+          "description": "External public transport stationboard API.",
+          "provides": [
+            "stationboard data"
+          ],
+          "requires": [],
+          "external": true
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {
+          "name": "Board Web Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {},
+          "healthcheck": "GET /"
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

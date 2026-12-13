@@ -9,13 +9,13 @@
         "id": "CMP-001",
         "fields": {
           "name": "Web UI",
-          "description": "HTML pages and the HTTP routes that render them.",
+          "description": "Serves the pages and form posts, resolves the session cookie and renders the templates.",
           "provides": [
-            "HTTP routes",
-            "HTML pages"
+            "HTTP pages on port 8000",
+            "GET /health"
           ],
           "requires": [
-            "BookingService"
+            "BookingService API"
           ],
           "external": false
         },
@@ -23,28 +23,18 @@
       },
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-007",
-        "fields": {
-          "component": "CMP-001"
-        },
-        "reason": "CLS-007 belongs to Web UI"
-      },
-      {
-        "op": "update",
         "kind": "component",
         "id": "CMP-002",
         "fields": {
-          "name": "Booking Service",
-          "description": "Business rules for accounts, sessions, rooms, bookings and cancellations.",
+          "name": "Booking Core",
+          "description": "Enforces the booking, cancellation and room maintenance rules against the injectable clock.",
           "provides": [
-            "booking operations",
-            "room operations",
-            "session operations"
+            "booking rules",
+            "room maintenance rules"
           ],
           "requires": [
             "Repository",
-            "Europe/Zurich clock"
+            "Clock"
           ],
           "external": false
         },
@@ -55,46 +45,62 @@
         "kind": "component",
         "id": "CMP-003",
         "fields": {
-          "name": "Domain Model",
-          "description": "The Account, Room and Booking entities with their status enums.",
+          "name": "Persistence",
+          "description": "Stores rooms, bookings and users in the SQLite database file.",
           "provides": [
-            "domain objects",
-            "status enums"
+            "stored rooms, bookings and users"
           ],
-          "requires": [],
+          "requires": [
+            "sqlite3"
+          ],
           "external": false
         },
         "reason": "building block"
       },
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-004",
+        "kind": "design_class",
+        "id": "CLS-001",
         "fields": {
-          "name": "Persistence",
-          "description": "SQLite access for accounts, sessions, rooms and bookings.",
-          "provides": [
-            "data access"
-          ],
-          "requires": [
-            "SQLite"
-          ],
-          "external": false
+          "component": "CMP-003"
         },
-        "reason": "building block"
+        "reason": "CLS-001 belongs to Persistence"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-002",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-002 belongs to Persistence"
+      },
+      {
+        "op": "update",
+        "kind": "design_class",
+        "id": "CLS-003",
+        "fields": {
+          "component": "CMP-003"
+        },
+        "reason": "CLS-003 belongs to Persistence"
       },
       {
         "op": "update",
         "kind": "node",
         "id": "NOD-002",
         "fields": {
-          "name": "docker compose",
-          "kind": "execution_env",
+          "name": "web",
+          "kind": "container",
           "parent": null,
-          "image": null,
-          "ports": [],
-          "env": {},
-          "healthcheck": null
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "APP_PORT": "8000",
+            "DB_PATH": "/data/studyroom.db"
+          },
+          "healthcheck": "curl -f http://localhost:8000/health || exit 1"
         },
         "reason": "where it runs"
       },
@@ -103,27 +109,7 @@
         "kind": "node",
         "id": "NOD-003",
         "fields": {
-          "name": "app",
-          "kind": "container",
-          "parent": null,
-          "image": "python:3.12-slim",
-          "ports": [
-            "8000:8000"
-          ],
-          "env": {
-            "TZ": "Europe/Zurich",
-            "DB_PATH": "/data/app.db"
-          },
-          "healthcheck": "GET /health"
-        },
-        "reason": "where it runs"
-      },
-      {
-        "op": "update",
-        "kind": "node",
-        "id": "NOD-004",
-        "fields": {
-          "name": "sqlite-data",
+          "name": "sqlite",
           "kind": "database",
           "parent": null,
           "image": null,
@@ -138,9 +124,9 @@
         "kind": "comm_path",
         "id": "CPA-001",
         "fields": {
-          "name": "NOD-001-NOD-003",
+          "name": "NOD-001-NOD-002",
           "a": "NOD-001",
-          "b": "NOD-003",
+          "b": "NOD-002",
           "protocol": "HTTP",
           "port": 8000
         },
@@ -151,37 +137,16 @@
         "kind": "comm_path",
         "id": "CPA-002",
         "fields": {
-          "name": "NOD-003-NOD-004",
-          "a": "NOD-003",
-          "b": "NOD-004",
-          "protocol": "SQLite",
+          "name": "NOD-002-NOD-003",
+          "a": "NOD-002",
+          "b": "NOD-003",
+          "protocol": "file",
           "port": null
         },
         "reason": "communication path"
-      },
-      {
-        "op": "remove",
-        "kind": "comm_path",
-        "id": "CPA-003",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "comm_path",
-        "id": "CPA-004",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "comm_path",
-        "id": "CPA-005",
-        "fields": {},
-        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Components & deployment: 13 element(s) changed",
+    "summary": "Components & deployment: 10 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

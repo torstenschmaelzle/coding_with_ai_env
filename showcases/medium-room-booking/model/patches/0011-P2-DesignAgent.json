@@ -8,7 +8,7 @@
         "kind": "sequence",
         "id": "SEQ-001",
         "fields": {
-          "name": "Book a room - main flow",
+          "name": "Book a room",
           "use_case": "UC-004",
           "scenario": "main",
           "participants": [
@@ -22,11 +22,19 @@
             },
             {
               "id": "PAR-003",
-              "ref": "CLS-004"
+              "ref": "CLS-007"
             },
             {
               "id": "PAR-004",
+              "ref": "CLS-004"
+            },
+            {
+              "id": "PAR-005",
               "ref": "CLS-005"
+            },
+            {
+              "id": "PAR-006",
+              "ref": "CLS-002"
             }
           ],
           "messages": [
@@ -34,9 +42,9 @@
               "id": "MSG-001",
               "source": "PAR-001",
               "target": "PAR-002",
-              "op_ref": "OP-049",
+              "op_ref": "OP-030",
               "kind": "sync",
-              "args": "session_token, room_id=1, date=2025-06-02, start=10:00, duration=60",
+              "args": "session_token, room_name='Alpha', date='2025-06-02', start_time='10:00', duration='60'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -45,18 +53,7 @@
               "id": "MSG-002",
               "source": "PAR-002",
               "target": "PAR-003",
-              "op_ref": "OP-008",
-              "kind": "sync",
-              "args": "session_token, room_id, date, start, duration",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-003",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-021",
+              "op_ref": "OP-042",
               "kind": "sync",
               "args": "session_token",
               "rule_ref": null,
@@ -64,122 +61,133 @@
               "alt_guard": null
             },
             {
-              "id": "$msg_0_3",
-              "source": "PAR-004",
-              "target": "PAR-003",
+              "id": "MSG-003",
+              "source": "PAR-003",
+              "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "optional[CLS-001]",
+              "args": "User(student1)",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_3",
+              "source": "PAR-002",
+              "target": "PAR-004",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "user, room_name, date, start_time, duration_minutes",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
               "id": "MSG-005",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-024",
+              "source": "PAR-004",
+              "target": "PAR-005",
+              "op_ref": "OP-015",
               "kind": "sync",
-              "args": "room_id",
+              "args": "room_name",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "$msg_0_5",
-              "source": "PAR-004",
-              "target": "PAR-003",
+              "id": "MSG-006",
+              "source": "PAR-005",
+              "target": "PAR-004",
               "op_ref": null,
               "kind": "return",
-              "args": "optional[CLS-002]",
+              "args": "Room(Alpha)",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
               "id": "MSG-007",
-              "source": "PAR-003",
-              "target": "PAR-003",
-              "op_ref": "OP-006",
-              "kind": "self",
-              "args": "",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-008",
-              "source": "PAR-003",
+              "source": "PAR-004",
               "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "ValidationError: A booking may last at most 2 hours.",
-              "rule_ref": "BR-001",
-              "alt_group": "duration > 120",
-              "alt_guard": "duration > 120"
-            },
-            {
-              "id": "MSG-009",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "booking page with error and kept values",
+              "args": "ValidationError: Room not found",
               "rule_ref": null,
-              "alt_group": "duration > 120",
-              "alt_guard": "duration > 120"
+              "alt_group": "room not found",
+              "alt_guard": "room is None"
             },
             {
-              "id": "MSG-010",
-              "source": "PAR-003",
+              "id": "$msg_0_7",
+              "source": "PAR-004",
               "target": "PAR-004",
-              "op_ref": "OP-028",
-              "kind": "sync",
-              "args": "account.id",
-              "rule_ref": null,
+              "op_ref": "OP-011",
+              "kind": "self",
+              "args": "date, start_time, duration_minutes",
+              "rule_ref": "BR-001",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "$msg_0_10",
+              "id": "MSG-009",
               "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "list[CLS-003]",
-              "rule_ref": null,
+              "target": "PAR-005",
+              "op_ref": "OP-021",
+              "kind": "sync",
+              "args": "room.id, date",
+              "rule_ref": "BR-004",
               "alt_group": null,
               "alt_guard": null
             },
             {
               "id": "MSG-012",
-              "source": "PAR-003",
+              "source": "PAR-005",
               "target": "PAR-004",
-              "op_ref": "OP-029",
-              "kind": "sync",
-              "args": "room_id",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_12",
-              "source": "PAR-004",
-              "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "list[CLS-003]",
+              "args": "list[Booking]",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-014",
-              "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": "OP-035",
+              "id": "MSG-011",
+              "source": "PAR-004",
+              "target": "PAR-005",
+              "op_ref": "OP-022",
               "kind": "sync",
-              "args": "account.id, date",
+              "args": "user.id",
+              "rule_ref": "BR-005",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "PAR-005",
+              "target": "PAR-004",
+              "op_ref": null,
+              "kind": "return",
+              "args": "list[Booking]",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-004",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "ValidationError: This room is already booked for the selected time",
+              "rule_ref": "BR-004",
+              "alt_group": "room booking overlaps the slot",
+              "alt_guard": "an active booking of the room overlaps the slot"
+            },
+            {
+              "id": "$msg_0_13",
+              "source": "PAR-004",
+              "target": "PAR-006",
+              "op_ref": null,
+              "kind": "create",
+              "args": "room, user, date, start_time, end_time, status=active",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -187,54 +195,43 @@
             {
               "id": "MSG-015",
               "source": "PAR-004",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "int",
+              "target": "PAR-005",
+              "op_ref": "OP-024",
+              "kind": "sync",
+              "args": "booking",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
               "id": "MSG-016",
-              "source": "PAR-003",
+              "source": "PAR-005",
               "target": "PAR-004",
-              "op_ref": "OP-032",
-              "kind": "sync",
-              "args": "account.id, room_id, start_dt, end_dt",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "$msg_0_16",
-              "source": "PAR-004",
-              "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "CLS-003",
+              "args": "Booking",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "$msg_0_17",
-              "source": "PAR-003",
+              "id": "MSG-017",
+              "source": "PAR-004",
               "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "CLS-003",
+              "args": "Booking",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-019",
+              "id": "MSG-018",
               "source": "PAR-002",
               "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "redirect /my-bookings",
+              "args": "303 redirect to /my-bookings",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -248,11 +245,9 @@
     "provenance": "LIVE"
   },
   "resolved": {
-    "$msg_0_3": "MSG-020",
-    "$msg_0_5": "MSG-021",
-    "$msg_0_10": "MSG-022",
-    "$msg_0_12": "MSG-023",
-    "$msg_0_16": "MSG-024",
-    "$msg_0_17": "MSG-025"
+    "$msg_0_3": "MSG-019",
+    "$msg_0_7": "MSG-020",
+    "$msg_0_11": "MSG-021",
+    "$msg_0_13": "MSG-022"
   }
 }

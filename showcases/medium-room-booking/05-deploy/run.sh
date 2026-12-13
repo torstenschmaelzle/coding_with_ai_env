@@ -1,5 +1,5 @@
 #!/usr/bin/env sh
-# trace: ART-001, NOD-003
+# trace: ART-005, NOD-011
 # Run without Docker: a virtual environment next to the code.
 set -e
 cd "$(dirname "$0")/../03-code"

@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_search_includes_room_when_booking_starts_at_slot_end",
+          "name": "test_booking_exactly_120_minutes_accepted_validate_slot",
           "verifies": [
-            "REQ-019"
+            "REQ-010"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": "BR-015"
+          "oracle_quote": "AC-024"
         },
-        "reason": "catches the seeded fault app/booking_service.py:83 (OP-007): b.start < end_dt → b.start <= end_dt"
+        "reason": "catches the seeded fault FAULT app/booking_service.py:120 (OP-097): duration_minutes > 120 → duration_minutes >= 120"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-019",
+          "target": "REQ-010",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-019"
+        "reason": "strength test for REQ-010"
       }
     ],
-    "summary": "strength test for REQ-019",
+    "summary": "strength test for REQ-010",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-133"
+    "$k": "TST-089"
   }
 }

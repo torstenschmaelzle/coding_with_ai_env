@@ -4,34 +4,263 @@
     "phase": "P2",
     "ops": [
       {
+        "op": "add",
+        "kind": "sequence",
+        "id": "$seq_0",
+        "fields": {
+          "name": "Book a room — main flow",
+          "use_case": "UC-009",
+          "scenario": "main",
+          "participants": [
+            {
+              "id": "$par_0_P1",
+              "ref": "ACT-001"
+            },
+            {
+              "id": "$par_0_P2",
+              "ref": "CLS-021"
+            },
+            {
+              "id": "$par_0_P3",
+              "ref": "CLS-019"
+            },
+            {
+              "id": "$par_0_P4",
+              "ref": "CLS-019"
+            },
+            {
+              "id": "$par_0_P5",
+              "ref": "CLS-015"
+            },
+            {
+              "id": "$par_0_P6",
+              "ref": "CLS-015"
+            },
+            {
+              "id": "$par_0_P7",
+              "ref": "CLS-018"
+            }
+          ],
+          "messages": [
+            {
+              "id": "$msg_0_0",
+              "source": "$par_0_P1",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "sync",
+              "args": "post_book",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_1",
+              "source": "$par_0_P2",
+              "target": "$par_0_P7",
+              "op_ref": null,
+              "kind": "sync",
+              "args": "get",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_2",
+              "source": "$par_0_P7",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "return",
+              "args": "Student",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_3",
+              "source": "$par_0_P2",
+              "target": "$par_0_P3",
+              "op_ref": "OP-058",
+              "kind": "sync",
+              "args": "session_token, room_name, date, start_time, duration",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_4",
+              "source": "$par_0_P3",
+              "target": "$par_0_P4",
+              "op_ref": null,
+              "kind": "sync",
+              "args": "now",
+              "rule_ref": "BR-011",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_5",
+              "source": "$par_0_P4",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "datetime",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "$par_0_P3",
+              "target": "$par_0_P5",
+              "op_ref": null,
+              "kind": "sync",
+              "args": "find_by_name",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_7",
+              "source": "$par_0_P5",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "Room",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "$par_0_P3",
+              "target": "$par_0_P6",
+              "op_ref": "OP-049",
+              "kind": "sync",
+              "args": "room.id, date, start_time, end_time",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "$par_0_P6",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "list[Booking]",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_10",
+              "source": "$par_0_P3",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "return",
+              "args": "ValidationError: A booking may last at most 2 hours",
+              "rule_ref": "BR-001",
+              "alt_group": "invalid",
+              "alt_guard": "duration > 120 or outside 08:00-20:00 or start not in the future or overlapping"
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "$par_0_P2",
+              "target": "$par_0_P1",
+              "op_ref": null,
+              "kind": "return",
+              "args": "200 booking form with error",
+              "rule_ref": null,
+              "alt_group": "invalid",
+              "alt_guard": "duration > 120 or outside 08:00-20:00 or start not in the future or overlapping"
+            },
+            {
+              "id": "$msg_0_12",
+              "source": "$par_0_P3",
+              "target": "$par_0_P6",
+              "op_ref": "OP-075",
+              "kind": "sync",
+              "args": "booking",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_13",
+              "source": "$par_0_P6",
+              "target": "$par_0_P3",
+              "op_ref": null,
+              "kind": "return",
+              "args": "Booking",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_14",
+              "source": "$par_0_P3",
+              "target": "$par_0_P2",
+              "op_ref": null,
+              "kind": "return",
+              "args": "Booking",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_15",
+              "source": "$par_0_P2",
+              "target": "$par_0_P1",
+              "op_ref": null,
+              "kind": "return",
+              "args": "303 /my-bookings",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            }
+          ]
+        },
+        "reason": "scenario of UC-009"
+      },
+      {
         "op": "link",
         "kind": "trace",
-        "id": "DOM-003",
+        "id": "$seq_0",
         "fields": {
-          "target": "REQ-025",
+          "target": "UC-009",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Booking is needed by REQ-025"
-      },
-      {
-        "op": "update",
-        "kind": "domain_concept",
-        "id": "DOM-004",
-        "fields": {
-          "name": "Session",
-          "description": "A server-side login session that maps a random session id to an account.",
-          "attributes": [
-            "session_id",
-            "account_id",
-            "created_at"
-          ]
-        },
-        "reason": "concept of the domain"
+        "reason": "Book a room — main flow details UC-009"
       }
     ],
-    "summary": "Domain model: 1 element(s) changed",
+    "summary": "Sequence diagrams: 1 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {}
+  "resolved": {
+    "$seq_0": "SEQ-002",
+    "$par_0_P1": "PAR-007",
+    "$par_0_P2": "PAR-008",
+    "$par_0_P3": "PAR-009",
+    "$par_0_P4": "PAR-010",
+    "$par_0_P5": "PAR-011",
+    "$par_0_P6": "PAR-012",
+    "$par_0_P7": "PAR-013",
+    "$msg_0_0": "MSG-023",
+    "$msg_0_1": "MSG-024",
+    "$msg_0_2": "MSG-025",
+    "$msg_0_3": "MSG-026",
+    "$msg_0_4": "MSG-027",
+    "$msg_0_5": "MSG-028",
+    "$msg_0_6": "MSG-029",
+    "$msg_0_7": "MSG-030",
+    "$msg_0_8": "MSG-031",
+    "$msg_0_9": "MSG-032",
+    "$msg_0_10": "MSG-033",
+    "$msg_0_11": "MSG-034",
+    "$msg_0_12": "MSG-035",
+    "$msg_0_13": "MSG-036",
+    "$msg_0_14": "MSG-037",
+    "$msg_0_15": "MSG-038"
+  }
 }

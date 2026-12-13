@@ -1,0 +1,85 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web Interface",
+          "description": "Renders the game page and handles the three HTTP routes.",
+          "provides": [
+            "HTTP GET /",
+            "HTTP POST /move",
+            "HTTP POST /new-game"
+          ],
+          "requires": [
+            "GameService"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game Logic",
+          "description": "The rules of play, the board, the score and the move error.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
+          ],
+          "requires": [
+            "GameStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "In-Memory Store",
+          "description": "Holds the single global Game in server memory and creates it on first access.",
+          "provides": [
+            "GameStore"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "Web App Container",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "python -c \"import urllib.request; urllib.request.urlopen('http://localhost:8000/')\""
+        },
+        "reason": "where it runs"
+      }
+    ],
+    "summary": "Components & deployment: 4 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

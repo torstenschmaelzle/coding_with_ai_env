@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_booking_exactly_120_minutes_is_accepted",
+          "verifies": [
+            "REQ-011"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "AC-024"
+        },
+        "reason": "catches the seeded fault FAULT app/booking_service.py:46 (OP-058): duration_minutes > 120 → duration_minutes >= 120"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-011"
+      }
+    ],
+    "summary": "strength test for REQ-011",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-073"
+  }
+}
