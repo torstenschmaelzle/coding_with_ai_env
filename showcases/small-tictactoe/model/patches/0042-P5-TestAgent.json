@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_taken_cell_message",
+          "name": "test_cell_zero_is_accepted",
           "verifies": [
-            "REQ-007"
+            "REQ-009"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": "AC-004"
+          "oracle_quote": ""
         },
-        "reason": "catches the seeded fault FAULT app/game_controller.py:46 (OP-013): exc.message or 'Invalid cell' → exc.message and 'Invalid cell'"
+        "reason": "catches the seeded fault FAULT app/game_service.py:52 (OP-018): index < 0 → index <= 0"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-007",
+          "target": "REQ-009",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-007"
+        "reason": "strength test for REQ-009"
       }
     ],
-    "summary": "strength test for REQ-007",
+    "summary": "strength test for REQ-009",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-023"
+    "$k": "TST-038"
   }
 }

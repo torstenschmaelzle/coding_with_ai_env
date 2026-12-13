@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tic-tac-toe</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <main>
+    <h1>Tic-tac-toe</h1>
+    <p id="status" class="status">{{ status }}</p>
+    <p id="score" class="score">{{ score }}</p>
+    <p id="message" class="message">{{ message }}</p>
+    <div class="board">
+      {% for cell in cells %}
+      <form method="post" action="/move" class="cell-form">
+        <input type="hidden" name="cell" value="{{ cell.index }}">
+        <button type="submit" class="cell" aria-label="Cell {{ cell.index }}">{{ cell.mark_text() }}</button>
+      </form>
+      {% endfor %}
+    </div>
+    <form method="post" action="/new" class="new-game">
+      <button type="submit">New game</button>
+    </form>
+  </main>
+</body>
+</html>

@@ -2,42 +2,22 @@
 
 import pytest
 import inspect
-import app.game
-import app.game_service
-import app.game_controller
+from pathlib import Path
+import app.game_store
+import app.score
 
 
-@pytest.mark.trace("TST-070")
-def test_tst070_test_import_cleanup():
-    """TST-070: reproduces CR-007."""
-    violations = []
-
-    src = inspect.getsource(app.game)
-    lines = src.splitlines()
-    for i, line in enumerate(lines):
-        if line.strip() == "if TYPE_CHECKING:":
-            if i+1 < len(lines) and lines[i+1].strip() == "pass":
-                violations.append("game.py has an empty TYPE_CHECKING block")
-                break
-    if src.count("from app.cell import Cell") != 1:
-        violations.append("game.py imports Cell more than once")
-    if src.count("from app.game_status import GameStatus") != 1:
-        violations.append("game.py imports GameStatus more than once")
-
-    src = inspect.getsource(app.game_service)
-    if "app.game_repository" in src:
-        violations.append("game_service.py imports from missing app.game_repository")
-    if src.count("if TYPE_CHECKING:") != 1:
-        violations.append("game_service.py has wrong number of TYPE_CHECKING blocks")
-    if src.count("from app.game import Game") != 1:
-        violations.append("game_service.py imports Game more than once")
-    if src.count("from app.score import Score") != 1:
-        violations.append("game_service.py imports Score more than once")
-    if src.count("from app.game_store import GameStore") != 1:
-        violations.append("game_service.py imports GameStore more than once")
-
-    src = inspect.getsource(app.game_controller)
-    if src.count("from app.game_service import GameService") != 1:
-        violations.append("game_controller.py imports GameService more than once")
-
-    assert not violations, f"Import cleanup issues: {violations}"  # bug check
+@pytest.mark.trace("TST-113")
+def test_tst113_test_cleanup_rename_game_store():
+    """TST-113: reproduces CR-007."""
+    def test_cleanup_rename_game_store():
+        # (1) app/game_repository.py must be removed
+        repo_path = Path(app.game_store.__file__).parent / "game_repository.py"
+        assert not repo_path.exists()  # bug check
+        # (2) GameStore.__init__ annotations must not have double None
+        init_src = inspect.getsource(app.game_store.GameStore.__init__)
+        assert "Game | None | None" not in init_src
+        assert "Score | None | None" not in init_src
+        # (3) app/score.py must import dataclass only once
+        score_src = inspect.getsource(app.score)
+        assert score_src.count("from dataclasses import dataclass") == 1

@@ -9,11 +9,11 @@
         "id": "DOM-001",
         "fields": {
           "name": "Game",
-          "description": "The one tic-tac-toe game on the server: its nine cells, whose turn it is and how it ended.",
+          "description": "The single tic-tac-toe game: its nine cells, whose turn it is and how it ended.",
           "attributes": [
-            "board of nine cells",
+            "nine cells",
             "whose turn it is",
-            "result"
+            "the result (none, X wins, O wins, draw)"
           ]
         },
         "reason": "concept of the domain"
@@ -23,11 +23,11 @@
         "kind": "trace",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-002",
+          "target": "REQ-003",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Game is needed by REQ-002"
+        "reason": "Game is needed by REQ-003"
       },
       {
         "op": "link",
@@ -52,15 +52,26 @@
         "reason": "Game is needed by REQ-007"
       },
       {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-008",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-008"
+      },
+      {
         "op": "update",
         "kind": "domain_concept",
         "id": "DOM-002",
         "fields": {
           "name": "Cell",
-          "description": "One square of the board, identified by its position and holding X, O or nothing.",
+          "description": "One square of the board, identified by its position and carrying a mark or nothing.",
           "attributes": [
-            "position 0-8",
-            "mark X or O or empty"
+            "position 0 to 8",
+            "mark X, O or empty"
           ]
         },
         "reason": "concept of the domain"
@@ -70,7 +81,17 @@
         "kind": "trace",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-013",
+          "target": "REQ-010",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-015",
           "type": "refines"
         },
         "reason": "no longer in the view"

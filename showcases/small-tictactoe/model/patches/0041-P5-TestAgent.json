@@ -6,34 +6,1080 @@
       {
         "op": "add",
         "kind": "test_case",
-        "id": "$k",
+        "id": "$tst_req_001_0",
         "fields": {
-          "name": "test_invalid_cell_9",
+          "name": "test_start_page_shows_nine_cells_turn_x_and_new_game",
           "verifies": [
-            "REQ-004"
+            "REQ-001",
+            "AC-001"
           ],
-          "level": "strength",
-          "technique": "catches a seeded fault",
-          "oracle_quote": "AC-006"
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-001",
+          "oracle_quote": "Given a fresh server with no moves, when the client sends GET /, then the response has status 200 and contains nine move controls for cell indices 0 through 8, the text 'Turn: X', and a control labelled 'New game'."
         },
-        "reason": "catches the seeded fault FAULT app/game.py:56 (OP-001): 0 <= cell_index < BOARD_SIZE → 0 <= cell_index <= BOARD_SIZE"
+        "reason": "verifies AC-001"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$k",
+        "id": "$tst_req_001_0",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "name": "test_game_in_progress_shows_marks_status_and_new_game",
+          "verifies": [
+            "REQ-001",
+            "AC-002"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-002",
+          "oracle_quote": "Given a game in progress, when the client sends GET /, then the response has status 200 and shows the current marks, the current status line, and the 'New game' control."
+        },
+        "reason": "verifies AC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_1",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "name": "test_view_board_and_status_system",
+          "verifies": [
+            "REQ-001",
+            "UC-001"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-001",
+          "oracle_quote": "UC-001 View board and status, main flow: The player requests the start page. / The system loads the single shared game. / The system renders the nine cells with their marks. / The system renders the status line ('Turn: X', 'Turn: O', 'X wins', 'O wins' or 'Draw'). / The system renders the New game control.. Post-condition: The page shows the shared game board, the status line and the New game control.."
+        },
+        "reason": "verifies UC-001"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_001_2",
+        "fields": {
+          "target": "REQ-001",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-001"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "name": "test_fresh_game_status_is_turn_x",
+          "verifies": [
+            "REQ-002",
+            "AC-003"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-003",
+          "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_0",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "name": "test_x_plays_cell_4_then_turn_o",
+          "verifies": [
+            "REQ-002",
+            "AC-004"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-004",
+          "oracle_quote": "Given a fresh game, when the client sends POST /move with cell=4, then the response has status 200, cell 4 shows X, and the status line is exactly 'Turn: O'."
+        },
+        "reason": "verifies AC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_1",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "name": "test_play_move_system",
+          "verifies": [
+            "REQ-002",
+            "UC-002"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-002",
+          "oracle_quote": "UC-002 Play a move, main flow: The player submits a move for a cell index. / The system loads the shared game. / The system checks that the game is not over. / The system checks that the cell index is valid and the cell is empty. / The system places the mark of the current player in the cell. / The system checks for a win or a draw and switches the turn. / The system saves the game and renders the board with the new status line.. Post-condition: The mark is placed, the turn has switched, or the game has ended with a winner or a draw.."
+        },
+        "reason": "verifies UC-002"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_002_2",
+        "fields": {
+          "target": "REQ-002",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-002"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "name": "test_alternate_turns_after_two_moves",
+          "verifies": [
+            "REQ-003",
+            "AC-005"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-005",
+          "oracle_quote": "Given X has played cell 0 and O has played cell 1, when the client sends GET /, then the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-005"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_0",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "name": "test_alternate_turns_after_three_moves",
+          "verifies": [
+            "REQ-003",
+            "AC-006"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-006",
+          "oracle_quote": "Given X has played cell 0, O has played cell 1, and X has played cell 2, when the client sends GET /, then the status line is exactly 'Turn: O'."
+        },
+        "reason": "verifies AC-006"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_003_1",
+        "fields": {
+          "target": "REQ-003",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-003"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_0",
+        "fields": {
+          "name": "test_reject_taken_cell_x_played_0",
+          "verifies": [
+            "REQ-004",
+            "AC-007"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-007",
+          "oracle_quote": "Given X has played cell 0 and it is O's turn, when the client sends POST /move with cell=0, then the response has status 200, contains the message 'That cell is taken', cell 0 still shows X, and the status line is exactly 'Turn: O'."
+        },
+        "reason": "verifies AC-007"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_0",
         "fields": {
           "target": "REQ-004",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-004"
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "name": "test_reject_taken_cell_o_played_4",
+          "verifies": [
+            "REQ-004",
+            "AC-008"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-008",
+          "oracle_quote": "Given O has played cell 4 and it is X's turn, when the client sends POST /move with cell=4, then the response has status 200, contains the message 'That cell is taken', cell 4 still shows O, and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-008"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_004_1",
+        "fields": {
+          "target": "REQ-004",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-004"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "name": "test_reject_move_after_x_wins",
+          "verifies": [
+            "REQ-005",
+            "AC-009"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-009",
+          "oracle_quote": "Given X has won with marks at cells 0, 1, and 2, when the client sends POST /move with cell=5, then the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'X wins'."
+        },
+        "reason": "verifies AC-009"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_0",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "name": "test_reject_move_after_draw",
+          "verifies": [
+            "REQ-005",
+            "AC-010"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-010",
+          "oracle_quote": "Given the game is a draw with all nine cells filled, when the client sends POST /move with cell=0, then the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'Draw'."
+        },
+        "reason": "verifies AC-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_005_1",
+        "fields": {
+          "target": "REQ-005",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-005"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "name": "test_x_wins_with_cells_0_1_2",
+          "verifies": [
+            "REQ-006",
+            "AC-011"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-011",
+          "oracle_quote": "Given X has marks at cells 0 and 1 and O has marks at cells 3 and 4, when X sends POST /move with cell=2, then the response has status 200, cell 2 shows X, and the status line is exactly 'X wins'."
+        },
+        "reason": "verifies AC-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_0",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "name": "test_o_wins_with_cells_1_4_7",
+          "verifies": [
+            "REQ-006",
+            "AC-012"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-012",
+          "oracle_quote": "Given O has marks at cells 1 and 4 and X has marks at cells 0, 2, and 3, when O sends POST /move with cell=7, then the response has status 200, cell 7 shows O, and the status line is exactly 'O wins'."
+        },
+        "reason": "verifies AC-012"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_1",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_2",
+        "fields": {
+          "name": "test_x_wins_with_cells_0_4_8",
+          "verifies": [
+            "REQ-006",
+            "AC-013"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-013",
+          "oracle_quote": "Given X has marks at cells 0 and 4 and O has marks at cells 1 and 2, when X sends POST /move with cell=8, then the response has status 200, cell 8 shows X, and the status line is exactly 'X wins'."
+        },
+        "reason": "verifies AC-013"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_2",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_006_3",
+        "fields": {
+          "name": "test_see_game_result_system",
+          "verifies": [
+            "REQ-006",
+            "UC-004"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-004",
+          "oracle_quote": "UC-004 See the game result, main flow: The system evaluates the board after the accepted move. / The system detects three marks in a horizontal, vertical or diagonal line, or a full board without a line. / The system sets the status to 'X wins', 'O wins' or 'Draw'. / The system renders the status line with the result.. Post-condition: The status line names the winner or shows 'Draw'.."
+        },
+        "reason": "verifies UC-004"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_006_3",
+        "fields": {
+          "target": "REQ-006",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-006"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "name": "test_draw_after_x_plays_7",
+          "verifies": [
+            "REQ-007",
+            "AC-014"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-014",
+          "oracle_quote": "Given X has marks at cells 0, 2, 3, and 5 and O has marks at cells 1, 4, 6, and 8, and it is X's turn, when X sends POST /move with cell=7, then the response has status 200, cell 7 shows X, and the status line is exactly 'Draw'."
+        },
+        "reason": "verifies AC-014"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_0",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "name": "test_draw_board_shows_all_marks",
+          "verifies": [
+            "REQ-007",
+            "AC-015"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-015",
+          "oracle_quote": "Given the game is a draw, when the client sends GET /, then the status line is exactly 'Draw' and the board shows all nine marks."
+        },
+        "reason": "verifies AC-015"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_007_1",
+        "fields": {
+          "target": "REQ-007",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-007"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "name": "test_new_game_resets_in_progress_game",
+          "verifies": [
+            "REQ-008",
+            "AC-016"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-016",
+          "oracle_quote": "Given a game in progress with X at cell 0 and O at cell 1, when the client sends POST /new, then the response has status 200, the board is empty, and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-016"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_0",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "name": "test_new_game_resets_finished_game",
+          "verifies": [
+            "REQ-008",
+            "AC-017"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-017",
+          "oracle_quote": "Given a finished game with status 'X wins', when the client sends POST /new, then the response has status 200, the board is empty, and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-017"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_1",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_2",
+        "fields": {
+          "name": "test_finished_game_shows_new_game_control",
+          "verifies": [
+            "REQ-008",
+            "AC-018"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-018",
+          "oracle_quote": "Given a finished game, when the client sends GET /, then the response contains the control labelled 'New game'."
+        },
+        "reason": "verifies AC-018"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_2",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_008_3",
+        "fields": {
+          "name": "test_start_new_game_system",
+          "verifies": [
+            "REQ-008",
+            "UC-003"
+          ],
+          "level": "integration",
+          "technique": "system",
+          "oracle_ref": "UC-003",
+          "oracle_quote": "UC-003 Start a new game, main flow: The player presses the New game control. / The system resets the shared game to an empty board. / The system sets the status to 'Turn: X'. / The system saves the game and renders the empty board with the status line.. Post-condition: The shared game is empty and it is X's turn.."
+        },
+        "reason": "verifies UC-003"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_008_3",
+        "fields": {
+          "target": "REQ-008",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-008"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "name": "test_reject_invalid_cell_9",
+          "verifies": [
+            "REQ-009",
+            "AC-019"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-019",
+          "oracle_quote": "Given a game in progress with X to move, when the client sends POST /move with cell=9, then the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-019"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_0",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "name": "test_reject_invalid_cell_abc",
+          "verifies": [
+            "REQ-009",
+            "AC-020"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-020",
+          "oracle_quote": "Given a game in progress with X to move, when the client sends POST /move with cell=abc, then the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-020"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_009_1",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-009"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "name": "test_status_line_fresh_game",
+          "verifies": [
+            "REQ-010",
+            "AC-021"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-021",
+          "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-021"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_0",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "name": "test_status_line_after_x_plays_0",
+          "verifies": [
+            "REQ-010",
+            "AC-022"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-022",
+          "oracle_quote": "Given X has played cell 0, when the client sends GET /, then the status line is exactly 'Turn: O'."
+        },
+        "reason": "verifies AC-022"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_1",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_010_2",
+        "fields": {
+          "name": "test_status_line_after_x_wins",
+          "verifies": [
+            "REQ-010",
+            "AC-023"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-023",
+          "oracle_quote": "Given X has won with marks at cells 0, 1, and 2, when the client sends GET /, then the status line is exactly 'X wins'."
+        },
+        "reason": "verifies AC-023"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_010_2",
+        "fields": {
+          "target": "REQ-010",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-010"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "name": "test_no_undo_after_x_plays_0",
+          "verifies": [
+            "REQ-011",
+            "AC-024"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-024",
+          "oracle_quote": "Given X has played cell 0, when the client sends GET /, then cell 0 shows X, the status line is exactly 'Turn: O', and the board area contains no control labelled 'Undo'."
+        },
+        "reason": "verifies AC-024"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_0",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "name": "test_no_undo_after_two_moves",
+          "verifies": [
+            "REQ-011",
+            "AC-025"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-025",
+          "oracle_quote": "Given X has played cell 0 and O has played cell 1, when the client sends GET /, then cell 0 shows X, cell 1 shows O, and the board area contains no control labelled 'Undo'."
+        },
+        "reason": "verifies AC-025"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_011_1",
+        "fields": {
+          "target": "REQ-011",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-011"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "name": "test_no_names_or_scores_fresh_game",
+          "verifies": [
+            "REQ-012",
+            "AC-026"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-026",
+          "oracle_quote": "Given a fresh game, when the client sends GET /, then the status line contains only the text 'Turn: X'."
+        },
+        "reason": "verifies AC-026"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_0",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "name": "test_no_names_or_scores_after_move",
+          "verifies": [
+            "REQ-012",
+            "AC-027"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-027",
+          "oracle_quote": "Given X has played cell 0, when the client sends GET /, then the status line contains only the text 'Turn: O'."
+        },
+        "reason": "verifies AC-027"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_012_1",
+        "fields": {
+          "target": "REQ-012",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-012"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "name": "test_message_only_on_triggering_response_taken_cell",
+          "verifies": [
+            "REQ-013",
+            "AC-028"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-028",
+          "oracle_quote": "Given X has played cell 0 and it is O's turn, when O sends POST /move with cell=0 and then the client sends GET /, then the POST response contains 'That cell is taken' and the GET response shows an empty message area and the status line exactly 'Turn: O'."
+        },
+        "reason": "verifies AC-028"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_0",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "name": "test_message_only_on_triggering_response_invalid_cell",
+          "verifies": [
+            "REQ-013",
+            "AC-029"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-029",
+          "oracle_quote": "Given a game in progress with X to move, when the client sends POST /move with cell=9 and then the client sends GET /, then the POST response contains 'Invalid cell' and the GET response shows an empty message area and the status line exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-029"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_013_1",
+        "fields": {
+          "target": "REQ-013",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-013"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "name": "test_shared_game_client_a_move_seen_by_client_b",
+          "verifies": [
+            "REQ-014",
+            "AC-030"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-030",
+          "oracle_quote": "Given client A has played X at cell 0, when client B sends GET /, then client B sees cell 0 as X and the status line exactly 'Turn: O'."
+        },
+        "reason": "verifies AC-030"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_0",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "name": "test_shared_game_new_game_seen_by_client_b",
+          "verifies": [
+            "REQ-014",
+            "AC-031"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-031",
+          "oracle_quote": "Given client A has started a new game, when client B sends GET /, then client B sees an empty board and the status line exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-031"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_014_1",
+        "fields": {
+          "target": "REQ-014",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-014"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "name": "test_game_not_persisted_across_repository_instances",
+          "verifies": [
+            "REQ-015",
+            "AC-032"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-032",
+          "oracle_quote": "Given a game with X at cell 0, when the server process is restarted and the client sends GET /, then the board is empty and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-032"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_0",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
+      },
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "name": "test_finished_game_not_persisted_across_repository_instances",
+          "verifies": [
+            "REQ-015",
+            "AC-033"
+          ],
+          "level": "unit",
+          "technique": "acceptance",
+          "oracle_ref": "AC-033",
+          "oracle_quote": "Given a finished game with status 'X wins', when the server process is restarted and the client sends GET /, then the board is empty and the status line is exactly 'Turn: X'."
+        },
+        "reason": "verifies AC-033"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$tst_req_015_1",
+        "fields": {
+          "target": "REQ-015",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "tests REQ-015"
       }
     ],
-    "summary": "strength test for REQ-004",
+    "summary": "37 test(s) for 15 requirement(s)",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-022"
+    "$tst_req_001_0": "TST-001",
+    "$tst_req_001_1": "TST-002",
+    "$tst_req_001_2": "TST-003",
+    "$tst_req_002_0": "TST-004",
+    "$tst_req_002_1": "TST-005",
+    "$tst_req_002_2": "TST-006",
+    "$tst_req_003_0": "TST-007",
+    "$tst_req_003_1": "TST-008",
+    "$tst_req_004_0": "TST-009",
+    "$tst_req_004_1": "TST-010",
+    "$tst_req_005_0": "TST-011",
+    "$tst_req_005_1": "TST-012",
+    "$tst_req_006_0": "TST-013",
+    "$tst_req_006_1": "TST-014",
+    "$tst_req_006_2": "TST-015",
+    "$tst_req_006_3": "TST-016",
+    "$tst_req_007_0": "TST-017",
+    "$tst_req_007_1": "TST-018",
+    "$tst_req_008_0": "TST-019",
+    "$tst_req_008_1": "TST-020",
+    "$tst_req_008_2": "TST-021",
+    "$tst_req_008_3": "TST-022",
+    "$tst_req_009_0": "TST-023",
+    "$tst_req_009_1": "TST-024",
+    "$tst_req_010_0": "TST-025",
+    "$tst_req_010_1": "TST-026",
+    "$tst_req_010_2": "TST-027",
+    "$tst_req_011_0": "TST-028",
+    "$tst_req_011_1": "TST-029",
+    "$tst_req_012_0": "TST-030",
+    "$tst_req_012_1": "TST-031",
+    "$tst_req_013_0": "TST-032",
+    "$tst_req_013_1": "TST-033",
+    "$tst_req_014_0": "TST-034",
+    "$tst_req_014_1": "TST-035",
+    "$tst_req_015_0": "TST-036",
+    "$tst_req_015_1": "TST-037"
   }
 }

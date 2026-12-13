@@ -8,66 +8,29 @@
         "kind": "change_request",
         "id": "CR-006",
         "fields": {
-          "marks": {
-            "03-code/app/cell.py": "suspect",
-            "03-code/app/game.py": "suspect",
-            "03-code/app/game_controller.py": "suspect",
-            "03-code/app/game_service.py": "suspect",
-            "03-code/app/move_error.py": "suspect",
-            "03-code/app/score.py": "suspect",
-            "04-tests/test_req_001.py": "suspect",
-            "04-tests/test_req_002.py": "suspect",
-            "04-tests/test_req_005.py": "suspect",
-            "04-tests/test_req_008.py": "suspect",
-            "04-tests/test_req_010.py": "suspect",
-            "04-tests/test_req_011.py": "suspect",
-            "04-tests/test_req_013.py": "suspect",
-            "04-tests/test_req_014.py": "suspect",
-            "ASC-002": "removed",
-            "ASC-004": "changed",
-            "ASC-006": "changed",
-            "ASC-008": "new",
-            "CLS-002": "changed",
-            "CLS-003": "changed",
-            "CLS-004": "removed",
-            "CLS-006": "changed",
-            "CLS-007": "changed",
-            "CLS-008": "new",
-            "CMP-002": "changed",
-            "CMP-003": "changed",
-            "NOD-004": "changed",
-            "SEQ-001": "changed",
-            "SM-001": "changed",
-            "UC-001": "changed",
-            "UC-002": "changed",
-            "UC-003": "changed"
-          },
-          "impact_summary": "18 element(s) in 5 view(s) changed; 6 code file(s) and 8 test module(s) marked; 90 untouched",
-          "impact": [
-            "ASC-002",
-            "ASC-004",
-            "ASC-006",
-            "ASC-008",
-            "CLS-002",
-            "CLS-003",
-            "CLS-004",
-            "CLS-006",
-            "CLS-007",
-            "CLS-008",
-            "CMP-002",
-            "CMP-003",
-            "NOD-004",
-            "SEQ-001",
-            "SM-001",
-            "UC-001",
-            "UC-002",
-            "UC-003"
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T09:55:57+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T09:55:57+00:00",
+              "state": "fixing",
+              "note": "design change set over the whole design"
+            },
+            {
+              "ts": "2026-12-13T09:58:29+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F3"
+            }
           ]
         },
-        "reason": "what the ticket touched"
+        "reason": "P3 round 1: findings F1, F3"
       }
     ],
-    "summary": "CR-006: marks",
+    "summary": "CR-006 → fixing",
     "provenance": "LIVE"
   },
   "resolved": {}

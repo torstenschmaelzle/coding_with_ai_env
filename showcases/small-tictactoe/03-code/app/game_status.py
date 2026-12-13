@@ -4,8 +4,8 @@ from enum import Enum
 
 
 class GameStatus(str, Enum):  # trace: ENM-001
-    X_TURN = "X_TURN"
-    O_TURN = "O_TURN"
+    TURN_X = "TURN_X"
+    TURN_O = "TURN_O"
     X_WINS = "X_WINS"
     O_WINS = "O_WINS"
     DRAW = "DRAW"

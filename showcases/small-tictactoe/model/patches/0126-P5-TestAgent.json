@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_draw_increments_draws_score",
+          "name": "test_fresh_score_is_zero",
           "verifies": [
-            "REQ-005"
+            "REQ-014"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": ""
+          "oracle_quote": "AC-034"
         },
-        "reason": "catches the seeded fault app/game_service.py:52 (OP-007): status == GameStatus.DRAW → status != GameStatus.DRAW"
+        "reason": "catches the seeded fault app/game_service.py:35 (OP-020): 0 → 1"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-005",
+          "target": "REQ-014",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-005"
+        "reason": "strength test for REQ-014"
       }
     ],
-    "summary": "strength test for REQ-005",
+    "summary": "strength test for REQ-014",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-050"
+    "$k": "TST-078"
   }
 }

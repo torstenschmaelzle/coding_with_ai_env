@@ -1,0 +1,38 @@
+{
+  "patch": {
+    "agent": "orchestrator",
+    "phase": "P7",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "change_request",
+        "id": "CR-007",
+        "fields": {
+          "state": "closed",
+          "history": [
+            {
+              "ts": "2026-12-13T11:13:20+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T11:13:41+00:00",
+              "state": "fixing",
+              "note": "app/game_store.py, app/score.py changed with the ticket as the request"
+            },
+            {
+              "ts": "2026-12-13T11:13:57+00:00",
+              "state": "closed",
+              "note": "deployed and passing (ca030ce)"
+            }
+          ],
+          "commit": "ca030ce6282e9a25dc3a0444098b5ce919eb8175"
+        },
+        "reason": "deployed and passing (ca030ce)"
+      }
+    ],
+    "summary": "CR-007 → closed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

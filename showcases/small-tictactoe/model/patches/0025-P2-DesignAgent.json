@@ -2,9 +2,169 @@
   "patch": {
     "agent": "DesignAgent",
     "phase": "P2",
-    "ops": [],
-    "summary": "State machines: nothing needed to change",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "state_machine",
+        "id": "$sm_0",
+        "fields": {
+          "name": "Game status (Game) (Game)",
+          "context_class": "CLS-001",
+          "status_enum": "ENM-001",
+          "states": [
+            {
+              "id": "$sta_0_TURN_X",
+              "name": "TURN_X",
+              "literal": "TURN_X"
+            },
+            {
+              "id": "$sta_0_TURN_O",
+              "name": "TURN_O",
+              "literal": "TURN_O"
+            },
+            {
+              "id": "$sta_0_X_WINS",
+              "name": "X_WINS",
+              "literal": "X_WINS"
+            },
+            {
+              "id": "$sta_0_O_WINS",
+              "name": "O_WINS",
+              "literal": "O_WINS"
+            },
+            {
+              "id": "$sta_0_DRAW",
+              "name": "DRAW",
+              "literal": "DRAW"
+            }
+          ],
+          "transitions": [
+            {
+              "id": "$trn_0_0",
+              "source": "$sta_0_TURN_X",
+              "target": "$sta_0_TURN_O",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "$trn_0_1",
+              "source": "$sta_0_TURN_X",
+              "target": "$sta_0_X_WINS",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "$trn_0_2",
+              "source": "$sta_0_TURN_X",
+              "target": "$sta_0_DRAW",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "$trn_0_3",
+              "source": "$sta_0_TURN_O",
+              "target": "$sta_0_TURN_X",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "$trn_0_4",
+              "source": "$sta_0_TURN_O",
+              "target": "$sta_0_O_WINS",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "$trn_0_5",
+              "source": "$sta_0_TURN_O",
+              "target": "$sta_0_DRAW",
+              "trigger": "apply_move(index)",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
+            },
+            {
+              "id": "$trn_0_6",
+              "source": "$sta_0_X_WINS",
+              "target": "$sta_0_TURN_X",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "$trn_0_7",
+              "source": "$sta_0_O_WINS",
+              "target": "$sta_0_TURN_X",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "$trn_0_8",
+              "source": "$sta_0_DRAW",
+              "target": "$sta_0_TURN_X",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "$trn_0_9",
+              "source": "$sta_0_TURN_X",
+              "target": "$sta_0_TURN_X",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            },
+            {
+              "id": "$trn_0_10",
+              "source": "$sta_0_TURN_O",
+              "target": "$sta_0_TURN_X",
+              "trigger": "reset()",
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
+            }
+          ],
+          "initial": "$sta_0_TURN_X",
+          "finals": [
+            "$sta_0_X_WINS",
+            "$sta_0_O_WINS",
+            "$sta_0_DRAW"
+          ]
+        },
+        "reason": "lifecycle of CLS-001"
+      },
+      {
+        "op": "remove",
+        "kind": "state_machine",
+        "id": "SM-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      }
+    ],
+    "summary": "State machines: 2 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {}
+  "resolved": {
+    "$sm_0": "SM-003",
+    "$sta_0_TURN_X": "STA-011",
+    "$sta_0_TURN_O": "STA-012",
+    "$sta_0_X_WINS": "STA-013",
+    "$sta_0_O_WINS": "STA-014",
+    "$sta_0_DRAW": "STA-015",
+    "$trn_0_0": "TRN-019",
+    "$trn_0_1": "TRN-020",
+    "$trn_0_2": "TRN-021",
+    "$trn_0_3": "TRN-022",
+    "$trn_0_4": "TRN-023",
+    "$trn_0_5": "TRN-024",
+    "$trn_0_6": "TRN-025",
+    "$trn_0_7": "TRN-026",
+    "$trn_0_8": "TRN-027",
+    "$trn_0_9": "TRN-028",
+    "$trn_0_10": "TRN-029"
+  }
 }

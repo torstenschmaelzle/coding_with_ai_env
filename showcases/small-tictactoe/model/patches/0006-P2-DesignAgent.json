@@ -13,14 +13,14 @@
           "status_enum": "ENM-001",
           "states": [
             {
-              "id": "$sta_0_X_TURN",
-              "name": "X_TURN",
-              "literal": "X_TURN"
+              "id": "$sta_0_TURN_X",
+              "name": "TURN_X",
+              "literal": "TURN_X"
             },
             {
-              "id": "$sta_0_O_TURN",
-              "name": "O_TURN",
-              "literal": "O_TURN"
+              "id": "$sta_0_TURN_O",
+              "name": "TURN_O",
+              "literal": "TURN_O"
             },
             {
               "id": "$sta_0_X_WINS",
@@ -41,78 +41,78 @@
           "transitions": [
             {
               "id": "$trn_0_0",
-              "source": "$sta_0_X_TURN",
-              "target": "$sta_0_O_TURN",
-              "trigger": "place_mark, no line and board not full",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-001"
+              "source": "$sta_0_TURN_X",
+              "target": "$sta_0_TURN_O",
+              "trigger": "play_move",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
             },
             {
               "id": "$trn_0_1",
-              "source": "$sta_0_X_TURN",
+              "source": "$sta_0_TURN_X",
               "target": "$sta_0_X_WINS",
-              "trigger": "place_mark completes a line for X",
-              "guard_rule": "BR-001",
-              "effect_op": "OP-001"
+              "trigger": "play_move",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
             },
             {
               "id": "$trn_0_2",
-              "source": "$sta_0_X_TURN",
+              "source": "$sta_0_TURN_X",
               "target": "$sta_0_DRAW",
-              "trigger": "place_mark fills the ninth cell without a line",
-              "guard_rule": "BR-002",
-              "effect_op": "OP-001"
+              "trigger": "play_move",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
             },
             {
               "id": "$trn_0_3",
-              "source": "$sta_0_O_TURN",
-              "target": "$sta_0_X_TURN",
-              "trigger": "place_mark, no line and board not full",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-001"
+              "source": "$sta_0_TURN_O",
+              "target": "$sta_0_TURN_X",
+              "trigger": "play_move",
+              "guard_rule": "BR-002",
+              "effect_op": "OP-003"
             },
             {
               "id": "$trn_0_4",
-              "source": "$sta_0_O_TURN",
+              "source": "$sta_0_TURN_O",
               "target": "$sta_0_O_WINS",
-              "trigger": "place_mark completes a line for O",
-              "guard_rule": "BR-001",
-              "effect_op": "OP-001"
+              "trigger": "play_move",
+              "guard_rule": "BR-004",
+              "effect_op": "OP-003"
             },
             {
               "id": "$trn_0_5",
-              "source": "$sta_0_O_TURN",
+              "source": "$sta_0_TURN_O",
               "target": "$sta_0_DRAW",
-              "trigger": "place_mark fills the ninth cell without a line",
-              "guard_rule": "BR-002",
-              "effect_op": "OP-001"
+              "trigger": "play_move",
+              "guard_rule": "BR-005",
+              "effect_op": "OP-003"
             },
             {
               "id": "$trn_0_6",
               "source": "$sta_0_X_WINS",
-              "target": "$sta_0_X_TURN",
+              "target": "$sta_0_TURN_X",
               "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
             },
             {
               "id": "$trn_0_7",
               "source": "$sta_0_O_WINS",
-              "target": "$sta_0_X_TURN",
+              "target": "$sta_0_TURN_X",
               "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
             },
             {
               "id": "$trn_0_8",
               "source": "$sta_0_DRAW",
-              "target": "$sta_0_X_TURN",
+              "target": "$sta_0_TURN_X",
               "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
+              "guard_rule": "BR-007",
+              "effect_op": "OP-006"
             }
           ],
-          "initial": "$sta_0_X_TURN",
+          "initial": "$sta_0_TURN_X",
           "finals": [
             "$sta_0_X_WINS",
             "$sta_0_O_WINS",
@@ -127,8 +127,8 @@
   },
   "resolved": {
     "$sm_0": "SM-001",
-    "$sta_0_X_TURN": "STA-001",
-    "$sta_0_O_TURN": "STA-002",
+    "$sta_0_TURN_X": "STA-001",
+    "$sta_0_TURN_O": "STA-002",
     "$sta_0_X_WINS": "STA-003",
     "$sta_0_O_WINS": "STA-004",
     "$sta_0_DRAW": "STA-005",

@@ -8,12 +8,11 @@
         "kind": "component",
         "id": "CMP-001",
         "fields": {
-          "name": "Web Interface",
-          "description": "HTTP layer: renders the page and turns form posts into service calls, rendering MoveError messages.",
+          "name": "Web",
+          "description": "HTTP pages: renders the board, the status line and the New game control, and turns a MoveError into a message on the response page.",
           "provides": [
-            "HTTP GET /",
-            "HTTP POST /move",
-            "HTTP POST /new-game"
+            "HTTP API: GET /, POST /move, POST /new",
+            "GameController"
           ],
           "requires": [
             "GameService"
@@ -24,20 +23,11 @@
       },
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-006",
-        "fields": {
-          "component": "CMP-001"
-        },
-        "reason": "CLS-006 belongs to Web Interface"
-      },
-      {
-        "op": "update",
         "kind": "component",
         "id": "CMP-002",
         "fields": {
-          "name": "Game Logic",
-          "description": "The rules: cell validation, turn order, win and draw detection, game-over guard and reset.",
+          "name": "Game logic",
+          "description": "The rules: parses and validates the cell, rejects moves after the game is over or on a taken cell, applies moves, evaluates win/draw and resets the game.",
           "provides": [
             "GameService"
           ],
@@ -53,8 +43,8 @@
         "kind": "component",
         "id": "CMP-003",
         "fields": {
-          "name": "In-Memory Store",
-          "description": "Holds the single global Game in a Python object; nothing is persisted.",
+          "name": "Storage",
+          "description": "Holds the one global game in memory for the lifetime of the process; nothing is persisted.",
           "provides": [
             "GameRepository"
           ],
@@ -64,11 +54,11 @@
         "reason": "building block"
       },
       {
-        "op": "update",
+        "op": "add",
         "kind": "node",
-        "id": "NOD-002",
+        "id": "$nod_NOD_002",
         "fields": {
-          "name": "Web App Container",
+          "name": "app (python:3.12-slim, 8000:8000)",
           "kind": "container",
           "parent": null,
           "image": "python:3.12-slim",
@@ -78,26 +68,58 @@
           "env": {
             "PORT": "8000"
           },
-          "healthcheck": "GET /health"
+          "healthcheck": "curl -fsS http://localhost:8000/ || exit 1"
         },
         "reason": "where it runs"
       },
       {
         "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "tic-tac-toe app",
+          "node": "$nod_NOD_002",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003"
+          ]
+        },
+        "reason": "deployable unit"
+      },
+      {
+        "op": "add",
         "kind": "comm_path",
-        "id": "CPA-001",
+        "id": "$cpa_0",
         "fields": {
           "name": "NOD-001-NOD-002",
           "a": "NOD-001",
-          "b": "NOD-002",
+          "b": "$nod_NOD_002",
           "protocol": "HTTP",
           "port": 8000
         },
         "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-002",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-001",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
-    "summary": "Components & deployment: 6 element(s) changed",
+    "summary": "Components & deployment: 8 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {}
+  "resolved": {
+    "$nod_NOD_002": "NOD-003",
+    "$cpa_0": "CPA-002"
+  }
 }

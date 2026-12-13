@@ -8,7 +8,7 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_cell_zero_is_valid",
+          "name": "test_no_false_win_when_line_has_xoo",
           "verifies": [
             "REQ-007"
           ],
@@ -16,7 +16,7 @@
           "technique": "catches a seeded fault",
           "oracle_quote": ""
         },
-        "reason": "catches the seeded fault FAULT app/game.py:56 (OP-001): 0 <= cell_index < BOARD_SIZE → 0 < cell_index < BOARD_SIZE"
+        "reason": "catches the seeded fault app/game.py:58 (OP-004): mark == self.cells[b].mark == self.cells[c].mark → mark != self.cells[b].mark == self.cells[c].mark"
       },
       {
         "op": "link",
@@ -34,6 +34,6 @@
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-047"
+    "$k": "TST-075"
   }
 }

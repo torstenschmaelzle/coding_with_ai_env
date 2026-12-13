@@ -1,6 +1,6 @@
 # trace: ART-001, NOD-006
 services:
-  web-app-container:
+  app:
     build:
       context: ..
       dockerfile: 05-deploy/Dockerfile

@@ -8,35 +8,50 @@
         "kind": "use_case",
         "id": "UC-001",
         "fields": {
-          "name": "View the game board",
-          "description": "The player opens the page and sees the single shared 3x3 board, whose turn it is, and the New game button.",
+          "name": "View board and status",
+          "description": "A player opens the page and sees the single shared 3x3 board, the status line and the New game control.",
           "primary_actor": "ACT-001",
           "secondary_actors": [],
-          "pre": "The web app is running.",
-          "post": "The page shows nine cells, the status line and the New game button.",
+          "pre": "The server is running (the game may be fresh, in progress or finished).",
+          "post": "The page shows the nine cells with their marks, the status line and the New game control; the game state is unchanged.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player sends GET /."
+              "text": "Player opens GET / in the browser."
             },
             {
               "n": "2",
-              "text": "GameController asks GameService for the single game."
+              "text": "GameController.show_board() asks GameService.get_game() for the single global game."
             },
             {
               "n": "3",
-              "text": "GameService gets the game from GameRepository, which creates and stores an empty game if none exists."
+              "text": "GameService loads the game from GameRepository, creating a fresh game with X to move when none exists yet."
             },
             {
               "n": "4",
-              "text": "GameController renders the board, the status line and the New game button."
+              "text": "GameController reads the nine cell marks and the status text from the game."
             },
             {
               "n": "5",
-              "text": "Player sees nine empty cells and the status line 'X's turn'."
+              "text": "The page shows the 3x3 board, the status line and the New game control."
             }
           ],
-          "alt_flows": {},
+          "alt_flows": {
+            "Server was just restarted": [
+              {
+                "n": "1",
+                "text": "GameRepository.load() returns nothing."
+              },
+              {
+                "n": "2",
+                "text": "GameService creates a new Game with an empty board and X to move, saves it and returns it."
+              },
+              {
+                "n": "3",
+                "text": "The page shows an empty board and the status line 'Turn: X'."
+              }
+            ]
+          },
           "includes": []
         },
         "reason": "use case derived from requirements"
@@ -46,79 +61,79 @@
         "kind": "use_case",
         "id": "UC-002",
         "fields": {
-          "name": "Place a mark on a cell",
-          "description": "The player whose turn it is clicks an empty cell and the mark is placed there; the turn passes or the game ends.",
+          "name": "Play a move",
+          "description": "A player clicks an empty cell and the mark of the player whose turn it is is placed there.",
           "primary_actor": "ACT-001",
           "secondary_actors": [],
-          "pre": "The game is not won or drawn.",
-          "post": "The chosen cell holds the current player's mark and the turn has passed, or the game has ended with a win or draw.",
+          "pre": "The game is in progress (status TURN_X or TURN_O).",
+          "post": "The cell holds the mark of the player who moved, the turn has changed or the game has ended with a win or a draw.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player clicks an empty cell, sending POST /move with the cell index."
+              "text": "Player clicks an empty cell; the browser sends POST /move with the cell index."
             },
             {
               "n": "2",
-              "text": "GameController passes the cell value to GameService."
+              "text": "GameController.play_move(cell) calls GameService.play_move(cell)."
             },
             {
               "n": "3",
-              "text": "GameService loads the single game from GameRepository."
+              "text": "GameService loads the game and checks that the game is not over."
             },
             {
               "n": "4",
-              "text": "Game checks that the cell is empty and places the current player's mark."
+              "text": "GameService parses the cell index and checks that the cell is still empty."
             },
             {
               "n": "5",
-              "text": "Game checks for a winning line and for a full board, updating the status."
+              "text": "GameService applies the move, evaluates the board for a win or a draw and saves the game."
             },
             {
               "n": "6",
-              "text": "GameService saves the game and returns it to GameController."
-            },
-            {
-              "n": "7",
-              "text": "GameController re-renders the page with the new board and status line."
+              "text": "The page shows the new mark, the status line and the New game control."
             }
           ],
           "alt_flows": {
-            "cell already taken": [
+            "Game is over": [
               {
                 "n": "1",
-                "text": "Game refuses the move and raises MoveError('That cell is already taken')."
+                "text": "GameService sees that the game has already ended."
               },
               {
                 "n": "2",
-                "text": "GameService passes the error to GameController."
+                "text": "The move is rejected with the message 'The game is over'."
               },
               {
                 "n": "3",
-                "text": "GameController re-renders the unchanged board with the message 'That cell is already taken'."
+                "text": "The board and the status line are unchanged."
               }
             ],
-            "game already over": [
+            "Cell is taken": [
               {
                 "n": "1",
-                "text": "Game refuses the move and raises MoveError('The game is over')."
+                "text": "GameService sees that the chosen cell already holds a mark."
               },
               {
                 "n": "2",
-                "text": "GameService passes the error to GameController."
+                "text": "The move is rejected with the message 'That cell is taken'."
               },
               {
                 "n": "3",
-                "text": "GameController re-renders the unchanged board and result with the message 'The game is over'."
+                "text": "The board and the turn are unchanged."
               }
             ],
-            "invalid cell value": [
+            "Cell is invalid": [
               {
                 "n": "1",
-                "text": "GameService rejects a missing, non-integer or out-of-range cell value with MoveError('Invalid cell')."
+                "text": "GameService cannot parse the cell index or it is outside 0-8."
               },
               {
                 "n": "2",
-                "text": "GameController re-renders the unchanged board with the message 'Invalid cell'."
+                "text": "The move is rejected with the message 'Invalid cell'."
+              },
+              {
+                "n": "3",
+                "text": "The board and the turn are unchanged."
               }
             ]
           },
@@ -132,38 +147,41 @@
         "id": "UC-003",
         "fields": {
           "name": "Start a new game",
-          "description": "The player clears the board and starts again with X to move.",
+          "description": "A player clears the board at any time with the New game control; X starts again.",
           "primary_actor": "ACT-001",
           "secondary_actors": [],
-          "pre": "The page is showing a game, finished or in progress.",
-          "post": "All nine cells are empty, X is to move and no message is shown.",
+          "pre": "None; the New game control is always available.",
+          "post": "The board is empty and the status line is 'Turn: X'.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player clicks the New game button, sending POST /new-game."
+              "text": "Player clicks the New game control; the browser sends POST /new."
             },
             {
               "n": "2",
-              "text": "GameController calls GameService.new_game()."
+              "text": "GameController.new_game() calls GameService.new_game()."
             },
             {
               "n": "3",
-              "text": "GameService loads the single game and calls reset()."
+              "text": "GameService loads the game, resets it to an empty board with X to move and saves it."
             },
             {
               "n": "4",
-              "text": "Game empties all nine cells, sets status X_TURN and clears messages."
-            },
-            {
-              "n": "5",
-              "text": "GameService saves the game and returns it."
-            },
-            {
-              "n": "6",
-              "text": "GameController renders the empty board with the status line 'X's turn'."
+              "text": "The page shows the empty board, the status line 'Turn: X' and the New game control."
             }
           ],
-          "alt_flows": {},
+          "alt_flows": {
+            "No game exists yet": [
+              {
+                "n": "1",
+                "text": "GameService creates a fresh game instead of resetting one."
+              },
+              {
+                "n": "2",
+                "text": "The page shows the empty board and the status line 'Turn: X'."
+              }
+            ]
+          },
           "includes": []
         },
         "reason": "use case derived from requirements"
@@ -174,30 +192,41 @@
         "id": "UC-004",
         "fields": {
           "name": "See the game result",
-          "description": "After a move the player sees whether X wins, O wins or the game is a draw, and no further moves are accepted.",
+          "description": "When a move completes a line or fills the last cell, the status line names the winner or says it is a draw and no further move is accepted.",
           "primary_actor": "ACT-001",
           "secondary_actors": [],
           "pre": "A move has just been accepted.",
-          "post": "The status line names the winner or reads 'Draw' and the game is over.",
+          "post": "The status line shows 'X wins', 'O wins' or 'Draw' and every further move is rejected.",
           "main_flow": [
             {
               "n": "1",
-              "text": "Player makes a move that completes a line or fills the ninth cell."
+              "text": "Player makes a move that completes a line or fills the last empty cell."
             },
             {
               "n": "2",
-              "text": "Game sets status to X_WINS, O_WINS or DRAW."
+              "text": "GameService evaluates the board after the move."
             },
             {
               "n": "3",
-              "text": "GameController renders the status line naming the winner or 'Draw'."
+              "text": "The game status becomes X_WINS, O_WINS or DRAW."
             },
             {
               "n": "4",
-              "text": "Player sees the result and no further moves are accepted."
+              "text": "The page shows the result in the status line and the New game control."
             }
           ],
-          "alt_flows": {},
+          "alt_flows": {
+            "Move after the game ended": [
+              {
+                "n": "1",
+                "text": "GameService sees that the game is over."
+              },
+              {
+                "n": "2",
+                "text": "The move is rejected with the message 'The game is over' and the result stays as it is."
+              }
+            ]
+          },
           "includes": []
         },
         "reason": "use case derived from requirements"
@@ -207,7 +236,7 @@
         "kind": "trace",
         "id": "UC-001",
         "fields": {
-          "target": "REQ-013",
+          "target": "REQ-015",
           "type": "realises"
         },
         "reason": "no longer in the view"
@@ -215,9 +244,29 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "UC-002",
+        "id": "UC-003",
         "fields": {
-          "target": "REQ-011",
+          "target": "REQ-014",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-003",
+        "fields": {
+          "target": "REQ-015",
+          "type": "realises"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "UC-004",
+        "fields": {
+          "target": "REQ-005",
           "type": "realises"
         },
         "reason": "no longer in the view"

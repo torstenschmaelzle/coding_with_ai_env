@@ -1,0 +1,98 @@
+{
+  "patch": {
+    "agent": "DesignAgent",
+    "phase": "P2",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-001",
+        "fields": {
+          "name": "Web",
+          "description": "HTTP layer: serves the page and handles the move and new-game form posts.",
+          "provides": [
+            "HTTP API: GET /, POST /move, POST /new",
+            "GameController"
+          ],
+          "requires": [
+            "GameService",
+            "MoveError"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game logic",
+          "description": "The rules of tic-tac-toe: turns, win and draw detection, reset.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "GameStatus",
+            "MoveError"
+          ],
+          "requires": [
+            "GameRepository"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Storage",
+          "description": "In-memory holder of the single shared game.",
+          "provides": [
+            "GameRepository"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {
+          "name": "app",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "/health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {
+          "name": "NOD-001-NOD-004",
+          "a": "NOD-001",
+          "b": "NOD-004",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      }
+    ],
+    "summary": "Components & deployment: 5 element(s) changed",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

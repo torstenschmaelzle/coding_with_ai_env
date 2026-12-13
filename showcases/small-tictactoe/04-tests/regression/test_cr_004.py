@@ -3,12 +3,11 @@
 import pytest
 
 
-@pytest.mark.trace("TST-033")
-def test_tst033_move_after_game_over_reports_game_over(client):
-    """TST-033: reproduces CR-004."""
-    for cell in ["4", "0", "3", "1", "8", "2"]:
-        r = client.post("/move", data={"cell": cell})
+@pytest.mark.trace("TST-040")
+def test_tst040_test_non_canonical_cell_rejected(client):
+    """TST-040: reproduces CR-004."""
+    for bad in ["+4", " 4", "٤"]:
+        client.post("/new")
+        r = client.post("/move", data={"cell": bad})
         assert r.status_code == 200
-    assert "O wins" in r.text
-    r = client.post("/move", data={"cell": "abc"})
-    assert "The game is over" in r.text  # bug check
+        assert "Invalid cell" in r.text and "Turn: X" in r.text  # bug check

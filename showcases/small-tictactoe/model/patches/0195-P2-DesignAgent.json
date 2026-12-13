@@ -5,135 +5,103 @@
     "ops": [
       {
         "op": "update",
-        "kind": "component",
-        "id": "CMP-001",
+        "kind": "domain_concept",
+        "id": "DOM-001",
         "fields": {
-          "name": "Web Interface",
-          "description": "Renders the game page and handles the two form posts.",
-          "provides": [
-            "HTTP GET /",
-            "HTTP POST /move",
-            "HTTP POST /new-game"
-          ],
-          "requires": [
-            "GameService"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-006",
-        "fields": {
-          "component": "CMP-001"
-        },
-        "reason": "CLS-006 belongs to Web Interface"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-002",
-        "fields": {
-          "name": "Game Logic",
-          "description": "The rules of tic-tac-toe, the board, the cells and the score.",
-          "provides": [
-            "GameService",
-            "Game",
-            "Cell",
-            "Score",
-            "MoveError"
-          ],
-          "requires": [
-            "GameStore"
-          ],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "update",
-        "kind": "component",
-        "id": "CMP-003",
-        "fields": {
-          "name": "In-Memory Store",
-          "description": "Holds the single game in server memory; nothing is persisted.",
-          "provides": [
-            "GameStore"
-          ],
-          "requires": [],
-          "external": false
-        },
-        "reason": "building block"
-      },
-      {
-        "op": "add",
-        "kind": "node",
-        "id": "$nod_NOD_005",
-        "fields": {
-          "name": "Web App Container",
-          "kind": "container",
-          "parent": null,
-          "image": "python:3.12-slim",
-          "ports": [
-            "8000:8000"
-          ],
-          "env": {
-            "PORT": "8000"
-          },
-          "healthcheck": "GET /health"
-        },
-        "reason": "where it runs"
-      },
-      {
-        "op": "update",
-        "kind": "deploy_artifact",
-        "id": "ART-001",
-        "fields": {
-          "name": "tic-tac-toe app",
-          "node": "$nod_NOD_005",
-          "manifests": [
-            "CMP-001",
-            "CMP-002",
-            "CMP-003"
+          "name": "Game",
+          "description": "The nine cells of the board, whose turn it is, the result: none, X wins, O wins or draw.",
+          "attributes": [
+            "nine cells",
+            "turn",
+            "result"
           ]
         },
-        "reason": "deployable unit"
+        "reason": "concept of the domain"
       },
       {
-        "op": "add",
-        "kind": "comm_path",
-        "id": "$cpa_0",
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
         "fields": {
-          "name": "NOD-001-NOD-005",
-          "a": "NOD-001",
-          "b": "$nod_NOD_005",
-          "protocol": "HTTP",
-          "port": 8000
+          "target": "REQ-004",
+          "type": "refines",
+          "origin": "llm"
         },
-        "reason": "communication path"
+        "reason": "Game is needed by REQ-004"
       },
       {
-        "op": "remove",
-        "kind": "node",
-        "id": "NOD-005",
-        "fields": {},
-        "reason": "not part of the revised view"
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-005",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-005"
       },
       {
-        "op": "remove",
-        "kind": "comm_path",
-        "id": "CPA-006",
-        "fields": {},
-        "reason": "not part of the revised view"
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-010",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-010"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-001",
+        "fields": {
+          "target": "REQ-011",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Game is needed by REQ-011"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-002",
+        "fields": {
+          "target": "REQ-001",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Cell is needed by REQ-001"
+      },
+      {
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-003",
+        "fields": {
+          "name": "Score",
+          "description": "Games won by X, games won by O, drawn games.",
+          "attributes": [
+            "games won by X",
+            "games won by O",
+            "drawn games"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-012",
+          "type": "refines",
+          "origin": "llm"
+        },
+        "reason": "Score is needed by REQ-012"
       }
     ],
-    "summary": "Components & deployment: 9 element(s) changed",
+    "summary": "Domain model: 2 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {
-    "$nod_NOD_005": "NOD-006",
-    "$cpa_0": "CPA-007"
-  }
+  "resolved": {}
 }

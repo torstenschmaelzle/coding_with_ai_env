@@ -9,11 +9,11 @@
         "id": "DOM-001",
         "fields": {
           "name": "Game",
-          "description": "One play of tic-tac-toe on a board of nine cells, from the first move until a win or a draw.",
+          "description": "A single tic-tac-toe game with nine cells, whose turn it is, and the result.",
           "attributes": [
-            "board of nine cells",
+            "nine cells",
             "whose turn it is",
-            "result"
+            "the result (none, X wins, O wins, draw)"
           ]
         },
         "reason": "concept of the domain"
@@ -24,24 +24,24 @@
         "id": "DOM-002",
         "fields": {
           "name": "Cell",
-          "description": "One square of the board, holding the mark of a player or nothing.",
+          "description": "One position on the board, marked X, O or empty.",
           "attributes": [
-            "position 0-8",
-            "mark X or O or empty"
+            "position 0 to 8",
+            "mark X, O or empty"
           ]
         },
         "reason": "concept of the domain"
       },
       {
-        "op": "add",
+        "op": "update",
         "kind": "domain_concept",
-        "id": "$dom_DOM_003",
+        "id": "DOM-003",
         "fields": {
           "name": "Score",
-          "description": "The tally of finished games since the server started: how many X won, how many O won and how many were drawn.",
+          "description": "The running count of games won by X, games won by O, and drawn games.",
           "attributes": [
-            "games X has won",
-            "games O has won",
+            "games won by X",
+            "games won by O",
             "drawn games"
           ]
         },
@@ -50,56 +50,20 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$dom_DOM_003",
+        "id": "DOM-003",
         "fields": {
-          "target": "REQ-010",
+          "target": "REQ-012",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Score is needed by REQ-010"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_DOM_003",
-        "fields": {
-          "target": "REQ-011",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Score is needed by REQ-011"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$dom_DOM_003",
-        "fields": {
-          "target": "REQ-014",
-          "type": "refines",
-          "origin": "llm"
-        },
-        "reason": "Score is needed by REQ-014"
-      },
-      {
-        "op": "add",
-        "kind": "domain_association",
-        "id": "$das_1",
-        "fields": {
-          "name": "counts the results of",
-          "source": "$dom_DOM_003",
-          "target": "DOM-001",
-          "label": "counts the results of",
-          "mult_source": "1",
-          "mult_target": "0..*"
-        },
-        "reason": "relationship between concepts"
+        "reason": "Score is needed by REQ-012"
       },
       {
         "op": "unlink",
         "kind": "trace",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-001",
+          "target": "REQ-014",
           "type": "refines"
         },
         "reason": "no longer in the view"
@@ -107,19 +71,26 @@
       {
         "op": "unlink",
         "kind": "trace",
-        "id": "DOM-001",
+        "id": "DOM-003",
         "fields": {
-          "target": "REQ-011",
+          "target": "REQ-014",
+          "type": "refines"
+        },
+        "reason": "no longer in the view"
+      },
+      {
+        "op": "unlink",
+        "kind": "trace",
+        "id": "DOM-003",
+        "fields": {
+          "target": "REQ-015",
           "type": "refines"
         },
         "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 4 element(s) changed",
+    "summary": "Domain model: 3 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {
-    "$dom_DOM_003": "DOM-003",
-    "$das_1": "DAS-002"
-  }
+  "resolved": {}
 }

@@ -8,12 +8,12 @@
         "kind": "component",
         "id": "$cmp_K1",
         "fields": {
-          "name": "Web Interface",
-          "description": "Serves the game page and handles the move and new-game form posts.",
+          "name": "Web",
+          "description": "Serves the page and handles the move and new-game form posts.",
           "provides": [
-            "HTTP GET /",
-            "HTTP POST /move",
-            "HTTP POST /new-game"
+            "GET /",
+            "POST /move",
+            "POST /new"
           ],
           "requires": [
             "GameService"
@@ -29,17 +29,19 @@
         "fields": {
           "component": "$cmp_K1"
         },
-        "reason": "CLS-005 belongs to Web Interface"
+        "reason": "CLS-005 belongs to Web"
       },
       {
         "op": "add",
         "kind": "component",
         "id": "$cmp_K2",
         "fields": {
-          "name": "Game Logic",
-          "description": "The rules: turn order, occupied cell, win, draw, game over and reset.",
+          "name": "Game logic",
+          "description": "The rules of tic-tac-toe and the game state objects.",
           "provides": [
-            "GameService"
+            "get_game",
+            "play_move",
+            "new_game"
           ],
           "requires": [
             "GameRepository"
@@ -55,7 +57,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-001 belongs to Game Logic"
+        "reason": "CLS-001 belongs to Game logic"
       },
       {
         "op": "update",
@@ -64,7 +66,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-002 belongs to Game Logic"
+        "reason": "CLS-002 belongs to Game logic"
       },
       {
         "op": "update",
@@ -73,7 +75,7 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-003 belongs to Game Logic"
+        "reason": "CLS-003 belongs to Game logic"
       },
       {
         "op": "update",
@@ -82,17 +84,19 @@
         "fields": {
           "component": "$cmp_K2"
         },
-        "reason": "CLS-006 belongs to Game Logic"
+        "reason": "CLS-006 belongs to Game logic"
       },
       {
         "op": "add",
         "kind": "component",
         "id": "$cmp_K3",
         "fields": {
-          "name": "In-Memory Store",
-          "description": "Holds the single global game in a Python object; nothing is written to disk.",
+          "name": "Storage",
+          "description": "Keeps the single game in memory for the server process.",
           "provides": [
-            "GameRepository"
+            "load",
+            "save",
+            "reset"
           ],
           "requires": [],
           "external": false
@@ -106,14 +110,14 @@
         "fields": {
           "component": "$cmp_K3"
         },
-        "reason": "CLS-004 belongs to In-Memory Store"
+        "reason": "CLS-004 belongs to Storage"
       },
       {
         "op": "add",
         "kind": "node",
         "id": "$nod_N1",
         "fields": {
-          "name": "Player's Browser",
+          "name": "Browser",
           "kind": "device",
           "parent": null,
           "image": null,
@@ -128,7 +132,7 @@
         "kind": "node",
         "id": "$nod_N2",
         "fields": {
-          "name": "Web App Container",
+          "name": "app",
           "kind": "container",
           "parent": null,
           "image": "python:3.12-slim",
@@ -138,14 +142,14 @@
           "env": {
             "PORT": "8000"
           },
-          "healthcheck": "curl -fsS http://localhost:8000/ || exit 1"
+          "healthcheck": "CMD python -c \"import urllib.request;urllib.request.urlopen('http://localhost:8000/')\""
         },
         "reason": "where it runs"
       },
       {
         "op": "add",
         "kind": "deploy_artifact",
-        "id": "$art_A1",
+        "id": "$art_AR1",
         "fields": {
           "name": "tic-tac-toe app",
           "node": "$nod_N2",
@@ -160,7 +164,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_A1",
+        "id": "$art_AR1",
         "fields": {
           "target": "$cmp_K1",
           "type": "deploys",
@@ -171,7 +175,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_A1",
+        "id": "$art_AR1",
         "fields": {
           "target": "$cmp_K2",
           "type": "deploys",
@@ -182,7 +186,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$art_A1",
+        "id": "$art_AR1",
         "fields": {
           "target": "$cmp_K3",
           "type": "deploys",
@@ -213,7 +217,7 @@
     "$cmp_K3": "CMP-003",
     "$nod_N1": "NOD-001",
     "$nod_N2": "NOD-002",
-    "$art_A1": "ART-001",
+    "$art_AR1": "ART-001",
     "$cpa_0": "CPA-001"
   }
 }

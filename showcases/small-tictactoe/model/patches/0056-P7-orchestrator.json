@@ -6,31 +6,25 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-004",
+        "id": "CR-005",
         "fields": {
-          "state": "fixing",
-          "history": [
-            {
-              "ts": "2026-12-12T22:10:00+00:00",
-              "state": "open",
-              "note": "opened by developer"
-            },
-            {
-              "ts": "2026-12-12T22:10:09+00:00",
-              "state": "reproduced",
-              "note": "TST-033 fails: AssertionError: assert 'The game is over' in the page\n  the page's visible text: Tic-tac-toe Tic-tac-toe O wins Invalid cell O O O X X X New game\nclient = <starlette.testclient.TestClient object at 0x"
-            },
-            {
-              "ts": "2026-12-12T22:10:11+00:00",
-              "state": "fixing",
-              "note": "fix attempt 1 of 3"
-            }
-          ]
+          "marks": {
+            "REQ-001": "changed",
+            "REQ-008": "changed",
+            "REQ-012": "changed",
+            "REQ-014": "changed",
+            "REQ-015": "changed",
+            "REQ-016": "new",
+            "BR-007": "changed",
+            "BR-010": "changed",
+            "BR-011": "changed",
+            "BR-013": "new"
+          }
         },
-        "reason": "fix attempt 1 of 3"
+        "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-004 → fixing",
+    "summary": "CR-005: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

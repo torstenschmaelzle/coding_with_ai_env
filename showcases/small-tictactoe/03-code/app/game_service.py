@@ -1,82 +1,67 @@
-"""GameService: Owns the rules: validates the move, drives the game, keeps the score and stores the single game."""
+"""GameService: Owns the rules: validates a move, applies it, detects win and draw, updates the score and resets the game."""
 
 from __future__ import annotations
 
 from typing import TYPE_CHECKING
 from app.score import Score
+from app.game import Game
 from app.game_status import GameStatus
 from app.move_error import MoveError
 
-if TYPE_CHECKING:
-    from app.game import Game
 from app.game_store import GameStore
 
 
-FINISHED = (GameStatus.X_WINS, GameStatus.O_WINS, GameStatus.DRAW)
-
-
-BOARD_SIZE = 9
+_VALID_CELLS = frozenset(str(i) for i in range(9))
 
 
 class GameService:  # trace: CLS-003
-    """Owns the rules: validates the move, drives the game, keeps the score and stores the single game."""
-    _instance: "GameService | None" = None
-    _shared_score: "Score | None" = None
+    """Owns the rules: validates a move, applies it, detects win and draw, updates the score and resets the game."""
 
-    def __init__(self, score: Score | None = None, repository: GameStore | None = None) -> None:
-        self.score = score if score is not None else Score()  # trace: ATT-010
-        self.repository = repository if repository is not None else GameStore()  # trace: ATT-006
-        GameService._instance = self
+    def __init__(self, game_store: GameStore | None = None) -> None:
+        self.game_store = game_store if game_store is not None else GameStore()
 
-    def get_game(self) -> Game:  # trace: OP-006
-        """get_game."""
-        return self.repository.get()
+    def get_game(self) -> Game:  # trace: OP-009
+        """get_game (rules: BR-010)."""
+        game = self.game_store.load()
+        if game is None:
+            game = Game(GameStatus.TURN_X)
+            self.game_store.save(game)
+        return game
 
-    def get_score(self) -> Score:  # trace: OP-017
-        """get_score (rules: BR-007)."""
-        return self.score
+    def get_score(self) -> Score:  # trace: OP-020
+        """get_score (rules: BR-010)."""
+        score = self.game_store.load_score()
+        if score is None:
+            score = Score(x_wins=0, o_wins=0, draws=0)
+            self.game_store.save_score(score)
+        return score
 
-    def play_move(self, cell_index: str) -> Game:  # trace: OP-007
-        """play_move (rules: BR-001, BR-002, BR-003, BR-004, BR-005, BR-007)."""
-        game = self.repository.get()
-        status = game.status if isinstance(game.status, GameStatus) else GameStatus(game.status)
-        if status in FINISHED:
+    def play_move(self, cell: str) -> Game:  # trace: OP-010
+        """play_move (rules: BR-002, BR-003, BR-004, BR-005, BR-006, BR-009, BR-012)."""
+        game = self.get_game()
+        if game.is_over():
             raise MoveError("The game is over")
-        index = self._parse_cell(cell_index)
-        new_status = game.place_mark(index)
-        if new_status == GameStatus.X_WINS:
-            self.get_score().record_win("X")
-        elif new_status == GameStatus.O_WINS:
-            self.get_score().record_win("O")
-        elif new_status == GameStatus.DRAW:
-            self.get_score().record_draw()
-        self.repository.save(game)
+        index = self.parse_cell(cell)
+        if not game.cell_at(index).is_empty():
+            raise MoveError("That cell is taken")
+        game.apply_move(index)
+        if game.is_over():
+            score = self.get_score()
+            score.record_result(game.status())
+            self.game_store.save_score(score)
+        self.game_store.save(game)
         return game
 
-    def new_game(self) -> Game:  # trace: OP-008
-        """new_game (rules: BR-006)."""
-        game = self.repository.get()
+    def new_game(self) -> Game:  # trace: OP-011
+        """new_game (rules: BR-001, BR-007, BR-013)."""
+        game = self.get_game()
         game.reset()
-        self.repository.save(game)
+        self.game_store.save(game)
         return game
 
-    @staticmethod
-    def get_instance() -> GameService:  # trace: OP-021
-        """get_instance."""
-        if GameService._instance is None:
-            GameService()
-        return GameService._instance
-
-    def _parse_cell(self, cell_index: str) -> int:
-        if cell_index is None:
+    def parse_cell(self, cell: str) -> int:  # trace: OP-018
+        """parse_cell (rules: BR-009)."""
+        text = "" if cell is None else str(cell)
+        if text not in _VALID_CELLS:
             raise MoveError("Invalid cell")
-        text = str(cell_index).strip()
-        if not text:
-            raise MoveError("Invalid cell")
-        try:
-            index = int(text)
-        except (TypeError, ValueError):
-            raise MoveError("Invalid cell")
-        if not 0 <= index < BOARD_SIZE:
-            raise MoveError("Invalid cell")
-        return index
+        return int(text)

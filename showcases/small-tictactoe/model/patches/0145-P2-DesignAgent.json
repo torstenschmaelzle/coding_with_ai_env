@@ -5,165 +5,157 @@
     "ops": [
       {
         "op": "update",
-        "kind": "state_machine",
-        "id": "SM-001",
+        "kind": "component",
+        "id": "CMP-001",
         "fields": {
-          "name": "Game status",
-          "context_class": "CLS-001",
-          "status_enum": "ENM-001",
-          "states": [
-            {
-              "id": "STA-001",
-              "name": "X_TURN",
-              "literal": "X_TURN"
-            },
-            {
-              "id": "STA-002",
-              "name": "O_TURN",
-              "literal": "O_TURN"
-            },
-            {
-              "id": "STA-003",
-              "name": "X_WINS",
-              "literal": "X_WINS"
-            },
-            {
-              "id": "STA-004",
-              "name": "O_WINS",
-              "literal": "O_WINS"
-            },
-            {
-              "id": "STA-005",
-              "name": "DRAW",
-              "literal": "DRAW"
-            }
+          "name": "Web",
+          "description": "Serves the three page routes and renders the board, status line, score line and transient message.",
+          "provides": [
+            "HTTP API: GET /, POST /move, POST /new",
+            "GameController"
           ],
-          "transitions": [
-            {
-              "id": "TRN-001",
-              "source": "STA-001",
-              "target": "STA-002",
-              "trigger": "place_mark, no line and board not full",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-002",
-              "source": "STA-001",
-              "target": "STA-003",
-              "trigger": "place_mark completes a line for X",
-              "guard_rule": "BR-001",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-003",
-              "source": "STA-001",
-              "target": "STA-005",
-              "trigger": "place_mark fills the ninth cell without a line",
-              "guard_rule": "BR-002",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-004",
-              "source": "STA-002",
-              "target": "STA-001",
-              "trigger": "place_mark, no line and board not full",
-              "guard_rule": "BR-003",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-005",
-              "source": "STA-002",
-              "target": "STA-004",
-              "trigger": "place_mark completes a line for O",
-              "guard_rule": "BR-001",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-006",
-              "source": "STA-002",
-              "target": "STA-005",
-              "trigger": "place_mark fills the ninth cell without a line",
-              "guard_rule": "BR-002",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-007",
-              "source": "STA-003",
-              "target": "STA-001",
-              "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
-            },
-            {
-              "id": "TRN-008",
-              "source": "STA-004",
-              "target": "STA-001",
-              "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
-            },
-            {
-              "id": "TRN-009",
-              "source": "STA-005",
-              "target": "STA-001",
-              "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
-            },
-            {
-              "id": "TRN-013",
-              "source": "STA-001",
-              "target": "STA-001",
-              "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
-            },
-            {
-              "id": "TRN-014",
-              "source": "STA-002",
-              "target": "STA-001",
-              "trigger": "new_game",
-              "guard_rule": "BR-006",
-              "effect_op": "OP-002"
-            },
-            {
-              "id": "TRN-010",
-              "source": "STA-003",
-              "target": "STA-003",
-              "trigger": "place_mark refused with MoveError('The game is over')",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-011",
-              "source": "STA-004",
-              "target": "STA-004",
-              "trigger": "place_mark refused with MoveError('The game is over')",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-001"
-            },
-            {
-              "id": "TRN-012",
-              "source": "STA-005",
-              "target": "STA-005",
-              "trigger": "place_mark refused with MoveError('The game is over')",
-              "guard_rule": "BR-005",
-              "effect_op": "OP-001"
-            }
+          "requires": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
           ],
-          "initial": "STA-001",
-          "finals": [
-            "STA-003",
-            "STA-004",
-            "STA-005"
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-002",
+        "fields": {
+          "name": "Game logic",
+          "description": "Owns the rules: move validation, turn switching, win and draw detection, score counting.",
+          "provides": [
+            "GameService",
+            "Game",
+            "Cell",
+            "Score",
+            "MoveError"
+          ],
+          "requires": [
+            "GameStore"
+          ],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "update",
+        "kind": "component",
+        "id": "CMP-003",
+        "fields": {
+          "name": "Storage",
+          "description": "Holds the single game and the single score in memory for the process lifetime.",
+          "provides": [
+            "GameStore"
+          ],
+          "requires": [],
+          "external": false
+        },
+        "reason": "building block"
+      },
+      {
+        "op": "add",
+        "kind": "node",
+        "id": "$nod_NOD_004",
+        "fields": {
+          "name": "app (python:3.12-slim, 8000:8000)",
+          "kind": "container",
+          "parent": null,
+          "image": "python:3.12-slim",
+          "ports": [
+            "8000:8000"
+          ],
+          "env": {
+            "PYTHONUNBUFFERED": "1"
+          },
+          "healthcheck": "GET /health"
+        },
+        "reason": "where it runs"
+      },
+      {
+        "op": "update",
+        "kind": "deploy_artifact",
+        "id": "ART-001",
+        "fields": {
+          "name": "tic-tac-toe app",
+          "node": "$nod_NOD_004",
+          "manifests": [
+            "CMP-001",
+            "CMP-002",
+            "CMP-003"
           ]
         },
-        "reason": "lifecycle of CLS-001"
+        "reason": "deployable unit"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_0",
+        "fields": {
+          "name": "NOD-001-NOD-004",
+          "a": "NOD-001",
+          "b": "$nod_NOD_004",
+          "protocol": "HTTP",
+          "port": 8000
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_1",
+        "fields": {
+          "name": "CMP-001-CMP-002",
+          "a": "CMP-001",
+          "b": "CMP-002",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "add",
+        "kind": "comm_path",
+        "id": "$cpa_2",
+        "fields": {
+          "name": "CMP-002-CMP-003",
+          "a": "CMP-002",
+          "b": "CMP-003",
+          "protocol": "in-process call",
+          "port": null
+        },
+        "reason": "communication path"
+      },
+      {
+        "op": "remove",
+        "kind": "node",
+        "id": "NOD-004",
+        "fields": {},
+        "reason": "not part of the revised view"
+      },
+      {
+        "op": "remove",
+        "kind": "comm_path",
+        "id": "CPA-003",
+        "fields": {},
+        "reason": "not part of the revised view"
       }
     ],
-    "summary": "State machines: 1 element(s) changed",
+    "summary": "Components & deployment: 10 element(s) changed",
     "provenance": "LIVE"
   },
-  "resolved": {}
+  "resolved": {
+    "$nod_NOD_004": "NOD-005",
+    "$cpa_0": "CPA-004",
+    "$cpa_1": "CPA-005",
+    "$cpa_2": "CPA-006"
+  }
 }

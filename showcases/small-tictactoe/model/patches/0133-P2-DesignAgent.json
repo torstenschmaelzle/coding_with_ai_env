@@ -5,1092 +5,12 @@
     "ops": [
       {
         "op": "update",
-        "kind": "design_class",
-        "id": "CLS-001",
-        "fields": {
-          "name": "Game",
-          "description": "The one shared game: nine cells, whose turn it is and the status; enforces the win, draw, turn and game-over rules.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-001",
-          "attributes": [
-            {
-              "id": "ATT-001",
-              "name": "board",
-              "type": {
-                "name": "Cell",
-                "ref": "CLS-002",
-                "collection": "list"
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-002",
-              "name": "status",
-              "type": {
-                "name": "GameStatus",
-                "ref": "ENM-001",
-                "collection": null
-              },
-              "visibility": "+"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-015",
-              "name": "__init__",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-001",
-              "name": "place_mark",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-004",
-                "BR-005"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "cell_index",
-                  "type": {
-                    "name": "int",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "GameStatus",
-                "ref": "ENM-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-002",
-              "name": "reset",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-006"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-003",
-              "name": "winning_mark",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": "optional"
-              }
-            },
-            {
-              "id": "OP-004",
-              "name": "is_full",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-002"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "bool",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-002",
-        "fields": {
-          "name": "Cell",
-          "description": "One square of the board: its index 0-8 and the mark it holds, if any.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-002",
-          "attributes": [
-            {
-              "id": "ATT-004",
-              "name": "index",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-005",
-              "name": "mark",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-005",
-              "name": "is_empty",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-004"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "bool",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-024",
-              "name": "set_mark",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-004"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "mark",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-003",
-        "fields": {
-          "name": "GameService",
-          "description": "Owns the rules of play: validates the cell value, drives the one shared game, updates the score and hands the game back for rendering.",
-          "stereotype": "service",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-006",
-              "name": "repository",
-              "type": {
-                "name": "GameStore",
-                "ref": "$cls_CLS_004",
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-010",
-              "name": "score",
-              "type": {
-                "name": "Score",
-                "ref": "CLS-007",
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-006",
-              "name": "get_game",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "Game",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-017",
-              "name": "get_score",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "Score",
-                "ref": "CLS-007",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-007",
-              "name": "play_move",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-004",
-                "BR-005",
-                "BR-007"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "cell_index",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "Game",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-008",
-              "name": "new_game",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-006"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "Game",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-021",
-              "name": "get_instance",
-              "visibility": "+",
-              "static": true,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "GameService",
-                "ref": "CLS-003",
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "add",
-        "kind": "design_class",
-        "id": "$cls_CLS_004",
-        "fields": {
-          "name": "GameStore",
-          "description": "Holds the one shared game in server memory; nothing is written to disk, a database, a cookie or browser storage.",
-          "stereotype": "repository",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "$att_CLS_004_0",
-              "name": "game",
-              "type": {
-                "name": "Game",
-                "ref": "CLS-001",
-                "collection": "optional"
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "$op_CLS_004_0",
-              "name": "get",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "Game",
-                "ref": "CLS-001",
-                "collection": null
-              }
-            },
-            {
-              "id": "$op_CLS_004_1",
-              "name": "save",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "game",
-                  "type": {
-                    "name": "Game",
-                    "ref": "CLS-001",
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "$op_CLS_004_2",
-              "name": "get_instance",
-              "visibility": "+",
-              "static": true,
-              "rule_refs": [],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "GameStore",
-                "ref": "$cls_CLS_004",
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_004",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore implements behaviour of REQ-011"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$cls_CLS_004",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore implements behaviour of REQ-013"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$op_CLS_004_0",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore.get realises REQ-011"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$op_CLS_004_0",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore.get realises REQ-013"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$op_CLS_004_1",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore.save realises REQ-011"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$op_CLS_004_1",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore.save realises REQ-013"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$op_CLS_004_2",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore.get_instance realises REQ-011"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$op_CLS_004_2",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameStore.get_instance realises REQ-013"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-005",
-        "fields": {
-          "name": "GameController",
-          "description": "Serves the page: renders the board, the status line, the score line and the New game button, and turns form posts into service calls.",
-          "stereotype": "controller",
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-008",
-              "name": "service",
-              "type": {
-                "name": "GameService",
-                "ref": "CLS-003",
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-012",
-              "name": "show_board",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": "GET /",
-              "params": [],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-013",
-              "name": "play_move",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-001",
-                "BR-002",
-                "BR-003",
-                "BR-004",
-                "BR-005",
-                "BR-007"
-              ],
-              "route": "POST /move",
-              "params": [
-                {
-                  "name": "cell_index",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-014",
-              "name": "new_game",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-006"
-              ],
-              "route": "POST /new-game",
-              "params": [],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "OP-014",
-        "fields": {
-          "target": "REQ-009",
-          "type": "realises",
-          "origin": "llm"
-        },
-        "reason": "GameController.new_game realises REQ-009"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-006",
-        "fields": {
-          "name": "MoveError",
-          "description": "Raised when a move is refused; the message is shown on the page.",
-          "stereotype": null,
-          "realises_concept": null,
-          "attributes": [
-            {
-              "id": "ATT-009",
-              "name": "message",
-              "type": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "+"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-022",
-              "name": "__init__",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [],
-              "route": null,
-              "params": [
-                {
-                  "name": "message",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "update",
-        "kind": "design_class",
-        "id": "CLS-007",
-        "fields": {
-          "name": "Score",
-          "description": "The running score since server start: X wins, O wins and draws, and the score line text.",
-          "stereotype": "entity",
-          "realises_concept": "DOM-003",
-          "attributes": [
-            {
-              "id": "ATT-011",
-              "name": "x_wins",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-012",
-              "name": "o_wins",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            },
-            {
-              "id": "ATT-013",
-              "name": "draws",
-              "type": {
-                "name": "int",
-                "ref": null,
-                "collection": null
-              },
-              "visibility": "-"
-            }
-          ],
-          "operations": [
-            {
-              "id": "OP-018",
-              "name": "__init__",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-019",
-              "name": "record_win",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007"
-              ],
-              "route": null,
-              "params": [
-                {
-                  "name": "mark",
-                  "type": {
-                    "name": "str",
-                    "ref": null,
-                    "collection": null
-                  }
-                }
-              ],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-020",
-              "name": "record_draw",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "None",
-                "ref": null,
-                "collection": null
-              }
-            },
-            {
-              "id": "OP-023",
-              "name": "summary",
-              "visibility": "+",
-              "static": false,
-              "rule_refs": [
-                "BR-007"
-              ],
-              "route": null,
-              "params": [],
-              "returns": {
-                "name": "str",
-                "ref": null,
-                "collection": null
-              }
-            }
-          ],
-          "generalises": [],
-          "technical": false
-        },
-        "reason": "class of the design"
-      },
-      {
-        "op": "add",
-        "kind": "association",
-        "id": "$asc_1",
-        "fields": {
-          "name": "reads and stores the game in",
-          "kind": "association",
-          "source": "CLS-003",
-          "target": "$cls_CLS_004",
-          "label": "reads and stores the game in",
-          "mult_source": "1",
-          "mult_target": "1"
-        },
-        "reason": "relationship between classes"
-      },
-      {
-        "op": "update",
-        "kind": "association",
-        "id": "ASC-004",
-        "fields": {
-          "name": "raises",
-          "kind": "dependency",
-          "source": "CLS-003",
-          "target": "CLS-006",
-          "label": "raises",
-          "mult_source": "1",
-          "mult_target": "0..*"
-        },
-        "reason": "relationship between classes"
-      },
-      {
-        "op": "update",
-        "kind": "association",
-        "id": "ASC-006",
-        "fields": {
-          "name": "raises",
-          "kind": "dependency",
-          "source": "CLS-001",
-          "target": "CLS-006",
-          "label": "raises",
-          "mult_source": "1",
-          "mult_target": "0..*"
-        },
-        "reason": "relationship between classes"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-003",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-006",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-007",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-004",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-009",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-010",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-016",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-016",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-009",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-010",
-        "fields": {
-          "target": "REQ-013",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-003",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-004",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-005",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-001",
-        "fields": {
-          "target": "REQ-001",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-001",
-        "fields": {
-          "target": "REQ-008",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "OP-005",
-        "fields": {
-          "target": "REQ-002",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-003",
-        "fields": {
-          "target": "REQ-010",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-006",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-007",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-005",
-        "fields": {
-          "target": "REQ-014",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "unlink",
-        "kind": "trace",
-        "id": "CLS-007",
-        "fields": {
-          "target": "REQ-011",
-          "type": "realises"
-        },
-        "reason": "no longer in the view"
-      },
-      {
-        "op": "remove",
-        "kind": "design_class",
-        "id": "CLS-004",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "remove",
-        "kind": "association",
-        "id": "ASC-002",
-        "fields": {},
-        "reason": "not part of the revised view"
-      },
-      {
-        "op": "update",
         "kind": "sequence",
         "id": "SEQ-001",
         "fields": {
+          "name": "Play a move",
+          "use_case": "UC-002",
+          "scenario": "main",
           "participants": [
             {
               "id": "PAR-001",
@@ -1103,6 +23,10 @@
             {
               "id": "PAR-003",
               "ref": "CLS-003"
+            },
+            {
+              "id": "$par_0_PAR_004",
+              "ref": "CLS-008"
             },
             {
               "id": "PAR-005",
@@ -1119,188 +43,265 @@
           ],
           "messages": [
             {
-              "id": "MSG-053",
+              "id": "MSG-001",
               "source": "PAR-001",
               "target": "PAR-002",
-              "op_ref": "OP-013",
+              "op_ref": "OP-016",
               "kind": "sync",
-              "args": "cell_index='4'",
+              "args": "cell='4'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
+            },
+            {
+              "id": "MSG-002",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-010",
+              "kind": "sync",
+              "args": "cell='4'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_2",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_004",
+              "op_ref": "OP-027",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_3",
+              "source": "$par_0_PAR_004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_4",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": null,
+              "kind": "create",
+              "args": "",
+              "rule_ref": "BR-011",
+              "alt_group": "game is None",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "$msg_0_5",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_004",
+              "op_ref": "OP-028",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": "game is None",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "$msg_0_6",
+              "source": "$par_0_PAR_004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "game is None",
+              "alt_guard": "game is None"
+            },
+            {
+              "id": "$msg_0_7",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_004",
+              "op_ref": "OP-029",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_8",
+              "source": "$par_0_PAR_004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_9",
+              "source": "PAR-003",
+              "target": "PAR-007",
+              "op_ref": null,
+              "kind": "create",
+              "args": "",
+              "rule_ref": "BR-011",
+              "alt_group": "score is None",
+              "alt_guard": "score is None"
+            },
+            {
+              "id": "$msg_0_10",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_004",
+              "op_ref": "OP-030",
+              "kind": "sync",
+              "args": "score",
+              "rule_ref": "BR-010",
+              "alt_group": "score is None",
+              "alt_guard": "score is None"
+            },
+            {
+              "id": "$msg_0_11",
+              "source": "$par_0_PAR_004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "score is None",
+              "alt_guard": "score is None"
+            },
+            {
+              "id": "MSG-164",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-165",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": "BR-006",
+              "alt_group": "game over",
+              "alt_guard": "is_over() is True"
             },
             {
               "id": "MSG-054",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "MoveError: The game is over",
+              "rule_ref": "BR-006",
+              "alt_group": "game over",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-161",
               "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-026",
+              "kind": "self",
+              "args": "message='The game is over'",
+              "rule_ref": "BR-012",
+              "alt_group": "game over",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-057",
+              "source": "PAR-002",
+              "target": "PAR-001",
+              "op_ref": null,
+              "kind": "return",
+              "args": "page with message 'The game is over', unchanged board, status line and score line",
+              "rule_ref": "BR-012",
+              "alt_group": "game over",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-168",
+              "source": "PAR-005",
               "target": "PAR-003",
-              "op_ref": "OP-007",
-              "kind": "sync",
-              "args": "cell_index='4'",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
               "rule_ref": null,
+              "alt_group": "game over",
+              "alt_guard": "else"
+            },
+            {
+              "id": "MSG-020",
+              "source": "PAR-003",
+              "target": "PAR-003",
+              "op_ref": "OP-018",
+              "kind": "self",
+              "args": "cell='4'",
+              "rule_ref": "BR-009",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-017",
+              "id": "MSG-059",
               "source": "PAR-003",
               "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
               "args": "MoveError: Invalid cell",
-              "rule_ref": null,
-              "alt_group": "invalid cell value",
-              "alt_guard": "cell_index missing, not an integer or outside 0-8"
+              "rule_ref": "BR-009",
+              "alt_group": "invalid cell",
+              "alt_guard": "cell is not 0-8"
             },
             {
-              "id": "MSG-018",
+              "id": "MSG-162",
+              "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-026",
+              "kind": "self",
+              "args": "message='Invalid cell'",
+              "rule_ref": "BR-012",
+              "alt_group": "invalid cell",
+              "alt_guard": "cell is not 0-8"
+            },
+            {
+              "id": "MSG-065",
               "source": "PAR-002",
               "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "HTML page unchanged with message 'Invalid cell'",
-              "rule_ref": null,
-              "alt_group": "invalid cell value",
-              "alt_guard": "cell_index missing, not an integer or outside 0-8"
+              "args": "page with message 'Invalid cell', unchanged board, status line and score line",
+              "rule_ref": "BR-012",
+              "alt_group": "invalid cell",
+              "alt_guard": "cell is not 0-8"
             },
             {
-              "id": "MSG-003",
+              "id": "MSG-058",
               "source": "PAR-003",
-              "target": "PAR-004",
-              "op_ref": null,
-              "kind": "sync",
-              "args": "",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-032",
-              "source": "PAR-004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "game",
+              "args": "4",
               "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
+              "alt_group": "invalid cell",
+              "alt_guard": "else"
             },
             {
-              "id": "MSG-005",
+              "id": "MSG-007",
               "source": "PAR-003",
               "target": "PAR-005",
               "op_ref": "OP-001",
               "kind": "sync",
-              "args": "cell_index=4",
-              "rule_ref": "BR-003",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-014",
-              "source": "PAR-005",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "MoveError: That cell is already taken",
-              "rule_ref": "BR-004",
-              "alt_group": "cell already taken",
-              "alt_guard": "cell 4 already holds a mark"
-            },
-            {
-              "id": "MSG-015",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "MoveError: That cell is already taken",
-              "rule_ref": "BR-004",
-              "alt_group": "cell already taken",
-              "alt_guard": "cell 4 already holds a mark"
-            },
-            {
-              "id": "MSG-016",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "HTML page unchanged with message 'That cell is already taken'",
-              "rule_ref": "BR-004",
-              "alt_group": "cell already taken",
-              "alt_guard": "cell 4 already holds a mark"
-            },
-            {
-              "id": "MSG-019",
-              "source": "PAR-005",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "MoveError: The game is over",
-              "rule_ref": "BR-005",
-              "alt_group": "game over",
-              "alt_guard": "status is X_WINS, O_WINS or DRAW"
-            },
-            {
-              "id": "MSG-020",
-              "source": "PAR-003",
-              "target": "PAR-002",
-              "op_ref": null,
-              "kind": "return",
-              "args": "MoveError: The game is over",
-              "rule_ref": "BR-005",
-              "alt_group": "game over",
-              "alt_guard": "status is X_WINS, O_WINS or DRAW"
-            },
-            {
-              "id": "MSG-021",
-              "source": "PAR-002",
-              "target": "PAR-001",
-              "op_ref": null,
-              "kind": "return",
-              "args": "HTML page unchanged with message 'The game is over'",
-              "rule_ref": "BR-005",
-              "alt_group": "game over",
-              "alt_guard": "status is X_WINS, O_WINS or DRAW"
-            },
-            {
-              "id": "MSG-006",
-              "source": "PAR-005",
-              "target": "PAR-006",
-              "op_ref": "OP-005",
-              "kind": "sync",
-              "args": "",
-              "rule_ref": "BR-004",
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-007",
-              "source": "PAR-006",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "return",
-              "args": "True",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-055",
-              "source": "PAR-005",
-              "target": "PAR-006",
-              "op_ref": "OP-024",
-              "kind": "sync",
-              "args": "mark='X'",
-              "rule_ref": null,
-              "alt_group": null,
-              "alt_guard": null
-            },
-            {
-              "id": "MSG-056",
-              "source": "PAR-006",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "return",
-              "args": "None",
+              "args": "index=4",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
@@ -1308,149 +309,215 @@
             {
               "id": "MSG-008",
               "source": "PAR-005",
-              "target": "PAR-005",
-              "op_ref": "OP-003",
-              "kind": "self",
-              "args": "",
-              "rule_ref": "BR-001",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-038",
-              "source": "PAR-005",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "self",
-              "args": "status := X_WINS",
-              "rule_ref": "BR-001",
-              "alt_group": "winning_mark() = 'X'",
-              "alt_guard": "winning_mark() = 'X'"
-            },
-            {
-              "id": "MSG-039",
-              "source": "PAR-005",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "self",
-              "args": "status := O_WINS",
-              "rule_ref": "BR-001",
-              "alt_group": "winning_mark() = 'O'",
-              "alt_guard": "winning_mark() = 'O'"
-            },
-            {
-              "id": "MSG-040",
-              "source": "PAR-005",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "self",
-              "args": "status := DRAW",
-              "rule_ref": "BR-002",
-              "alt_group": "board is full without a line",
-              "alt_guard": "board is full without a line"
-            },
-            {
-              "id": "MSG-029",
-              "source": "PAR-005",
-              "target": "PAR-005",
-              "op_ref": null,
-              "kind": "self",
-              "args": "status := O_TURN",
+              "id": "MSG-009",
+              "source": "PAR-003",
+              "target": "PAR-006",
+              "op_ref": "OP-007",
+              "kind": "sync",
+              "args": "",
               "rule_ref": "BR-003",
-              "alt_group": "otherwise",
-              "alt_guard": "otherwise"
-            },
-            {
-              "id": "MSG-048",
-              "source": "PAR-005",
-              "target": "PAR-003",
-              "op_ref": null,
-              "kind": "return",
-              "args": "GameStatus (X_WINS, O_WINS, DRAW, X_TURN or O_TURN)",
-              "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-033",
-              "source": "PAR-003",
-              "target": "PAR-007",
-              "op_ref": "OP-019",
-              "kind": "sync",
-              "args": "mark='X'",
-              "rule_ref": "BR-007",
-              "alt_group": "status is X_WINS",
-              "alt_guard": "status is X_WINS"
-            },
-            {
-              "id": "MSG-050",
-              "source": "PAR-007",
+              "id": "MSG-099",
+              "source": "PAR-006",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
-              "args": "None",
-              "rule_ref": null,
-              "alt_group": "status is X_WINS",
-              "alt_guard": "status is X_WINS"
+              "args": "False",
+              "rule_ref": "BR-003",
+              "alt_group": "cell taken",
+              "alt_guard": "is_empty() is False"
             },
             {
-              "id": "MSG-042",
+              "id": "MSG-066",
               "source": "PAR-003",
-              "target": "PAR-007",
-              "op_ref": "OP-019",
-              "kind": "sync",
-              "args": "mark='O'",
-              "rule_ref": "BR-007",
-              "alt_group": "status is O_WINS",
-              "alt_guard": "status is O_WINS"
-            },
-            {
-              "id": "MSG-057",
-              "source": "PAR-007",
-              "target": "PAR-003",
+              "target": "PAR-002",
               "op_ref": null,
               "kind": "return",
-              "args": "None",
-              "rule_ref": null,
-              "alt_group": "status is O_WINS",
-              "alt_guard": "status is O_WINS"
+              "args": "MoveError: That cell is taken",
+              "rule_ref": "BR-003",
+              "alt_group": "cell taken",
+              "alt_guard": "is_empty() is False"
             },
             {
-              "id": "MSG-044",
-              "source": "PAR-003",
-              "target": "PAR-007",
-              "op_ref": "OP-020",
-              "kind": "sync",
-              "args": "",
-              "rule_ref": "BR-007",
-              "alt_group": "status is DRAW",
-              "alt_guard": "status is DRAW"
+              "id": "MSG-163",
+              "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-026",
+              "kind": "self",
+              "args": "message='That cell is taken'",
+              "rule_ref": "BR-012",
+              "alt_group": "cell taken",
+              "alt_guard": "is_empty() is False"
             },
             {
-              "id": "MSG-058",
-              "source": "PAR-007",
-              "target": "PAR-003",
+              "id": "MSG-072",
+              "source": "PAR-002",
+              "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "None",
-              "rule_ref": null,
-              "alt_group": "status is DRAW",
-              "alt_guard": "status is DRAW"
+              "args": "page with message 'That cell is taken', unchanged board, status line and score line",
+              "rule_ref": "BR-012",
+              "alt_group": "cell taken",
+              "alt_guard": "is_empty() is False"
             },
             {
               "id": "MSG-010",
-              "source": "PAR-003",
-              "target": "PAR-004",
+              "source": "PAR-006",
+              "target": "PAR-003",
               "op_ref": null,
-              "kind": "sync",
-              "args": "game",
+              "kind": "return",
+              "args": "True",
               "rule_ref": null,
+              "alt_group": "cell taken",
+              "alt_guard": "else"
+            },
+            {
+              "id": "MSG-013",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-003",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": "BR-002",
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-011",
-              "source": "PAR-004",
+              "id": "MSG-014",
+              "source": "PAR-005",
+              "target": "PAR-006",
+              "op_ref": "OP-008",
+              "kind": "sync",
+              "args": "mark='X'",
+              "rule_ref": "BR-008",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-015",
+              "source": "PAR-005",
+              "target": "PAR-005",
+              "op_ref": "OP-004",
+              "kind": "self",
+              "args": "",
+              "rule_ref": "BR-004",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_34",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-002",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-006",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_35",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "True",
+              "rule_ref": "BR-006",
+              "alt_group": "game ended by this move",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-111",
+              "source": "PAR-003",
+              "target": "PAR-005",
+              "op_ref": "OP-025",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": "game ended by this move",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-112",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "X_WINS",
+              "rule_ref": null,
+              "alt_group": "game ended by this move",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "MSG-113",
+              "source": "PAR-003",
+              "target": "PAR-007",
+              "op_ref": "OP-023",
+              "kind": "sync",
+              "args": "status=X_WINS",
+              "rule_ref": "BR-013",
+              "alt_group": "game ended by this move",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "$msg_0_39",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_004",
+              "op_ref": "OP-030",
+              "kind": "sync",
+              "args": "score",
+              "rule_ref": "BR-010",
+              "alt_group": "game ended by this move",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "$msg_0_40",
+              "source": "$par_0_PAR_004",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "None",
+              "rule_ref": null,
+              "alt_group": "game ended by this move",
+              "alt_guard": "is_over() is True"
+            },
+            {
+              "id": "$msg_0_41",
+              "source": "PAR-005",
+              "target": "PAR-003",
+              "op_ref": null,
+              "kind": "return",
+              "args": "False",
+              "rule_ref": null,
+              "alt_group": "game ended by this move",
+              "alt_guard": "else"
+            },
+            {
+              "id": "$msg_0_42",
+              "source": "PAR-003",
+              "target": "$par_0_PAR_004",
+              "op_ref": "OP-028",
+              "kind": "sync",
+              "args": "game",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_43",
+              "source": "$par_0_PAR_004",
               "target": "PAR-003",
               "op_ref": null,
               "kind": "return",
@@ -1460,7 +527,7 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-012",
+              "id": "MSG-172",
               "source": "PAR-003",
               "target": "PAR-002",
               "op_ref": null,
@@ -1471,10 +538,43 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-046",
+              "id": "MSG-171",
+              "source": "PAR-002",
+              "target": "PAR-002",
+              "op_ref": "OP-026",
+              "kind": "self",
+              "args": "message=''",
+              "rule_ref": "BR-012",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-135",
               "source": "PAR-002",
               "target": "PAR-003",
-              "op_ref": "OP-017",
+              "op_ref": "OP-009",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "$msg_0_47",
+              "source": "PAR-003",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "game",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-152",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-005",
               "kind": "sync",
               "args": "",
               "rule_ref": null,
@@ -1482,7 +582,29 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-047",
+              "id": "MSG-153",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'Turn: O'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-150",
+              "source": "PAR-002",
+              "target": "PAR-003",
+              "op_ref": "OP-020",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": "BR-010",
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-151",
               "source": "PAR-003",
               "target": "PAR-002",
               "op_ref": null,
@@ -1493,18 +615,18 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-051",
+              "id": "MSG-154",
               "source": "PAR-002",
               "target": "PAR-007",
-              "op_ref": "OP-023",
+              "op_ref": "OP-024",
               "kind": "sync",
               "args": "",
-              "rule_ref": "BR-007",
+              "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             },
             {
-              "id": "MSG-052",
+              "id": "MSG-155",
               "source": "PAR-007",
               "target": "PAR-002",
               "op_ref": null,
@@ -1515,30 +637,87 @@
               "alt_guard": null
             },
             {
-              "id": "MSG-035",
+              "id": "MSG-028",
+              "source": "PAR-002",
+              "target": "PAR-005",
+              "op_ref": "OP-001",
+              "kind": "sync",
+              "args": "index=4",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-029",
+              "source": "PAR-005",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "cell",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-030",
+              "source": "PAR-002",
+              "target": "PAR-006",
+              "op_ref": "OP-019",
+              "kind": "sync",
+              "args": "",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-031",
+              "source": "PAR-006",
+              "target": "PAR-002",
+              "op_ref": null,
+              "kind": "return",
+              "args": "'X'",
+              "rule_ref": null,
+              "alt_group": null,
+              "alt_guard": null
+            },
+            {
+              "id": "MSG-087",
               "source": "PAR-002",
               "target": "PAR-001",
               "op_ref": null,
               "kind": "return",
-              "args": "HTML page: 'X' in cell 4, status line 'O's turn', score line 'Score: X 0 · O 0 · Draws 0'",
+              "args": "page: cell 4 shows X, status line 'Turn: O', score line 'Score: X 0 · O 0 · Draws 0'",
               "rule_ref": null,
               "alt_group": null,
               "alt_guard": null
             }
           ]
         },
-        "reason": "referred to an element that was removed"
+        "reason": "scenario of UC-002"
       }
     ],
-    "summary": "Design classes: 13 element(s) changed",
+    "summary": "Sequence diagrams: 1 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$cls_CLS_004": "CLS-008",
-    "$att_CLS_004_0": "ATT-014",
-    "$op_CLS_004_0": "OP-025",
-    "$op_CLS_004_1": "OP-026",
-    "$op_CLS_004_2": "OP-027",
-    "$asc_1": "ASC-008"
+    "$par_0_PAR_004": "PAR-008",
+    "$msg_0_2": "MSG-173",
+    "$msg_0_3": "MSG-174",
+    "$msg_0_4": "MSG-175",
+    "$msg_0_5": "MSG-176",
+    "$msg_0_6": "MSG-177",
+    "$msg_0_7": "MSG-178",
+    "$msg_0_8": "MSG-179",
+    "$msg_0_9": "MSG-180",
+    "$msg_0_10": "MSG-181",
+    "$msg_0_11": "MSG-182",
+    "$msg_0_34": "MSG-183",
+    "$msg_0_35": "MSG-184",
+    "$msg_0_39": "MSG-185",
+    "$msg_0_40": "MSG-186",
+    "$msg_0_41": "MSG-187",
+    "$msg_0_42": "MSG-188",
+    "$msg_0_43": "MSG-189",
+    "$msg_0_47": "MSG-190"
   }
 }

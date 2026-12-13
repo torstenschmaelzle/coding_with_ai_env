@@ -8,32 +8,32 @@
         "kind": "test_case",
         "id": "$k",
         "fields": {
-          "name": "test_o_win_records_score",
+          "name": "test_move_on_empty_cell_is_accepted",
           "verifies": [
-            "REQ-005"
+            "REQ-009"
           ],
           "level": "strength",
           "technique": "catches a seeded fault",
-          "oracle_quote": ""
+          "oracle_quote": "AC-004"
         },
-        "reason": "catches the seeded fault FAULT app/game_service.py:50 (OP-007): status == GameStatus.O_WINS → status != GameStatus.O_WINS"
+        "reason": "catches the seeded fault app/game_service.py:45 (OP-010): not game.cell_at(index).is_empty() → game.cell_at(index).is_empty()"
       },
       {
         "op": "link",
         "kind": "trace",
         "id": "$k",
         "fields": {
-          "target": "REQ-005",
+          "target": "REQ-009",
           "type": "verifies",
           "origin": "llm"
         },
-        "reason": "strength test for REQ-005"
+        "reason": "strength test for REQ-009"
       }
     ],
-    "summary": "strength test for REQ-005",
+    "summary": "strength test for REQ-009",
     "provenance": "LIVE"
   },
   "resolved": {
-    "$k": "TST-049"
+    "$k": "TST-077"
   }
 }

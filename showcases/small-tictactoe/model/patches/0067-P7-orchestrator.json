@@ -8,87 +8,34 @@
         "kind": "change_request",
         "id": "CR-005",
         "fields": {
-          "marks": {
-            "03-code/app/game.py": "suspect",
-            "03-code/app/game_controller.py": "suspect",
-            "03-code/app/game_repository.py": "suspect",
-            "03-code/app/game_service.py": "suspect",
-            "04-tests/test_req_001.py": "suspect",
-            "04-tests/test_req_008.py": "suspect",
-            "04-tests/test_req_010.py": "suspect",
-            "04-tests/test_req_011.py": "suspect",
-            "04-tests/test_req_013.py": "suspect",
-            "ASC-001": "suspect",
-            "ASC-002": "suspect",
-            "ASC-003": "suspect",
-            "ASC-004": "suspect",
-            "BR-006": "changed",
-            "BR-007": "new",
-            "CLS-001": "suspect",
-            "CLS-003": "suspect",
-            "CLS-004": "suspect",
-            "CLS-005": "suspect",
-            "DAS-001": "suspect",
-            "DOM-001": "suspect",
-            "REQ-001": "changed",
-            "REQ-008": "changed",
-            "REQ-010": "changed",
-            "REQ-011": "changed",
-            "REQ-012": "removed",
-            "REQ-013": "changed",
-            "REQ-014": "new",
-            "SEQ-001": "suspect",
-            "SM-001": "suspect",
-            "UC-001": "suspect",
-            "UC-003": "suspect"
-          },
-          "impact": [
-            "ASC-001",
-            "ASC-002",
-            "ASC-003",
-            "ASC-004",
-            "BR-003",
-            "CLS-001",
-            "CLS-003",
-            "CLS-004",
-            "CLS-005",
-            "DAS-001",
-            "DOM-001",
-            "SEQ-001",
-            "SM-001",
-            "TST-001",
-            "TST-002",
-            "TST-013",
-            "TST-014",
-            "TST-015",
-            "TST-017",
-            "TST-018",
-            "TST-020",
-            "TST-021",
-            "TST-024",
-            "TST-029",
-            "TST-030",
-            "TST-031",
-            "TST-032",
-            "TST-034",
-            "UC-001",
-            "UC-003",
-            "03-code/app/game.py",
-            "03-code/app/game_controller.py",
-            "03-code/app/game_repository.py",
-            "03-code/app/game_service.py",
-            "04-tests/test_req_001.py",
-            "04-tests/test_req_008.py",
-            "04-tests/test_req_010.py",
-            "04-tests/test_req_011.py",
-            "04-tests/test_req_013.py"
-          ],
-          "impact_summary": "30 element(s), 4 code file(s), 5 test module(s) affected; 61 untouched"
+          "state": "fixing",
+          "history": [
+            {
+              "ts": "2026-12-13T09:22:45+00:00",
+              "state": "open",
+              "note": "opened by developer"
+            },
+            {
+              "ts": "2026-12-13T09:23:42+00:00",
+              "state": "fixing",
+              "note": "change set: 8 changed, 2 new, 0 removed"
+            },
+            {
+              "ts": "2026-12-13T09:24:43+00:00",
+              "state": "fixing",
+              "note": "marks cleared: DOM-002, DAS-001, CLS-002, ASC-001, ASC-002, ASC-003, ASC-004 — the DesignAgent re-checked them: they still fit"
+            },
+            {
+              "ts": "2026-12-13T09:28:53+00:00",
+              "state": "fixing",
+              "note": "P3 round 1: findings F1, F2, F3, F4, F5"
+            }
+          ]
         },
-        "reason": "what the ticket touched"
+        "reason": "P3 round 1: findings F1, F2, F3, F4, F5"
       }
     ],
-    "summary": "CR-005: marks",
+    "summary": "CR-005 → fixing",
     "provenance": "LIVE"
   },
   "resolved": {}

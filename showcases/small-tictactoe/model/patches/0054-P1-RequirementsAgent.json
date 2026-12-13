@@ -1,0 +1,57 @@
+{
+  "patch": {
+    "agent": "RequirementsAgent",
+    "phase": "P1",
+    "ops": [
+      {
+        "op": "update",
+        "kind": "requirement",
+        "id": "REQ-008",
+        "fields": {
+          "name": "New game control always available",
+          "description": "The New game control is always available, including after a game has finished.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "acceptance": [
+            {
+              "id": "AC-018",
+              "given": "a finished game",
+              "when": "the client sends GET /",
+              "then": "the response contains the control labelled 'New game'"
+            }
+          ]
+        },
+        "reason": "developer asked: Resolve these conflicts with the other requirements, keeping what this requirement must say:\n- duplicate with REQ-016: Both REQ-008 and REQ-016 require POST /new to reset the board to"
+      },
+      {
+        "op": "update",
+        "kind": "test_case",
+        "id": "TST-019",
+        "fields": {
+          "verifies": [
+            "REQ-008"
+          ],
+          "oracle_ref": null
+        },
+        "reason": "referred to an element that was removed"
+      },
+      {
+        "op": "update",
+        "kind": "test_case",
+        "id": "TST-020",
+        "fields": {
+          "verifies": [
+            "REQ-008"
+          ],
+          "oracle_ref": null
+        },
+        "reason": "referred to an element that was removed"
+      }
+    ],
+    "summary": "REQ-008 New game control always available",
+    "provenance": "LIVE"
+  },
+  "resolved": {}
+}

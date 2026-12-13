@@ -6,16 +6,52 @@
       {
         "op": "update",
         "kind": "change_request",
-        "id": "CR-004",
+        "id": "CR-005",
         "fields": {
           "marks": {
-            "03-code/app/game_service.py": "changed"
+            "BR-007": "changed",
+            "BR-010": "changed",
+            "BR-011": "changed",
+            "BR-013": "new",
+            "REQ-001": "changed",
+            "REQ-008": "changed",
+            "REQ-012": "changed",
+            "REQ-014": "changed",
+            "REQ-015": "changed",
+            "REQ-016": "new",
+            "CLS-001": "suspect",
+            "CLS-003": "suspect",
+            "CLS-005": "suspect",
+            "SM-004": "suspect",
+            "CLS-004": "suspect",
+            "SEQ-001": "suspect",
+            "CLS-002": "suspect",
+            "DOM-002": "suspect",
+            "UC-001": "suspect",
+            "UC-003": "suspect",
+            "DOM-001": "suspect",
+            "ASC-001": "suspect",
+            "ASC-003": "suspect",
+            "ASC-002": "suspect",
+            "ASC-004": "suspect",
+            "ASC-005": "suspect",
+            "DAS-001": "suspect",
+            "03-code/app/cell.py": "suspect",
+            "03-code/app/game.py": "suspect",
+            "03-code/app/game_controller.py": "suspect",
+            "03-code/app/game_repository.py": "suspect",
+            "03-code/app/game_service.py": "suspect",
+            "04-tests/test_req_001.py": "suspect",
+            "04-tests/test_req_008.py": "suspect",
+            "04-tests/test_req_012.py": "suspect",
+            "04-tests/test_req_014.py": "suspect",
+            "04-tests/test_req_015.py": "suspect"
           }
         },
         "reason": "what the ticket touched"
       }
     ],
-    "summary": "CR-004: marks",
+    "summary": "CR-005: marks",
     "provenance": "LIVE"
   },
   "resolved": {}

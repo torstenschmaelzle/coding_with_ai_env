@@ -8,15 +8,15 @@
         "kind": "clarification",
         "id": "$q0",
         "fields": {
-          "name": "Should the game state survive a server restart, and can several people play sepa",
-          "question": "Should the game state survive a server restart, and can several people play separate games at the same time?",
-          "answer": "One single global game shared by all visitors, kept in server memory only: everyone who opens the page sees and plays the same board, and a restart starts with an empty board.",
+          "name": "Must the current game (board, whose turn, winner) survive a server restart, or i",
+          "question": "Must the current game (board, whose turn, winner) survive a server restart, or is it fine to keep it only in memory while the server runs?",
+          "answer": "In memory only; the game resets when the server restarts.",
           "options": [
-            "One shared game kept only in server memory (lost on restart)",
-            "One shared game saved to a JSON/SQLite file so it survives a restart",
-            "Many independent games, one per browser session, each saved so it survives a restart"
+            "In memory only (game resets when the server restarts)",
+            "Persist to a JSON file on the server",
+            "Persist to SQLite on the server"
           ],
-          "assumption_if_unanswered": "One shared game saved to a JSON file on the server, so it survives a restart; all visitors see the same board."
+          "assumption_if_unanswered": "In memory only; the game resets when the server restarts."
         },
         "reason": "asked in P1"
       },
@@ -25,14 +25,14 @@
         "kind": "clarification",
         "id": "$q1",
         "fields": {
-          "name": "How should a move be sent to the server: a normal HTML form POST that reloads th",
-          "question": "How should a move be sent to the server: a normal HTML form POST that reloads the page, or JavaScript that updates the board without reloading?",
-          "answer": null,
+          "name": "Is there exactly one shared game for everyone who opens the page, or should each",
+          "question": "Is there exactly one shared game for everyone who opens the page, or should each browser session get its own separate game?",
+          "answer": "One global game shared by all visitors (two players at one computer).",
           "options": [
-            "Each cell is a form button that POSTs to the server and the page reloads (no JavaScript needed)",
-            "JavaScript sends the move to the server and redraws the board without a reload"
+            "One global game shared by all visitors",
+            "A separate game per browser session"
           ],
-          "assumption_if_unanswered": "Each cell is a form button that POSTs to the server; the page reloads after every move and no JavaScript is required for the game rules."
+          "assumption_if_unanswered": "One global game shared by all visitors."
         },
         "reason": "asked in P1"
       },
@@ -41,15 +41,15 @@
         "kind": "clarification",
         "id": "$q2",
         "fields": {
-          "name": "What should happen when a player clicks a cell that is already taken, or clicks ",
-          "question": "What should happen when a player clicks a cell that is already taken, or clicks any cell after the game has already been won or drawn?",
-          "answer": "The board is unchanged and the message 'That cell is already taken' (or 'The game is over' after a win or draw) is shown; the turn does not change. A malformed or missing cell value, or one outside 0-8, re-renders the page (HTTP 200) unchanged with the message 'Invalid cell'.",
+          "name": "What should happen when a player clicks a cell that is already taken, or any cel",
+          "question": "What should happen when a player clicks a cell that is already taken, or any cell after the game has ended?",
+          "answer": "Show a message on the page and change nothing: 'That cell is taken' for a taken cell, 'The game is over' for any move after a win or a draw. The page answers with status 200.",
           "options": [
-            "The move is rejected, the board is unchanged, and a message like 'That cell is already taken' / 'The game is over' is shown",
-            "The move is silently ignored with no message",
-            "The board is disabled after the game ends, and taken cells are not clickable at all"
+            "Silently ignore it: board and turn stay unchanged, no message",
+            "Show an error message on the page (e.g. 'That cell is taken')",
+            "Return an HTTP 400 error"
           ],
-          "assumption_if_unanswered": "The server rejects the move, the board stays unchanged, and the page shows a short message ('That cell is already taken' or 'The game is over — start a new game'); after a win or draw all cells are rejected until 'New game'."
+          "assumption_if_unanswered": "Silently ignore the click: the board and turn stay unchanged and no error is shown."
         },
         "reason": "asked in P1"
       },
@@ -58,15 +58,14 @@
         "kind": "clarification",
         "id": "$q3",
         "fields": {
-          "name": "Do you need an undo (take back the last move), or is 'New game' the only way to ",
-          "question": "Do you need an undo (take back the last move), or is 'New game' the only way to reset?",
-          "answer": null,
+          "name": "Should the page show whose turn it is (X or O) while the game is in progress?",
+          "question": "Should the page show whose turn it is (X or O) while the game is in progress?",
+          "answer": "Yes: a status line 'Turn: X' / 'Turn: O' while the game runs; at the end 'X wins', 'O wins' or 'Draw' instead.",
           "options": [
-            "No undo — only 'New game' resets the board",
-            "Undo one move at a time, unlimited",
-            "Undo one move at a time, but not after the game has ended"
+            "Yes, show a status line like 'X's turn'",
+            "No, only the board is shown"
           ],
-          "assumption_if_unanswered": "No undo; 'New game' is the only reset and it clears the board with X to move."
+          "assumption_if_unanswered": "Yes, show a status line naming the current player."
         },
         "reason": "asked in P1"
       },
@@ -75,15 +74,31 @@
         "kind": "clarification",
         "id": "$q4",
         "fields": {
-          "name": "Should the page track player names or a score across games, or is it just the pl",
-          "question": "Should the page track player names or a score across games, or is it just the plain X/O board?",
-          "answer": null,
+          "name": "Do players have names or scores, or are they just 'X' and 'O' with no scorekeepi",
+          "question": "Do players have names or scores, or are they just 'X' and 'O' with no scorekeeping?",
+          "answer": "Just X and O, no names and no score.",
           "options": [
-            "Plain board only — no names, no score",
-            "Editable player names shown on the page, no score",
-            "A score of wins/draws kept across games (and reset by 'New game' or not)"
+            "Just X and O, no names, no scores",
+            "Players can enter names",
+            "Keep a running score across games"
           ],
-          "assumption_if_unanswered": "Plain board only: no player names and no score; the page just shows the board, whose turn it is, and the result."
+          "assumption_if_unanswered": "Just X and O; no names and no scorekeeping."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q5",
+        "fields": {
+          "name": "May 'New game' be pressed at any time, including in the middle of a game, and do",
+          "question": "May 'New game' be pressed at any time, including in the middle of a game, and does it always reset the board with X to move?",
+          "answer": "Yes, 'New game' is always available and always clears the board with X to move.",
+          "options": [
+            "Yes, always available and always resets with X to move",
+            "Only after a game has ended"
+          ],
+          "assumption_if_unanswered": "Yes, 'New game' is always available and always clears the board with X to move."
         },
         "reason": "asked in P1"
       },
@@ -92,15 +107,47 @@
         "kind": "clarification",
         "id": "$q6",
         "fields": {
-          "name": "Should the \"New game\" button always be visible (also mid-game and after a win/dr",
-          "question": "Should the \"New game\" button always be visible (also mid-game and after a win/draw), and does pressing it also clear any status or error message?",
-          "answer": null,
+          "name": "What should happen if a request names a cell that does not exist (for example in",
+          "question": "What should happen if a request names a cell that does not exist (for example index 9, -1, or a non-numeric value)?",
+          "answer": "Answer 200 with the message 'Invalid cell' and change nothing (while the game is in progress).",
           "options": [
-            "Always visible; resets the board, sets X to move and clears all messages",
-            "Only visible after the game has ended",
-            "Always visible but keeps the last message until the next move"
+            "Answer 200 with the message 'Invalid cell' and change nothing",
+            "Answer HTTP 400 with an error",
+            "Ignore it silently and re-render the unchanged board"
           ],
-          "assumption_if_unanswered": "The button is always visible; pressing it clears the board, sets X to move and clears all messages, so the page shows an empty board with \"X's turn\"."
+          "assumption_if_unanswered": "Answer 200 with the message 'Invalid cell' and change nothing."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q7",
+        "fields": {
+          "name": "How long should the message ('That cell is taken', 'The game is over', 'Invalid ",
+          "question": "How long should the message ('That cell is taken', 'The game is over', 'Invalid cell') stay visible?",
+          "answer": "Only in the response to that click; the next page view shows just the board and the status line.",
+          "options": [
+            "Only in the response to that click; the next page view shows just the status line",
+            "It stays on the page until the next valid move or 'New game'"
+          ],
+          "assumption_if_unanswered": "The message appears only in the response to that click; the next page view shows just the status line."
+        },
+        "reason": "asked in P1"
+      },
+      {
+        "op": "add",
+        "kind": "clarification",
+        "id": "$q8",
+        "fields": {
+          "name": "Should there be any way to undo the last move (take back a mark), or is a move f",
+          "question": "Should there be any way to undo the last move (take back a mark), or is a move final until 'New game'?",
+          "answer": "No undo: a placed mark stays until 'New game'.",
+          "options": [
+            "No undo: a placed mark stays until 'New game'",
+            "Yes, an 'Undo' button that removes the last mark and gives the turn back"
+          ],
+          "assumption_if_unanswered": "No undo: a placed mark stays until 'New game'."
         },
         "reason": "asked in P1"
       },
@@ -110,7 +157,7 @@
         "id": "$r0",
         "fields": {
           "name": "Show start page",
-          "description": "GET / renders the game page: a 3x3 board of nine empty cells, the status line and the 'New game' button.",
+          "description": "The start page at GET / shows a 3x3 board of nine cell controls, the status line, and a New game control.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
@@ -119,9 +166,15 @@
           "acceptance": [
             {
               "id": "$a0_0",
-              "given": "a freshly started server with no moves made",
-              "when": "a visitor sends GET /",
-              "then": "the response is HTTP 200 and the page shows nine empty cells, the status line 'X's turn' and a 'New game' button"
+              "given": "a fresh server with no moves",
+              "when": "the client sends GET /",
+              "then": "the response has status 200 and contains nine move controls for cell indices 0 through 8, the text 'Turn: X', and a control labelled 'New game'."
+            },
+            {
+              "id": "$a0_1",
+              "given": "a game in progress",
+              "when": "the client sends GET /",
+              "then": "the response has status 200 and shows the current marks, the current status line, and the 'New game' control."
             }
           ]
         },
@@ -132,27 +185,25 @@
         "kind": "requirement",
         "id": "$r1",
         "fields": {
-          "name": "Place mark on empty cell",
-          "description": "A move is a form POST to /move carrying the cell index 0-8; the mark of the player whose turn it is is placed in that empty cell and the turn passes to the other player.",
+          "name": "X starts the game",
+          "description": "A fresh game has X to move, and the first accepted move places an X.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
-          "source_clarifications": [
-            "$q1"
-          ],
+          "source_clarifications": [],
           "acceptance": [
             {
               "id": "$a1_0",
-              "given": "an empty board with the status line 'X's turn'",
-              "when": "the client sends POST /move with cell=4",
-              "then": "cell 4 shows 'X', the other eight cells are empty and the status line reads 'O's turn'"
+              "given": "a fresh game",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'Turn: X'."
             },
             {
               "id": "$a1_1",
-              "given": "a board with 'X' in cell 4 and the status line 'O's turn'",
-              "when": "the client sends POST /move with cell=0",
-              "then": "cell 0 shows 'O', cell 4 still shows 'X' and the status line reads 'X's turn'"
+              "given": "a fresh game",
+              "when": "the client sends POST /move with cell=4",
+              "then": "the response has status 200, cell 4 shows X, and the status line is exactly 'Turn: O'."
             }
           ]
         },
@@ -163,21 +214,25 @@
         "kind": "requirement",
         "id": "$r2",
         "fields": {
-          "name": "Reject move on taken cell",
-          "description": "A move to a cell that already holds a mark is refused: the board and the turn stay as they were and the message 'That cell is already taken' is shown.",
+          "name": "Alternate turns",
+          "description": "After each accepted move, the turn changes from X to O or from O to X.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
-          "source_clarifications": [
-            "$q2"
-          ],
+          "source_clarifications": [],
           "acceptance": [
             {
               "id": "$a2_0",
-              "given": "a board with 'X' in cell 4, all other cells empty and the status line 'O's turn'",
-              "when": "the client sends POST /move with cell=4",
-              "then": "the response is HTTP 200, cell 4 still shows 'X', all other cells are still empty, the status line still reads 'O's turn' and the page shows the message 'That cell is already taken'"
+              "given": "X has played cell 0 and O has played cell 1",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'Turn: X'."
+            },
+            {
+              "id": "$a2_1",
+              "given": "X has played cell 0, O has played cell 1, and X has played cell 2",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'Turn: O'."
             }
           ]
         },
@@ -188,8 +243,8 @@
         "kind": "requirement",
         "id": "$r3",
         "fields": {
-          "name": "Reject move after game over",
-          "description": "Once the game is won or drawn, any further move is refused: the board and the result stay as they were and the message 'The game is over' is shown.",
+          "name": "Reject taken cell",
+          "description": "A move on a cell that already contains a mark is rejected with the message 'That cell is taken' and changes nothing.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
@@ -200,9 +255,15 @@
           "acceptance": [
             {
               "id": "$a3_0",
-              "given": "a finished game in which X occupies cells 0, 1 and 2 and the status line reads 'X wins'",
-              "when": "the client sends POST /move with cell=5",
-              "then": "the response is HTTP 200, cell 5 is still empty, the status line still reads 'X wins' and the page shows the message 'The game is over'"
+              "given": "X has played cell 0 and it is O's turn",
+              "when": "the client sends POST /move with cell=0",
+              "then": "the response has status 200, contains the message 'That cell is taken', cell 0 still shows X, and the status line is exactly 'Turn: O'."
+            },
+            {
+              "id": "$a3_1",
+              "given": "O has played cell 4 and it is X's turn",
+              "when": "the client sends POST /move with cell=4",
+              "then": "the response has status 200, contains the message 'That cell is taken', cell 4 still shows O, and the status line is exactly 'Turn: X'."
             }
           ]
         },
@@ -213,8 +274,8 @@
         "kind": "requirement",
         "id": "$r4",
         "fields": {
-          "name": "Reject invalid cell value",
-          "description": "A move whose cell value is missing, not an integer, or outside 0-8 is refused: the page is re-rendered unchanged with HTTP 200 and the message 'Invalid cell'.",
+          "name": "Reject move after game over",
+          "description": "Any move after a win or draw is rejected with the message 'The game is over' and changes nothing.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
@@ -225,15 +286,15 @@
           "acceptance": [
             {
               "id": "$a4_0",
-              "given": "an empty board with the status line 'X's turn'",
-              "when": "the client sends POST /move with cell=9",
-              "then": "the response is HTTP 200, all nine cells are still empty, the status line still reads 'X's turn' and the page shows the message 'Invalid cell'"
+              "given": "X has won with marks at cells 0, 1, and 2",
+              "when": "the client sends POST /move with cell=5",
+              "then": "the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'X wins'."
             },
             {
               "id": "$a4_1",
-              "given": "an empty board with the status line 'X's turn'",
-              "when": "the client sends POST /move without a cell value",
-              "then": "the response is HTTP 200, all nine cells are still empty, the status line still reads 'X's turn' and the page shows the message 'Invalid cell'"
+              "given": "the game is a draw with all nine cells filled",
+              "when": "the client sends POST /move with cell=0",
+              "then": "the response has status 200, contains the message 'The game is over', the board is unchanged, and the status line is exactly 'Draw'."
             }
           ]
         },
@@ -244,25 +305,33 @@
         "kind": "requirement",
         "id": "$r5",
         "fields": {
-          "name": "Detect win",
-          "description": "When a move gives one player three marks in a horizontal, vertical or diagonal line, the game ends and the status line names that player as the winner.",
+          "name": "Detect win and name winner",
+          "description": "The game ends when a player has three marks in a horizontal, vertical, or diagonal line, and the status line names the winner.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
-          "source_clarifications": [],
+          "source_clarifications": [
+            "$q3"
+          ],
           "acceptance": [
             {
               "id": "$a5_0",
-              "given": "X in cells 0 and 1, O in cells 3 and 4, and the status line 'X's turn'",
-              "when": "the client sends POST /move with cell=2",
-              "then": "cells 0, 1 and 2 show 'X' and the status line reads 'X wins'"
+              "given": "X has marks at cells 0 and 1 and O has marks at cells 3 and 4",
+              "when": "X sends POST /move with cell=2",
+              "then": "the response has status 200, cell 2 shows X, and the status line is exactly 'X wins'."
             },
             {
               "id": "$a5_1",
-              "given": "X in cells 1, 3 and 5, O in cells 0 and 4, and the status line 'O's turn'",
-              "when": "the client sends POST /move with cell=8",
-              "then": "cells 0, 4 and 8 show 'O' and the status line reads 'O wins'"
+              "given": "O has marks at cells 1 and 4 and X has marks at cells 0, 2, and 3",
+              "when": "O sends POST /move with cell=7",
+              "then": "the response has status 200, cell 7 shows O, and the status line is exactly 'O wins'."
+            },
+            {
+              "id": "$a5_2",
+              "given": "X has marks at cells 0 and 4 and O has marks at cells 1 and 2",
+              "when": "X sends POST /move with cell=8",
+              "then": "the response has status 200, cell 8 shows X, and the status line is exactly 'X wins'."
             }
           ]
         },
@@ -274,18 +343,26 @@
         "id": "$r6",
         "fields": {
           "name": "Detect draw",
-          "description": "When the ninth cell is filled and no player has three marks in a line, the game ends and the status line reads 'Draw'.",
+          "description": "The game ends as a draw when all nine cells are filled and no player has three in a row.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
-          "source_clarifications": [],
+          "source_clarifications": [
+            "$q3"
+          ],
           "acceptance": [
             {
               "id": "$a6_0",
-              "given": "X in cells 0, 2, 3, 7 and 8, O in cells 1, 4 and 5, cell 6 empty and the status line 'O's turn'",
-              "when": "the client sends POST /move with cell=6",
-              "then": "cell 6 shows 'O', all nine cells hold a mark, no player has three in a line and the status line reads 'Draw'"
+              "given": "X has marks at cells 0, 2, 3, and 5 and O has marks at cells 1, 4, 6, and 8, and it is X's turn",
+              "when": "X sends POST /move with cell=7",
+              "then": "the response has status 200, cell 7 shows X, and the status line is exactly 'Draw'."
+            },
+            {
+              "id": "$a6_1",
+              "given": "the game is a draw",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'Draw' and the board shows all nine marks."
             }
           ]
         },
@@ -296,28 +373,33 @@
         "kind": "requirement",
         "id": "$r7",
         "fields": {
-          "name": "Start new game",
-          "description": "POST /new-game clears the board, sets X to move and clears every message; the 'New game' button is visible on the page at all times.",
+          "name": "Reset with New game",
+          "description": "The New game control is always available and resets the board to empty with X to move.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q3",
-            "$q6"
+            "$q5"
           ],
           "acceptance": [
             {
               "id": "$a7_0",
-              "given": "a finished game showing 'X wins' and the message 'The game is over'",
-              "when": "the client sends POST /new-game",
-              "then": "all nine cells are empty, the status line reads 'X's turn' and no message is shown"
+              "given": "a game in progress with X at cell 0 and O at cell 1",
+              "when": "the client sends POST /new",
+              "then": "the response has status 200, the board is empty, and the status line is exactly 'Turn: X'."
             },
             {
               "id": "$a7_1",
-              "given": "a game in progress with 'X' in cell 4 and the message 'That cell is already taken'",
-              "when": "the client sends POST /new-game",
-              "then": "all nine cells are empty, the status line reads 'X's turn' and no message is shown"
+              "given": "a finished game with status 'X wins'",
+              "when": "the client sends POST /new",
+              "then": "the response has status 200, the board is empty, and the status line is exactly 'Turn: X'."
+            },
+            {
+              "id": "$a7_2",
+              "given": "a finished game",
+              "when": "the client sends GET /",
+              "then": "the response contains the control labelled 'New game'."
             }
           ]
         },
@@ -328,21 +410,27 @@
         "kind": "requirement",
         "id": "$r8",
         "fields": {
-          "name": "Offer no undo control",
-          "description": "The page offers no way to take back a move; 'New game' is the only reset.",
+          "name": "Reject invalid cell",
+          "description": "A move naming a cell outside 0-8 or a non-numeric cell is rejected with the message 'Invalid cell' and changes nothing while the game is in progress.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q3"
+            "$q6"
           ],
           "acceptance": [
             {
               "id": "$a8_0",
-              "given": "a page rendered mid-game with 'X' in cell 4",
-              "when": "the controls area of the page is inspected",
-              "then": "it contains the 'New game' button and no undo control"
+              "given": "a game in progress with X to move",
+              "when": "the client sends POST /move with cell=9",
+              "then": "the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'."
+            },
+            {
+              "id": "$a8_1",
+              "given": "a game in progress with X to move",
+              "when": "the client sends POST /move with cell=abc",
+              "then": "the response has status 200, contains the message 'Invalid cell', the board is unchanged, and the status line is exactly 'Turn: X'."
             }
           ]
         },
@@ -353,21 +441,33 @@
         "kind": "requirement",
         "id": "$r9",
         "fields": {
-          "name": "Show no player names or score",
-          "description": "The page shows only the board, whose turn it is or the result, and the 'New game' button; there are no player names and no score across games.",
+          "name": "Show status line",
+          "description": "The page shows a status line with 'Turn: X' or 'Turn: O' while the game runs, and 'X wins', 'O wins', or 'Draw' when it ends.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q4"
+            "$q3"
           ],
           "acceptance": [
             {
               "id": "$a9_0",
-              "given": "a page rendered after X has won",
-              "when": "the status area of the page is inspected",
-              "then": "it reads 'X wins' and shows no score line and no player-name input"
+              "given": "a fresh game",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'Turn: X'."
+            },
+            {
+              "id": "$a9_1",
+              "given": "X has played cell 0",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'Turn: O'."
+            },
+            {
+              "id": "$a9_2",
+              "given": "X has won with marks at cells 0, 1, and 2",
+              "when": "the client sends GET /",
+              "then": "the status line is exactly 'X wins'."
             }
           ]
         },
@@ -378,21 +478,27 @@
         "kind": "requirement",
         "id": "$r10",
         "fields": {
-          "name": "Share one global game",
-          "description": "There is exactly one game on the server: every visitor sees and plays the same board.",
+          "name": "No undo",
+          "description": "A placed mark stays until New game; there is no undo control.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q0"
+            "$q8"
           ],
           "acceptance": [
             {
               "id": "$a10_0",
-              "given": "client A has sent POST /move with cell=4 on an empty board",
-              "when": "client B sends GET /",
-              "then": "client B's page shows 'X' in cell 4 and the status line 'O's turn'"
+              "given": "X has played cell 0",
+              "when": "the client sends GET /",
+              "then": "cell 0 shows X, the status line is exactly 'Turn: O', and the board area contains no control labelled 'Undo'."
+            },
+            {
+              "id": "$a10_1",
+              "given": "X has played cell 0 and O has played cell 1",
+              "when": "the client sends GET /",
+              "then": "cell 0 shows X, cell 1 shows O, and the board area contains no control labelled 'Undo'."
             }
           ]
         },
@@ -403,21 +509,27 @@
         "kind": "requirement",
         "id": "$r11",
         "fields": {
-          "name": "Start empty after restart",
-          "description": "The game is not persisted: after a server restart the board is empty and X is to move.",
+          "name": "No names or scores",
+          "description": "Players are only X and O; the status line shows only the turn or result, with no player names or score.",
           "kind": "functional",
           "priority": "must",
           "nfr_category": null,
           "flags": [],
           "source_clarifications": [
-            "$q0"
+            "$q4"
           ],
           "acceptance": [
             {
               "id": "$a11_0",
-              "given": "a game in progress with 'X' in cell 4",
-              "when": "the server process is restarted (the app module is reloaded)",
-              "then": "GET / shows nine empty cells and the status line 'X's turn'"
+              "given": "a fresh game",
+              "when": "the client sends GET /",
+              "then": "the status line contains only the text 'Turn: X'."
+            },
+            {
+              "id": "$a11_1",
+              "given": "X has played cell 0",
+              "when": "the client sends GET /",
+              "then": "the status line contains only the text 'Turn: O'."
             }
           ]
         },
@@ -428,8 +540,70 @@
         "kind": "requirement",
         "id": "$r12",
         "fields": {
-          "name": "Keep game state in server memory only",
-          "description": "The single global game lives in a Python object in server memory; no JSON file, SQLite database, cookie or browser storage holds the board.",
+          "name": "Show messages only for the triggering response",
+          "description": "The messages 'That cell is taken', 'The game is over', and 'Invalid cell' appear only in the response to the rejected move; the next page view shows just the board and status line.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q7"
+          ],
+          "acceptance": [
+            {
+              "id": "$a12_0",
+              "given": "X has played cell 0 and it is O's turn",
+              "when": "O sends POST /move with cell=0 and then the client sends GET /",
+              "then": "the POST response contains 'That cell is taken' and the GET response shows an empty message area and the status line exactly 'Turn: O'."
+            },
+            {
+              "id": "$a12_1",
+              "given": "a game in progress with X to move",
+              "when": "the client sends POST /move with cell=9 and then the client sends GET /",
+              "then": "the POST response contains 'Invalid cell' and the GET response shows an empty message area and the status line exactly 'Turn: X'."
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r13",
+        "fields": {
+          "name": "Share one global game",
+          "description": "All visitors use the same single game state while the server runs.",
+          "kind": "functional",
+          "priority": "must",
+          "nfr_category": null,
+          "flags": [],
+          "source_clarifications": [
+            "$q1"
+          ],
+          "acceptance": [
+            {
+              "id": "$a13_0",
+              "given": "client A has played X at cell 0",
+              "when": "client B sends GET /",
+              "then": "client B sees cell 0 as X and the status line exactly 'Turn: O'."
+            },
+            {
+              "id": "$a13_1",
+              "given": "client A has started a new game",
+              "when": "client B sends GET /",
+              "then": "client B sees an empty board and the status line exactly 'Turn: X'."
+            }
+          ]
+        },
+        "reason": "derived from the description"
+      },
+      {
+        "op": "add",
+        "kind": "requirement",
+        "id": "$r14",
+        "fields": {
+          "name": "Keep game in memory only",
+          "description": "The game state is held in memory only and resets when the server restarts.",
           "kind": "non_functional",
           "priority": "must",
           "nfr_category": "constraint",
@@ -439,16 +613,16 @@
           ],
           "acceptance": [
             {
-              "id": "$a12_0",
-              "given": "a server that has processed several moves",
-              "when": "the server process is restarted",
-              "then": "the board is empty and the status line reads 'X's turn'"
+              "id": "$a14_0",
+              "given": "a game with X at cell 0",
+              "when": "the server process is restarted and the client sends GET /",
+              "then": "the board is empty and the status line is exactly 'Turn: X'."
             },
             {
-              "id": "$a12_1",
-              "given": "a server that has processed several moves",
-              "when": "the project data directory is inspected",
-              "then": "no JSON or SQLite file contains the board state"
+              "id": "$a14_1",
+              "given": "a finished game with status 'X wins'",
+              "when": "the server process is restarted and the client sends GET /",
+              "then": "the board is empty and the status line is exactly 'Turn: X'."
             }
           ]
         },
@@ -459,8 +633,8 @@
         "kind": "business_rule",
         "id": "$b0",
         "fields": {
-          "name": "Win condition",
-          "condition": "A player wins as soon as that player's three marks occupy a full horizontal, vertical or diagonal line; the game ends immediately."
+          "name": "X starts",
+          "condition": "A fresh game or a game after New game has X to move."
         },
         "reason": "rule stated in the requirements"
       },
@@ -468,46 +642,6 @@
         "op": "link",
         "kind": "trace",
         "id": "$b0",
-        "fields": {
-          "target": "$r5",
-          "type": "derives"
-        },
-        "reason": "rule comes from R6"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b1",
-        "fields": {
-          "name": "Draw condition",
-          "condition": "The game is a draw when all nine cells are filled and neither player has three marks in a line."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b1",
-        "fields": {
-          "target": "$r6",
-          "type": "derives"
-        },
-        "reason": "rule comes from R7"
-      },
-      {
-        "op": "add",
-        "kind": "business_rule",
-        "id": "$b2",
-        "fields": {
-          "name": "Turn order",
-          "condition": "X moves first; after every accepted move the turn passes to the other player."
-        },
-        "reason": "rule stated in the requirements"
-      },
-      {
-        "op": "link",
-        "kind": "trace",
-        "id": "$b2",
         "fields": {
           "target": "$r1",
           "type": "derives"
@@ -517,7 +651,7 @@
       {
         "op": "link",
         "kind": "trace",
-        "id": "$b2",
+        "id": "$b0",
         "fields": {
           "target": "$r7",
           "type": "derives"
@@ -527,17 +661,17 @@
       {
         "op": "add",
         "kind": "business_rule",
-        "id": "$b3",
+        "id": "$b1",
         "fields": {
-          "name": "Occupied cell is not playable",
-          "condition": "A cell that already holds a mark can never be chosen again; the attempt leaves the board and the turn unchanged."
+          "name": "Turns alternate",
+          "condition": "After an accepted move, the turn changes to the other player."
         },
         "reason": "rule stated in the requirements"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$b3",
+        "id": "$b1",
         "fields": {
           "target": "$r2",
           "type": "derives"
@@ -547,17 +681,17 @@
       {
         "op": "add",
         "kind": "business_rule",
-        "id": "$b4",
+        "id": "$b2",
         "fields": {
-          "name": "No moves after game over",
-          "condition": "After a win or a draw no further move is accepted; only 'New game' changes the board."
+          "name": "Taken cell cannot be chosen",
+          "condition": "A move on a cell that already contains X or O is rejected and does not change the board or turn."
         },
         "reason": "rule stated in the requirements"
       },
       {
         "op": "link",
         "kind": "trace",
-        "id": "$b4",
+        "id": "$b2",
         "fields": {
           "target": "$r3",
           "type": "derives"
@@ -567,10 +701,70 @@
       {
         "op": "add",
         "kind": "business_rule",
+        "id": "$b3",
+        "fields": {
+          "name": "Win ends game",
+          "condition": "A player with three marks in a horizontal, vertical, or diagonal line wins and no further moves are accepted."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b3",
+        "fields": {
+          "target": "$r5",
+          "type": "derives"
+        },
+        "reason": "rule comes from R6"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b3",
+        "fields": {
+          "target": "$r4",
+          "type": "derives"
+        },
+        "reason": "rule comes from R5"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b4",
+        "fields": {
+          "name": "Draw ends game",
+          "condition": "When all nine cells are filled and no player has three in a row, the game is a draw and no further moves are accepted."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b4",
+        "fields": {
+          "target": "$r6",
+          "type": "derives"
+        },
+        "reason": "rule comes from R7"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b4",
+        "fields": {
+          "target": "$r4",
+          "type": "derives"
+        },
+        "reason": "rule comes from R5"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
         "id": "$b5",
         "fields": {
-          "name": "New game resets everything",
-          "condition": "Starting a new game empties all nine cells, sets X to move and clears all messages."
+          "name": "No moves after game over",
+          "condition": "After a win or draw, every move is rejected with 'The game is over'."
         },
         "reason": "rule stated in the requirements"
       },
@@ -579,6 +773,26 @@
         "kind": "trace",
         "id": "$b5",
         "fields": {
+          "target": "$r4",
+          "type": "derives"
+        },
+        "reason": "rule comes from R5"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b6",
+        "fields": {
+          "name": "New game resets",
+          "condition": "New game is always available and resets the board to empty with X to move."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b6",
+        "fields": {
           "target": "$r7",
           "type": "derives"
         },
@@ -586,11 +800,111 @@
       },
       {
         "op": "add",
+        "kind": "business_rule",
+        "id": "$b7",
+        "fields": {
+          "name": "No undo",
+          "condition": "A placed mark stays until New game."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b7",
+        "fields": {
+          "target": "$r10",
+          "type": "derives"
+        },
+        "reason": "rule comes from R11"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b8",
+        "fields": {
+          "name": "Invalid cell rejected",
+          "condition": "A move with a cell index outside 0-8 or a non-numeric cell is rejected with 'Invalid cell' while the game is in progress."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b8",
+        "fields": {
+          "target": "$r8",
+          "type": "derives"
+        },
+        "reason": "rule comes from R9"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b9",
+        "fields": {
+          "name": "One global game",
+          "condition": "All visitors share the same single game state while the server runs."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b9",
+        "fields": {
+          "target": "$r13",
+          "type": "derives"
+        },
+        "reason": "rule comes from R14"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b10",
+        "fields": {
+          "name": "In-memory only",
+          "condition": "Game state is not persisted and resets on server restart."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b10",
+        "fields": {
+          "target": "$r14",
+          "type": "derives"
+        },
+        "reason": "rule comes from N1"
+      },
+      {
+        "op": "add",
+        "kind": "business_rule",
+        "id": "$b11",
+        "fields": {
+          "name": "Messages transient",
+          "condition": "Rejection messages appear only in the response to the rejected move."
+        },
+        "reason": "rule stated in the requirements"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$b11",
+        "fields": {
+          "target": "$r12",
+          "type": "derives"
+        },
+        "reason": "rule comes from R13"
+      },
+      {
+        "op": "add",
         "kind": "glossary_term",
         "id": "$t0",
         "fields": {
           "name": "Board",
-          "description": "The 3x3 grid of nine cells on which the game is played.",
+          "description": "The 3x3 grid of nine cells where X and O are placed.",
           "synonyms": [
             "grid"
           ]
@@ -603,10 +917,10 @@
         "id": "$t1",
         "fields": {
           "name": "Cell",
-          "description": "One of the nine positions of the board, identified by an index from 0 to 8.",
+          "description": "One of the nine positions on the board, indexed 0 through 8.",
           "synonyms": [
             "square",
-            "field"
+            "position"
           ]
         },
         "reason": "domain term"
@@ -617,7 +931,7 @@
         "id": "$t2",
         "fields": {
           "name": "Mark",
-          "description": "The symbol 'X' or 'O' a player places in a cell.",
+          "description": "An X or an O placed in a cell.",
           "synonyms": [
             "symbol"
           ]
@@ -630,7 +944,7 @@
         "id": "$t3",
         "fields": {
           "name": "Turn",
-          "description": "The right to place the next mark; X starts and the players alternate.",
+          "description": "The player whose move is next.",
           "synonyms": [
             "move"
           ]
@@ -642,10 +956,10 @@
         "kind": "glossary_term",
         "id": "$t4",
         "fields": {
-          "name": "Win",
-          "description": "Three marks of the same player in a horizontal, vertical or diagonal line.",
+          "name": "Status line",
+          "description": "The page text that shows whose turn it is or the final result.",
           "synonyms": [
-            "victory"
+            "status"
           ]
         },
         "reason": "domain term"
@@ -655,10 +969,10 @@
         "kind": "glossary_term",
         "id": "$t5",
         "fields": {
-          "name": "Draw",
-          "description": "All nine cells are filled and no player has three marks in a line.",
+          "name": "Message area",
+          "description": "The page element that shows rejection messages such as 'That cell is taken'.",
           "synonyms": [
-            "tie"
+            "message"
           ]
         },
         "reason": "domain term"
@@ -668,17 +982,68 @@
         "kind": "glossary_term",
         "id": "$t6",
         "fields": {
-          "name": "New game",
-          "description": "The button that clears the board, sets X to move and clears all messages.",
+          "name": "Win",
+          "description": "Three marks of one player in a horizontal, vertical, or diagonal line.",
           "synonyms": [
-            "reset",
-            "restart"
+            "victory"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t7",
+        "fields": {
+          "name": "Draw",
+          "description": "All nine cells are filled and no player has three marks in a row.",
+          "synonyms": [
+            "tie"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t8",
+        "fields": {
+          "name": "New game",
+          "description": "The control that clears the board and gives X the next move.",
+          "synonyms": [
+            "reset"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t9",
+        "fields": {
+          "name": "Global game",
+          "description": "The single game state shared by all visitors while the server runs.",
+          "synonyms": [
+            "shared game"
+          ]
+        },
+        "reason": "domain term"
+      },
+      {
+        "op": "add",
+        "kind": "glossary_term",
+        "id": "$t10",
+        "fields": {
+          "name": "In-memory",
+          "description": "Game state kept only in the running server process and lost on restart.",
+          "synonyms": [
+            "volatile"
           ]
         },
         "reason": "domain term"
       }
     ],
-    "summary": "13 requirement(s), 6 business rule(s), 7 glossary term(s), 6 clarification(s)",
+    "summary": "15 requirement(s), 12 business rule(s), 11 glossary term(s), 9 clarification(s)",
     "provenance": "LIVE"
   },
   "resolved": {
@@ -687,50 +1052,80 @@
     "$q2": "CLR-003",
     "$q3": "CLR-004",
     "$q4": "CLR-005",
-    "$q6": "CLR-006",
+    "$q5": "CLR-006",
+    "$q6": "CLR-007",
+    "$q7": "CLR-008",
+    "$q8": "CLR-009",
     "$r0": "REQ-001",
     "$a0_0": "AC-001",
+    "$a0_1": "AC-002",
     "$r1": "REQ-002",
-    "$a1_0": "AC-002",
-    "$a1_1": "AC-003",
+    "$a1_0": "AC-003",
+    "$a1_1": "AC-004",
     "$r2": "REQ-003",
-    "$a2_0": "AC-004",
+    "$a2_0": "AC-005",
+    "$a2_1": "AC-006",
     "$r3": "REQ-004",
-    "$a3_0": "AC-005",
+    "$a3_0": "AC-007",
+    "$a3_1": "AC-008",
     "$r4": "REQ-005",
-    "$a4_0": "AC-006",
-    "$a4_1": "AC-007",
+    "$a4_0": "AC-009",
+    "$a4_1": "AC-010",
     "$r5": "REQ-006",
-    "$a5_0": "AC-008",
-    "$a5_1": "AC-009",
+    "$a5_0": "AC-011",
+    "$a5_1": "AC-012",
+    "$a5_2": "AC-013",
     "$r6": "REQ-007",
-    "$a6_0": "AC-010",
+    "$a6_0": "AC-014",
+    "$a6_1": "AC-015",
     "$r7": "REQ-008",
-    "$a7_0": "AC-011",
-    "$a7_1": "AC-012",
+    "$a7_0": "AC-016",
+    "$a7_1": "AC-017",
+    "$a7_2": "AC-018",
     "$r8": "REQ-009",
-    "$a8_0": "AC-013",
+    "$a8_0": "AC-019",
+    "$a8_1": "AC-020",
     "$r9": "REQ-010",
-    "$a9_0": "AC-014",
+    "$a9_0": "AC-021",
+    "$a9_1": "AC-022",
+    "$a9_2": "AC-023",
     "$r10": "REQ-011",
-    "$a10_0": "AC-015",
+    "$a10_0": "AC-024",
+    "$a10_1": "AC-025",
     "$r11": "REQ-012",
-    "$a11_0": "AC-016",
+    "$a11_0": "AC-026",
+    "$a11_1": "AC-027",
     "$r12": "REQ-013",
-    "$a12_0": "AC-017",
-    "$a12_1": "AC-018",
+    "$a12_0": "AC-028",
+    "$a12_1": "AC-029",
+    "$r13": "REQ-014",
+    "$a13_0": "AC-030",
+    "$a13_1": "AC-031",
+    "$r14": "REQ-015",
+    "$a14_0": "AC-032",
+    "$a14_1": "AC-033",
     "$b0": "BR-001",
     "$b1": "BR-002",
     "$b2": "BR-003",
     "$b3": "BR-004",
     "$b4": "BR-005",
     "$b5": "BR-006",
+    "$b6": "BR-007",
+    "$b7": "BR-008",
+    "$b8": "BR-009",
+    "$b9": "BR-010",
+    "$b10": "BR-011",
+    "$b11": "BR-012",
     "$t0": "TRM-001",
     "$t1": "TRM-002",
     "$t2": "TRM-003",
     "$t3": "TRM-004",
     "$t4": "TRM-005",
     "$t5": "TRM-006",
-    "$t6": "TRM-007"
+    "$t6": "TRM-007",
+    "$t7": "TRM-008",
+    "$t8": "TRM-009",
+    "$t9": "TRM-010",
+    "$t10": "TRM-011"
   }
 }

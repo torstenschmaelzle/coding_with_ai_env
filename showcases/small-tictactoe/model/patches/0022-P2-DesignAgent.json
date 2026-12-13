@@ -9,11 +9,11 @@
         "id": "DOM-001",
         "fields": {
           "name": "Game",
-          "description": "The single tic-tac-toe game: its nine cells, whose turn it is and the result.",
+          "description": "The single shared tic-tac-toe game: its nine cells, whose turn it is and how it ended.",
           "attributes": [
-            "board of nine cells",
+            "nine cells",
             "whose turn it is",
-            "result"
+            "the result (none, X wins, O wins, draw)"
           ]
         },
         "reason": "concept of the domain"
@@ -23,25 +23,38 @@
         "kind": "trace",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-008",
+          "target": "REQ-010",
           "type": "refines",
           "origin": "llm"
         },
-        "reason": "Game is needed by REQ-008"
+        "reason": "Game is needed by REQ-010"
       },
       {
-        "op": "link",
+        "op": "update",
+        "kind": "domain_concept",
+        "id": "DOM-002",
+        "fields": {
+          "name": "Cell",
+          "description": "One square of the board, identified by its position and holding a mark or nothing.",
+          "attributes": [
+            "position 0 to 8",
+            "mark X, O or empty"
+          ]
+        },
+        "reason": "concept of the domain"
+      },
+      {
+        "op": "unlink",
         "kind": "trace",
         "id": "DOM-001",
         "fields": {
-          "target": "REQ-012",
-          "type": "refines",
-          "origin": "llm"
+          "target": "REQ-008",
+          "type": "refines"
         },
-        "reason": "Game is needed by REQ-012"
+        "reason": "no longer in the view"
       }
     ],
-    "summary": "Domain model: 1 element(s) changed",
+    "summary": "Domain model: 2 element(s) changed",
     "provenance": "LIVE"
   },
   "resolved": {}

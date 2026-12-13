@@ -1,18 +1,16 @@
-"""Game: The single game: nine cells, the status and the rules of a move."""
+"""Game: The single game: nine cells, whose turn it is, and the result once it ends."""
 
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
-from app.cell import Cell
 from app.game_status import GameStatus
-from app.move_error import MoveError
+
+if TYPE_CHECKING:
+    from app.cell import Cell
 
 
-BOARD_SIZE = 9
-
-
-WINNING_LINES = (
+_WIN_LINES = (
     (0, 1, 2),
     (3, 4, 5),
     (6, 7, 8),
@@ -24,67 +22,68 @@ WINNING_LINES = (
 )
 
 
-FINISHED = (GameStatus.X_WINS, GameStatus.O_WINS, GameStatus.DRAW)
+def _new_cells() -> list["Cell"]:
+    from app.cell import Cell
+
+    return [Cell(index=i, mark="") for i in range(9)]
 
 
 @dataclass
 class Game:  # trace: CLS-001
-    """The single game: nine cells, the status and the rules of a move."""
+    """The single game: nine cells, whose turn it is, and the result once it ends."""
 
     status: GameStatus  # trace: ATT-002
-    board: list[Cell] = field(default_factory=list)  # trace: ATT-001
+    cells: list[Cell] = field(default_factory=_new_cells)  # trace: ATT-001
 
-    def init(self) -> None:  # trace: OP-015
-        """__init__."""
-        self.board = [Cell(i, "") for i in range(BOARD_SIZE)]
-        self.status = GameStatus.X_TURN
+    def cell_at(self, index: int) -> Cell:  # trace: OP-001
+        """cell_at."""
+        return self.cells[index]
 
-    def place_mark(self, cell_index: int) -> GameStatus:  # trace: OP-001
-        """place_mark (rules: BR-001, BR-002, BR-003, BR-004, BR-005)."""
-        if self.status in FINISHED:
-            raise MoveError("The game is over")
-        if isinstance(cell_index, bool) or not isinstance(cell_index, int):
-            raise MoveError("Invalid cell")
-        if not 0 <= cell_index < BOARD_SIZE:
-            raise MoveError("Invalid cell")
-        cell = self.board[cell_index]
-        if not cell.is_empty():
-            raise MoveError("That cell is already taken")
-        mark = "X" if self.status == GameStatus.X_TURN else "O"
-        cell.set_mark(mark)
-        winner = self.winning_mark()
-        if winner == "X":
-            self.status = GameStatus.X_WINS
-        elif winner == "O":
-            self.status = GameStatus.O_WINS
-        elif self.is_full():
-            self.status = GameStatus.DRAW
-        elif mark == "X":
-            self.status = GameStatus.O_TURN
-        else:
-            self.status = GameStatus.X_TURN
-        return self.status
+    def is_over(self) -> bool:  # trace: OP-002
+        """is_over (rules: BR-006)."""
+        return self._status in (GameStatus.X_WINS, GameStatus.O_WINS, GameStatus.DRAW)
 
-    def reset(self) -> None:  # trace: OP-002
-        """reset (rules: BR-006)."""
-        self.init()
+    def apply_move(self, index: int) -> None:  # trace: OP-003
+        """apply_move (rules: BR-002, BR-003, BR-004, BR-005, BR-008)."""
+        mark = "X" if self._status == GameStatus.TURN_X else "O"
+        self.cell_at(index).set_mark(mark)
+        self.evaluate()
+        if not self.is_over():
+            self._status = GameStatus.TURN_O if mark == "X" else GameStatus.TURN_X
 
-    def winning_mark(self) -> str | None:  # trace: OP-003
-        """winning_mark (rules: BR-001)."""
-        for a, b, c in WINNING_LINES:
-            marks = {self.board[a].mark, self.board[b].mark, self.board[c].mark}
-            if len(marks) == 1:
-                only = marks.pop()
-                if only in ("X", "O"):
-                    return only
-        return None
+    def evaluate(self) -> None:  # trace: OP-004
+        """evaluate (rules: BR-004, BR-005)."""
+        for a, b, c in _WIN_LINES:
+            mark = self.cells[a].mark
+            if mark and mark == self.cells[b].mark == self.cells[c].mark:
+                self._status = GameStatus.X_WINS if mark == "X" else GameStatus.O_WINS
+                return
+        if all(not cell.is_empty() for cell in self.cells):
+            self._status = GameStatus.DRAW
 
-    def is_full(self) -> bool:  # trace: OP-004
-        """is_full (rules: BR-002)."""
-        return all(not cell.is_empty() for cell in self.board)
+    def status_text(self) -> str:  # trace: OP-005
+        """status_text."""
+        return {
+            GameStatus.TURN_X: "Turn: X",
+            GameStatus.TURN_O: "Turn: O",
+            GameStatus.X_WINS: "X wins",
+            GameStatus.O_WINS: "O wins",
+            GameStatus.DRAW: "Draw",
+        }[self._status]
+
+    def reset(self) -> None:  # trace: OP-006
+        """reset (rules: BR-001, BR-007)."""
+        self.cells = _new_cells()
+        self._status = GameStatus.TURN_X
+
+    def status(self) -> GameStatus:  # trace: OP-025
+        """status."""
+        return self._status
 
     def __post_init__(self) -> None:
-        if not isinstance(self.status, GameStatus):
-            self.status = GameStatus(self.status)
-        if not self.board:
-            self.board = [Cell(i, "") for i in range(BOARD_SIZE)]
+        if not self.cells:
+            self.cells = _new_cells()
+
+    def __init__(self, status: GameStatus, cells: list[Cell] | None=None) -> None:
+        self._status: GameStatus = status  # trace: ATT-002
+        self.cells: list[Cell] = cells if cells else _new_cells()  # trace: ATT-001

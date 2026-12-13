@@ -1,0 +1,39 @@
+{
+  "patch": {
+    "agent": "TestAgent",
+    "phase": "P5",
+    "ops": [
+      {
+        "op": "add",
+        "kind": "test_case",
+        "id": "$k",
+        "fields": {
+          "name": "test_taken_cell_is_rejected",
+          "verifies": [
+            "REQ-009"
+          ],
+          "level": "strength",
+          "technique": "catches a seeded fault",
+          "oracle_quote": "BR-002"
+        },
+        "reason": "catches the seeded fault FAULT app/game_service.py:45 (OP-010): not game.cell_at(index).is_empty() → game.cell_at(index).is_empty()"
+      },
+      {
+        "op": "link",
+        "kind": "trace",
+        "id": "$k",
+        "fields": {
+          "target": "REQ-009",
+          "type": "verifies",
+          "origin": "llm"
+        },
+        "reason": "strength test for REQ-009"
+      }
+    ],
+    "summary": "strength test for REQ-009",
+    "provenance": "LIVE"
+  },
+  "resolved": {
+    "$k": "TST-112"
+  }
+}
